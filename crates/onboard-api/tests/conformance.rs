@@ -246,10 +246,14 @@ fn maximal_public_trust_projection_fits_the_separate_control_bounds() {
     // reserve control-only memory, not every 1024-byte business session.
     let encoded = |size: usize| (size * 8).div_ceil(6);
     assert_eq!(encoded(192) + 2 + encoded(8192) + encoded(512), 11864);
-    assert!(11864 < MAX_SNAPSHOT_PROOF && MAX_SNAPSHOT_PROOF < CONTROL_FRAME_LIMIT);
+    const {
+        assert!(11864 < MAX_SNAPSHOT_PROOF && MAX_SNAPSHOT_PROOF < CONTROL_FRAME_LIMIT);
+    }
     assert_eq!(MAX_TRUST_DECODED_BYTES, 8896);
     assert!(encoded(192) + 2 + encoded(2048) + encoded(512) < MAX_METADATA_PROOF);
-    assert!(2 * MAX_METADATA_PROOF + 64 < CONTROL_FRAME_LIMIT);
+    const {
+        assert!(2 * MAX_METADATA_PROOF + 64 < CONTROL_FRAME_LIMIT);
+    }
 }
 
 #[test]
