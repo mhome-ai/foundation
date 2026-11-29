@@ -194,6 +194,9 @@ fn linux_status(permission: &PermissionKey) -> PermissionObservation {
 fn classify_dns_service(error: i32) -> Result<PermissionState, String> {
     match error {
         0 => Ok(PermissionState::Granted),
+        // Native Bonjour advertisement was withdrawn. This is not a denial and
+        // never establishes authorization or completes a pending request.
+        1 => Ok(PermissionState::Unknown),
         -65570 => Ok(PermissionState::Denied),
         other => Err(format!("Local network check failed (DNS-SD {other})")),
     }
@@ -201,6 +204,28 @@ fn classify_dns_service(error: i32) -> Result<PermissionState, String> {
 
 #[cfg(any(target_os = "macos", test))]
 mod requests;
+
+#[cfg(any(target_os = "macos", test))]
+fn update_network_probe(
+    store: &std::sync::Mutex<Option<PermissionObservation>>,
+    requests: &requests::Requests,
+    code: i32,
+) {
+    let (state, error) = match classify_dns_service(code) {
+        Ok(state) => (state, None),
+        Err(error) => (PermissionState::Unknown, Some(error)),
+    };
+    *store.lock().unwrap_or_else(|error| error.into_inner()) = Some(observation(
+        PermissionKey::LocalNetwork {},
+        state,
+        PermissionEvidence::Probe,
+        Some(now_ms()),
+        error.clone(),
+    ));
+    if code != 1 {
+        requests.finish(&PermissionKey::LocalNetwork {}, error);
+    }
+}
 
 #[cfg(target_os = "macos")]
 mod platform {
@@ -321,18 +346,7 @@ mod platform {
     }
 
     extern "C" fn network_changed(code: i32) {
-        let (state, error) = match classify_dns_service(code) {
-            Ok(state) => (state, None),
-            Err(error) => (PermissionState::Unknown, Some(error)),
-        };
-        *NETWORK.lock().unwrap_or_else(|e| e.into_inner()) = Some(observation(
-            PermissionKey::LocalNetwork {},
-            state,
-            PermissionEvidence::Probe,
-            Some(now_ms()),
-            error.clone(),
-        ));
-        REQUESTS.finish(&PermissionKey::LocalNetwork {}, error);
+        update_network_probe(&NETWORK, &REQUESTS, code);
         CHANGES.notify();
     }
 
@@ -497,6 +511,44 @@ mod tests {
             PermissionState::Denied
         );
         assert!(classify_dns_service(-65563).is_err());
+    }
+
+    #[test]
+    fn network_request_requires_advertisement_and_revokes_withdrawn_evidence() {
+        let store = std::sync::Mutex::new(None);
+        let requests = requests::Requests::default();
+        let key = PermissionKey::LocalNetwork {};
+        assert!(requests.begin(&key));
+        // Binding a listener never calls the completion handler. A missing or
+        // withdrawn advertisement cannot allow startup or another request.
+        update_network_probe(&store, &requests, 1);
+        assert_eq!(
+            store.lock().unwrap().as_ref().unwrap().state,
+            PermissionState::Unknown
+        );
+        assert!(!requests.begin(&key));
+        update_network_probe(&store, &requests, 0);
+        assert_eq!(
+            store.lock().unwrap().as_ref().unwrap().state,
+            PermissionState::Granted
+        );
+        assert!(requests.begin(&key));
+        update_network_probe(&store, &requests, 1);
+        assert_eq!(
+            store.lock().unwrap().as_ref().unwrap().state,
+            PermissionState::Unknown
+        );
+        assert!(!requests.begin(&key));
+        update_network_probe(&store, &requests, -65570);
+        assert_eq!(
+            store.lock().unwrap().as_ref().unwrap().state,
+            PermissionState::Denied
+        );
+        assert!(requests.begin(&key));
+        update_network_probe(&store, &requests, -65563);
+        let value = store.lock().unwrap();
+        assert_eq!(value.as_ref().unwrap().state, PermissionState::Unknown);
+        assert!(value.as_ref().unwrap().error.is_some());
     }
 
     #[test]

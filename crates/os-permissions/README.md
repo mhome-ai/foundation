@@ -21,9 +21,11 @@ change feed; consumers still need initial/reconnect reads and passive rechecks w
 platform supplies no change notification.
 
 Only explicit Bluetooth requests initialize Core Bluetooth. Only an explicit Local Network request
-starts a process-owned Bonjour monitor. Its state callback updates the latest network observation,
-including a later waiting/error state. Repeated explicit requests replace that monitor, with at most
-one live browser. Status reads do not start a probe or raise a prompt. Local Network has no general
+starts one process-owned temporary Bonjour advertisement. Only a successful service-registration
+callback establishes `granted`; binding a port or starting a browser does not. The listener uses an
+ephemeral port, advertises no business data, and rejects incoming connections. Withdrawal clears
+earlier evidence; later waiting/error callbacks update it. Repeated explicit requests replace this
+monitor, keeping at most one listener. Status reads do not start a probe or raise a prompt. Local Network has no general
 passive authorization API: its report is operation evidence, with the original observation time,
 not a guaranteed live reading of the System Settings switch. A fresh process has no such evidence.
 The monitor does not enumerate or return discovered devices.

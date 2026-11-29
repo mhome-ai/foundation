@@ -80,9 +80,10 @@ void os_permissions_reminders_request(PermissionCompletion done, void *context) 
     }
 }
 
-// Explicit requests install one process-owned Bonjour monitor. Passive queries
-// only read the most recent observation; they never start a network operation.
-static nw_browser_t networkBrowser;
+// A browser becoming ready only confirms that browsing was registered. Require
+// successful Bonjour advertisement before reporting usable local-network access.
+// This listener carries no business data and rejects every incoming connection.
+static nw_listener_t networkListener;
 static uint64_t networkGeneration;
 
 void os_permissions_network_request(void (*changed)(int)) {
@@ -93,26 +94,44 @@ void os_permissions_network_request(void (*changed)(int)) {
     });
     dispatch_async(queue, ^{
         uint64_t generation = ++networkGeneration;
-        if (networkBrowser != nil) nw_browser_cancel(networkBrowser);
-        nw_browse_descriptor_t descriptor = nw_browse_descriptor_create_bonjour_service("_meow-permission._tcp", "local.");
-        nw_parameters_t parameters = nw_parameters_create();
-        networkBrowser = nw_browser_create(descriptor, parameters);
-        nw_browser_set_queue(networkBrowser, queue);
-        nw_browser_set_state_changed_handler(networkBrowser, ^(nw_browser_state_t state, nw_error_t error) {
+        if (networkListener != nil) nw_listener_cancel(networkListener);
+        nw_parameters_t parameters = nw_parameters_create_secure_tcp(
+            NW_PARAMETERS_DISABLE_PROTOCOL, NW_PARAMETERS_DEFAULT_CONFIGURATION);
+        networkListener = nw_listener_create(parameters);
+        if (networkListener == nil) {
+            changed(-1);
+            return;
+        }
+        NSString *name = [@"meow-permission-" stringByAppendingString:NSUUID.UUID.UUIDString];
+        nw_advertise_descriptor_t descriptor = nw_advertise_descriptor_create_bonjour_service(
+            name.UTF8String, "_meow-permission._tcp", "local.");
+        nw_listener_set_advertise_descriptor(networkListener, descriptor);
+        nw_listener_set_queue(networkListener, queue);
+        nw_listener_set_new_connection_handler(networkListener, ^(nw_connection_t connection) {
+            nw_connection_cancel(connection);
+        });
+        nw_listener_set_advertised_endpoint_changed_handler(networkListener, ^(nw_endpoint_t endpoint, bool added) {
+            (void)endpoint;
             if (generation != networkGeneration) return;
-            if (state == nw_browser_state_ready) {
-                changed(0);
-            } else if (state == nw_browser_state_waiting || state == nw_browser_state_failed) {
+            // 0 is completed advertisement; 1 withdraws earlier operation evidence.
+            changed(added ? 0 : 1);
+        });
+        nw_listener_set_state_changed_handler(networkListener, ^(nw_listener_state_t state, nw_error_t error) {
+            if (generation != networkGeneration) return;
+            // Listener ready only means its TCP port is bound, not that Bonjour
+            // advertising passed the privacy check. Keep the request pending.
+            if (state == nw_listener_state_waiting || state == nw_listener_state_failed) {
                 int code = error != nil && nw_error_get_error_domain(error) == nw_error_domain_dns
                     ? nw_error_get_error_code(error) : -1;
                 changed(code);
             }
-            if (state == nw_browser_state_failed) {
-                nw_browser_cancel(networkBrowser);
-                networkBrowser = nil;
+            if (state == nw_listener_state_failed) {
+                ++networkGeneration;
+                nw_listener_cancel(networkListener);
+                networkListener = nil;
             }
         });
-        nw_browser_start(networkBrowser);
+        nw_listener_start(networkListener);
     });
 }
 
