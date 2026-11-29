@@ -50,7 +50,7 @@ Facade with its authorized display context, including timestamp presentation.
 | Pure BLE without a usable Hub Relay | Report unsupported/pending transport honestly; no fake scan success, arbitrary Plugin install or second grant |
 | App disappears after accepted inputs/handoff | Device/Core finish while valid authority/carrier exists; App is not the role coordinator |
 | Restart, expiry, lost or uncertain reply | Pause; another authorized Client may explicitly retry the same Plan/candidate, without reopening a window; timeout never proves absence |
-| Receipt received, crash before operating authentication | Fresh mode-3 readback from Core's same committed record, then same-key operating probe; no replacement key or business replay |
+| Receipt received, crash before operating authentication | Explicitly authorized mode-3 retry repeats the same idempotent `wave.commit`, reads Core's actual committed record for a fresh receipt, then authenticates the same operating key; no new candidate or business replay |
 | Standalone confirmed removal | Revoke sole grant, fence stale work, rotate generation, preserve network/other ecosystems; uncertain result stays pending |
 | Combined product | Whole-product ownership; component-only unbind rejected by device/Core/Cloud; functions may disable independently |
 | Reset interrupted | Persist common reset barrier before cleanup; resume cleanup before old credentials start; roles/root identity and trust rollback floors survive normal reset/upgrade |

@@ -2128,6 +2128,149 @@
         },
         "canHostHub": true
       }
+    },
+    {
+      "name": "public-description-hint",
+      "kind": "publicDescription",
+      "value": {
+        "product": {
+          "protocolVersion": 1,
+          "ownership": "space",
+          "environment": "dev",
+          "identity": {
+            "id": "fictional-product",
+            "keyId": "p256:698bea63dc44a344663ff1429aea10842df27b6b991ef25866b2c6c02cdcc5be"
+          },
+          "generation": "11111111111111111111111111111111",
+          "components": [
+            {
+              "role": "host",
+              "identity": {
+                "id": "fictional-host",
+                "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              }
+            },
+            {
+              "role": "pod",
+              "identity": {
+                "id": "fictional-pod",
+                "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              }
+            },
+            {
+              "role": "wave",
+              "identity": {
+                "id": "fictional-wave",
+                "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              }
+            }
+          ],
+          "network": {
+            "owner": "external",
+            "lan": true,
+            "ble": false
+          },
+          "canHostHub": true
+        },
+        "rootPublicPoint": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"
+      },
+      "valid": true
+    },
+    {
+      "name": "public-description-fingerprint-mismatch",
+      "kind": "publicDescription",
+      "value": {
+        "product": {
+          "protocolVersion": 1,
+          "ownership": "space",
+          "environment": "dev",
+          "identity": {
+            "id": "fictional-product",
+            "keyId": "p256:0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "generation": "11111111111111111111111111111111",
+          "components": [
+            {
+              "role": "host",
+              "identity": {
+                "id": "fictional-host",
+                "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              }
+            },
+            {
+              "role": "pod",
+              "identity": {
+                "id": "fictional-pod",
+                "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              }
+            },
+            {
+              "role": "wave",
+              "identity": {
+                "id": "fictional-wave",
+                "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              }
+            }
+          ],
+          "network": {
+            "owner": "external",
+            "lan": true,
+            "ble": false
+          },
+          "canHostHub": true
+        },
+        "rootPublicPoint": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"
+      },
+      "valid": false,
+      "schemaValid": true
+    },
+    {
+      "name": "public-description-must-not-expose-space",
+      "kind": "publicDescription",
+      "value": {
+        "product": {
+          "protocolVersion": 1,
+          "ownership": "space",
+          "environment": "dev",
+          "identity": {
+            "id": "fictional-product",
+            "keyId": "p256:698bea63dc44a344663ff1429aea10842df27b6b991ef25866b2c6c02cdcc5be"
+          },
+          "generation": "11111111111111111111111111111111",
+          "components": [
+            {
+              "role": "host",
+              "identity": {
+                "id": "fictional-host",
+                "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              }
+            },
+            {
+              "role": "pod",
+              "identity": {
+                "id": "fictional-pod",
+                "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              }
+            },
+            {
+              "role": "wave",
+              "identity": {
+                "id": "fictional-wave",
+                "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              }
+            }
+          ],
+          "network": {
+            "owner": "external",
+            "lan": true,
+            "ble": false
+          },
+          "canHostHub": true
+        },
+        "rootPublicPoint": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+        "spaceId": "private"
+      },
+      "valid": false
     }
   ]
 }

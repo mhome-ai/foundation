@@ -1064,6 +1064,87 @@
           "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
         }
       }
+    },
+    "operationProof": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "pattern": "^[!-~]+(?![\\s\\S])"
+    },
+    "waveBegin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "operationProof",
+        "deviceNonce",
+        "profile"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "operationProof": {
+          "$ref": "#/$defs/operationProof"
+        },
+        "deviceNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "waveCommit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationProof",
+        "grantId",
+        "attemptId",
+        "deviceNonce",
+        "profile"
+      ],
+      "properties": {
+        "operationProof": {
+          "$ref": "#/$defs/operationProof"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "attemptId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "deviceNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "publicDescription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "rootPublicPoint"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "rootPublicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        }
+      }
     }
   }
 }

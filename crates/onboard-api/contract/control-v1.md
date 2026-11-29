@@ -21,6 +21,28 @@ a signature/key ID without the actual public point does not transport that key.
 
 ## Paired carrier
 
+An unauthenticated public-description read bootstraps discovery, including a new
+authorized Client with no cached identity. On a fresh byte-stream connection send
+exactly `MOP` + byte 1 (4 bytes). The device replies `MOD` + byte 1, a big-endian
+u32 JSON length (1..2048), and exactly `{product,rootPublicPoint}`. The point is
+130 lowercase hex characters encoding the actual uncompressed P-256 root. Close
+the connection after this one reply. Duplicate/unknown members and trailing input
+are invalid. No saved Space, Plan, status, physical window, credentials or proof
+is public. Reading neither changes storage nor opens a window or bootstraps time.
+Reject reads while frozen/reset-pending. Use a two-second absolute read/reply
+budget and only an idle operation workspace; do not evict an active control
+exchange. The initial four-byte prefix also has a two-second budget.
+
+The descriptor is an **untrusted hint**, even after structural, on-curve and
+`p256:SHA-256(point)` fingerprint checks. Use it to request the original approved
+Plan from Cloud and pin the subsequent normal control connection. Compare the
+authenticated description to the hint; Cloud still requires the current Owner,
+fresh connection binding and actual root possession before authorizing access.
+No saved-mode zero-root fallback is permitted. Discovery advertises
+`_meow-onboard._tcp.local.` on the control stream port; operating Wave discovery
+retains `_meow-wave._tcp.local.`. BLE byte carriers use the same bounded read;
+their radio service/reassembly implementation remains a separate acceptance gate.
+
 Reuse Wave's selected SRP-6a/3072/SHA-512 and pinned mutual TLS 1.3 primitives,
 including CertificateVerify, Finished and bidirectional encrypted context
 confirmation. Keep the existing algorithm/certificate-role/pin checks; paired
@@ -187,10 +209,9 @@ No public HTTP/IPC route is registered by this table.
 | `start` / `{plan,authorizationProof}` | `status` / `{status}` after durable acceptance | Authorized Client -> common engine; never directly to roles |
 | `status.get` / `{operationId}` | `status` / `{status}`, or `empty` / `{}` | Authorized Client -> saved operation reader |
 | `hub.authorize` / `{proof}` | `ok` / `{}` | Actual selected Hub key -> device control gate |
-| `wave.begin` / `{product,operationProof,deviceNonce}` | `wave.challenge` / `{nonce}` | Pending device Wave action -> Core; Core creates fresh root-possession challenge |
+| `wave.begin` / `{product,operationProof,deviceNonce,profile}` | `wave.challenge` / `{nonce}` | Pending device Wave action without a saved native grant -> Core; Core creates fresh root-possession challenge |
 | `wave.possession` / `{proof}` | `wave.candidate` / `{proof}` after durable candidate save | Product root -> Core approval verifier; Core candidate key -> device |
-| `wave.commit` / `{grantId,attemptId,deviceNonce}` | `wave.receipt` / `{proof}` after Core durable commitment | Device with confirmed native grant -> actual Core credential owner |
-| `wave.reconcile` / `{grantId,attemptId,deviceNonce}` | `wave.receipt` / `{proof}`, or `wave.absent` / `{}` from authenticated saved facts | Same pending device action -> Core saved-candidate reader |
+| `wave.commit` / `{operationProof,grantId,attemptId,deviceNonce,profile}` | `wave.receipt` / `{proof}` after Core durable readback | Device with durably saved native grant -> actual Core credential owner; the same idempotent command is used on first confirmation and explicit retry |
 
 Every error reply is `error` / `{code}`, a bounded 1..64 ASCII reason identifier;
 no secret, raw token or password is reflected. Proof fields are nonempty compact
@@ -199,8 +220,10 @@ JWS with their purpose-specific cap (8192 operation/control/role, 4096 managemen
 Describe reports public trust version progress only, never the saved Space/Plan.
 `trust.begin` is requested only after root/signer metadata is prepared; applying
 metadata cancels any pending live nonce. It is independent of control-nonce begin.
-`wave.absent` is permitted only after authenticated record lookup under the exact
-approved operation; timeout/unknown-grant on an unauthenticated path is no answer.
+There is no `wave.reconcile` or `wave.absent` message. A missing Core candidate
+returns `error` with code `candidate_missing`; it never authorizes replacement or
+clearing the device's saved grant. Timeout or a failed/unknown database result is
+not an authenticated statement that a record is absent.
 
 Before authorization only describe/trust/authorization.begin/authority.challenge
 and the appropriate authorize request are available. Mode 1/2 Clients cannot call
@@ -229,9 +252,35 @@ starting `04`. Check its fingerprint, RFC 7638 header kid, exact fact, actual
 pinned Hub carrier and candidate ES256 proof before native device commitment.
 All ES256 signatures use raw R||S and exactly alg/typ/kid protected members.
 
-The device first saves its same grant/candidate, then sends wave.commit with a
-fresh receipt nonce. Core authenticates the request under the exact operation,
-durably records commitment and signs `AdmissionFact` with its Hub identity key,
+`profile` is the device's current 32-byte operating-protocol profile encoded as
+64 lowercase hexadecimal characters. It is learned on the authenticated control
+carrier, not from unauthenticated discovery. It is not product identity, an
+Integration prerequisite or part of `AdmissionFact`. Its use for operating
+authentication does not publish business routes or bypass inventory validation.
+
+Before an initial candidate response, Core verifies the root's Wave possession
+proof and current online Cloud approval. If the exact installation/operation
+already has a candidate, Core reuses its saved grant, attempt and private key and
+signs a new candidate proof for the current nonce/channel. It never rotates that
+candidate on retry. A mismatched operation, committed record without a matching
+device grant, or removing record is an error.
+
+The device first durably saves and reads back its same grant/candidate, then sends
+`wave.commit` with a fresh receipt nonce and its currently accepted operation
+proof. Core checks actual root possession on the pinned mode-3 TLS carrier, the
+exact Product/Plan and current online Cloud approval on EVERY confirmation,
+including retries. A Hub control proof or a previous successful approval is not
+authority for this write. The fresh grant's JTI and receipt nonce/channel may
+change; installation generation, Plan, grant, attempt and candidate key may not.
+
+In a FULL-synchronous transaction under the local Hub/lifecycle fence, Core
+compares the complete saved candidate tuple. A matching `candidate` transitions
+atomically to `committed`; a matching `committed` is read without another binding
+write. Missing, mismatched, revoked or `removing` records are rejected without
+allocation, replacement or resurrection. A lost transaction result requires an
+actual readback before deciding what happened; timeout never means rollback.
+After commitment Core reads the actual committed credential record and signs
+`AdmissionFact` with its Hub identity key,
 type `meow-onboard-wave-committed+jws`, reflecting that receipt nonce and current
 channel. A signature over a lookup supplied by an adapter is insufficient: this
 issuer reads the actual committed credential record before signing. Compare the
@@ -241,11 +290,22 @@ channel change on authenticated retry. Do not allocate a replacement candidate.
 After the receipt, Core closes control and opens per-device operational mTLS.
 Device accepts completion only when that exact key authenticates and both durable
 outcomes are known. On reboot/lost volatile receipt before operating access, the
-same action pauses. Explicit same-Plan retry authenticates mode 3 again and reads
-wave.reconcile to obtain a new nonce/channel-bound receipt from Core's same saved
-record, then repeats only operating authentication. It does not replay commit or
-business commands. Core uncommitted/missing state is reconciled explicitly; no
-receipt or timeout is treated as confirmed absence on the device's behalf.
+same action pauses. Explicit same-Plan retry accepts fresh operation authority
+and authenticates mode 3 again. The device reads its actual native store: if it
+has the matching grant it directly repeats `wave.commit`, without `wave.begin`,
+candidate allocation or a native credential rewrite. The command completes a
+still-pending Core candidate or returns a fresh nonce/channel-bound receipt from
+the same committed record, then repeats operating authentication. If no native
+grant was saved, the device runs `wave.begin`/`wave.possession` and accepts only
+the original same-operation candidate. No recovery path replays business commands
+or silently manufactures replacement credentials.
+
+Only after verifying this receipt may a pending role admit the narrow operating
+mTLS probe (`session.open` and exact `grant.lookup`). Business commands, inventory,
+subscriptions and removal remain blocked until the common engine confirms the
+Wave role. A reboot loses the volatile receipt/probe permission and requires a
+fresh explicitly authorized confirmation. Healthy previously confirmed roles
+keep their ordinary offline operating behavior.
 
 The two-session limit is retained. Core closes the control session after its
 durable receipt before opening the separately keyed operational session. Client

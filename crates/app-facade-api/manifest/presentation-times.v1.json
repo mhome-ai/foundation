@@ -545,5 +545,25 @@
       "updatedAt",
       "expiresAt"
     ]
+  },
+  "/local/onboard/lan/start": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
+  },
+  "/local/onboard/lan/retry": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
+  },
+  "/local/onboard/lan/observe": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
+  },
+  "/local/onboard/status": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
   }
 }

@@ -6,9 +6,41 @@ use serde::{Deserialize, Serialize};
 pub const CONTROL_PROOF_TYPE: &str = "meow-onboard-control+jws";
 pub const HUB_CONTROL_PROOF_TYPE: &str = "meow-onboard-hub-control+jws";
 pub const CONTROL_FRAME_LIMIT: usize = 16_384;
+pub const PUBLIC_DESCRIPTION_LIMIT: usize = 2_048;
 pub const CONTROL_CLIENT_HELLO_BYTES: usize = 4 + 1 + 1 + 16 + 65 + 32 + 16;
 pub const CONTROL_SERVER_HELLO_BYTES: usize =
     4 + CONTROL_CLIENT_HELLO_BYTES + 16 + 65 + 32 + 16 + 16;
+
+/// Unauthenticated discovery hint. Consumers must additionally validate the
+/// point on P-256 and authenticate it through the normal pinned control carrier.
+/// This DTO never proves ownership, saved operation state or platform approval.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PublicDescription {
+    pub product: Product,
+    pub root_public_point: String,
+}
+
+impl PublicDescription {
+    /// Check canonical encoding and root fingerprint, not curve membership,
+    /// possession or authenticity. Those belong to the crypto/carrier consumer.
+    pub fn root_point(&self) -> Result<[u8; 65], &'static str> {
+        use sha2::{Digest, Sha256};
+        self.product.validate()?;
+        if !hex(&self.root_public_point, 130) || !self.root_public_point.starts_with("04") {
+            return Err("invalid public root encoding");
+        }
+        let mut point = [0u8; 65];
+        for (i, byte) in point.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&self.root_public_point[i * 2..i * 2 + 2], 16)
+                .map_err(|_| "invalid public root encoding")?;
+        }
+        if self.product.identity.key_id != format!("p256:{:x}", Sha256::digest(point)) {
+            return Err("public root fingerprint mismatch");
+        }
+        Ok(point)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

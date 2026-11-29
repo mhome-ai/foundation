@@ -21,6 +21,7 @@ pub mod integration_presentation;
 pub mod interaction_flow;
 pub mod messaging;
 pub mod nfc;
+pub mod onboard;
 pub mod plugin;
 pub mod pod;
 pub mod pod_call;

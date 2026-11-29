@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 pub mod admission;
 pub mod authority;
+pub mod carrier;
 pub mod control;
 pub mod trust;
 

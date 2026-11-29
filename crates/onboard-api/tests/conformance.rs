@@ -36,6 +36,8 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
             case["name"]
         );
         let accepted = match kind {
+            "publicDescription" => serde_json::from_value::<PublicDescription>(value)
+                .is_ok_and(|s| s.root_point().is_ok()),
             "product" => serde_json::from_value::<Product>(value).is_ok_and(|p| {
                 if p.validate().is_err() {
                     return false;
@@ -120,6 +122,13 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
                 .is_ok_and(|s| with_admission_context(case, |context| s.validate(context).is_ok())),
             "waveCandidateProof" => serde_json::from_value::<WaveCandidateProof>(value)
                 .is_ok_and(|s| with_admission_context(case, |context| s.validate(context).is_ok())),
+            "waveBegin" => serde_json::from_value::<WaveBegin>(value).is_ok_and(|s| {
+                s.validate(&serde_json::from_value(case["product"].clone()).unwrap())
+                    .is_ok()
+            }),
+            "waveCommit" => {
+                serde_json::from_value::<WaveCommit>(value).is_ok_and(|s| s.validate().is_ok())
+            }
             _ => panic!("unhandled fixture kind: {kind}"),
         };
         assert_eq!(accepted, expected, "Rust: {}", case["name"]);

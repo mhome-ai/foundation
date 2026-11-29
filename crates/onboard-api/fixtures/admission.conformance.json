@@ -2029,6 +2029,279 @@
       },
       "valid": false,
       "schemaValid": true
+    },
+    {
+      "name": "idempotent-wave-commit-current-proof",
+      "kind": "waveCommit",
+      "valid": true,
+      "value": {
+        "operationProof": "a.b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-missing-current-authority",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-unbounded-profile",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a.b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "44444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-legacy-alias",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a.b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444",
+        "grant": "11111111111111111111111111111111"
+      }
+    },
+    {
+      "name": "wave-commit-invalid-attempt",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a.b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-proof-whitespace",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-proof-trailing-newline",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a.b.c\n",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-commit-profile-trailing-newline",
+      "kind": "waveCommit",
+      "valid": false,
+      "value": {
+        "operationProof": "a.b.c",
+        "grantId": "11111111111111111111111111111111",
+        "attemptId": "22222222222222222222222222222222",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444\n"
+      }
+    },
+    {
+      "name": "wave-begin-authenticated-profile",
+      "kind": "waveBegin",
+      "valid": true,
+      "product": {
+        "protocolVersion": 1,
+        "ownership": "space",
+        "environment": "dev",
+        "identity": {
+          "id": "fictional-product",
+          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+        },
+        "generation": "11111111111111111111111111111111",
+        "components": [
+          {
+            "role": "host",
+            "identity": {
+              "id": "fictional-host",
+              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+            }
+          },
+          {
+            "role": "pod",
+            "identity": {
+              "id": "fictional-pod",
+              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+            }
+          },
+          {
+            "role": "wave",
+            "identity": {
+              "id": "fictional-wave",
+              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+            }
+          }
+        ],
+        "network": {
+          "owner": "external",
+          "lan": true,
+          "ble": false
+        },
+        "canHostHub": true
+      },
+      "value": {
+        "product": {
+          "protocolVersion": 1,
+          "ownership": "space",
+          "environment": "dev",
+          "identity": {
+            "id": "fictional-product",
+            "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          },
+          "generation": "11111111111111111111111111111111",
+          "components": [
+            {
+              "role": "host",
+              "identity": {
+                "id": "fictional-host",
+                "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              }
+            },
+            {
+              "role": "pod",
+              "identity": {
+                "id": "fictional-pod",
+                "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              }
+            },
+            {
+              "role": "wave",
+              "identity": {
+                "id": "fictional-wave",
+                "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              }
+            }
+          ],
+          "network": {
+            "owner": "external",
+            "lan": true,
+            "ble": false
+          },
+          "canHostHub": true
+        },
+        "operationProof": "a.b.c",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "name": "wave-begin-substituted-generation",
+      "kind": "waveBegin",
+      "valid": false,
+      "schemaValid": true,
+      "product": {
+        "protocolVersion": 1,
+        "ownership": "space",
+        "environment": "dev",
+        "identity": {
+          "id": "fictional-product",
+          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+        },
+        "generation": "11111111111111111111111111111111",
+        "components": [
+          {
+            "role": "host",
+            "identity": {
+              "id": "fictional-host",
+              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+            }
+          },
+          {
+            "role": "pod",
+            "identity": {
+              "id": "fictional-pod",
+              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+            }
+          },
+          {
+            "role": "wave",
+            "identity": {
+              "id": "fictional-wave",
+              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+            }
+          }
+        ],
+        "network": {
+          "owner": "external",
+          "lan": true,
+          "ble": false
+        },
+        "canHostHub": true
+      },
+      "value": {
+        "product": {
+          "protocolVersion": 1,
+          "ownership": "space",
+          "environment": "dev",
+          "identity": {
+            "id": "fictional-product",
+            "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          },
+          "generation": "ffffffffffffffffffffffffffffffff",
+          "components": [
+            {
+              "role": "host",
+              "identity": {
+                "id": "fictional-host",
+                "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              }
+            },
+            {
+              "role": "pod",
+              "identity": {
+                "id": "fictional-pod",
+                "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              }
+            },
+            {
+              "role": "wave",
+              "identity": {
+                "id": "fictional-wave",
+                "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              }
+            }
+          ],
+          "network": {
+            "owner": "external",
+            "lan": true,
+            "ble": false
+          },
+          "canHostHub": true
+        },
+        "operationProof": "a.b.c",
+        "deviceNonce": "33333333333333333333333333333333",
+        "profile": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
     }
   ]
 }

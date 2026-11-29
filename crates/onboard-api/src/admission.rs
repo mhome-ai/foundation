@@ -8,6 +8,62 @@ pub const WAVE_POSSESSION_TYPE: &str = "meow-onboard-wave-possession+jws";
 pub const WAVE_CANDIDATE_TYPE: &str = "meow-onboard-wave-candidate+jws";
 pub const WAVE_COMMITTED_TYPE: &str = "meow-onboard-wave-committed+jws";
 
+fn operation_proof(proof: &str) -> bool {
+    !proof.is_empty() && proof.len() <= 8192 && proof.bytes().all(|b| (0x21..=0x7e).contains(&b))
+}
+
+/// Device request before it has a native grant. Actual Cloud approval and root
+/// possession precede candidate creation. Deliberately not Debug: contains proof.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WaveBegin {
+    pub product: Product,
+    pub operation_proof: String,
+    pub device_nonce: String,
+    pub profile: String,
+}
+
+impl WaveBegin {
+    pub fn validate(&self, authenticated_product: &Product) -> Result<(), &'static str> {
+        authenticated_product.validate()?;
+        if self.product != *authenticated_product
+            || !operation_proof(&self.operation_proof)
+            || !hex(&self.device_nonce, 32)
+            || !hex(&self.profile, 64)
+        {
+            return Err("invalid Wave begin request or authenticated product");
+        }
+        Ok(())
+    }
+}
+
+/// The one idempotent confirmation command, also used after explicit recovery.
+/// Shape validation is not authority. Core must check the current proof online,
+/// actual pinned product/Plan and its complete durable candidate before mutation.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WaveCommit {
+    pub operation_proof: String,
+    pub grant_id: String,
+    pub attempt_id: String,
+    pub device_nonce: String,
+    pub profile: String,
+}
+
+impl WaveCommit {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if !operation_proof(&self.operation_proof)
+            || !hex(&self.grant_id, 32)
+            || !hex(&self.attempt_id, 32)
+            || !hex(&self.device_nonce, 32)
+            || !hex(&self.profile, 64)
+        {
+            return Err("invalid Wave confirmation request");
+        }
+        Ok(())
+    }
+}
+
 /// Expected facts from the actual operation and authenticated Core connection.
 /// For first-Hub products, admitted_hub is the authenticated durable resolution,
 /// not a replacement Plan or a caller-supplied success boolean.

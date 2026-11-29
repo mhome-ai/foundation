@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.165.0",
+  "contractVersion": "1.166.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -391,7 +391,8 @@
     "/app/suggestion/handle": "spaceWrite",
     "/app/suggestion/list": "spaceRead",
     "/app/suggestion/settings/get": "spaceRead",
-    "/app/suggestion/settings/save": "spaceWrite"
+    "/app/suggestion/settings/save": "spaceWrite",
+    "/app/onboard/lan/attach": "spaceManage"
   },
   "nodePrefix": "/app/plugin/",
   "serviceOperations": [
