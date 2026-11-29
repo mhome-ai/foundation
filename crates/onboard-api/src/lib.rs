@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
+pub mod admission;
 pub mod authority;
+pub mod control;
+pub mod trust;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const MAX_ID_BYTES: usize = 64;
@@ -321,6 +324,7 @@ impl Status {
         let actual: BTreeSet<_> = self.components.iter().map(|c| c.role).collect();
         if actual != expected
             || actual.len() != self.components.len()
+            || self.updated_at_ms == 0
             || self.updated_at_ms > MAX_SAFE_TIMESTAMP
         {
             return Err("invalid operation result");

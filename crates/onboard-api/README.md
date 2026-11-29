@@ -16,7 +16,11 @@ Integrations must never revoke a completed onboarding result.
 
 See [onboarding v1](contract/onboarding-v1.md), the
 [authority profile](contract/authority-v1.md) and
-[product lifecycle](contract/product-lifecycle-v1.md). The claim types cover exact
+[product lifecycle](contract/product-lifecycle-v1.md),
+[protected control](contract/control-v1.md) and
+[platform trust refresh](contract/trust-refresh-v1.md).
+[Consumer boundaries](contract/consumer-boundaries-v1.md) fixes message/record
+owners, required cases and precise removal/retention at cutover. The claim types cover exact
 operation binding, bounded UTC-millisecond lifetimes and fresh challenge binding.
 `Product::operation_owner` selects the single installed runtime for all seven role sets.
 Failures, restart and expired authority pause unfinished work for explicit user

@@ -498,7 +498,7 @@
         },
         "updatedAtMs": {
           "type": "integer",
-          "minimum": 0,
+          "minimum": 1,
           "maximum": 9007199254740991
         }
       },
@@ -693,6 +693,375 @@
         "challengeDigest": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "controlBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceNonce",
+        "callerKeyId",
+        "channelDigest"
+      ],
+      "properties": {
+        "deviceNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "callerKeyId": {
+          "type": "string",
+          "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "channelDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "controlGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "binding",
+        "access"
+      ],
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/operationGrant"
+        },
+        "binding": {
+          "$ref": "#/$defs/controlBinding"
+        },
+        "access": {
+          "enum": [
+            "observe",
+            "continue"
+          ]
+        }
+      }
+    },
+    "hubControlProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "product",
+        "plan",
+        "binding"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/identity"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        },
+        "binding": {
+          "$ref": "#/$defs/controlBinding"
+        }
+      }
+    },
+    "rsaPublicKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kty",
+        "kid",
+        "n",
+        "e"
+      ],
+      "properties": {
+        "kty": {
+          "const": "RSA"
+        },
+        "kid": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}(?![\\s\\S])"
+        },
+        "n": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{342,683}(?![\\s\\S])"
+        },
+        "e": {
+          "const": "AQAB"
+        }
+      }
+    },
+    "rootTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "fromVersion",
+        "toVersion",
+        "key"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "fromVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "toVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "key": {
+          "$ref": "#/$defs/rsaPublicKey"
+        }
+      }
+    },
+    "signerManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "rootVersion",
+        "signerVersion",
+        "key"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "rootVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "signerVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "key": {
+          "$ref": "#/$defs/rsaPublicKey"
+        }
+      }
+    },
+    "trustSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "rootVersion",
+        "signerVersion",
+        "keySetVersion",
+        "deviceNonce",
+        "keys",
+        "keySetDigest",
+        "issuedAtMs",
+        "expiresAtMs"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "rootVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "signerVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "keySetVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "deviceNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/rsaPublicKey"
+          }
+        },
+        "keySetDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "issuedAtMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expiresAtMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "wavePossession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "product",
+        "plan",
+        "component",
+        "hub",
+        "nonce",
+        "channelDigest"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/identity"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        },
+        "component": {
+          "$ref": "#/$defs/identity"
+        },
+        "hub": {
+          "$ref": "#/$defs/identity"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "channelDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "admissionFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "environment",
+        "product",
+        "plan",
+        "component",
+        "hub",
+        "grantId",
+        "attemptId",
+        "candidateKeyId",
+        "deviceNonce",
+        "channelDigest"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "dev",
+            "e2e"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/identity"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        },
+        "component": {
+          "$ref": "#/$defs/identity"
+        },
+        "hub": {
+          "$ref": "#/$defs/identity"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "attemptId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "candidateKeyId": {
+          "type": "string",
+          "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "deviceNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "channelDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "waveCandidateProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact",
+        "publicPoint"
+      ],
+      "properties": {
+        "fact": {
+          "$ref": "#/$defs/admissionFact"
+        },
+        "publicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
         }
       }
     }

@@ -25,7 +25,9 @@ new effects. Completion does not itself terminate the ordinary role credentials.
 
 Use compact JWS with unpadded base64url and a three-member protected header:
 `alg`, `typ`, `kid`. Cloud signs RS256 using the existing configured Cloud signing
-key infrastructure; this does not create a second signing-key lifecycle.
+key infrastructure. Platform trust refresh has a separate, purpose-isolated
+management/refresh authority under [trust refresh v1](trust-refresh-v1.md); it
+does not reuse business keys as its update trust anchors.
 Unknown protected-header members and duplicate JSON member names are rejected.
 The accepted key set is environment-specific, provisioned or refreshed through the
 configured trusted Cloud. Honor disabled keys and key-set rollback checks. Never
@@ -34,7 +36,7 @@ signing key; it is not the product's P-256 point fingerprint.
 
 The operation grant has `typ:meow-onboard-operation+jws`. Its payload is exactly
 `OperationGrant`: `protocolVersion`, `iss:meow-onboard-authority`,
-`aud:meow-product-onboard`, `sub` (approving User ID), fresh 128-bit hex `jti`,
+`aud:meow-product-onboard`, `sub` (User authorizing this grant), fresh 128-bit hex `jti`,
 `environment`, `product` (root identity), the complete `plan`, `issuedAtMs` and
 `expiresAtMs`. Times are UTC epoch milliseconds, **not JWT NumericDate seconds**.
 There are no generic permissions, package IDs, User refresh tokens or operating
@@ -50,6 +52,11 @@ The operation verifier must be wired to that real root identity. Cloud and Hub
 component admissions also authenticate a fresh root-signed exchange, rather than
 redeeming a copied operation token as an unbound bearer credential. The signed
 plan authorizes only its declared components in the same Space.
+
+Protected status and retry additionally require the fresh caller/session binding
+in [control v1](control-v1.md). An OperationGrant authenticates neither the App
+nor the current connection. Any Client implementation may participate; no official
+Client publisher or manufacturer device certification is required.
 
 ## User retry and root possession
 
@@ -84,7 +91,7 @@ enter the public operation journal or status.
    bytes, not a reserialized JSON payload. ES256 signatures use 64-byte R||S.
 4. Cloud verifies the root public point saved with the approval, the signature,
    digest and challenge expiry, then consumes its server nonce once. It rechecks
-   the approving User's current Owner authority and the admitted Hub/setup intent.
+   the requesting User's current Owner authority and the admitted Hub/setup intent.
    Only then may it issue another short-lived grant for the exact same operation.
 
 A lost approval reply does not change the approval, candidates or component grants;

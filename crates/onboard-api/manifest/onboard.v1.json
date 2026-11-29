@@ -1,14 +1,21 @@
 {
   "protocol": "mhome.onboard",
-  "contractVersion": "0.3.0",
+  "contractVersion": "0.4.0",
   "wireVersion": 1,
   "schema": "schema/onboard.v1.schema.json",
   "fixtures": "fixtures/conformance.json",
   "contracts": [
     "contract/onboarding-v1.md",
     "contract/authority-v1.md",
-    "contract/product-lifecycle-v1.md"
+    "contract/product-lifecycle-v1.md",
+    "contract/control-v1.md",
+    "contract/trust-refresh-v1.md",
+    "contract/consumer-boundaries-v1.md"
   ],
   "businessIntegrationRequired": false,
-  "authorityFixtures": "fixtures/authority.conformance.json"
+  "authorityFixtures": "fixtures/authority.conformance.json",
+  "controlFixtures": "fixtures/control.conformance.json",
+  "trustFixtures": "fixtures/trust.conformance.json",
+  "admissionFixtures": "fixtures/admission.conformance.json",
+  "controlWireFixtures": "fixtures/control.wire.json"
 }

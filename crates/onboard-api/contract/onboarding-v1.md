@@ -6,6 +6,8 @@ adapters must be delivered before advertising an operational entrypoint. This
 document is not a list of registered App/CLI routes. There is no legacy wire or
 stored-state fallback.
 
+[Protected control](control-v1.md) defines caller/session authentication and
+[platform trust refresh](trust-refresh-v1.md) defines live trust maintenance.
 [Operation authority](authority-v1.md) defines the signed grant, possession and
 user-retry profile. [Product lifecycle](product-lifecycle-v1.md) defines the unique
 runtime owner and whole-product management/removal boundaries.
@@ -111,9 +113,10 @@ separate and does not inherit this Space-only restriction.
 
 Wi-Fi devices use protected Client BLE only for initial network setup. The BLE
 phase carries the selected public Hub identity or explicit first-Hub network
-permit, never User refresh tokens or component business credentials. The device
-owns the network trial and persists the network only after its actual owner
-confirms success. Ordinary Space devices must discover and verify the exact Hub
+permit, never User refresh tokens or component business credentials. Before any network effect, the device accepts the exact authorized Plan through
+the same operation engine and saves its pending network action. The device owns
+the network trial and persists the network only after its actual owner confirms
+success. Ordinary Space devices must discover and verify the exact Hub
 through the trial interface within 30 seconds after receiving an IP. Failure
 discards the trial and preserves the previously committed configuration.
 
@@ -123,8 +126,10 @@ recovery, without satisfying its LAN test by discovering itself. Those exception
 must be derived from verified device/cloud facts, not a caller boolean.
 
 After network commit the commissioner establishes a fresh paired LAN session and
-checks the same root identity, generation and operation. It submits the complete
-product authorization once; it does not request each role's credential separately.
+checks the same root identity, generation and saved operation. The pending
+network action stays `needsInput:lan_handoff_required` until that authenticated
+handoff; no role or shared binding is committed over Wi-Fi-setup BLE. Continuation
+uses the same Plan, not a second operation or individual role credential requests.
 Already-networked products skip the BLE prelude. Pure BLE products use their
 protected operational carrier and do not invent an IP or Wi-Fi requirement.
 
@@ -163,7 +168,9 @@ must retain enough protected facts to recover lost replies without re-pairing.
 
 `Status` exposes the Plan, phase, state, declared component results, bounded reason
 code and `updatedAtMs` (UTC epoch milliseconds, not seconds; maximum JavaScript
-safe integer). It contains no passwords, PINs, tokens or private keys. An App
+safe integer; strictly positive for every public operation result). An explicit
+trusted local installation may save an empty private identity/generation record
+without UTC; that is not an operation or public Status. It contains no passwords, PINs, tokens or private keys. An App
 cache or a successful request acknowledgment cannot manufacture completion.
 
 ## Storage, reset and upgrades

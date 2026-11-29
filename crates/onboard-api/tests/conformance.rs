@@ -1,4 +1,7 @@
+use onboard_api::admission::*;
 use onboard_api::authority::*;
+use onboard_api::control::*;
+use onboard_api::trust::*;
 use onboard_api::*;
 use serde_json::Value;
 
@@ -9,6 +12,9 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
     let cases: Vec<Value> = [
         include_str!("../fixtures/conformance.json"),
         include_str!("../fixtures/authority.conformance.json"),
+        include_str!("../fixtures/control.conformance.json"),
+        include_str!("../fixtures/trust.conformance.json"),
+        include_str!("../fixtures/admission.conformance.json"),
     ]
     .into_iter()
     .flat_map(|text| {
@@ -25,7 +31,7 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
         let validator = jsonschema::validator_for(&selected).unwrap();
         assert_eq!(
             validator.is_valid(&value),
-            expected,
+            case["schemaValid"].as_bool().unwrap_or(expected),
             "schema: {}",
             case["name"]
         );
@@ -74,10 +80,79 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
                 s.validate(case["challengeDigest"].as_str().unwrap())
                     .is_ok()
             }),
+            "controlGrant" => serde_json::from_value::<ControlGrant>(value).is_ok_and(|s| {
+                s.validate(
+                    &serde_json::from_value(case["product"].clone()).unwrap(),
+                    &serde_json::from_value(case["plan"].clone()).unwrap(),
+                    &serde_json::from_value(case["binding"].clone()).unwrap(),
+                    serde_json::from_value(case["requiredAccess"].clone()).unwrap(),
+                    case["nowMs"].as_u64().unwrap(),
+                )
+                .is_ok()
+            }),
+            "hubControlProof" => serde_json::from_value::<HubControlProof>(value).is_ok_and(|s| {
+                s.validate(
+                    &serde_json::from_value(case["product"].clone()).unwrap(),
+                    &serde_json::from_value(case["plan"].clone()).unwrap(),
+                    &serde_json::from_value(case["binding"].clone()).unwrap(),
+                )
+                .is_ok()
+            }),
+            "rootTransition" => serde_json::from_value::<RootTransition>(value).is_ok_and(|s| {
+                s.validate(
+                    serde_json::from_value(case["environment"].clone()).unwrap(),
+                    case["currentRootVersion"].as_u64().unwrap(),
+                    case["currentRootKid"].as_str().unwrap(),
+                )
+                .is_ok()
+            }),
+            "signerManifest" => serde_json::from_value::<SignerManifest>(value)
+                .is_ok_and(|s| with_trust_context(case, |context| s.validate(context).is_ok())),
+            "trustSnapshot" => serde_json::from_value::<TrustSnapshot>(value).is_ok_and(|s| {
+                with_trust_context(case, |context| {
+                    s.validate(context, case["deviceNonce"].as_str().unwrap())
+                        .is_ok()
+                })
+            }),
+            "wavePossession" => serde_json::from_value::<WavePossession>(value)
+                .is_ok_and(|s| with_admission_context(case, |context| s.validate(context).is_ok())),
+            "admissionFact" => serde_json::from_value::<AdmissionFact>(value)
+                .is_ok_and(|s| with_admission_context(case, |context| s.validate(context).is_ok())),
+            "waveCandidateProof" => serde_json::from_value::<WaveCandidateProof>(value)
+                .is_ok_and(|s| with_admission_context(case, |context| s.validate(context).is_ok())),
             _ => panic!("unhandled fixture kind: {kind}"),
         };
         assert_eq!(accepted, expected, "Rust: {}", case["name"]);
     }
+}
+
+fn with_admission_context(case: &Value, run: impl FnOnce(&AdmissionContext<'_>) -> bool) -> bool {
+    let product = serde_json::from_value(case["expectedProduct"].clone()).unwrap();
+    let plan = serde_json::from_value(case["expectedPlan"].clone()).unwrap();
+    let hub = serde_json::from_value(case["admittedHub"].clone()).unwrap();
+    run(&AdmissionContext {
+        product: &product,
+        plan: &plan,
+        admitted_hub: &hub,
+        nonce: case["expectedNonce"].as_str().unwrap(),
+        channel_digest: case["expectedChannel"].as_str().unwrap(),
+    })
+}
+
+fn with_trust_context(case: &Value, run: impl FnOnce(&TrustContext<'_>) -> bool) -> bool {
+    let signer: Option<SignerManifest> =
+        serde_json::from_value(case["storedSigner"].clone()).unwrap();
+    let floor = &case["keySetFloor"];
+    run(&TrustContext {
+        environment: serde_json::from_value(case["environment"].clone()).unwrap(),
+        root_version: case["rootVersion"].as_u64().unwrap(),
+        root_kid: case["rootKid"].as_str().unwrap(),
+        signer: signer.as_ref(),
+        key_set: floor.as_object().map(|_| KeySetFloor {
+            version: floor["version"].as_u64().unwrap(),
+            digest: floor["digest"].as_str().unwrap(),
+        }),
+    })
 }
 
 fn product_and_plan() -> (Product, Plan) {
@@ -149,4 +224,63 @@ fn status_cannot_hide_missing_components_or_convert_pending_work_to_success() {
         .collect();
     status.updated_at_ms = MAX_SAFE_TIMESTAMP + 1;
     assert!(status.validate(&product).is_err());
+    status.updated_at_ms = 0;
+    assert!(status.validate(&product).is_err());
+}
+
+#[test]
+fn maximal_public_trust_projection_fits_the_separate_control_bounds() {
+    let corpus: Value =
+        serde_json::from_str(include_str!("../fixtures/trust.conformance.json")).unwrap();
+    let snapshot = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "snapshot-eight-maximal-keys")
+        .unwrap();
+    let value: TrustSnapshot = serde_json::from_value(snapshot["value"].clone()).unwrap();
+    assert_eq!(value.keys.len(), MAX_BUSINESS_KEYS);
+    assert!(value.keys.iter().all(|k| k.n.len() == 683));
+    assert!(serde_json::to_vec(&value).unwrap().len() <= 8192);
+    // Unpadded base64url bound, two dots, maximum RSA-4096 signature. These
+    // reserve control-only memory, not every 1024-byte business session.
+    let encoded = |size: usize| (size * 8).div_ceil(6);
+    assert_eq!(encoded(192) + 2 + encoded(8192) + encoded(512), 11864);
+    assert!(11864 < MAX_SNAPSHOT_PROOF && MAX_SNAPSHOT_PROOF < CONTROL_FRAME_LIMIT);
+    assert_eq!(MAX_TRUST_DECODED_BYTES, 8896);
+    assert!(encoded(192) + 2 + encoded(2048) + encoded(512) < MAX_METADATA_PROOF);
+    assert!(2 * MAX_METADATA_PROOF + 64 < CONTROL_FRAME_LIMIT);
+}
+
+#[test]
+fn readback_receipt_can_refresh_nonce_and_channel_but_never_replace_the_saved_candidate() {
+    let corpus: Value =
+        serde_json::from_str(include_str!("../fixtures/admission.conformance.json")).unwrap();
+    let case = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "core-committed-fact-valid")
+        .unwrap();
+    let saved: AdmissionFact = serde_json::from_value(case["value"].clone()).unwrap();
+    let mut fresh = saved.clone();
+    fresh.device_nonce = "f".repeat(32);
+    fresh.channel_digest = "e".repeat(64);
+    assert!(fresh.same_candidate(&saved));
+    for path in [
+        "/product/id",
+        "/plan/generation",
+        "/plan/operationId",
+        "/plan/space/spaceId",
+        "/component/id",
+        "/hub/keyId",
+        "/grantId",
+        "/attemptId",
+        "/candidateKeyId",
+    ] {
+        let mut value = case["value"].clone();
+        *value.pointer_mut(path).unwrap() = "changed".into();
+        let changed: AdmissionFact = serde_json::from_value(value).unwrap();
+        assert!(!changed.same_candidate(&saved), "{path}");
+    }
 }
