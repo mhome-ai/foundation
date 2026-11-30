@@ -17,7 +17,7 @@ follow the Space execution authority on both local Core and cloud.
 | `/app/widget/list` | `{}` | Summaries: id, displayName, description, type, tag; Data adds dataType/repeated. No list mode or full-definition catalog |
 | `/app/widget/detail/get` | `{ids}` | Existing ordered `items` with `widget` configuration; no value, next or nextTimestamp |
 | `/app/widget/value/get` | `{ids}` | Ordered `items` with `resource: {widgetId, revision, value, next?, nextTimestamp?}` |
-| `/app/automation/status` | `{ids}` | Ordered `items` with `resource: {automationId, enabled, runnable, corrupted, running, blocked, lastRunAt}`; temporary programs also include `expireAt` |
+| `/app/automation/status` | `{ids}` | Ordered `items` with `resource: {automationId, enabled, runnable, lastExecution, running, blocked, lastRunAt}`; temporary programs also include `expireAt` |
 | `/app/graph/relations/get` | `{resource: {kind, id}}` | `{resource, relations: [{from, relation, to, capabilityIds?}]}` |
 
 Device list and detail discriminate status using `group`: physical Devices (`false`)
@@ -136,3 +136,16 @@ a Core Device Group or require a separate parent Entity. Optional `setupStatus`
 (`pending`, `failed`, `ready`) describes initial provider admission independently
 of user enablement and subsequent online/offline observations. Essential device
 lists retain both fields.
+
+### Latest execution result
+
+`lastExecution` is null until the current definition revision has a completed execution.
+Otherwise it contains `{revision, threadId, instanceId, finishedAt, outcome}`.
+`finishedAt` is UTC epoch milliseconds in Full responses; Essential uses the declared
+display timezone. `outcome` is one of `SUCCEEDED`, `FAILED`, `INTERRUPTED`, `CANCELLED`.
+This is the latest completed execution, not a permanent health flag or an assessment
+of every branch/member. Saving a new revision hides the previous result. Enable and
+disable alone preserve it. Out-of-order reports cannot replace a newer result.
+The small activity summary is independent of detailed diagnostic retention and does
+not add an activity-history row. Suppression follows the existing runtime outcome;
+there is no separate suppressed terminal state. The durable `corrupted` flag is removed.

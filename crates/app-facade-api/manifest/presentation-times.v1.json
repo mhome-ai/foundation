@@ -2,7 +2,8 @@
   "/app/automation/status": {
     "ms": [
       "items.*.resource.lastRunAt",
-      "items.*.resource.expireAt"
+      "items.*.resource.expireAt",
+      "items.*.resource.lastExecution.finishedAt"
     ]
   },
   "/app/automation/activity/recent/list": {
@@ -99,9 +100,11 @@
       "automations.*.timestamp",
       "automations.*.createdAt",
       "automations.*.updatedAt",
-      "automations.*.enabledAt"
+      "automations.*.enabledAt",
+      "automations.*.lastExecution.finishedAt"
     ]
   },
+  "/app/presentation/automation/overview/get": { "ms": ["lastExecution.finishedAt"] },
   "/app/presentation/widget/list": {
     "ms": [
       "items.*.nextTimestamp"
@@ -119,7 +122,8 @@
       "items.*.resource.updatedAt",
       "items.*.resource.enabledAt",
       "items.*.resource.lastRunAt",
-      "items.*.resource.expireAt"
+      "items.*.resource.expireAt",
+      "items.*.resource.lastExecution.finishedAt"
     ]
   },
   "/app/nfc/list": {

@@ -71,7 +71,7 @@
         "name",
         "type",
         "enabled",
-        "corrupted",
+        "lastExecution",
         "runnable",
         "running",
         "blocked",
@@ -95,11 +95,12 @@
         "enabled": {
           "type": "boolean"
         },
-        "corrupted": {
-          "type": "boolean"
-        },
         "pendingOperation": {
-          "enum": ["create", "update", "delete"]
+          "enum": [
+            "create",
+            "update",
+            "delete"
+          ]
         },
         "saveIncomplete": {
           "type": "boolean"
@@ -133,6 +134,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "lastExecution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/lastExecution"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -160,7 +171,7 @@
         "type",
         "enabled",
         "runnable",
-        "corrupted",
+        "lastExecution",
         "blocked",
         "widgets"
       ],
@@ -180,11 +191,12 @@
         "runnable": {
           "type": "boolean"
         },
-        "corrupted": {
-          "type": "boolean"
-        },
         "pendingOperation": {
-          "enum": ["create", "update", "delete"]
+          "enum": [
+            "create",
+            "update",
+            "delete"
+          ]
         },
         "saveIncomplete": {
           "type": "boolean"
@@ -197,6 +209,16 @@
           "items": {
             "type": "object"
           }
+        },
+        "lastExecution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/lastExecution"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -246,7 +268,7 @@
         "name",
         "type",
         "enabled",
-        "corrupted",
+        "lastExecution",
         "runnable",
         "running",
         "blocked",
@@ -274,11 +296,12 @@
         "enabled": {
           "type": "boolean"
         },
-        "corrupted": {
-          "type": "boolean"
-        },
         "pendingOperation": {
-          "enum": ["create", "update", "delete"]
+          "enum": [
+            "create",
+            "update",
+            "delete"
+          ]
         },
         "saveIncomplete": {
           "type": "boolean"
@@ -329,6 +352,16 @@
           "type": [
             "integer",
             "null"
+          ]
+        },
+        "lastExecution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/lastExecution"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }
@@ -613,6 +646,39 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "lastExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "threadId",
+        "instanceId",
+        "finishedAt",
+        "outcome"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer"
+        },
+        "threadId": {
+          "type": "integer"
+        },
+        "instanceId": {
+          "type": "string"
+        },
+        "finishedAt": {
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "SUCCEEDED",
+            "FAILED",
+            "INTERRUPTED",
+            "CANCELLED"
+          ]
         }
       }
     }

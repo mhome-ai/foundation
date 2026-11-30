@@ -210,7 +210,7 @@ fn ui_mutations_have_explicit_authority_and_generated_execution_is_closed() {
 
 #[test]
 fn selected_summary_times_and_saved_projection_match_the_schema() {
-    let value = json!({"items":[{"requestedId":"a","found":true,"resource":{"id":"a","automationId":"a","name":"Light","type":"RECURRING","enabled":true,"corrupted":false,"saveIncomplete":true,"runnable":true,"running":false,"blocked":false,"hasExpire":false,"timestamp":1793088060000i64,"createdAt":0,"updatedAt":0,"enabledAt":0,"tags":[],"temp":false,"lastRunAt":1793088060000i64,"expireAt":null}},{"requestedId":"missing","found":false}]});
+    let value = json!({"items":[{"requestedId":"a","found":true,"resource":{"id":"a","automationId":"a","name":"Light","type":"RECURRING","enabled":true,"lastExecution":null,"saveIncomplete":true,"runnable":true,"running":false,"blocked":false,"hasExpire":false,"timestamp":1793088060000i64,"createdAt":0,"updatedAt":0,"enabledAt":0,"tags":[],"temp":false,"lastRunAt":1793088060000i64,"expireAt":null}},{"requestedId":"missing","found":false}]});
     let parsed: SummariesOutput = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(parsed.items.len(), 2);
     assert!(
@@ -251,7 +251,7 @@ fn selected_summary_times_and_saved_projection_match_the_schema() {
 fn automation_presentation_accepts_an_optional_boolean_save_state() {
     let item = json!({
         "id":"a", "name":"Lights", "type":"RECURRING", "enabled":false,
-        "runnable":true, "corrupted":false, "blocked":false
+        "runnable":true, "lastExecution":null, "blocked":false
     });
     let mut list_item = item.clone();
     list_item["running"] = json!(false);
@@ -285,4 +285,61 @@ fn automation_presentation_accepts_an_optional_boolean_save_state() {
         value["saveIncomplete"] = json!("true");
         assert!(!validator.is_valid(&value), "{value}");
     }
+}
+
+#[test]
+fn latest_execution_has_closed_outcomes_and_localized_completion_time() {
+    let mut schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/automation-presentation.v1.schema.json"
+    ))
+    .unwrap();
+    schema["$ref"] = json!("#/$defs/lastExecution");
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    for outcome in ["SUCCEEDED", "FAILED", "INTERRUPTED", "CANCELLED"] {
+        let result = json!({"revision": 3, "threadId": 2, "instanceId": "run", "finishedAt": 1793088060000i64, "outcome": outcome});
+        assert!(validator.is_valid(&result));
+        let parsed: LastExecution = serde_json::from_value(result.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), result);
+        for (target, value) in [
+            (OVERVIEW_GET_TARGET, json!({"lastExecution": result})),
+            (
+                LIST_TARGET,
+                json!({"automations": [{"lastExecution": result}]}),
+            ),
+            (
+                SUMMARIES_GET,
+                json!({"items": [{"resource": {"lastExecution": result}}]}),
+            ),
+            (
+                "/app/automation/status",
+                json!({"items": [{"resource": {"lastExecution": result}}]}),
+            ),
+        ] {
+            let full = serde_json::to_value(
+                app_facade_api::response::present_in_timezone(
+                    target,
+                    value.clone(),
+                    app_facade_api::ResponseDetail::Full,
+                    "Asia/Shanghai",
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(full["data"], value);
+            let essential = serde_json::to_value(
+                app_facade_api::response::present_in_timezone(
+                    target,
+                    value,
+                    app_facade_api::ResponseDetail::Essential,
+                    "Asia/Shanghai",
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            let text = essential["data"].as_str().unwrap();
+            assert!(text.contains(outcome), "{text}");
+            assert!(text.contains("2026-10-27 16:01:00 +08:00"), "{text}");
+        }
+    }
+    assert!(!validator.is_valid(&json!({"revision": 3, "threadId": 2, "instanceId": "run", "finishedAt": 1, "outcome": "SUPPRESSED"})));
 }

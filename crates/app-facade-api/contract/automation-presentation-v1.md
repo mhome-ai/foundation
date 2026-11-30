@@ -7,8 +7,8 @@ Full and Essential use the same business read scope; UI requests Full.
 | Target | Input | Output and read boundary |
 | --- | --- | --- |
 | `/app/presentation/automation/names/get` | `{ids}`: 1–100 selected, trimmed/deduplicated IDs | `{automations: {id: label}}`. Missing IDs omitted. Selected definition metadata only; no source downloads, parsing, state, history or graph reads. |
-| `/app/presentation/automation/list` | `{type: "RECURRING" \| "TASK_FLOW"}` | `{automations}`: current-type regular user programs, with labels, runnable/health/expiry metadata, enabled/running/blocked, last-run `timestamp`, status timestamps and tags. No temporary-program, Group, Widget, snapshot, graph or authored-source expansion. |
-| `/app/presentation/automation/overview/get` | `{automationId}`: nonblank, trimmed | `{id,name,type,enabled,runnable,corrupted,blocked,saveIncomplete?,widgets}`. Selected metadata, status, cloud quota display state and owned Widget configuration/current values. No source, graph traversal, running history or snapshots. Missing definition is not-found. |
+| `/app/presentation/automation/list` | `{type: "RECURRING" \| "TASK_FLOW"}` | `{automations}`: current-type regular user programs, with labels, runnable/last-execution/expiry metadata, enabled/running/blocked, last-run `timestamp`, status timestamps and tags. No temporary-program, Group, Widget, snapshot, graph or authored-source expansion. |
+| `/app/presentation/automation/overview/get` | `{automationId}`: nonblank, trimmed | `{id,name,type,enabled,runnable,lastExecution,blocked,saveIncomplete?,widgets}`. Selected metadata, status, cloud quota display state and owned Widget configuration/current values. No source, graph traversal, running history or snapshots. Missing definition is not-found. |
 | `/app/presentation/automation/placements/get` | `{automationId}`: nonblank, trimmed | `{canvases:[{id,name,containsAutomation}]}`. Matches both owned Widget-to-Card relations and dedicated Automation Cards by `meta.automationId`, against Canvas leaf IDs including composition members. Backends read current-Space Card records to resolve these business references; responses contain only Canvas labels and membership flags. Retains existing default-canvas initialization when the Space has none. |
 
 Labels use saved preferredName, then the script-derived saved name, then the
@@ -89,3 +89,16 @@ The script-source editor and all legacy `/automation/*` Controller routes are
 retired. Configuration editing retains the existing internal save behavior;
 public `/app/automation/save` retains its independent validated-source contract
 for Agent/CLI/MCP. Internal compiler/format capabilities remain available.
+
+### Latest execution result
+
+`lastExecution` is null until the current definition revision has a completed execution.
+Otherwise it contains `{revision, threadId, instanceId, finishedAt, outcome}`.
+`finishedAt` is UTC epoch milliseconds in Full responses; Essential uses the declared
+display timezone. `outcome` is one of `SUCCEEDED`, `FAILED`, `INTERRUPTED`, `CANCELLED`.
+This is the latest completed execution, not a permanent health flag or an assessment
+of every branch/member. Saving a new revision hides the previous result. Enable and
+disable alone preserve it. Out-of-order reports cannot replace a newer result.
+The small activity summary is independent of detailed diagnostic retention and does
+not add an activity-history row. Suppression follows the existing runtime outcome;
+there is no separate suppressed terminal state. The durable `corrupted` flag is removed.

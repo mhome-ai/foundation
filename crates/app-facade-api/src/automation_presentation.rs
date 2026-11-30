@@ -3,6 +3,26 @@ use crate::resource_read::ResourceIdsInput;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Result of one completed execution, not an Automation health assessment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ExecutionOutcome {
+    Succeeded,
+    Failed,
+    Interrupted,
+    Cancelled,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastExecution {
+    pub revision: i64,
+    pub thread_id: i32,
+    pub instance_id: String,
+    pub finished_at: i64,
+    pub outcome: ExecutionOutcome,
+}
+
 pub const NAMES_GET_TARGET: &str = "/app/presentation/automation/names/get";
 pub const LIST_TARGET: &str = "/app/presentation/automation/list";
 pub const OVERVIEW_GET_TARGET: &str = "/app/presentation/automation/overview/get";
@@ -66,7 +86,8 @@ pub struct ListItem {
     pub name: String,
     pub r#type: String,
     pub enabled: bool,
-    pub corrupted: bool,
+    #[serde(default)]
+    pub last_execution: Option<LastExecution>,
     #[serde(default)]
     pub save_incomplete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -90,7 +111,8 @@ pub struct OverviewOutput {
     pub r#type: String,
     pub enabled: bool,
     pub runnable: bool,
-    pub corrupted: bool,
+    #[serde(default)]
+    pub last_execution: Option<LastExecution>,
     #[serde(default)]
     pub save_incomplete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
