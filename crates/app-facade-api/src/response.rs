@@ -14,6 +14,31 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
     if let Some(outcome) = space::outcome(target, &data) {
         return outcome;
     }
+    if target == "/app/automation/diagnostic/get" {
+        let warnings: Vec<_> = data["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|item| item["logsMissing"].as_bool() == Some(true))
+            .map(|item| crate::FacadeProblem {
+                code: "DIAGNOSTIC_LOGS_UNAVAILABLE".into(),
+                message:
+                    "Some retained execution logs are unavailable; available evidence is included"
+                        .into(),
+                details: Some(json!({"automationId":item["automationId"],
+                    "threadId":item["threadId"],"instanceId":item["instanceId"]})),
+            })
+            .collect();
+        return if warnings.is_empty() {
+            FacadeResponse::success(data)
+        } else {
+            warnings
+                .into_iter()
+                .fold(FacadeResponse::partial(data), |response, warning| {
+                    response.with_warning(warning)
+                })
+        };
+    }
     if target == crate::group::DETAIL {
         let warnings: Vec<_> = data
             .get("items")

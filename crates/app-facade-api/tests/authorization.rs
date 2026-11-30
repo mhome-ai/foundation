@@ -396,7 +396,6 @@ fn execution_records_are_read_only_but_stopping_requires_write() {
     use authorization::OperationPolicy::{SpaceRead, SpaceWrite};
     for target in [
         "/app/automation/diagnostic/get",
-        "/app/automation/diagnostic/read",
         "/app/automation/instance/list",
     ] {
         assert_eq!(authorization::required(target), Some(SpaceRead));

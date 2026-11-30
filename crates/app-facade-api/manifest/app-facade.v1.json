@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.166.0",
+  "contractVersion": "1.167.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -398,7 +398,6 @@
         "/app/automation/instance/stop",
         "/app/automation/instance/list",
         "/app/automation/diagnostic/get",
-        "/app/automation/diagnostic/read",
         "/app/automation/rename",
         "/app/automation/description/update"
       ]

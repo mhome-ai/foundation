@@ -60,28 +60,21 @@ An already absent and cleaned definition is a completed delete target.
   completed before the stop request keeps its actual outcome; ordinary success
   may already have discarded its details. Already performed effects are not undone.
   A started external call without a result is uncertain, not a confirmed failure.
-- `/app/automation/diagnostic/get` takes `{automationId, cursor?, limit?}` and returns
-  `{diagnostics, nextCursor}`. The default page size is 50, with a maximum of 100.
-  Follow `nextCursor` until absent.
-  Cursors are opaque and bound to the authorized Space and Automation. Metadata
-  is ordered by frozen completion time (capture time while active), then thread and
-  raw instance identity, all newest first. Each thread exposes its latest 10 retained
-  terminal instances across revisions. Failed/interrupted, DEBUG and explicitly
-  stopped/captured executions share this quota; ordinary successful
-  runs create no run-history event and retain no completed execution detail; their
-  checkpoint objects are reclaimed asynchronously. Last-run state remains separate.
-  Active captures are additional. `availableAt` records first terminal publication;
-  there is no `expiresAt` or age expiry. Reads/retries and richer updates never refresh
-  terminal order. Internal storage may buffer about 20 records before batch trimming
-  to 10; periodic cleanup handles lower volume and failed object deletion. Buffered
-  older terminal records are unavailable through both list and direct-read APIs.
-  Active and pending-publication bytes are protected until settlement/acknowledgement.
-- `/app/automation/diagnostic/read` takes the execution identity and optional
-  `cursor`, and returns `{logs, nextCursor}`. Follow the opaque cursor for older
-  events. Pages contain up to 100 events with a target size of 256 KiB; a single
-  larger event is returned intact. Pagination never removes stored content.
-  Missing or damaged bodies produce an error; they are never represented as an
-  empty successful page.
+- `/app/automation/diagnostic/get` takes only `{automationId}` and returns
+  `{diagnostics}`. Every retained execution record includes its complete `logs`
+  array. Records and logs are newest first; there is no public cursor, limit,
+  separate metadata listing or per-instance log request. The backend consumes
+  internal journal pages without removing events or truncating their contents.
+  Each thread exposes its latest 10 retained terminal instances across revisions.
+  Failed/interrupted, DEBUG and explicitly stopped/captured executions share this
+  quota; ordinary successful runs retain no completed execution detail. Active
+  captures are additional. Retention has no age expiry and is unchanged by reads.
+  Internal storage may buffer about 20 records before trimming to 10; buffered
+  older records remain unavailable. Deleting the Automation removes its evidence.
+  Missing or damaged log bodies set that record's `logsMissing` to true and yield
+  a `partial` Facade outcome with `DIAGNOSTIC_LOGS_UNAVAILABLE` warnings. Metadata,
+  other instances and all successfully read log events remain available. An empty
+  retained record list is a successful `{diagnostics: []}` response.
 
 Events contain `sequence`, `timestamp`, `kind`, `operationId`, `level`, `message`
 and `details`. Ordinary events describe actual action/read requests, their results,

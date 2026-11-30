@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.166.0",
+  "contractVersion": "1.167.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -39,7 +39,6 @@
     "/app/automation/description/update": "spaceWrite",
     "/app/automation/detail/get": "spaceRead",
     "/app/automation/diagnostic/get": "spaceRead",
-    "/app/automation/diagnostic/read": "spaceRead",
     "/app/automation/instance/stop": "spaceWrite",
     "/app/automation/instance/list": "spaceRead",
     "/app/automation/list": "spaceRead",

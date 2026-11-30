@@ -47,13 +47,14 @@
     ]
   },
   "/app/automation/instance/list": { "ms": ["instances.*.startedAt"] },
-  "/app/automation/diagnostic/read": { "ms": ["logs.*.timestamp", "logs.*.details.dueAt"] },
   "/app/automation/diagnostic/get": {
     "ms": [
       "diagnostics.*.timestamp",
       "diagnostics.*.startedAt",
       "diagnostics.*.finishedAt",
-      "diagnostics.*.availableAt"
+      "diagnostics.*.availableAt",
+      "diagnostics.*.logs.*.timestamp",
+      "diagnostics.*.logs.*.details.dueAt"
     ]
   },
   "/app/group/list": {
