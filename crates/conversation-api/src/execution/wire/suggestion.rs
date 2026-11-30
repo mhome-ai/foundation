@@ -56,12 +56,18 @@ pub struct SuggestionFailure {
 fn deserialize_closed<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: serde::Deserializer<'de>,
-    T: Deserialize<'de>,
+    T: serde::de::DeserializeOwned,
 {
+    // Restore JSON numbers from Serde's buffered representation before decoding
+    // typed fields. With serde_json/arbitrary_precision, buffered decimals are
+    // maps that a typed f64 visitor cannot consume directly. Value understands
+    // that representation and retains precision for JSON data.
+    let json = Value::deserialize(deserializer)?;
     let mut unknown = None;
-    let value = serde_ignored::deserialize(deserializer, |path| {
+    let value = serde_ignored::deserialize(json, |path| {
         unknown.get_or_insert_with(|| path.to_string());
-    })?;
+    })
+    .map_err(serde::de::Error::custom)?;
     match unknown {
         Some(path) => Err(serde::de::Error::custom(format!(
             "unknown protocol field: {path}"

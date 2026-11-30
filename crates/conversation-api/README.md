@@ -66,6 +66,12 @@ operation derivation; it does not erase the distinct authority contracts. The
 background Facade adapter must restrict access to authorized reads and script
 validation regardless of what the prompt says.
 
+Suggestion wire decoding supports both ordinary `serde_json` and its
+`arbitrary_precision` feature, including decimal model parameters inside the
+internally tagged payload. Closed protocol fields still reject unknown keys and
+incorrect types; opaque JSON documents retain their JSON number representation.
+CI runs the execution contract tests with both feature sets.
+
 `schema/execution/suggestion.v1.schema.json` and its shared conformance fixtures
 define this new context. Existing conversation frames and execution wire payloads
 are unchanged; declaring a context does not dispatch a task or register an RPC.

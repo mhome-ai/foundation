@@ -70,6 +70,9 @@ jobs:
       - name: Test
         working-directory: ${{ steps.source.outputs.directory || github.workspace }}
         run: cargo test --workspace --locked
+      - name: Test cloud JSON number decoding
+        working-directory: ${{ steps.source.outputs.directory || github.workspace }}
+        run: cargo test -p mhome-conversation-api --features serde_json/arbitrary_precision --locked
       - name: Build documentation
         working-directory: ${{ steps.source.outputs.directory || github.workspace }}
         run: cargo doc --workspace --no-deps --locked

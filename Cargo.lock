@@ -1536,7 +1536,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mhome-app-facade-api"
-version = "1.170.0"
+version = "1.170.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1565,7 +1565,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-ble-commission"
-version = "0.18.27"
+version = "0.18.28"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1594,7 +1594,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-conversation-api"
-version = "5.8.3"
+version = "5.8.4"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1610,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.81.0"
+version = "1.81.1"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1635,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "1.17.7"
+version = "1.17.8"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1707,7 +1707,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.8"
+version = "1.5.9"
 dependencies = [
  "cc",
  "mhome-core-api",
