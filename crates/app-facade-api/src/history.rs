@@ -50,7 +50,8 @@ impl HistoryRangeInput {
             return Err("startAt must be before endAt".into());
         }
         let ceil = |time: chrono::DateTime<chrono::FixedOffset>| {
-            time.timestamp_millis() + i64::from(time.timestamp_subsec_nanos() % 1_000_000 != 0)
+            time.timestamp_millis()
+                + i64::from(!time.timestamp_subsec_nanos().is_multiple_of(1_000_000))
         };
         Ok(HistoryRange {
             start_ms: start.map(ceil),
