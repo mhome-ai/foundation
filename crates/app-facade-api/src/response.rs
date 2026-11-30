@@ -160,7 +160,9 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
         return FacadeResponse::error("OPERATION_FAILED", message).with_details(data);
     }
     let incomplete = match target {
-        "/app/device/enable" | "/app/device/disable" => nonempty(&data, "pendingIds"),
+        "/app/device/enable" | "/app/device/disable" => {
+            nonempty(&data, "pendingIds") || nonempty(&data, "issues")
+        }
         "/app/room/devices/move" => nonempty(&data, "notMoved"),
         "/app/room/devices/remove" => nonempty(&data, "notRemoved"),
         "/app/capability/invoke" | "/app/capability/invoke/json" => nonempty(&data, "errors"),
@@ -348,6 +350,7 @@ fn device_briefs(data: &Value) -> Value {
                         "entityId"
                             | "name"
                             | "active"
+                            | "lifecycle"
                             | "applyState"
                             | "roomId"
                             | "roomName"

@@ -464,7 +464,8 @@
           "availabilityStatus": "unavailable",
           "blueprintIds": [
             "light"
-          ]
+          ],
+          "lifecycle": "disabling"
         },
         {
           "entityId": "g:1",
@@ -498,7 +499,8 @@
           "availabilityStatus": "unavailable",
           "blueprintIds": [
             "light"
-          ]
+          ],
+          "lifecycle": "disabling"
         },
         {
           "entityId": "g:1",
@@ -5201,6 +5203,190 @@
             "number": 0,
             "value": null
           }
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-enable-retains-mixed-issues",
+    "target": "/app/device/enable",
+    "data": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "enabledIds": [
+        "a"
+      ],
+      "alreadyEnabledIds": [],
+      "pendingIds": [
+        "b"
+      ],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "projection",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "enabledIds": [
+        "a"
+      ],
+      "alreadyEnabledIds": [],
+      "pendingIds": [
+        "b"
+      ],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "projection",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-enable-retains-post-commit-issue",
+    "target": "/app/device/enable",
+    "data": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "enabledIds": [
+        "a",
+        "b"
+      ],
+      "alreadyEnabledIds": [],
+      "pendingIds": [],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "projection",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "enabledIds": [
+        "a",
+        "b"
+      ],
+      "alreadyEnabledIds": [],
+      "pendingIds": [],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "projection",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-disable-retains-mixed-issues",
+    "target": "/app/device/disable",
+    "data": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "disabledIds": [
+        "a"
+      ],
+      "alreadyDisabledIds": [],
+      "pendingIds": [
+        "b"
+      ],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "cleanup",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "disabledIds": [
+        "a"
+      ],
+      "alreadyDisabledIds": [],
+      "pendingIds": [
+        "b"
+      ],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "cleanup",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-disable-retains-post-commit-issue",
+    "target": "/app/device/disable",
+    "data": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "disabledIds": [
+        "a",
+        "b"
+      ],
+      "alreadyDisabledIds": [],
+      "pendingIds": [],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "cleanup",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "requestedIds": [
+        "a",
+        "b"
+      ],
+      "disabledIds": [
+        "a",
+        "b"
+      ],
+      "alreadyDisabledIds": [],
+      "pendingIds": [],
+      "issues": [
+        {
+          "deviceId": "b",
+          "stage": "cleanup",
+          "code": "TEMPORARY_UNAVAILABLE",
+          "message": "Device operation could not complete"
         }
       ]
     }

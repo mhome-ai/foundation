@@ -21,13 +21,15 @@ follow the Space execution authority on both local Core and cloud.
 | `/app/graph/relations/get` | `{resource: {kind, id}}` | `{resource, relations: [{from, relation, to, capabilityIds?}]}` |
 
 Device list and detail discriminate status using `group`: physical Devices (`false`)
-always include boolean `active` and omit `applyState`; Groups (`true`) always include
-`applyState` (`applying`, `ready`, `failed`, `deleting`) and omit `active`. Both Full
+always include boolean `active` and `lifecycle` (`enabled`, `disabling`, `disabled`) and omit `applyState`; Groups (`true`) always include
+`applyState` (`applying`, `ready`, `failed`, `deleting`) and omit `active` and `lifecycle`. Both Full
 and Essential preserve these fields. `active` describes physical Twin enablement,
-not on/off or reachability. Group state comes from its stored definition, never a
+not on/off or reachability. `active` is true only for `enabled`; `disabling` means cleanup has not completed, and is not an ordinary disabled device. UI offers retry-disable for that state and does not offer enable. The persisted Twin lifecycle is authoritative; Card presence never determines enablement. The legacy Device UI entry also carries that lifecycle. Group state comes from its stored definition, never a
 Twin lookup; `ready` confirms application, not member reachability. Group diagnostics
 and application errors are available through Group detail. Device enable/disable
 accepts physical IDs only. This does not add Group enablement or alter lifecycle writes.
+
+See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and retry behavior.
 
 Observation batches accept 1–100 IDs, reject blanks, trim and deduplicate preserving
 request order. Every normalized ID gets `{requestedId, found, resource?}`; missing
