@@ -1,94 +1,53 @@
-# Wave authorization management
+# Wave authorization and business management
 
 These Hub-routed App Facades require current-Space Manage access and an active
-local Hub. Each physical Wave device permits at most one Space grant at a time,
-for both Wi-Fi and pure BLE. New addition requires an unbound device and an
-explicit local initial/recovery window; no additional-Space invitation exists.
-Moving to another Space requires confirmed removal or a local Wave reset first.
-Connection capacity is separate from this one-grant policy.
-They do not make Wave devices Hosts, Nodes or Plugins. No device URL,
-Space/Hub selector, grant, certificate or private key is an input/output.
+local Hub. Each physical product has one Space owner. Keys, grants, certificates,
+Hub selectors and device addresses never enter these inputs or results.
 
-- `/app/wave/discover`: `{transport:"lan"|"ble"}` ->
-  `{candidates:[{candidateId,deviceId,productId,proof,purpose}]}`.
-  `productId` is a lowercase 32-hex public model lookup hint, separate from the
-  physical `deviceId`. The controller rechecks it in the protected device session
-  before saving candidate credentials or committing a grant. A mismatch requires
-  a new explicit selection. It does not attest the manufacturer or grant any
-  authority. Missing/unreachable product metadata never blocks normal addition;
-  callers show a generic Wave device label and short physical candidate reference.
-  Metadata refresh never overwrites a user-supplied Space device name.
-  LAN discovery browses `_meow-wave._tcp.local.`; it never invokes BLE Relay.
-  BLE discovery searches only bound relays for pure BLE operation. It does not
-  discover unconfigured Wi-Fi devices for network setup. The caller selects
-  exactly one transport; there is no implicit discovery or fallback.
-  Results are untrusted location hints, scoped to this caller, Space and Hub
-  generation and transport, expiring after two minutes. They never grant operation
-  authority. No connected BLE Relay, all-busy Relays or failed scans return an
-  availability error rather than a successful empty list. Partial scan coverage
-  returns available candidates with a `WAVE_BLE_DISCOVERY_INCOMPLETE` warning.
-  A successful empty scan has no such warning.
-- `/app/wave/list`: `{}` -> `{bindings:[{deviceId,grantState}]}`. States are
-  `candidate`, `committed` or `removing`; this is authorization bookkeeping, not
-  Device/Twin inventory, online state or evidence that a candidate committed on the device.
-- `/app/wave/refresh`: `{deviceId}` -> AdmissionResult. Reconcile the same saved
-  credential, validate full Entity self-description against installed contracts,
-  then use ordinary Twin source synchronization. It cannot open a pairing window.
+Physical addition uses the common device-owned operation and its Cloud approval;
+see [onboarding](../../onboard-api/contract/onboarding-v1.md). There is no separate
+Wave discovery/pair Facade or Integration Connect initial writer.
+
+- `/app/wave/list`: `{}` -> `{bindings:[{deviceId,grantState}]}`. Candidate,
+  committed and removing describe saved authorization, not reachability or Twins.
+- `/app/wave/refresh`: `{deviceId}` -> AdmissionResult. Only an already committed
+  common-operation binding may supply authenticated inventory. The operation
+  validates it against installed business contracts and feeds ordinary Twin
+  synchronization. It cannot create credentials, promote a candidate, open a
+  physical window or renew operation authority.
 - `/app/wave/remove`: `{deviceId,forgetAfterDeviceReset?:boolean}` ->
-  `{deviceId,grantState}`. An authenticated App caller with current-Space Manage
-  access requests physical grant removal. The optional flag defaults to false.
-  `removed` confirms the device revoked the grant and Core cleared the local
-  binding. `removing` is a partial outcome retaining an unconfirmed removal.
-  Retry can complete while the device still accepts the saved grant. If the
-  device already revoked it and its reply was lost, the old credential cannot
-  authenticate another attempt, even when the device is reachable. The user
-  clears Wave authorization locally on the device, then explicitly confirms
-  `forgetAfterDeviceReset:true` to clear this Space's saved binding. This confirmation
-  does not itself reset or revoke anything on the device. `unbound` means no saved
-  binding remains.
-  `forgotten` clears its saved local binding without a device revocation reply.
-  Clearing a local binding also clears its published inventory. Ordinary
-  Integration uninstall remains a separate operation.
+  `{deviceId,grantState}`. `removed` confirms authenticated device revocation and
+  local cleanup. `removing` retains an uncertain outcome for explicit recovery.
+  `unbound` reports no saved binding. After local device reset, explicit
+  `forgetAfterDeviceReset:true` may return `forgotten`; this clears bookkeeping
+  without claiming that Core reset or revoked the device. Published sources are
+  cleared with the binding. Integration uninstall is independent.
 
 AdmissionResult is `{deviceId,grantState,inventoryState,entityIds,reason?}`.
-`inventoryState:ready` means existing inventory synchronization completed;
-`unavailable` with a committed grant is a partial result. Authorization may have
-committed even when metadata/contract acquisition or inventory synchronization
-fails. A later refresh uses the existing grant, without consuming another slot.
-Missing/uninstalled or incompatible contracts never install code automatically.
-Normal Device/capability APIs own subsequent observations, control and subscriptions.
+`inventoryState:ready` means business synchronization completed. An unavailable
+business definition or endpoint preserves committed product ownership and may
+produce partial results/warnings. Business failure never starts onboarding.
+Normal Device/capability interfaces own later observations and control.
 
-Standard onboarding uses `/app/integration/connect` for a concrete local Integration
-whose compiled model declares `connectAdapter: wave`. It uses the same interactive
-start/input/resolve/next/confirm/read/retry lifecycle as other custom connections.
-The built-in typed form supports PIN6 and explicitly opened initial no-PIN windows.
-Core checks the selected resource before pairing, verifies it against authenticated
-inventory after grant confirmation, writes the normal IntegrationInstall, and
-publishes compatible entities. It creates no ordinary Connection record.
+Core initiates business inventory after successful operating confirmation, on
+Hub readiness, and through the existing resource-recovery lifecycle. These are
+bounded, cancellable derived-projection jobs, not another onboarding state
+machine. Periodic recovery need not reread products with retained Twin sources;
+resource changes can revalidate all committed products.
 
-The lifecycle response has optional top-level `warnings` for partial discovery,
-including before a device is selected. Committed authorizations are labeled
-“already added”; discovery does not assert that they are online.
+A concrete Integration with `connectAdapter:wave` may use ordinary
+`/app/integration/connect` for an explicit business association. Its one typed
+form chooses a product already bound to this Hub. There are no transport, PIN,
+window or discovery-candidate fields. Authenticated inventory must advertise the
+chosen Integration before normal Integration installation and Twin publication.
+The flow creates no ordinary Connection or product credentials.
 
-The lifecycle response includes `wave: {deviceId,grantState,inventoryState,installed,
-entityIds,warnings,reason?}`. Completed projection is `status: done`; interrupted
-setup is `status: failed, recoverable: true, canCancel: false`, preserving committed
-facts. Retry first reconciles the durable candidate/identity through authenticated
-operation. A committed grant continues installation without pairing. If the grant
-is still unconfirmed, retry returns `needs_input` with a standard typed Flow view
-for the same device. The user opens its pairing window again and re-enters its
-current PIN when required; confirmation reuses the exact saved key/grant/attempt.
-No retry replaces an existing device identity or replays a business command.
-
-The decision to request new pairing input survives Core restart. Status can return
-the reconstructed input view. Clients replace their displayed flow with this
-authoritative retry/status view, including its step and revision; they must not
-reuse commands or PINs from the previous page. Reconstructed pages use new step
-identities, while ordinary next/refresh/confirm retain their revision fences.
-Closing this input cancels only the interaction, preserving candidate credentials.
-Additional unavailable capabilities warn without erasing compatible entities.
-Preview selection does not install a business Integration. Integration uninstall
-and physical grant removal are separate operations.
-
-Credentials remain Core-local, outside ordinary Connection/privateData/Twin/sync.
-Explicit Hub migration is outside this increment. Physical target acceptance and publication remain separate from source implementation. Commands are never replayed.
+The lifecycle result retains
+`wave:{deviceId,grantState,inventoryState,installed,entityIds,warnings,reason?}`.
+Complete business projection returns `status:done`; interrupted work returns
+`status:failed,recoverable:true,canCancel:false`. An immutable accepted receipt
+survives restart. Retry resumes only business installation/synchronization for
+its original caller, device and selected resource; a removed device cannot
+resume. It never reconstructs pairing input, changes keys or repeats a business
+command. Missing definitions do not authorize arbitrary script or Plugin code
+installation. Credentials remain Core-local and outside sync/exported Twins.

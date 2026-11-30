@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.169.1",
+  "contractVersion": "1.170.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -332,7 +332,6 @@
     "/app/user/profile/avatar/prepare": "userWrite",
     "/app/user/profile/get": "userRead",
     "/app/user/profile/update": "userWrite",
-    "/app/wave/discover": "spaceManage",
     "/app/wave/list": "spaceManage",
     "/app/wave/refresh": "spaceManage",
     "/app/wave/remove": "spaceManage",
