@@ -5154,5 +5154,55 @@
         }
       ]
     }
+  },
+  {
+    "name": "household-behavior-complete-history",
+    "target": "/app/behavior/history/list",
+    "timezone": "UTC",
+    "status": "success",
+    "data": {
+      "records": [
+        {
+          "id": "b1",
+          "occurredAtMs": 500,
+          "finishedAtMs": 1001,
+          "actor": {
+            "type": "USER",
+            "userId": "u"
+          },
+          "source": {
+            "type": "APP"
+          },
+          "data": {
+            "event": "value.set",
+            "typedValue": false,
+            "number": 0,
+            "value": null
+          }
+        }
+      ]
+    },
+    "essential": {
+      "records": [
+        {
+          "id": "b1",
+          "occurredAtMs": "1970-01-01 00:00:00.500 +00:00 (UTC)",
+          "finishedAtMs": "1970-01-01 00:00:01.001 +00:00 (UTC)",
+          "actor": {
+            "type": "USER",
+            "userId": "u"
+          },
+          "source": {
+            "type": "APP"
+          },
+          "data": {
+            "event": "value.set",
+            "typedValue": false,
+            "number": 0,
+            "value": null
+          }
+        }
+      ]
+    }
   }
 ]

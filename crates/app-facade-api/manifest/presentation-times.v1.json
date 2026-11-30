@@ -566,5 +566,6 @@
     "ms": [
       "status.updatedAtMs"
     ]
-  }
+  },
+  "/app/behavior/history/list": { "ms": ["records.*.occurredAtMs", "records.*.finishedAtMs"] }
 }

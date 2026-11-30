@@ -14,7 +14,7 @@ They have no native Agent, external CLI Skill, MCP or CLI entrypoint. Shared
 - `/app/presentation/device/history/series/get`, `{deviceId, capabilityIds?: []}`:
   `{deviceId, series}` with per-capability decoded `states`, `events`, `logs`. Empty
   capability selection reads all series. This preserves chart structure; the shared
-  Device history Facade remains a bounded, merged business timeline.
+  Device history Facade returns the complete retained matching business timeline; see history-v1.md.
 - `/app/presentation/device/online/list`, `{entityIds?: []}`:
   `{devices:[{entityId,online,updatedAtSec}]}`. Normalizes and deduplicates selected
   IDs, preserves request order and returns only IDs with stored online records.

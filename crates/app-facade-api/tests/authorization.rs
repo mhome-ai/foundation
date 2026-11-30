@@ -44,6 +44,7 @@ fn manifest_and_delegation_are_strict() {
         env!("CARGO_PKG_VERSION")
     );
     assert!(!authorization::allows_service("/app/hub/restart"));
+    assert_eq!(authorization::required("/app/behavior/history/list"), Some(authorization::OperationPolicy::SpaceRead));
     assert!(authorization::allows_service("/app/artifact/internal/read"));
     assert!(authorization::required("/app/plugin/unknown").is_none());
     assert!(serde_json::from_value::<DelegatedCall>(

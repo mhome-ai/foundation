@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.168.0",
+  "contractVersion": "1.169.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -550,6 +550,12 @@
       "contract": "contract/onboard-v1.md",
       "requestTargets": [
         "/app/onboard/lan/attach"
+      ]
+    },
+    "behavior": {
+      "contract": "contract/history-v1.md",
+      "requestTargets": [
+        "/app/behavior/history/list"
       ]
     }
   },

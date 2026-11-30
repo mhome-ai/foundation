@@ -14,6 +14,7 @@ pub mod call;
 pub mod client_space;
 pub mod entity_presentation;
 pub mod group;
+pub mod history;
 pub mod host_provision;
 pub mod hub;
 pub mod integration;

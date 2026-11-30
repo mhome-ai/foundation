@@ -18,7 +18,7 @@ built-in Entity types; other types are Integration-defined.
   online status. Groups read their own observations without expanding members.
   Existing Location/AppClient endpoints return `latest: []`; missing resources use
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
-- `/app/entity/history/list` remains independent and returns at most 100 records.
+- `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 
 Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, data,
 tags (Blueprint IDs), availabilityStatus?, issue, group and entityIds (Group members).
