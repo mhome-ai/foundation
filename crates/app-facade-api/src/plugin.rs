@@ -67,6 +67,35 @@ pub struct PluginOperationInput {
     pub arguments: serde_json::Value,
 }
 
+/// Public continuation identity. Business arguments and form values stay with the caller.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginOperationReceipt {
+    pub invocation_id: String,
+    pub node_id: String,
+    pub node_type: String,
+    pub source_manifest_sha256: String,
+    pub binding_revision: String,
+    pub contract_id: String,
+    pub operation_id: String,
+}
+
+/// App Facade output, deliberately separate from the strict Node submission protocol.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase", deny_unknown_fields)]
+pub enum PluginOperationStatusOutput {
+    NotFound {
+        receipt: PluginOperationReceipt,
+    },
+    Accepted {
+        receipt: PluginOperationReceipt,
+    },
+    Completed {
+        receipt: PluginOperationReceipt,
+        result: serde_json::Value,
+    },
+}
+
 /// Private final input from the interaction host; never a model function argument.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

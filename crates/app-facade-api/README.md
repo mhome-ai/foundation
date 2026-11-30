@@ -351,3 +351,15 @@ before terminal TTL records are produced. Upgrade both the public AWS service an
 cloud instances together. An old writer that accepts expired IDs would invalidate the
 retention guarantee after collection; rolling back to that creation behavior is unsupported.
 Enabling database TTL alone does not expire rows that have no `expireAt` attribute.
+
+## Plugin operation continuation
+
+`/app/plugin/operation/status` returns `status` (`notFound`, `accepted`, or
+`completed`), the completed `result` when present, and a `receipt` containing only
+`invocationId`, `nodeId`, `nodeType`, `sourceManifestSha256`, `bindingRevision`,
+`contractId`, and `operationId`. This App Facade receipt is separate from the
+strict Node `FlowSubmissionResponse`; Node messages retain their existing shape.
+The caller keeps the original business arguments separately for a status request.
+Neither arguments nor form values/credentials are copied into the receipt.
+A successful status query does not imply business completion. Accepted input must
+be inspected with the original invocation; never replay a write to obtain a result.
