@@ -1710,10 +1710,11 @@ dependencies = [
 
 [[package]]
 name = "mhome-onboard-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
+ "mhome-crypto",
  "serde",
  "serde_json",
  "sha2 0.10.9",

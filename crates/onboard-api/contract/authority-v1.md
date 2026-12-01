@@ -24,15 +24,16 @@ Retries of a completed admission may retrieve its original outcome without start
 new effects. Completion does not itself terminate the ordinary role credentials.
 
 Use compact JWS with unpadded base64url and a three-member protected header:
-`alg`, `typ`, `kid`. Cloud signs RS256 using the existing configured Cloud signing
-key infrastructure. Platform trust refresh has a separate, purpose-isolated
+`alg`, `typ`, `kid`. Cloud signs ES256 using the configured purpose-isolated Cloud signing
+key infrastructure (P-256/SHA-256, raw 64-byte `R || S` JWS signature). Platform trust refresh has a separate, purpose-isolated
 management/refresh authority under [trust refresh v1](trust-refresh-v1.md); it
 does not reuse business keys as its update trust anchors.
 Unknown protected-header members and duplicate JSON member names are rejected.
 The accepted key set is environment-specific, provisioned or refreshed through the
 configured trusted Cloud. Honor disabled keys and key-set rollback checks. Never
 trust token-provided URLs, keys or an App-provided key set. `kid` identifies that
-signing key; it is not the product's P-256 point fingerprint.
+signing key using the same RFC 7638 derivation as product/role key IDs; key
+purpose and actual public point still determine which key may authorize a fact.
 
 The operation grant has `typ:meow-onboard-operation+jws`. Its payload is exactly
 `OperationGrant`: `protocolVersion`, `iss:meow-onboard-authority`,

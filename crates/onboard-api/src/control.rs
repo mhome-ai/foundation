@@ -12,7 +12,7 @@ pub const CONTROL_SERVER_HELLO_BYTES: usize =
     4 + CONTROL_CLIENT_HELLO_BYTES + 16 + 65 + 32 + 16 + 16;
 
 /// Unauthenticated discovery hint. Consumers must additionally validate the
-/// point on P-256 and authenticate it through the normal pinned control carrier.
+/// point through the normal pinned control carrier.
 /// This DTO never proves ownership, saved operation state or platform approval.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -22,10 +22,9 @@ pub struct PublicDescription {
 }
 
 impl PublicDescription {
-    /// Check canonical encoding and root fingerprint, not curve membership,
-    /// possession or authenticity. Those belong to the crypto/carrier consumer.
+    /// Check canonical point encoding, curve membership and RFC 7638 key ID.
+    /// Possession and authenticity still belong to the crypto/carrier consumer.
     pub fn root_point(&self) -> Result<[u8; 65], &'static str> {
-        use sha2::{Digest, Sha256};
         self.product.validate()?;
         if !hex(&self.root_public_point, 130) || !self.root_public_point.starts_with("04") {
             return Err("invalid public root encoding");
@@ -35,8 +34,10 @@ impl PublicDescription {
             *byte = u8::from_str_radix(&self.root_public_point[i * 2..i * 2 + 2], 16)
                 .map_err(|_| "invalid public root encoding")?;
         }
-        if self.product.identity.key_id != format!("p256:{:x}", Sha256::digest(point)) {
-            return Err("public root fingerprint mismatch");
+        let verifying = crypto::VerifyingKey::from_sec1_bytes(&point)
+            .map_err(|_| "invalid public root point")?;
+        if self.product.identity.key_id != crypto::key_id(&verifying) {
+            return Err("public root key ID mismatch");
         }
         Ok(point)
     }

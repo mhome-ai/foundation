@@ -43,9 +43,9 @@ Every nonempty subset is valid. `canHostHub` requires a Host and must reflect th
 installed product's actual ability to run Core. It is not inferred from an OS.
 
 Identity IDs and Space/Tenant/Hub IDs use 1..64 ASCII bytes from
-`A-Z a-z 0-9 _ - . :`. Key IDs are `p256:` plus 64 lowercase hexadecimal digits,
-the SHA-256 fingerprint of the verified uncompressed P-256 public point. Physical
-pairing authenticates that point. A descriptor alone does not authenticate it.
+`A-Z a-z 0-9 _ - . :`. Key IDs are the SHA-256 RFC 7638 thumbprint of the verified
+P-256 JWK, in canonical unpadded base64url (43 characters). Product/role IDs are
+durable identities, not key encodings. Physical pairing authenticates that point. A descriptor alone does not authenticate it.
 Component declarations must be checked against the product's trusted installation
 or firmware; neither a broadcast nor an App request can append another component.
 The first increment supports same-machine/same-firmware products only.

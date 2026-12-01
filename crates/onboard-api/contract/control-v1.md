@@ -13,11 +13,13 @@ the device authenticates platform authority. The product proves its installed
 P-256 root key. Each protected peer proves its own private key. None of these
 checks can be replaced by knowing an operation ID or copying a signed token.
 
-The product root fingerprint, RFC 7638 JWS `kid`, platform update anchor and
-per-device Core operational credential are distinct. The root fingerprint is
-`p256:` plus SHA-256 of the validated 65-byte uncompressed P-256 point, lowercase
-hex. JWS `kid` keeps the existing RFC 7638 convention. Verify both derivations;
-a signature/key ID without the actual public point does not transport that key.
+Every authenticating `keyId`/JWS `kid` is the RFC 7638 SHA-256 thumbprint of the
+validated P-256 JWK, encoded as 43 canonical unpadded base64url characters.
+Durable product/role IDs are separate and do not change with this encoding.
+The binary hello root fingerprint remains raw SHA-256 of the 65-byte uncompressed
+point: it is a fixed-width transcript field, not another `keyId`. Platform update
+anchors, product roots and operational credentials retain their separate purposes.
+A signature/key ID without the actual public point does not transport that key.
 
 ## Paired carrier
 
@@ -34,7 +36,7 @@ budget and only an idle operation workspace; do not evict an active control
 exchange. The initial four-byte prefix also has a two-second budget.
 
 The descriptor is an **untrusted hint**, even after structural, on-curve and
-`p256:SHA-256(point)` fingerprint checks. Use it to request the original approved
+RFC 7638 key-ID checks. Use it to request the original approved
 Plan from Cloud and pin the subsequent normal control connection. Compare the
 authenticated description to the hint; Cloud still requires the current Owner,
 fresh connection binding and actual root possession before authorizing access.
@@ -123,7 +125,7 @@ instance until consumed by Start/retry. It is not an AuthorityChallenge nonce.
 actual peer/channel binding. It is invalidated by a new begin or disconnect.
 
 `ControlBinding` contains `deviceNonce` (the control nonce, 128-bit lowercase hex),
-`callerKeyId` (the actual TLS caller-point fingerprint), and `channelDigest`
+`callerKeyId` (the RFC 7638 ID of the actual TLS caller point), and `channelDigest`
 (the digest above, 64 lowercase hex). The device retains these actual connection
 facts; it must not compare two request-supplied copies.
 
@@ -135,7 +137,7 @@ nonce before root signing; lock its exact Plan as this connection's volatile
 the saved Plan at every step. Standalone Wave rejects first-Hub intent. An expired
 or replaced challenge cannot silently retarget the volatile Plan.
 
-Cloud uses **two separate RS256 purposes** after possession/current-policy
+Cloud uses **two separate ES256 purposes** after possession/current-policy
 checks. `OperationGrant` authorizes device-owned work and can be presented by that
 device to role issuers. `ControlGrant`, type `meow-onboard-control+jws`, contains
 `{operation:OperationGrant,binding:ControlBinding,access:observe|continue}` and
@@ -173,12 +175,12 @@ Each explicit addition/retry obtains the fresh verdict required by
 Mode 3 proves the exact selected Hub point with mTLS and a **Hub-signed**
 `meow-onboard-hub-control+jws` ES256 proof. Its strict payload is
 `{protocolVersion,environment,product,plan,binding}`, with the same exact
-connection binding. `binding.callerKeyId` must equal the admitted Hub fingerprint.
+connection binding. `binding.callerKeyId` must equal the admitted Hub key ID.
 The full point comes from the actual peer, not an unauthenticated key directory.
 The signer is the matching Hub P-256 identity private key, not the product root.
 Its protected header is exactly `{alg:"ES256",typ:"meow-onboard-hub-control+jws",
 kid:<RFC 7638 Hub-point thumbprint>}`; signature is 64-byte raw R||S. Match both
-header kid and the approved `p256:` fingerprint to the actual peer point before
+header kid and the approved RFC 7638 key ID to the actual peer point before
 accepting the proof.
 This is a new purpose; the existing Hub discovery proof is unchanged and cannot
 be replayed as onboarding control. For `hub:intent:first`, a Host adapter must
@@ -229,8 +231,8 @@ No public HTTP/IPC route is registered by this table.
 
 Every error reply is `error` / `{code}`, a bounded 1..64 ASCII reason identifier;
 no secret, raw token or password is reflected. Proof fields are nonempty compact
-JWS with their purpose-specific cap (8192 operation/control/role, 4096 management,
-12288 live snapshot). Product, Plan, binding and Status use canonical definitions.
+JWS with their purpose-specific cap (8192 operation/control/role, 2048 management,
+4096 live snapshot). Product, Plan, binding and Status use canonical definitions.
 Describe reports public trust version progress only, never the saved Space/Plan.
 `trust.begin` is requested only after root/signer metadata is prepared; applying
 metadata cancels any pending live nonce. It is independent of control-nonce begin.
@@ -258,11 +260,11 @@ actual product point and exact expected fields, then checks actual Cloud approva
 
 `AdmissionFact` is exactly `{protocolVersion,environment,product,plan,component,
 hub,grantId,attemptId,candidateKeyId,deviceNonce,channelDigest}`. IDs/nonces are
-128-bit lowercase hex; `candidateKeyId` is the operational P-256 fingerprint.
+128-bit lowercase hex; `candidateKeyId` is the operational P-256 RFC 7638 key ID.
 `WaveCandidateProof` is `{fact:AdmissionFact,publicPoint}` signed with the saved
 candidate private key, type `meow-onboard-wave-candidate+jws`. `publicPoint` is
 the validated uncompressed point encoded as exactly 130 lowercase hex characters
-starting `04`. Check its fingerprint, RFC 7638 header kid, exact fact, actual
+starting `04`. Check its RFC 7638 key ID/header kid, exact fact, actual
 pinned Hub carrier and candidate ES256 proof before native device commitment.
 All ES256 signatures use raw R||S and exactly alg/typ/kid protected members.
 

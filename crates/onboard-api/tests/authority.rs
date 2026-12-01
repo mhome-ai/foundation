@@ -37,7 +37,7 @@ fn grants_cannot_change_any_approved_identity_or_plan_field() {
             3 => bad.jti = "not-a-grant-id".into(),
             4 => bad.environment = Environment::Prod,
             5 => bad.product.id.push('x'),
-            6 => bad.product.key_id = format!("p256:{}", "0".repeat(64)),
+            6 => bad.product.key_id = "A".repeat(43),
             7 => bad.plan.operation_id = "0".repeat(32),
             8 => bad.plan.generation = "0".repeat(32),
             9 => bad.plan.descriptor_digest = "0".repeat(64),
@@ -52,7 +52,7 @@ fn grants_cannot_change_any_approved_identity_or_plan_field() {
             }
             _ => {
                 if let Hub::Join { key_id, .. } = &mut bad.plan.hub {
-                    *key_id = format!("p256:{}", "0".repeat(64));
+                    *key_id = "A".repeat(43);
                 }
             }
         }

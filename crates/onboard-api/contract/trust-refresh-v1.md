@@ -1,7 +1,8 @@
 # Platform trust refresh v1
 
-Status: M0 security profile, corrected after independent review; actual consumers
-remain mandatory. This is platform trust-data
+Status: ES256 contract 0.7.0. Coordinated producer/device consumer cutover and
+full-operation acceptance remain mandatory; this contract does not claim those
+consumers are already migrated. This is platform trust-data
 maintenance, not firmware OTA, a manufacturer-certification system or a second
 product onboarding state machine. No live endpoint/store is claimed here.
 
@@ -13,8 +14,8 @@ business keys are retired. Client/Core are opaque carriers. They cannot nominate
 trusted keys/time or mark data verified. A known cached `kid` still needs a fresh
 authenticated current verdict. Ordinary already-paired local operation needs none.
 
-Use existing RS256 and SHA-256. Provision a purpose/environment-specific platform
-management RSA public anchor with the SDK; it is not an HTTPS leaf certificate.
+Use ES256 (P-256/SHA-256). Provision a purpose/environment-specific platform
+management EC public anchor with the SDK; it is not an HTTPS leaf certificate.
 The management key is nonexportable under separately approved KMS administration.
 The online refresh role has Sign permission on its refresh key only: **no Sign,
 Grant or policy-administration permission on management or business keys**.
@@ -43,10 +44,14 @@ must never require firmware replacement.
 
 All signed JSON rejects duplicate/unknown members, noncanonical encodings,
 unsupported algorithms and unsafe integers. JWS uses compact unpadded base64url,
-RS256 and exact protected `alg`, `typ`, RFC 7638 `kid`; no key URLs, supplied `jwk`,
+ES256 and exact protected `alg`, `typ`, RFC 7638 `kid`; no key URLs, supplied `jwk`,
 `x5c`, `crit` or detached payload. Verify signatures before using any new authority.
-RSA public JWK is exactly `{kty:"RSA",kid,n,e:"AQAB"}`, with minimally encoded
-2048..4096-bit modulus, no leading zero; `kid` is SHA-256 RFC 7638 thumbprint.
+Public JWK is exactly `{kty:"EC",crv:"P-256",kid,x,y}`. Coordinates are fixed
+32-byte unsigned big-endian values in canonical unpadded base64url (43 characters,
+including any leading zero bytes). `kid` is the SHA-256 RFC 7638 thumbprint of
+`{"crv":"P-256","kty":"EC","x":"...","y":"..."}`, also 43 characters.
+Reject private members and non-curve points. JWS signatures are exactly 64-byte
+raw `R || S`; KMS DER conversion belongs at the signer adapter, never on the wire.
 Actual public-key parsing/checking is mandatory beyond string/schema validation.
 Versions are positive JavaScript-safe integers, incremented by the platform, never
 timestamps or client parameters.
@@ -78,8 +83,8 @@ the canonical set advances keySetVersion; never reintroduce a retired key under
 another ID. Sort before hashing: representation order is not a new version.
 
 `keySetDigest` hashes length-prefixed ASCII strings (u32 byte length, big-endian):
-`meow.onboard.business-keys.v1`, environment, decimal keySetVersion, then for each
-sorted key its `kid`, `n`, `e`. `kty` is fixed RSA by this domain/profile. Sign the
+`meow.onboard.business-keys.es256.v1`, environment, decimal keySetVersion, then for each
+sorted key its `kid`, `x`, `y`. `kty=EC` and `crv=P-256` are fixed by this profile. Sign the
 complete payload; do not authenticate only a version or caller-provided digest.
 
 ## Explicit refresh and no-RTC time
@@ -152,21 +157,21 @@ all signer or key-set rollback and same-version content equivocation.
 
 | Resource | Limit |
 | --- | --- |
-| RSA public modulus | 256..512 bytes; base64url <=683 characters; exponent fixed 65537 |
+| P-256 public point | Two canonical 32-byte coordinates; 43 characters each; on-curve validation |
 | Business keys | 1..8 unique current enabled keys |
-| Root transition compact proof | <=4096 bytes each; two proofs per transition, streamed one transition at a time |
-| Signer manifest compact proof | <=4096 bytes |
-| Live snapshot compact proof | <=12288 bytes |
+| Root transition compact proof | <=2048 bytes each; two proofs per transition, streamed one transition at a time |
+| Signer manifest compact proof | <=2048 bytes |
+| Live snapshot compact proof | <=4096 bytes |
 | Protected JSON control message | <=16384 bytes, distinct from the 8192-byte operation-proof field and 1024-byte business frame |
 | Signature/decoder workspaces | Exclusive to one trust exchange; input and scratch disjoint; no per-business-session snapshot reservation |
-| Decoded JWS bytes | <=8896 = protected header 192 + live payload 8192 + RSA signature 512; separate from compact input; the existing 8192-byte operation scratch is not sufficient for this declared worst case |
+| Decoded JWS bytes | <=3056 = protected header 192 + live payload 2800 + raw ES256 signature 64; separate from compact input |
 | Trust exchange | 10-second no-progress and 120-second absolute budget; signed live lifetime <=60000 ms; conservative measured-time expiry invariant above |
 
 Producer serialization must be compact ASCII, with protected header <=192 bytes
-and live payload <=8192 bytes. With RSA-4096, base64url bounds are header 256 +
-two separators + payload 10923 + signature 683 = **11864**, within 12288. The
-eight maximal JWKs and bounded fixed fields must fit that payload. Each root/
-signer payload is <=2048 bytes (same bound gives 3672), within 4096; two root
+and live payload <=2800 bytes. Base64url bounds are header 256 + two separators
++ payload 3734 + signature 86 = **4078**, within 4096. The eight JWKs and maximal
+safe-integer fields fit that payload. Each root/signer payload is <=1024 bytes
+(same bound gives 1710), within 2048; two root
 proofs and their JSON wrapper fit 16384. Consumers reject oversized inputs before
 allocation/reassembly. They need not accept whitespace/escaping that inflates a
 valid object past these bounds. Do not silently truncate keys, metadata or chains.
@@ -175,6 +180,12 @@ No TLS/application frame is authenticated from a partial fragment. Test exact
 maximums, overflows, duplicates, reordered/missing fragments, deadline/abort and
 scratch overlap. The real complete SDK supplies verifier, anchors and supported
 protected stores; a future callback alone does not update an old shipped binary.
+
+The development RSA-to-EC cutover requires matched new binaries/anchors and an
+explicitly authorized re-provisioning of incompatible development state. There is
+no RSA reader or algorithm fallback in this profile. Future EC key rotations use
+the signed transition flow above without a firmware update; this does not teach
+old RSA-only firmware a new algorithm. Never silently erase old protected state.
 
 ## Verification gates
 

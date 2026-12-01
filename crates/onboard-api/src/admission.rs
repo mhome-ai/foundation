@@ -2,7 +2,6 @@
 //! actual signatures, pinned carriers, online approval or durable credential IO.
 use crate::{hex, key, Hub, Identity, Plan, Product, Role, PROTOCOL_VERSION};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 pub const WAVE_POSSESSION_TYPE: &str = "meow-onboard-wave-possession+jws";
 pub const WAVE_CANDIDATE_TYPE: &str = "meow-onboard-wave-candidate+jws";
@@ -208,8 +207,8 @@ pub struct WaveCandidateProof {
 }
 
 impl WaveCandidateProof {
-    /// Actual P-256 on-curve parsing, candidate ES256 signature and authenticated
-    /// Hub authorization are mandatory in the crypto adapter beyond this shape.
+    /// Checks the P-256 point and RFC 7638 ID. Candidate ES256 signature and
+    /// authenticated Hub authorization remain mandatory in the crypto adapter.
     pub fn validate(&self, context: &AdmissionContext<'_>) -> Result<(), &'static str> {
         self.fact.validate(context)?;
         if !hex(&self.public_point, 130) || !self.public_point.starts_with("04") {
@@ -222,12 +221,10 @@ impl WaveCandidateProof {
             .chunks_exact(2)
             .map(|p| nibble(p[0]) * 16 + nibble(p[1]))
             .collect();
-        let digest: String = Sha256::digest(&point)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        if self.fact.candidate_key_id != format!("p256:{digest}") {
-            return Err("candidate point does not match its fingerprint");
+        let verifying = crypto::VerifyingKey::from_sec1_bytes(&point)
+            .map_err(|_| "invalid candidate P-256 point")?;
+        if self.fact.candidate_key_id != crypto::key_id(&verifying) {
+            return Err("candidate point does not match its key ID");
         }
         Ok(())
     }

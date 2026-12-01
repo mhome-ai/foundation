@@ -184,7 +184,11 @@ fn hex(value: &str, len: usize) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 fn key(value: &str) -> bool {
-    value.strip_prefix("p256:").is_some_and(|v| hex(v, 64))
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    value.len() == 43
+        && URL_SAFE_NO_PAD
+            .decode(value)
+            .is_ok_and(|bytes| bytes.len() == 32)
 }
 
 impl Identity {

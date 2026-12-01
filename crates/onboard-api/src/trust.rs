@@ -1,7 +1,6 @@
 //! Canonical trust-data checks and digest. No signature, time bootstrap, storage
 //! or KMS custody is implemented by structural validation in this leaf crate.
 use crate::{hex, Environment, MAX_SAFE_TIMESTAMP, PROTOCOL_VERSION};
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -9,9 +8,12 @@ pub const ROOT_PROOF_TYPE: &str = "meow-trust-root+jws";
 pub const SIGNER_PROOF_TYPE: &str = "meow-trust-signer+jws";
 pub const CURRENT_PROOF_TYPE: &str = "meow-trust-current+jws";
 pub const MAX_BUSINESS_KEYS: usize = 8;
-pub const MAX_METADATA_PROOF: usize = 4096;
-pub const MAX_SNAPSHOT_PROOF: usize = 12_288;
-pub const MAX_TRUST_DECODED_BYTES: usize = 192 + 8192 + 512;
+pub const MAX_METADATA_PROOF: usize = 2048;
+pub const MAX_SNAPSHOT_PROOF: usize = 4096;
+pub const MAX_TRUST_HEADER_BYTES: usize = 192;
+pub const MAX_METADATA_PAYLOAD_BYTES: usize = 1024;
+pub const MAX_SNAPSHOT_PAYLOAD_BYTES: usize = 2800;
+pub const MAX_TRUST_DECODED_BYTES: usize = MAX_TRUST_HEADER_BYTES + MAX_SNAPSHOT_PAYLOAD_BYTES + 64;
 pub const MAX_LIVE_LIFETIME_MS: u64 = 60_000;
 
 /// Borrowed facts from the actual protected trust record, not a wire request.
@@ -32,39 +34,28 @@ pub struct KeySetFloor<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RsaPublicKey {
+pub struct EcPublicKey {
     pub kty: String,
+    pub crv: String,
     pub kid: String,
-    pub n: String,
-    pub e: String,
+    pub x: String,
+    pub y: String,
 }
 
-impl RsaPublicKey {
+impl EcPublicKey {
     pub fn thumbprint(&self) -> Result<String, &'static str> {
-        if self.kty != "RSA" || self.e != "AQAB" || !(342..=683).contains(&self.n.len()) {
-            return Err("unsupported refresh RSA key");
+        if self.kty != "EC" || self.crv != "P-256" {
+            return Err("unsupported refresh EC key");
         }
-        let modulus = URL_SAFE_NO_PAD
-            .decode(&self.n)
-            .map_err(|_| "invalid refresh RSA modulus")?;
-        let bits = modulus.len() * 8 - modulus.first().map_or(8, |v| v.leading_zeros() as usize);
-        if !(2048..=4096).contains(&bits)
-            || modulus[0] == 0
-            || modulus.last().is_none_or(|v| v & 1 == 0)
-            || URL_SAFE_NO_PAD.encode(&modulus) != self.n
-        {
-            return Err("invalid or nonminimal refresh RSA modulus");
-        }
-        // All interpolated bytes were constrained above; these are exactly the
-        // RFC 7638 lexicographically ordered required RSA JWK members.
-        let canonical = format!(r#"{{"e":"AQAB","kty":"RSA","n":"{}"}}"#, self.n);
-        Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(canonical.as_bytes())))
+        let key =
+            crypto::verifying_key(&self.x, &self.y).map_err(|_| "invalid refresh P-256 point")?;
+        Ok(crypto::key_id(&key))
     }
 
-    /// This checks projection shape and thumbprint, not RSA signature validity.
+    /// Validates the public point and thumbprint, not signature or authority.
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.kid != self.thumbprint()? {
-            return Err("substituted refresh RSA thumbprint");
+            return Err("substituted refresh EC thumbprint");
         }
         Ok(())
     }
@@ -77,7 +68,7 @@ pub struct RootTransition {
     pub environment: Environment,
     pub from_version: u64,
     pub to_version: u64,
-    pub key: RsaPublicKey,
+    pub key: EcPublicKey,
 }
 
 fn version(v: u64) -> bool {
@@ -115,7 +106,7 @@ pub struct SignerManifest {
     pub environment: Environment,
     pub root_version: u64,
     pub signer_version: u64,
-    pub key: RsaPublicKey,
+    pub key: EcPublicKey,
 }
 
 impl SignerManifest {
@@ -164,7 +155,7 @@ pub struct TrustSnapshot {
     pub signer_version: u64,
     pub key_set_version: u64,
     pub device_nonce: String,
-    pub keys: Vec<RsaPublicKey>,
+    pub keys: Vec<EcPublicKey>,
     pub key_set_digest: String,
     pub issued_at_ms: u64,
     pub expires_at_ms: u64,
@@ -189,7 +180,7 @@ impl TrustSnapshot {
             hash.update((s.len() as u32).to_be_bytes());
             hash.update(s.as_bytes());
         };
-        part("meow.onboard.business-keys.v1");
+        part("meow.onboard.business-keys.es256.v1");
         part(match self.environment {
             Environment::Prod => "prod",
             Environment::Dev => "dev",
@@ -198,8 +189,8 @@ impl TrustSnapshot {
         part(&self.key_set_version.to_string());
         for key in &self.keys {
             part(&key.kid);
-            part(&key.n);
-            part(&key.e);
+            part(&key.x);
+            part(&key.y);
         }
         Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
     }

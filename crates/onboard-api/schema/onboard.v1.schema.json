@@ -17,7 +17,7 @@
         },
         "keyId": {
           "type": "string",
-          "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
         }
       }
     },
@@ -301,7 +301,7 @@
             },
             "keyId": {
               "type": "string",
-              "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+              "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
             }
           }
         },
@@ -711,7 +711,7 @@
         },
         "callerKeyId": {
           "type": "string",
-          "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
         },
         "channelDigest": {
           "type": "string",
@@ -774,32 +774,6 @@
         }
       }
     },
-    "rsaPublicKey": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kty",
-        "kid",
-        "n",
-        "e"
-      ],
-      "properties": {
-        "kty": {
-          "const": "RSA"
-        },
-        "kid": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{43}(?![\\s\\S])"
-        },
-        "n": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{342,683}(?![\\s\\S])"
-        },
-        "e": {
-          "const": "AQAB"
-        }
-      }
-    },
     "rootTransition": {
       "type": "object",
       "additionalProperties": false,
@@ -832,7 +806,7 @@
           "maximum": 9007199254740991
         },
         "key": {
-          "$ref": "#/$defs/rsaPublicKey"
+          "$ref": "#/$defs/ecPublicKey"
         }
       }
     },
@@ -868,7 +842,7 @@
           "maximum": 9007199254740991
         },
         "key": {
-          "$ref": "#/$defs/rsaPublicKey"
+          "$ref": "#/$defs/ecPublicKey"
         }
       }
     },
@@ -922,7 +896,7 @@
           "minItems": 1,
           "maxItems": 8,
           "items": {
-            "$ref": "#/$defs/rsaPublicKey"
+            "$ref": "#/$defs/ecPublicKey"
           }
         },
         "keySetDigest": {
@@ -1036,7 +1010,7 @@
         },
         "candidateKeyId": {
           "type": "string",
-          "pattern": "^p256:[0-9a-f]{64}(?![\\s\\S])"
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
         },
         "deviceNonce": {
           "type": "string",
@@ -1143,6 +1117,37 @@
         "rootPublicPoint": {
           "type": "string",
           "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        }
+      }
+    },
+    "ecPublicKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kty",
+        "crv",
+        "kid",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "kty": {
+          "const": "EC"
+        },
+        "crv": {
+          "const": "P-256"
+        },
+        "kid": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
+        },
+        "x": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
+        },
+        "y": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
         }
       }
     }

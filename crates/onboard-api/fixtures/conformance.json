@@ -11,7 +11,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -19,7 +19,7 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           }
         ],
@@ -30,7 +30,7 @@
         },
         "canHostHub": true
       },
-      "expectedDigest": "3f07373e1fc43c68fd2aa1feff466947028c9baacf5f4e53ef8be97b4c7a8956"
+      "expectedDigest": "6d22bb9ca3799217983ff934ade85bde898bb15b68474ca6f4e5098646cb6d7c"
     },
     {
       "name": "product-pod",
@@ -42,7 +42,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -50,7 +50,7 @@
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           }
         ],
@@ -61,7 +61,7 @@
         },
         "canHostHub": false
       },
-      "expectedDigest": "fe91332e104fc5f5e44bdb9f51046e4ae9861776d855fd8f68fb115903ba3fcc"
+      "expectedDigest": "bdae24cf93ebbe37c40236eca0433697f19f3e85a8b64f4536ef204a3defa757"
     },
     {
       "name": "product-host-pod",
@@ -73,7 +73,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -81,14 +81,14 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           }
         ],
@@ -99,7 +99,7 @@
         },
         "canHostHub": true
       },
-      "expectedDigest": "61903c882e765e91fe4b185e9ef358457777c96b33a73862bad5a186b24cddd1"
+      "expectedDigest": "f1a33b28d8b980969d7261c1f054007323e2a54edd796fa66b14b02fc84ab603"
     },
     {
       "name": "product-wave",
@@ -111,7 +111,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -119,7 +119,7 @@
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -130,7 +130,7 @@
         },
         "canHostHub": false
       },
-      "expectedDigest": "0bc431737d08f797d877be2f7911941ea6c1a82f24def182a00db44bf2743d58"
+      "expectedDigest": "1a815854e384d77c550d6db631b640b4a0af9a2c8a24478b5ac898414215c854"
     },
     {
       "name": "product-host-wave",
@@ -142,7 +142,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -150,14 +150,14 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -168,7 +168,7 @@
         },
         "canHostHub": true
       },
-      "expectedDigest": "1fd2d302037ac783aff479f9fe9e5bcf6283dac201827dda0ef0f8e954039de8"
+      "expectedDigest": "36762c2d8af525dc901068c2a02ae9cb6885676dcb450538d5b40603d7b07f6f"
     },
     {
       "name": "product-pod-wave",
@@ -180,7 +180,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -188,14 +188,14 @@
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -206,7 +206,7 @@
         },
         "canHostHub": false
       },
-      "expectedDigest": "bc989c46c2b5f43136faec4c6e0241f5d6de87b431639b51b1e27343d5bdf6f9"
+      "expectedDigest": "a61a96f922c3c22ff516d35677abfb47308adacb9ab44d4dabb7015c8b643b77"
     },
     {
       "name": "product-host-pod-wave",
@@ -218,7 +218,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -226,21 +226,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -251,7 +251,7 @@
         },
         "canHostHub": true
       },
-      "expectedDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919"
+      "expectedDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f"
     },
     {
       "name": "plan-join",
@@ -261,7 +261,7 @@
         "protocolVersion": 1,
         "operationId": "22222222222222222222222222222222",
         "generation": "11111111111111111111111111111111",
-        "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+        "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
         "space": {
           "tenantId": "fictional-tenant",
           "spaceId": "fictional-home"
@@ -269,7 +269,7 @@
         "hub": {
           "intent": "join",
           "hubId": "fictional-hub",
-          "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+          "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
         }
       },
       "product": {
@@ -278,7 +278,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -286,21 +286,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -320,7 +320,7 @@
         "protocolVersion": 1,
         "operationId": "22222222222222222222222222222222",
         "generation": "11111111111111111111111111111111",
-        "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+        "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
         "space": {
           "tenantId": "fictional-tenant",
           "spaceId": "fictional-home"
@@ -335,7 +335,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -343,21 +343,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -379,7 +379,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -387,7 +387,7 @@
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -398,7 +398,7 @@
         },
         "canHostHub": false
       },
-      "expectedDigest": "fdb7b8df9fd38a29882b4384fff7a11406fc2b7f450ee8eedc95c075a966a97c"
+      "expectedDigest": "cb75eafa7f7770891e967343024cafb709bcd33e54a34aa5578154ce7ef7f502"
     },
     {
       "name": "user-ownership",
@@ -410,7 +410,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -418,21 +418,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -454,7 +454,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -462,21 +462,21 @@
             "role": "adminHost",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -498,7 +498,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -506,21 +506,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "host",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -542,7 +542,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [],
@@ -564,7 +564,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -572,7 +572,7 @@
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           }
         ],
@@ -594,7 +594,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -602,21 +602,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -638,7 +638,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -646,21 +646,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -682,7 +682,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -690,21 +690,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -734,21 +734,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -770,7 +770,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -778,21 +778,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -815,7 +815,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -823,21 +823,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -853,7 +853,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -861,7 +861,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "authorizationProof": "fictional-not-a-real-grant",
@@ -878,7 +878,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -886,21 +886,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -916,7 +916,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -924,7 +924,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "authorizationProof": "fictional-not-a-real-grant"
@@ -939,7 +939,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -947,7 +947,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "complete",
@@ -975,7 +975,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -983,21 +983,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1018,7 +1018,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1026,7 +1026,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "complete",
@@ -1053,7 +1053,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1061,21 +1061,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1096,7 +1096,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1104,7 +1104,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "complete",
@@ -1132,7 +1132,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1140,21 +1140,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1175,7 +1175,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1183,7 +1183,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "complete",
@@ -1211,7 +1211,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1219,21 +1219,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1254,7 +1254,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1262,7 +1262,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "complete",
@@ -1290,7 +1290,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1298,21 +1298,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1333,7 +1333,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1341,7 +1341,7 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
         "phase": "network",
@@ -1368,7 +1368,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1376,21 +1376,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1412,7 +1412,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1420,21 +1420,21 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           },
           {
             "role": "pod",
             "identity": {
               "id": "fictional-pod",
-              "keyId": "p256:09d775410e93156dde4e3bb6679bbbba1b9868a8649121fe4185097261d4ebae"
+              "keyId": "B3zQUJfL8WPQJT3fRc_9F85aNjqoqRkk-HMzwyAp7WU"
             }
           },
           {
             "role": "wave",
             "identity": {
               "id": "fictional-wave",
-              "keyId": "p256:0e271e02f80245c7679e705a7916a24342579904ddfdb3d3545a59e665b7a79b"
+              "keyId": "BcYkeRReg8Py6HmUFJw6240ruOKnvInXb5rRtK6Z9xQ"
             }
           }
         ],
@@ -1450,7 +1450,7 @@
           "protocolVersion": 1,
           "operationId": "22222222222222222222222222222222",
           "generation": "11111111111111111111111111111111",
-          "descriptorDigest": "7f14befd767b337afa8e29213dd9ccd782dcb3c229c65f2f1391d267bb69e919",
+          "descriptorDigest": "f33b9bf9cd9e187ce74ee0f07aba50aade79bf597b408f3a2cb3ea589dd1ff8f",
           "space": {
             "tenantId": "fictional-tenant",
             "spaceId": "fictional-home"
@@ -1458,10 +1458,10 @@
           "hub": {
             "intent": "join",
             "hubId": "fictional-hub",
-            "keyId": "p256:5ec7ae791fbdba5a1b5f60d7bdd896d8349f2c5d5ca4bb429d8ce9735abbc38f"
+            "keyId": "yiaHWTOH-NAS43bw6yPHO8YTK_T9cLz9jZaCu3qOg_k"
           }
         },
-        "authorizationProof": "\u00e9"
+        "authorizationProof": "é"
       }
     },
     {
@@ -1474,7 +1474,7 @@
         "environment": "dev",
         "identity": {
           "id": "fictional-product\n",
-          "keyId": "p256:9428d50c8ee111b04032a63367fe31f795727434424cb2786b0532e4887a0177"
+          "keyId": "ccgscWSOWNe7zfELCIRHTdb7JkVy_Eo2vg371C5rplY"
         },
         "generation": "11111111111111111111111111111111",
         "components": [
@@ -1482,7 +1482,7 @@
             "role": "host",
             "identity": {
               "id": "fictional-host",
-              "keyId": "p256:09bea3e97e81eeec318f13d710c517e2dd7c484f499769bfea271b620fcfc87b"
+              "keyId": "AhqHzaYXA5MzmDCrsseUsVBGKyfhDhvekx0THjH_xIE"
             }
           }
         ],

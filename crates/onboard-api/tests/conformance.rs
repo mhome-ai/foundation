@@ -247,20 +247,45 @@ fn maximal_public_trust_projection_fits_the_separate_control_bounds() {
         .iter()
         .find(|c| c["name"] == "snapshot-eight-maximal-keys")
         .unwrap();
-    let value: TrustSnapshot = serde_json::from_value(snapshot["value"].clone()).unwrap();
+    let mut value: TrustSnapshot = serde_json::from_value(snapshot["value"].clone()).unwrap();
     assert_eq!(value.keys.len(), MAX_BUSINESS_KEYS);
-    assert!(value.keys.iter().all(|k| k.n.len() == 683));
-    assert!(serde_json::to_vec(&value).unwrap().len() <= 8192);
-    // Unpadded base64url bound, two dots, maximum RSA-4096 signature. These
-    // reserve control-only memory, not every 1024-byte business session.
-    let encoded = |size: usize| (size * 8).div_ceil(6);
-    assert_eq!(encoded(192) + 2 + encoded(8192) + encoded(512), 11864);
-    const {
-        assert!(11864 < MAX_SNAPSHOT_PROOF && MAX_SNAPSHOT_PROOF < CONTROL_FRAME_LIMIT);
+    assert!(value
+        .keys
+        .iter()
+        .all(|k| k.x.len() == 43 && k.y.len() == 43 && k.kid.len() == 43));
+    value.environment = Environment::Prod;
+    value.root_version = MAX_SAFE_TIMESTAMP;
+    value.signer_version = MAX_SAFE_TIMESTAMP;
+    value.key_set_version = MAX_SAFE_TIMESTAMP;
+    value.issued_at_ms = MAX_SAFE_TIMESTAMP - MAX_LIVE_LIFETIME_MS;
+    value.expires_at_ms = MAX_SAFE_TIMESTAMP;
+    value.key_set_digest = value.digest().unwrap();
+    assert!(serde_json::to_vec(&value).unwrap().len() <= MAX_SNAPSHOT_PAYLOAD_BYTES);
+    for case in corpus["cases"].as_array().unwrap().iter().filter(|c| {
+        c["valid"] == true && (c["kind"] == "rootTransition" || c["kind"] == "signerManifest")
+    }) {
+        let mut payload = case["value"].clone();
+        for name in ["fromVersion", "toVersion", "rootVersion", "signerVersion"] {
+            if payload.get(name).is_some() {
+                payload[name] = MAX_SAFE_TIMESTAMP.into();
+            }
+        }
+        assert!(serde_json::to_vec(&payload).unwrap().len() <= MAX_METADATA_PAYLOAD_BYTES);
     }
-    assert_eq!(MAX_TRUST_DECODED_BYTES, 8896);
-    assert!(encoded(192) + 2 + encoded(2048) + encoded(512) < MAX_METADATA_PROOF);
+    // Unpadded base64url, two separators and the fixed ES256 raw R||S signature.
+    // These are control-only allocations, never per 1024-byte business frame.
+    let encoded = |size: usize| (size * 8).div_ceil(6);
+    let live_bound =
+        encoded(MAX_TRUST_HEADER_BYTES) + 2 + encoded(MAX_SNAPSHOT_PAYLOAD_BYTES) + encoded(64);
+    assert_eq!(live_bound, 4078);
+    assert!(live_bound <= MAX_SNAPSHOT_PROOF);
+    assert_eq!(MAX_TRUST_DECODED_BYTES, 3056);
+    assert!(
+        encoded(MAX_TRUST_HEADER_BYTES) + 2 + encoded(MAX_METADATA_PAYLOAD_BYTES) + encoded(64)
+            <= MAX_METADATA_PROOF
+    );
     const {
+        assert!(MAX_SNAPSHOT_PROOF < CONTROL_FRAME_LIMIT);
         assert!(2 * MAX_METADATA_PROOF + 64 < CONTROL_FRAME_LIMIT);
     }
 }
