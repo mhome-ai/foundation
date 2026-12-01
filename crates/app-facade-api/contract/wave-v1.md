@@ -8,8 +8,14 @@ Physical addition uses the common device-owned operation and its Cloud approval;
 see [onboarding](../../onboard-api/contract/onboarding-v1.md). There is no separate
 Wave discovery/pair Facade or Integration Connect initial writer.
 
-- `/app/wave/list`: `{}` -> `{bindings:[{deviceId,grantState}]}`. Candidate,
-  committed and removing describe saved authorization, not reachability or Twins.
+- `/app/wave/list`: `{}` -> `{bindings:[{deviceId,grantState,inventoryState,entityIds}]}`. Candidate,
+  committed and removing describe saved authorization. This is a read-only snapshot:
+  `inventoryState:ready` means at least one currently available business Entity
+  has been projected for this committed binding; `entityIds` lists those Entities.
+  Disabled/offline devices retain prepared Entities. Missing/unavailable definitions
+  do not: an empty projection is `unavailable`, including candidates/removing
+  bindings. This is not a reachability probe or a guarantee that every endpoint
+  is available. Reading never triggers acquisition, refresh, or onboarding.
 - `/app/wave/refresh`: `{deviceId}` -> AdmissionResult. Only an already committed
   common-operation binding may supply authenticated inventory. The operation
   validates it against installed business contracts and feeds ordinary Twin
@@ -24,7 +30,8 @@ Wave discovery/pair Facade or Integration Connect initial writer.
   cleared with the binding. Integration uninstall is independent.
 
 AdmissionResult is `{deviceId,grantState,inventoryState,entityIds,reason?}`.
-`inventoryState:ready` means business synchronization completed. An unavailable
+`inventoryState:ready` means at least one business Entity was projected; warnings
+can still identify unavailable endpoints. An unavailable
 business definition or endpoint preserves committed product ownership and may
 produce partial results/warnings. Business failure never starts onboarding.
 Normal Device/capability interfaces own later observations and control.

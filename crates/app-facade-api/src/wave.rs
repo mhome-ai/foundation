@@ -29,6 +29,9 @@ pub struct RemoveResult {
 pub struct Binding {
     pub device_id: String,
     pub grant_state: String,
+    /// Read-only prepared business projection; not online/enablement status.
+    pub inventory_state: String,
+    pub entity_ids: Vec<String>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

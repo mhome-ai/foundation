@@ -89,8 +89,22 @@ fn pending_and_terminal_removal_outcomes_fit_the_wire_contract() {
 
 #[test]
 fn saved_binding_can_report_pending_removal() {
-    let value = json!({"deviceId": "11223344556677889900112233445566", "grantState": "removing"});
+    let value = json!({"deviceId": "11223344556677889900112233445566", "grantState": "removing", "inventoryState":"unavailable", "entityIds":[]});
     assert!(validator("Binding").is_valid(&value));
     let binding: wave::Binding = serde_json::from_value(value).unwrap();
     assert_eq!(binding.grant_state, "removing");
+}
+
+#[test]
+fn binding_read_exposes_prepared_business_data_separately_from_ownership() {
+    let schema = validator("Binding");
+    for (state, ids) in [("ready", vec!["lamp"]), ("unavailable", vec![])] {
+        let value = json!({"deviceId":"11223344556677889900112233445566", "grantState":"committed", "inventoryState":state, "entityIds":ids});
+        assert!(schema.is_valid(&value));
+        let parsed: wave::Binding = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+    }
+    assert!(!schema.is_valid(
+        &json!({"deviceId":"11223344556677889900112233445566", "grantState":"committed"})
+    ));
 }

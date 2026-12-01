@@ -43,3 +43,18 @@ not saved Start and still has its physical window open. Do not infer durable
 device state from Cloud approval, automatically downgrade a saved connection, or
 allocate a new Plan/candidate. A normal initial Start also reuses an already
 approved identical Plan rather than replacing it.
+
+`/local/onboard/lan/discover` is a Native Client operation, not Core discovery.
+Its Full result is `{devices:[{address,description,productId?}],incomplete}`.
+`description` is the canonical common PublicDescription. `productId`, when
+present, is a 32-lowercase-hex Wave model hint for display only; it is outside
+`description`, Start, and Plan and never proves brand/device trust. The current
+adapter accepts only standalone Wave, compares the public Wave physical ID to
+its component ID, and omits an unavailable/mismatched model hint without discarding
+the common candidate. App metadata lookup is an independent anonymous exact-ID
+catalog read, never an addition prerequisite or business install request.
+
+After observing device completion, UI may independently read `/app/wave/list`
+for prepared business projections. Missing definitions or unavailable catalog
+metadata do not reverse completion; an explicit `/app/wave/refresh` retries
+business inventory only. No additional onboarding state machine is introduced.

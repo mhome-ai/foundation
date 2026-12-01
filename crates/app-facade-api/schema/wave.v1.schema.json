@@ -2,41 +2,129 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "mhome.wave.v1",
   "$defs": {
-    "EmptyInput": {"type":"object","additionalProperties":false},
+    "EmptyInput": {
+      "type": "object",
+      "additionalProperties": false
+    },
     "DeviceInput": {
-      "type":"object","additionalProperties":false,"required":["deviceId"],
-      "properties":{"deviceId":{"type":"string","pattern":"^[0-9a-fA-F]{32}$"}}
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId"
+      ],
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{32}$"
+        }
+      }
     },
     "RemoveInput": {
-      "type":"object","additionalProperties":false,"required":["deviceId"],
-      "properties":{
-        "deviceId":{"type":"string","pattern":"^[0-9a-fA-F]{32}$"},
-        "forgetAfterDeviceReset":{"type":"boolean","default":false}
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId"
+      ],
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{32}$"
+        },
+        "forgetAfterDeviceReset": {
+          "type": "boolean",
+          "default": false
+        }
       }
     },
     "RemoveResult": {
-      "type":"object","additionalProperties":false,"required":["deviceId","grantState"],
-      "properties":{
-        "deviceId":{"type":"string","pattern":"^[0-9a-f]{32}$"},
-        "grantState":{"enum":["unbound","removing","removed","forgotten"]}
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId",
+        "grantState"
+      ],
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "grantState": {
+          "enum": [
+            "unbound",
+            "removing",
+            "removed",
+            "forgotten"
+          ]
+        }
       }
     },
     "Binding": {
-      "type":"object","additionalProperties":false,"required":["deviceId","grantState"],
-      "properties":{
-        "deviceId":{"type":"string","pattern":"^[0-9a-f]{32}$"},
-        "grantState":{"enum":["candidate","committed","removing"]}
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId",
+        "grantState",
+        "inventoryState",
+        "entityIds"
+      ],
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "grantState": {
+          "enum": [
+            "candidate",
+            "committed",
+            "removing"
+          ]
+        },
+        "inventoryState": {
+          "enum": [
+            "ready",
+            "unavailable"
+          ]
+        },
+        "entityIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "AdmissionResult": {
-      "type":"object","additionalProperties":false,
-      "required":["deviceId","grantState","inventoryState","entityIds"],
-      "properties":{
-        "deviceId":{"type":"string","pattern":"^[0-9a-f]{32}$"},
-        "grantState":{"const":"committed"},
-        "inventoryState":{"enum":["ready","unavailable"]},
-        "entityIds":{"type":"array","items":{"type":"string"}},
-        "reason":{"type":"string"}
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId",
+        "grantState",
+        "inventoryState",
+        "entityIds"
+      ],
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "grantState": {
+          "const": "committed"
+        },
+        "inventoryState": {
+          "enum": [
+            "ready",
+            "unavailable"
+          ]
+        },
+        "entityIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     }
   }
