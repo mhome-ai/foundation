@@ -826,13 +826,12 @@
     }
   },
   {
-    "name": "device-recent-preserves-window-truncation-and-values",
+    "name": "device-recent-preserves-complete-window-and-values",
     "target": "/app/device/activity/recent/list",
     "data": {
       "since": "10min",
       "from": 1793065800000,
       "until": 1793066400000,
-      "truncated": true,
       "updates": [
         {
           "deviceId": "d1",
@@ -876,7 +875,6 @@
       "since": "10min",
       "from": "2026-10-27 01:50:00 +00:00 (UTC)",
       "until": "2026-10-27 02:00:00 +00:00 (UTC)",
-      "truncated": true,
       "updates": [
         {
           "deviceId": "d1",

@@ -5,7 +5,7 @@
 `/app/presentation/entity/meta/get` accepts `{entityType, ids}` under the normal
 Facade envelope. It is a Space-read UI operation, routed by Space mode, not an
 Agent/MCP catalog entry. IDs are nonblank, trimmed, deduplicated in request order
-and bounded to 100 input entries. Empty input and unknown fields are rejected.
+without a fixed input count limit. Empty input and unknown fields are rejected.
 The response is `{items: [{requestedId, found, resource? , reason?}]}`. A found
 resource contains only `id`, `entityType`, `displayName`, and `group`. A missing,
 deleted or wrong-type reference returns `found: false, reason: "not_found"`.
