@@ -1,17 +1,9 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use core_api::host::auth::PublicKey;
 use elliptic_curve::Generate;
-use p256::{
-    ecdsa::{
-        signature::{Signer, Verifier},
-        Signature, SigningKey, VerifyingKey,
-    },
-    pkcs8::{DecodePrivateKey, EncodePrivateKey},
-};
+use p256::ecdsa::{SigningKey, VerifyingKey};
 use rand::{rngs::OsRng, RngCore};
-use serde::{de::DeserializeOwned, Serialize};
-use sha2::{Digest, Sha256};
 
 pub fn random_id() -> String {
     let mut bytes = [0u8; 32];
@@ -21,70 +13,19 @@ pub fn random_id() -> String {
 pub fn new_key() -> SigningKey {
     SigningKey::generate()
 }
-pub fn encode_key(key: &SigningKey) -> Result<String> {
-    Ok(URL_SAFE_NO_PAD.encode(key.to_pkcs8_der()?.as_bytes()))
-}
-pub fn decode_key(value: &str) -> Result<SigningKey> {
-    Ok(SigningKey::from_pkcs8_der(&URL_SAFE_NO_PAD.decode(value)?)?)
-}
+// The shared crypto crate is the sole implementation of the wire profile.
+pub use mhome_crypto::{decode_key, encode_key, key_id, sign_jws, verify_jws};
+
 pub fn public_key(key: &VerifyingKey) -> PublicKey {
-    let point = key.to_sec1_point(false);
-    PublicKey {
-        x: URL_SAFE_NO_PAD.encode(point.x().unwrap()),
-        y: URL_SAFE_NO_PAD.encode(point.y().unwrap()),
-    }
+    let (x, y) = mhome_crypto::public_coordinates(key);
+    PublicKey { x, y }
 }
 pub fn verifying_key(key: &PublicKey) -> Result<VerifyingKey> {
-    let x = URL_SAFE_NO_PAD.decode(&key.x)?;
-    let y = URL_SAFE_NO_PAD.decode(&key.y)?;
-    anyhow::ensure!(x.len() == 32 && y.len() == 32, "invalid P-256 public key");
-    let mut bytes = vec![4];
-    bytes.extend(x);
-    bytes.extend(y);
-    Ok(VerifyingKey::from_sec1_bytes(&bytes)?)
+    mhome_crypto::verifying_key(&key.x, &key.y)
 }
-pub fn key_id(key: &VerifyingKey) -> String {
-    // RFC 7638 P-256 JWK thumbprint, canonical member order.
-    let key = public_key(key);
-    let canonical = format!(
-        "{{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"{}\",\"y\":\"{}\"}}",
-        key.x, key.y
-    );
-    URL_SAFE_NO_PAD.encode(Sha256::digest(canonical.as_bytes()))
-}
-/// Bootstrap challenges use compact JWS; the received payload bytes are verified as-is.
-pub fn sign_jws(key: &SigningKey, purpose: &str, payload: &impl Serialize) -> Result<String> {
-    let header = serde_json::json!({"alg":"ES256","typ":purpose,"kid":key_id(key.verifying_key())});
-    let data = format!(
-        "{}.{}",
-        URL_SAFE_NO_PAD.encode(serde_json::to_vec(&header)?),
-        URL_SAFE_NO_PAD.encode(serde_json::to_vec(payload)?)
-    );
-    let signature: Signature = key.sign(data.as_bytes());
-    Ok(format!(
-        "{data}.{}",
-        URL_SAFE_NO_PAD.encode(signature.to_bytes())
-    ))
-}
-pub fn verify_jws<T: DeserializeOwned>(
-    key: &VerifyingKey,
-    purpose: &str,
-    value: &str,
-) -> Result<T> {
-    anyhow::ensure!(value.len() <= 16384, "signed message too large");
-    let parts: Vec<_> = value.split('.').collect();
-    anyhow::ensure!(parts.len() == 3, "invalid JWS");
-    let header: serde_json::Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[0])?)?;
-    let expected = serde_json::json!({"alg":"ES256","typ":purpose,"kid":key_id(key)});
-    anyhow::ensure!(header == expected, "unexpected JWS header or purpose");
-    let sig = Signature::from_slice(&URL_SAFE_NO_PAD.decode(parts[2])?)?;
-    key.verify(format!("{}.{}", parts[0], parts[1]).as_bytes(), &sig)?;
-    Ok(serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[1])?)?)
-}
+/// Unverified bootstrap inspection only; verify the proof before trusting it.
 pub fn jws_payload_json(value: &str) -> Result<serde_json::Value> {
-    anyhow::ensure!(value.len() <= 16384, "signed message too large");
-    let payload = value.split('.').nth(1).context("invalid JWS")?;
-    Ok(serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload)?)?)
+    mhome_crypto::inspect_unverified_payload(value)
 }
 
 #[cfg(test)]

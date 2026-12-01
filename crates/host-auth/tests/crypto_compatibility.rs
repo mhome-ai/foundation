@@ -210,7 +210,7 @@ fn persisted_pkcs8_public_coordinates_and_thumbprints_are_identical() {
 }
 
 #[test]
-fn old_and_new_jws_are_mutually_verifiable_and_byte_identical() {
+fn jws_interoperates_with_an_independent_crypto_implementation() {
     let old = OldKey::from_slice(&[7; 32]).unwrap();
     let new = SigningKey::from_slice(&[7; 32]).unwrap();
     let payload = json!({"probeId":"fictional", "iat":100, "exp":400, "name":"测试"});
@@ -220,10 +220,13 @@ fn old_and_new_jws_are_mutually_verifiable_and_byte_identical() {
         payload
     );
     let new_token = sign_jws(&new, PURPOSE, &payload).unwrap();
-    assert_eq!(new_token, old_token);
     let (data, encoded_signature) = new_token.rsplit_once('.').unwrap();
     let signature = B64.decode(encoded_signature).unwrap();
     assert_eq!(signature.len(), 64); // ES256 uses R||S, never ASN.1 DER.
+                                     // Compare the primitive on identical input, not JSON member ordering.
+                                     // JWS authenticates the received bytes; its header has no canonical order.
+    let reference: OldSignature = old.sign(data.as_bytes());
+    assert_eq!(signature, reference.to_bytes().as_slice());
     old.verifying_key()
         .verify(
             data.as_bytes(),

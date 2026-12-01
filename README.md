@@ -4,6 +4,8 @@ Shared Rust leaf libraries and platform contracts for MeowLink and MeowCore.
 
 ## Crates
 
+- `mhome-crypto`: bounded ES256/JWS encoding, RFC 7638 key identifiers and cross-language conformance.
+
 - `mhome-script-api`: shared script identities, artifacts, typed values and Automation contracts.
 - `mhome-person-api`: Space-owned Person management, embedding contracts and authoritative observations.
 - `mhome-face-matching`: shared pure matching over model-compatible galleries.

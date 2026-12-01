@@ -1,0 +1,12 @@
+{
+  "description": "Fictional scalar 07 repeated 32 times. Generated with Node/OpenSSL; payload whitespace and order are intentional.",
+  "jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "HhhTL9R1TALzBB2cdc6zO4P_2BrHzk_ogsyxyYvFiW4",
+    "y": "pGwxHE4v9A3ZajZT5uRURdMt_khuztdcepDGoYiBwKM"
+  },
+  "kid": "gWjt7nmB1udyFpLYVp0SxJnI8lJEvl7q8AFYZRqnGV8",
+  "jws": "eyJhbGciOiJFUzI1NiIsInR5cCI6Im1lb3ctY3J5cHRvLWNvbmZvcm1hbmNlK2p3dCIsImtpZCI6ImdXanQ3bm1CMXVkeUZwTFlWcDBTeEpuSThsSkV2bDdxOEFGWVpScW5HVjgifQ.eyAic2VxdWVuY2UiOjkwMDcxOTkyNTQ3NDA5OTEsICJuZXN0ZWQiOiB7InNwYWNlSWQiOiJ0ZXN0LXNwYWNlIn0sICJub25jZSI6ImZpY3Rpb25hbCIgfQ.MrqMI9_Q8FIrO2YfeK4i107Nd4Ypn-3MMiZIoj5f76a_YKy-wzxa1xOzFFbAOGAkK1j8BkuglAU8IzYMOXdg5A",
+  "der": "MEUCIDK6jCPf0PBSKztmH3iuItdOzXeGKZ_tzDImSKI-X--mAiEAv2CsvsM8WtcTsxRWwDhgJCtY_AZLoJQFPCM2DDl3YOQ"
+}

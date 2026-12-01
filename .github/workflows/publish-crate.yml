@@ -3,6 +3,7 @@ name: Publish tagged package
 on:
   push:
     tags:
+      - "mhome-crypto-v*"
       - "mhome-script-api-v*"
       - "mhome-onboard-api-v*"
       - "mhome-artifact-api-v*"

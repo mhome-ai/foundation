@@ -80,6 +80,11 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Verify crypto interoperability with OpenSSL
+        working-directory: ${{ steps.source.outputs.directory || github.workspace }}
+        run: |
+          cargo run -p mhome-crypto --example conformance --locked > target/crypto-conformance.json
+          node crates/crypto/tests/interop.mjs target/crypto-conformance.json
       - name: Install protocol verification tools
         working-directory: ${{ steps.source.outputs.directory || github.workspace }}
         run: npm ci --ignore-scripts --no-audit --no-fund

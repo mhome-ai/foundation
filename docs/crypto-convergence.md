@@ -1,0 +1,70 @@
+# Cryptography convergence ledger
+
+Implementation baseline: independently reviewed plan, 2026-12-01. Development
+cutover has no compatibility reader, dual writes or algorithm fallback. Existing
+real credentials/backups are not deleted by a source change. Publication,
+infrastructure mutation and hardware acceptance are distinct gates.
+
+## Owners and active paths
+
+Paths are relative to the named workspace repository. This is a source inventory,
+not an inventory of secret values or a claim about deployed infrastructure.
+
+| Owner / source | Current responsibility | Work / retained boundary |
+| --- | --- | --- |
+| Foundation `crates/host-auth/src/signatures.rs` | Host P-256 signatures and RFC 7638 IDs | Delegates encoding to `mhome-crypto`; keeps Host DTO adapter |
+| Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Cloud RS256 grants and directory | Coordinated ES256 authority/directory cutover |
+| Foundation `crates/onboard-api` | RSA trust/control/authority wire contracts | EC types, limits, schemas and vectors with all consumers |
+| Foundation `crates/protocomm/src/srp.rs` | Host/Pod SRP provisioning | PAKE gate; proof comparison, secret cleanup and arithmetic review |
+| Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | Replace Ed25519 with the selected runtime signature profile |
+| Foundation `crates/host-auth/src/storage_grants.rs` | Local capabilities | Retain HMAC and generation/expiry semantics |
+| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | EC verifier, bounded scratch, no-RTC refresh and crash/retry vectors |
+| `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | Qualify PAKE; full EC operation at MTU 23 and 247; retain independent SDK |
+| Core `crates/wave-client` | Native Wave client handshake | Same selected profile and vectors; no second state machine |
+| Core `src/server/commission_identity.rs`, `commission_handler.rs` | First-Hub identity/proof | ES256; verify received proof rather than re-sign-and-compare |
+| Core `src/manager/hub/hub_identity_key_manager.rs` | Hub P-256 key and prefixed digest ID | RFC 7638 ID, coordinated with Onboard Plan and all verifiers |
+| Core `src/manager/hub/hub_scope_token_key_manager.rs` | Space credential verification | New EC directory and key status, preserving offline semantics |
+| Core `src/manager/hub/hub_node_auth_manager.rs` | Node proof and issuance retry | Trace real retry; signature-sensitive evidence hash needs an explicit contract |
+| Core `src/application/artifact/{upload,delivery}.rs` | Local artifact capabilities | Retain independent HMAC, expiry and authorization generation |
+| Core `src/person/backup.rs` | PBKDF2/AES-GCM backup | Independent Argon2id format, authenticated resource bounds; no old reader |
+| Core `src/script/host/services/crypto.rs` | Script/vendor crypto helpers | Audit MD5 default; preserve required vendor protocols |
+| Tiger `crates/onboard-trust/src/{crypto,aws,aws_admin,state}.rs` | Actual trust producer and KMS adapter | P-256/ES256 key parsing, signer status, admin bounds and vectors |
+| Tiger `deploy/onboard/{key,authority}.yml` | KMS resources/policy | Separate EC resources and purpose-isolated rights; no live mutation implied |
+| Lion runtime AWS/Aliyun KMS adapters | Platform sign/hash and envelope encryption | ECDSA DER/raw, RAW/DIGEST tests; reuse envelope protection |
+| Lion service `ScopeSigningKeyManager` | Space signer, century-lived credentials, artifact grants | One coordinated EC + custody + artifact-purpose split + VERIFY_ONLY cutover |
+| Lion `RsaSigningKeys`, Host/Onboard/OAuth services | Grant issuance and key directory/discovery | EC JWK, ES256 and metadata; verify all consumers |
+| Lion `AliyunAuthTokenService` | Already-ES256 account signer | Custody and rotation, not an RSA algorithm migration |
+| Baycat Host provisioning identity / Client store | Device identifier and local credentials | Distinguish display fingerprint from authenticating key; custody and read errors |
+| Native mobile Host/Hub crypto adapters | P-256 signatures, RNG and secure storage | RFC 7638, platform RNG, distinguish session recovery from durable identity failure |
+| `meow-pod` identity/JWS/TLS adapters | ESP Client identity and transport | EC profile and real TLS 1.3 build/resource gate |
+| Integration `sdk/node-core/src/commission_identity.rs` | Node local Ed25519 identity | ES256 migration; never replace identity on arbitrary read failure |
+| `meow-matter-esp/main/onboarding/challenge_identity.cpp`, `node/hub_trust.cpp` | MeowLink Node/Hub authentication | In scope; Matter's own protocol crypto remains unchanged |
+| Integration/Runtime Catalog signatures | Minisign publisher/update artifacts | Retain standard Ed25519 toolchain; do not conflate with Node runtime identity |
+| Cognito, Matter, APNs, WebRTC/DTLS, vendor integrations | External interoperability | Explicit exceptions, not legacy runtime fallbacks |
+
+## Milestones and acceptance
+
+| Milestone | Exit evidence | Current state |
+| --- | --- | --- |
+| M0 | Caller/key-purpose ledger, exact source set and platform budgets | Source ledger recorded; deployment/credential metadata and hardware qualification remain separate |
+| M1 | Shared profile, language vectors, qualified SRP/SPAKE choice | ES256 leaf and Host adapter implemented here; PAKE comparison gate open |
+| M2 | Parser/encoding, RNG and durable-state regressions | Parser/encoding tests here; other source fixes pending |
+| M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | Pending coordinated consumer cutover |
+| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | Pending; do not ship incompatible partial credential/key-ID switches |
+| M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
+| M5 | Argon2id resource and archive tamper tests | Independent work package pending |
+| M6 | Full source/hardware/KMS/product acceptance and residual-path cleanup | Pending |
+
+Coupled changes: Onboard Plan Hub key ID and actual Hub identity must switch
+together. M3A includes any freshness/carrier fix necessary to pass its MTU 23
+full-operation gate. Space signer algorithm, key schema/custody, short-lived
+artifact purpose and normal VERIFY_ONLY rotation form one maintenance cutover.
+
+Existing ESP32-S3 PAKE measurements compare different password processing and
+hardware acceleration profiles; they do not establish a universal winner. The
+next selection requires vetted complete transcripts and actual supported-target
+resource evidence. No new PAKE consumer format is frozen by this milestone.
+
+Test records must name exact source commits and distinguish Rust/Node software
+interop, firmware compilation, actual radio measurements and real KMS/IAM. A
+successful parser/unit test does not close a device or production gate.

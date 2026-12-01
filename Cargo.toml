@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+  "crates/crypto",
   "crates/script-api",
   "crates/person-api",
   "crates/face-matching",

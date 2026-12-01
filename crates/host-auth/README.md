@@ -9,7 +9,9 @@ ACLs. Platform adapters own runtime lifecycle and transport wiring.
   binding generation, permissions and effective service runtime policy.
 - `access`: short-token issuer/audience/target/lifetime/permission validation,
   signed challenge validation and first-claim exchange-secret binding.
-- `signatures`: Host P-256 identity, key thumbprints and purpose-bound compact JWS.
+- `signatures`: Host DTO adapter to `mhome-crypto`, the sole P-256/JWS implementation.
+  Duplicate JSON members and malformed compact encodings are rejected, including
+  during unverified bootstrap inspection. The Host still owns claim validation.
 - `authority` (optional): shared cloud key cache and validation, claim completion,
   administrator application/approval/removal and secure identity/ACL persistence.
   `authority::http` supplies the common bootstrap admission and HTTPS token gate.

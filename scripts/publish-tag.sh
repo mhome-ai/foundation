@@ -7,6 +7,11 @@ protocol=""
 npm_package=""
 
 case "${tag}" in
+  mhome-crypto-v*)
+    package="mhome-crypto"
+    manifest="crates/crypto/Cargo.toml"
+    version="${tag#mhome-crypto-v}"
+    ;;
   mhome-onboard-api-v*)
     package="mhome-onboard-api"
     manifest="crates/onboard-api/Cargo.toml"
