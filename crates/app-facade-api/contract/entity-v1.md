@@ -11,7 +11,7 @@ built-in Entity types; other types are Integration-defined.
 - `/app/entity/detail/get`: `{entityType, ids}` returns ordered deduplicated
   `{items: [{requestedId, found, reason?, entity?}]}`. `entity` is exactly the same
   metadata model as a list row; callers with known IDs need not list first.
-- `/app/entity/state/get`: `{entityType, ids}` (1–100 nonblank IDs before
+- `/app/entity/state/get`: `{entityType, ids}` (one or more nonblank IDs before
   deduplication) returns ordered `{items: [{requestedId, found, reason?, resource?}]}`.
   `resource` is `{entityId, latest: [{capabilityId, state?, event?, log?}]}`.
   These are latest persisted observations, without refreshing a Provider or deriving
@@ -46,7 +46,7 @@ card relationships or current observations. UI Resources and House compose domai
 reads; they do not require a multi-type backend catalog.
 
 `/app/device/source/resolve` is a read-only onboarding helper. Input is
-`{integrationId, connectId?, sourceIds}` (1–100 nonblank opaque IDs before
+`{integrationId, connectId?, sourceIds}` (one or more nonblank opaque IDs before
 ordered deduplication). A connected Provider requires one exact Connection; a
 direct Provider omits it. Each result is `{requestedSourceId, found, entityId?,
 reason?}`. Missing IDs return `not_found`; multiple canonical IDs for one source

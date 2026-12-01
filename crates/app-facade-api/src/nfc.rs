@@ -155,8 +155,8 @@ impl UpdateInput {
 
 impl DeleteInput {
     pub fn normalize(&mut self) -> Result<(), String> {
-        if self.tag_ids.is_empty() || self.tag_ids.len() > 100 {
-            return Err("tagIds must contain 1–100 IDs".into());
+        if self.tag_ids.is_empty() {
+            return Err("tagIds must contain at least one ID".into());
         }
         let mut seen = HashSet::new();
         for id in &mut self.tag_ids {

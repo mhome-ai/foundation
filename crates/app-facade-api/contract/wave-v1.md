@@ -35,19 +35,18 @@ bounded, cancellable derived-projection jobs, not another onboarding state
 machine. Periodic recovery need not reread products with retained Twin sources;
 resource changes can revalidate all committed products.
 
-A concrete Integration with `connectAdapter:wave` may use ordinary
-`/app/integration/connect` for an explicit business association. Its one typed
-form chooses a product already bound to this Hub. There are no transport, PIN,
-window or discovery-candidate fields. Authenticated inventory must advertise the
-chosen Integration before normal Integration installation and Twin publication.
-The flow creates no ordinary Connection or product credentials.
+Authenticated product inventory selects its business Integration definitions. Core
+resolves missing pure Wave definitions from the published or active Preview source
+and maintains them while bound products use them. `wave.device` is installed by
+default. A custom pure Wave package may use ordinary `installType:direct` as an
+optional data-only preinstallation; this does not bind a product or create a
+Connection. There is no Wave-specific `/app/integration/connect` selection flow,
+InstallWave session, lifecycle `wave` result, or accepted-install receipt.
 
-The lifecycle result retains
-`wave:{deviceId,grantState,inventoryState,installed,entityIds,warnings,reason?}`.
-Complete business projection returns `status:done`; interrupted work returns
-`status:failed,recoverable:true,canCancel:false`. An immutable accepted receipt
-survives restart. Retry resumes only business installation/synchronization for
-its original caller, device and selected resource; a removed device cannot
-resume. It never reconstructs pairing input, changes keys or repeats a business
-command. Missing definitions do not authorize arbitrary script or Plugin code
-installation. Credentials remain Core-local and outside sync/exported Twins.
+Whole-product onboarding owns binding and credentials. Missing or unsupported
+business definitions preserve that ownership and leave the affected endpoint
+unavailable. `/app/wave/refresh` explicitly synchronizes an existing product's
+business inventory and rechecks the binding before applying its result. Normal
+Integration installation/removal and product removal retain their own contracts.
+Definitions never authorize arbitrary provider script or Plugin installation.
+Credentials remain Core-local and outside sync/exported Twins.

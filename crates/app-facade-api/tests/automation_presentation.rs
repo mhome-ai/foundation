@@ -1,24 +1,27 @@
 use app_facade_api::{
-    authorization::{required, OperationPolicy},
+    authorization::{OperationPolicy, required},
     automation_presentation::*,
 };
 use serde_json::json;
 
 #[test]
-fn names_schema_matches_bounded_request_contract() {
+fn names_schema_matches_complete_selection_contract() {
     let mut schema: serde_json::Value = serde_json::from_str(include_str!(
         "../schema/automation-presentation.v1.schema.json"
     ))
     .unwrap();
     schema["$ref"] = json!("#/$defs/namesInput");
     let validator = jsonschema::validator_for(&schema).unwrap();
-    for value in [json!({"ids":["a"]}), json!({"ids":[" P-device ","a"]})] {
+    for value in [
+        json!({"ids":["a"]}),
+        json!({"ids":[" P-device ","a"]}),
+        json!({"ids":vec!["a";1000]}),
+    ] {
         assert!(validator.is_valid(&value), "{value}");
     }
     for value in [
         json!({"ids":[]}),
         json!({"ids":[" "]}),
-        json!({"ids":vec!["a";101]}),
         json!({"ids":["a"],"includeScript":true}),
     ] {
         assert!(!validator.is_valid(&value), "{value}");
@@ -44,15 +47,13 @@ fn names_is_a_scoped_selected_read_and_retired_routes_have_no_admission() {
         input.normalized_ids().unwrap(),
         ["a", "P-device", "missing"]
     );
-    for value in [
-        json!({"ids":[]}),
-        json!({"ids":[" "]}),
-        json!({"ids":vec!["a";101]}),
-    ] {
-        assert!(serde_json::from_value::<NamesInput>(value)
-            .unwrap()
-            .normalized_ids()
-            .is_err());
+    for value in [json!({"ids":[]}), json!({"ids":[" "]})] {
+        assert!(
+            serde_json::from_value::<NamesInput>(value)
+                .unwrap()
+                .normalized_ids()
+                .is_err()
+        );
     }
     assert!(
         serde_json::from_value::<NamesInput>(json!({"ids":["a"],"includeScript":true})).is_err()
@@ -121,10 +122,12 @@ fn current_page_inputs_reject_unbounded_or_unrelated_expansion() {
             .normalized_id()
             .is_err()
     );
-    assert!(serde_json::from_value::<AutomationInput>(
-        json!({"automationId":"a","includeSnapshots":true})
-    )
-    .is_err());
+    assert!(
+        serde_json::from_value::<AutomationInput>(
+            json!({"automationId":"a","includeSnapshots":true})
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -151,14 +154,18 @@ fn list_time_presentation_localizes_explicit_fields_without_changing_full_output
         .unwrap(),
     )
     .unwrap();
-    assert!(essential["data"]
-        .as_str()
-        .unwrap()
-        .contains("Asia/Shanghai"));
-    assert!(essential["data"]
-        .as_str()
-        .unwrap()
-        .contains("2026-10-27 16:01:00 +08:00"));
+    assert!(
+        essential["data"]
+            .as_str()
+            .unwrap()
+            .contains("Asia/Shanghai")
+    );
+    assert!(
+        essential["data"]
+            .as_str()
+            .unwrap()
+            .contains("2026-10-27 16:01:00 +08:00")
+    );
 }
 
 #[test]
@@ -361,9 +368,11 @@ fn optional_admission_reason_preserves_old_summary_compatibility() {
     ))
     .unwrap();
     schema["$ref"] = json!("#/$defs/lastExecution");
-    assert!(jsonschema::validator_for(&schema)
-        .unwrap()
-        .is_valid(&suppressed));
+    assert!(
+        jsonschema::validator_for(&schema)
+            .unwrap()
+            .is_valid(&suppressed)
+    );
     for detail in [
         app_facade_api::ResponseDetail::Full,
         app_facade_api::ResponseDetail::Essential,

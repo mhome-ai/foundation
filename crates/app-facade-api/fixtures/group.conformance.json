@@ -209,82 +209,6 @@
           "message": "Group name update is incomplete; save the name again"
         }
       }
-    }
-  ],
-  "invalid": [
-    {
-      "definition": "RenameGroupInput",
-      "value": {
-        "groupId": "g:1",
-        "name": "Renamed"
-      }
-    },
-    {
-      "definition": "UpdateGroupMembersInput",
-      "value": {
-        "groupId": "g:1",
-        "entityIds": [
-          "lamp-b"
-        ],
-        "expectedRevision": 3,
-        "name": "Unexpected"
-      }
-    },
-    {
-      "definition": "DeleteGroupInput",
-      "value": {
-        "groupId": "g:1",
-        "expectedRevision": 0
-      }
-    },
-    {
-      "definition": "CreateGroupInput",
-      "value": {
-        "creationId": "11111111-1111-4111-8111-111111111111",
-        "name": "Lights",
-        "entityType": "basic.device.Device",
-        "entityIds": [
-          "lamp-a",
-          "lamp-b",
-          "lamp-a"
-        ],
-        "members": [
-          {
-            "data": "internal"
-          }
-        ]
-      }
-    },
-    {
-      "definition": "GroupDetail",
-      "value": {
-        "groupId": "g:11111111-1111-4111-8111-111111111111",
-        "name": "Lights",
-        "entityType": "basic.device.Device",
-        "memberCount": 2,
-        "revision": 3,
-        "applyState": "ready",
-        "createdAt": 1900000000000,
-        "updatedAt": 1900000001000,
-        "entityIds": [
-          "lamp-a",
-          "lamp-b"
-        ],
-        "capabilities": [
-          {
-            "id": "basic.device.command.onOff",
-            "memberCount": 1
-          }
-        ],
-        "memberProblems": [
-          {
-            "entityId": "lamp-b",
-            "code": "MEMBER_UNAVAILABLE",
-            "message": "Member is unavailable"
-          }
-        ],
-        "blueprintSignature": "internal"
-      }
     },
     {
       "definition": "GetGroupsInput",
@@ -392,6 +316,82 @@
           "a",
           "a"
         ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "definition": "RenameGroupInput",
+      "value": {
+        "groupId": "g:1",
+        "name": "Renamed"
+      }
+    },
+    {
+      "definition": "UpdateGroupMembersInput",
+      "value": {
+        "groupId": "g:1",
+        "entityIds": [
+          "lamp-b"
+        ],
+        "expectedRevision": 3,
+        "name": "Unexpected"
+      }
+    },
+    {
+      "definition": "DeleteGroupInput",
+      "value": {
+        "groupId": "g:1",
+        "expectedRevision": 0
+      }
+    },
+    {
+      "definition": "CreateGroupInput",
+      "value": {
+        "creationId": "11111111-1111-4111-8111-111111111111",
+        "name": "Lights",
+        "entityType": "basic.device.Device",
+        "entityIds": [
+          "lamp-a",
+          "lamp-b",
+          "lamp-a"
+        ],
+        "members": [
+          {
+            "data": "internal"
+          }
+        ]
+      }
+    },
+    {
+      "definition": "GroupDetail",
+      "value": {
+        "groupId": "g:11111111-1111-4111-8111-111111111111",
+        "name": "Lights",
+        "entityType": "basic.device.Device",
+        "memberCount": 2,
+        "revision": 3,
+        "applyState": "ready",
+        "createdAt": 1900000000000,
+        "updatedAt": 1900000001000,
+        "entityIds": [
+          "lamp-a",
+          "lamp-b"
+        ],
+        "capabilities": [
+          {
+            "id": "basic.device.command.onOff",
+            "memberCount": 1
+          }
+        ],
+        "memberProblems": [
+          {
+            "entityId": "lamp-b",
+            "code": "MEMBER_UNAVAILABLE",
+            "message": "Member is unavailable"
+          }
+        ],
+        "blueprintSignature": "internal"
       }
     },
     {

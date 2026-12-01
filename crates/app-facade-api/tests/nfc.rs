@@ -1,5 +1,5 @@
-use app_facade_api::{nfc::*, ResponseDetail};
-use serde_json::{json, Value};
+use app_facade_api::{ResponseDetail, nfc::*};
+use serde_json::{Value, json};
 
 fn accepts(target: &str, input: Value) -> bool {
     match target {
@@ -34,8 +34,8 @@ fn nfc_shared_contract_cases() {
 }
 #[test]
 fn nfc_permissions_routing_and_acknowledgements() {
-    use app_facade_api::authorization::{required, OperationPolicy};
-    use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
+    use app_facade_api::authorization::{OperationPolicy, required};
+    use app_facade_api::routing::{ExecutionSelector, route_policy_for_target};
     assert_eq!(
         route_policy_for_target(SOURCES_LIST).unwrap().execution,
         ExecutionSelector::Cloud
@@ -90,10 +90,12 @@ fn nfc_timestamp_presentation_keeps_unknown_zero() {
     let value = serde_json::to_value(output).unwrap();
     let parsed: Value = serde_yaml::from_str(value["data"].as_str().unwrap()).unwrap();
     assert_eq!(parsed["nfcTags"][0]["lastUsedAt"], 0);
-    assert!(parsed["nfcTags"][0]["createdAt"]
-        .as_str()
-        .unwrap()
-        .contains("Asia/Shanghai"));
+    assert!(
+        parsed["nfcTags"][0]["createdAt"]
+            .as_str()
+            .unwrap()
+            .contains("Asia/Shanghai")
+    );
     assert_eq!(
         serde_json::to_value(
             app_facade_api::response::present(LIST, data.clone(), ResponseDetail::Full).unwrap()
@@ -101,4 +103,11 @@ fn nfc_timestamp_presentation_keeps_unknown_zero() {
         .unwrap()["data"],
         data
     );
+}
+
+#[test]
+fn delete_accepts_complete_large_selections_and_keeps_unique_id_rules() {
+    let ids: Vec<String> = (0..1000).map(|i| format!("tag-{i}")).collect();
+    assert!(accepts(DELETE, json!({"tagIds":ids})));
+    assert!(!accepts(DELETE, json!({"tagIds":["same","same"]})));
 }

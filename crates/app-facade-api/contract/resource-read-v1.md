@@ -31,7 +31,7 @@ accepts physical IDs only. This does not add Group enablement or alter lifecycle
 
 See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and retry behavior.
 
-Observation batches accept 1–100 IDs, reject blanks, trim and deduplicate preserving
+Observation batches accept one or more IDs, reject blanks, trim and deduplicate preserving
 request order. Every normalized ID gets `{requestedId, found, resource?}`; missing
 resources have `found: false, reason: "not_found"`. A known Device with no observations
 has `found: true` and `latest: []`. Unknown reachability omits `online`; it is not false.
@@ -102,8 +102,8 @@ for removed capabilities must not be merged back into the current view. History
 remains available through its separate read.
 
 The frontend batches selected observations after reading definitions. Automation Cards
-also read selected Automation definitions for their name and type. Canvas IDs are
-split into bounded batches and deduplicated across Cards. History is requested by an
+also read selected Automation definitions for their name and type. Selected IDs are sent in one request per owning resource read; there is no arbitrary
+item-count cap or client pagination. The Facade validates and deduplicates IDs. History is requested by an
 open detail renderer; relationships by the view that displays them. Pushes received
 during a snapshot request are applied after it lands. Switching scopes or disposing
 controllers prevents late responses from landing in another Space.

@@ -23,8 +23,7 @@
           "items": {
             "type": "string",
             "minLength": 1
-          },
-          "maxItems": 100
+          }
         }
       },
       "required": [

@@ -18,8 +18,8 @@ pub struct ResourceIdsInput {
 
 impl ResourceIdsInput {
     pub fn normalized_ids(&self) -> Result<Vec<String>, &'static str> {
-        if self.ids.is_empty() || self.ids.len() > 100 {
-            return Err("ids must contain 1 to 100 resource IDs");
+        if self.ids.is_empty() {
+            return Err("ids must contain at least one resource ID");
         }
         let mut ids = Vec::new();
         for id in &self.ids {
@@ -117,12 +117,50 @@ pub struct WidgetValue {
 mod tests {
     use super::*;
     #[test]
-    fn selected_reads_are_bounded_and_ordered() {
+    fn large_selections_preserve_every_id_and_reject_bad_entries() {
+        let ids: Vec<String> = (0..1000).map(|i| format!("id-{i}")).collect();
+        assert_eq!(
+            ResourceIdsInput { ids: ids.clone() }
+                .normalized_ids()
+                .unwrap(),
+            ids
+        );
+        assert!(
+            ResourceIdsInput {
+                ids: vec!["valid".into(), " ".into()]
+            }
+            .normalized_ids()
+            .is_err()
+        );
+        for bad in [
+            serde_json::json!(null),
+            serde_json::json!(42),
+            serde_json::json!(true),
+        ] {
+            assert!(
+                serde_json::from_value::<ResourceIdsInput>(
+                    serde_json::json!({"ids":["valid",bad]})
+                )
+                .is_err()
+            );
+        }
+        assert!(
+            DeviceSourceResolveInput {
+                integration_id: "provider".into(),
+                connect_id: None,
+                source_ids: ids
+            }
+            .validate()
+            .is_ok()
+        );
+    }
+    #[test]
+    fn selected_reads_are_strict_and_ordered_without_count_cap() {
         let input = ResourceIdsInput {
             ids: vec![" b ".into(), "a".into(), "b".into()],
         };
         assert_eq!(input.normalized_ids().unwrap(), ["b", "a"]);
-        for ids in [vec![], vec![" ".into()], vec!["a".into(); 101]] {
+        for ids in [vec![], vec![" ".into()]] {
             assert!(ResourceIdsInput { ids }.normalized_ids().is_err());
         }
         assert!(
@@ -130,14 +168,16 @@ mod tests {
         );
     }
     #[test]
-    fn entity_observations_require_typed_bounded_ids_without_runtime_options() {
-        for ids in [vec![], vec![" ".into()], vec!["x".into(); 101]] {
-            assert!(EntityStateInput {
-                entity_type: "Location".into(),
-                ids
-            }
-            .normalized_ids()
-            .is_err());
+    fn entity_observations_require_typed_ids_without_runtime_options() {
+        for ids in [vec![], vec![" ".into()]] {
+            assert!(
+                EntityStateInput {
+                    entity_type: "Location".into(),
+                    ids
+                }
+                .normalized_ids()
+                .is_err()
+            );
         }
         assert_eq!(
             EntityStateInput {
@@ -148,10 +188,12 @@ mod tests {
             .unwrap(),
             ["home"]
         );
-        assert!(serde_json::from_value::<EntityStateInput>(
-            serde_json::json!({"entityType":"Location","ids":["home"],"refresh":true})
-        )
-        .is_err());
+        assert!(
+            serde_json::from_value::<EntityStateInput>(
+                serde_json::json!({"entityType":"Location","ids":["home"],"refresh":true})
+            )
+            .is_err()
+        );
         assert!(
             serde_json::from_value::<EntityStateInput>(serde_json::json!({"ids":["home"]}))
                 .is_err()
@@ -247,11 +289,8 @@ impl DeviceSourceResolveInput {
         {
             return Err("integrationId and any supplied connectId must not be blank");
         }
-        if self.source_ids.is_empty()
-            || self.source_ids.len() > 100
-            || self.source_ids.iter().any(|s| s.trim().is_empty())
-        {
-            return Err("sourceIds must contain 1 to 100 nonblank Provider-local IDs");
+        if self.source_ids.is_empty() || self.source_ids.iter().any(|s| s.trim().is_empty()) {
+            return Err("sourceIds must contain nonempty, nonblank Provider-local IDs");
         }
         Ok(())
     }
@@ -275,22 +314,26 @@ pub struct DeviceSourceResolveOutput {
 mod device_source_tests {
     use super::*;
     #[test]
-    fn source_ids_are_opaque_bounded_and_strict() {
+    fn source_ids_are_opaque_and_strict_without_count_cap() {
         let input: DeviceSourceResolveInput = serde_json::from_value(serde_json::json!({"integrationId":"provider","connectId":"home","sourceIds":["  opaque  ", "\"quoted\""]})).unwrap();
         assert!(input.validate().is_ok());
         assert_eq!(input.source_ids[0], "  opaque  ");
-        for ids in [vec![], vec![" ".into()], vec!["a".into(); 101]] {
-            assert!(DeviceSourceResolveInput {
-                integration_id: "provider".into(),
-                connect_id: None,
-                source_ids: ids
-            }
-            .validate()
-            .is_err());
+        for ids in [vec![], vec![" ".into()]] {
+            assert!(
+                DeviceSourceResolveInput {
+                    integration_id: "provider".into(),
+                    connect_id: None,
+                    source_ids: ids
+                }
+                .validate()
+                .is_err()
+            );
         }
-        assert!(serde_json::from_value::<DeviceSourceResolveInput>(
-            serde_json::json!({"integrationId":"provider","sourceIds":["a"],"refresh":true})
-        )
-        .is_err());
+        assert!(
+            serde_json::from_value::<DeviceSourceResolveInput>(
+                serde_json::json!({"integrationId":"provider","sourceIds":["a"],"refresh":true})
+            )
+            .is_err()
+        );
     }
 }

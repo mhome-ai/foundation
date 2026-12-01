@@ -15,7 +15,7 @@ also checks whitespace, source identity uniqueness and merged policy constraints
 | `/app/nfc/create` | required name, policy; optional description, trustedSources | `{tagId,createState:"pending",writePayload}` | direct, Space write |
 | `/app/nfc/activate` | `{tagId}` | no data; `{status:"success"}` | direct, Space write |
 | `/app/nfc/update` | tagId and at least one of name, description, policy, trustedSources | no data | direct, Space write |
-| `/app/nfc/delete` | `{tagIds:[...]}`, 1–100 unique IDs | no data | direct or prepared, Space write |
+| `/app/nfc/delete` | `{tagIds:[...]}`, one or more unique IDs | no data | direct or prepared, Space write |
 
 Name is trimmed, nonempty and unique case-insensitively within the tenant/Space,
 including pending records. Duplicate create never removes or replaces pending.

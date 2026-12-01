@@ -1,11 +1,11 @@
 use app_facade_api::{
-    entity_presentation::{GetEntityPresentationInput, GET_TARGET},
     ResponseDetail,
+    entity_presentation::{GET_TARGET, GetEntityPresentationInput},
 };
 use serde_json::Value;
 
 #[test]
-fn selected_metadata_is_bounded_ordered_and_keeps_missing_references() {
+fn selected_metadata_is_complete_ordered_and_keeps_missing_references() {
     use app_facade_api::entity_presentation::{
         EntityMetadataOutput, GetEntityMetadataInput, META_GET_TARGET,
     };

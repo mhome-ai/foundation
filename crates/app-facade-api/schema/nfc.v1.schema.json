@@ -152,7 +152,6 @@
             "pattern": "\\S"
           },
           "minItems": 1,
-          "maxItems": 100,
           "uniqueItems": true
         }
       }
