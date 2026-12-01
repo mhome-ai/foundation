@@ -375,6 +375,33 @@
             },
             "type": "object"
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PROCESSING"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resolution": {
+                "properties": {
+                  "result": {
+                    "type": "null"
+                  },
+                  "feedback": {
+                    "type": "null"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
         }
       ]
     },
@@ -695,6 +722,33 @@
               }
             },
             "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PROCESSING"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resolution": {
+                "properties": {
+                  "result": {
+                    "type": "null"
+                  },
+                  "feedback": {
+                    "type": "null"
+                  }
+                },
+                "type": "object"
+              }
+            }
           }
         }
       ]

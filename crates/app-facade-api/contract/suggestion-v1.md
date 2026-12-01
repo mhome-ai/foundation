@@ -207,7 +207,7 @@ The following are contract declarations, not a current support inventory.
 | `/app/suggestion/generation/get` | `GenerationGetInput`: optional `runId` | `GenerationGetOutput`: current/latest run, or null before any run |
 | `/app/suggestion/list` | `ListInput`: type/status filters, cursor, limit (default 50, maximum 100) | `ListOutput`: summaries and optional cursor |
 | `/app/suggestion/detail/get` | `DetailInput`: `suggestionId` | Complete typed Suggestion |
-| `/app/suggestion/handle` | `HandleInput`: ID, expected version, declared action | Canonical business result, also stored in the resolution |
+| `/app/suggestion/handle` | `HandleInput`: ID, expected version, declared action | Accepted PROCESSING receipt; read detail for the final business result stored in the resolution |
 | `/app/suggestion/feedback` | `FeedbackInput`: ID, expected version, `DISMISS`, optional comment | Updated Suggestion summary on completed success |
 | `/app/suggestion/settings/get` | Empty input | `SuggestionSettings` |
 | `/app/suggestion/settings/save` | `SaveSettingsInput`: one or both of `enabled`, `intervalMinutes` | Complete saved `SuggestionSettings` |

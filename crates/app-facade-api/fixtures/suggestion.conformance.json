@@ -371,7 +371,7 @@
       "value": {
         "type": "AUTOMATION",
         "operation": "CREATE",
-        "title": "﻿",
+        "title": "\ufeff",
         "summary": "Suggest a lower evening brightness",
         "reasons": [
           "Observed manual adjustments after the evening routine"
@@ -728,6 +728,45 @@
           }
         },
         "request": "Use lower evening brightness"
+      }
+    },
+    {
+      "name": "processing has no final result",
+      "type": "AutomationSuggestion",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Evening lighting",
+        "summary": "Suggest a lower evening brightness",
+        "reasons": [
+          "Observed manual adjustments after the evening routine"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-1",
+            "occurredAt": 1000,
+            "excerpt": "The user selected brightness 30 after brightness 80"
+          }
+        ],
+        "id": "fixture-suggestion-1",
+        "spaceId": "fixture-space",
+        "runId": "fixture-run",
+        "version": 1,
+        "status": "PROCESSING",
+        "createdAt": 2000,
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness",
+        "resolution": {
+          "action": "APPLY",
+          "operationId": "fixture-op",
+          "handledAt": 2000,
+          "actor": {
+            "kind": "user",
+            "userId": "fixture-user"
+          },
+          "resourceIds": {}
+        }
       }
     }
   ],
@@ -1139,7 +1178,7 @@
       "value": {
         "type": "AUTOMATION",
         "operation": "CREATE",
-        "title": "",
+        "title": "\u0085",
         "summary": "Suggest a lower evening brightness",
         "reasons": [
           "Observed manual adjustments after the evening routine"
@@ -1423,6 +1462,88 @@
       "value": {
         "enabled": true,
         "intervalMinutes": null
+      }
+    },
+    {
+      "name": "processing rejects result",
+      "type": "AutomationSuggestion",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Evening lighting",
+        "summary": "Suggest a lower evening brightness",
+        "reasons": [
+          "Observed manual adjustments after the evening routine"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-1",
+            "occurredAt": 1000,
+            "excerpt": "The user selected brightness 30 after brightness 80"
+          }
+        ],
+        "id": "fixture-suggestion-1",
+        "spaceId": "fixture-space",
+        "runId": "fixture-run",
+        "version": 1,
+        "status": "PROCESSING",
+        "createdAt": 2000,
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness",
+        "resolution": {
+          "action": "APPLY",
+          "operationId": "fixture-op",
+          "handledAt": 2000,
+          "actor": {
+            "kind": "user",
+            "userId": "fixture-user"
+          },
+          "resourceIds": {},
+          "result": {
+            "status": "success"
+          }
+        }
+      }
+    },
+    {
+      "name": "processing rejects feedback",
+      "type": "AutomationSuggestion",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Evening lighting",
+        "summary": "Suggest a lower evening brightness",
+        "reasons": [
+          "Observed manual adjustments after the evening routine"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-1",
+            "occurredAt": 1000,
+            "excerpt": "The user selected brightness 30 after brightness 80"
+          }
+        ],
+        "id": "fixture-suggestion-1",
+        "spaceId": "fixture-space",
+        "runId": "fixture-run",
+        "version": 1,
+        "status": "PROCESSING",
+        "createdAt": 2000,
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness",
+        "resolution": {
+          "action": "APPLY",
+          "operationId": "fixture-op",
+          "handledAt": 2000,
+          "actor": {
+            "kind": "user",
+            "userId": "fixture-user"
+          },
+          "resourceIds": {},
+          "feedback": "already done"
+        }
       }
     }
   ]

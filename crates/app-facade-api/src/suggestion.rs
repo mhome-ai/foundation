@@ -296,6 +296,11 @@ impl<C: SuggestionContent> Suggestion<C> {
             return Err("Suggestion lifecycle requires a matching business resolution");
         }
         if let Some(resolution) = &self.resolution {
+            if self.status == SuggestionStatus::Processing
+                && (resolution.result.is_some() || resolution.feedback.is_some())
+            {
+                return Err("Processing Suggestion cannot contain a final result or feedback");
+            }
             if blank(&resolution.action)
                 || blank(&resolution.operation_id)
                 || match &resolution.actor {
