@@ -33,11 +33,17 @@ Only activation changes pending to active and sets createdAt. Repeating activati
 preserves createdAt and lastUsedAt. Cancelled/failed physical writes explicitly
 delete pending; read/list/sync do not clean it up. No TTL or background cleanup.
 Update patches configuration without activating or resetting metadata.
-Delete treats missing IDs as complete and returns an acknowledgement. SQLite and
-DynamoDB delete a request atomically. Tablestore batch deletion can partially
-apply before returning an error. Physical tags retain their written content.
+Delete treats missing IDs as complete and returns an acknowledgement only after
+the complete selection finishes. Cloud storage adapters split physical batches
+internally; clients submit the complete selection. Failure or an unconfirmed
+result can leave part of the selection deleted, including on DynamoDB and
+Tablestore. Reread the records or retry the same IDs; deleted IDs remain complete.
+SQLite retains its transaction, but whole-request atomicity is not a portable
+Facade guarantee. Physical tags retain their written content.
 Prepared preview includes requested IDs, found state, name and creation state;
 last-use observations do not invalidate a preview.
+When retrying through prepare/commit, prepare the original IDs again against the
+current records rather than reusing a consumed or stale prepared action.
 
 Full list timestamps are Unix milliseconds. Essential retains all business fields
 in YAML, localizes positive timestamps, and preserves zero as unknown. Mutations
