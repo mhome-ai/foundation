@@ -225,7 +225,6 @@ fn room_has_only_the_canonical_public_facades() {
         "/app/room/delete",
         "/app/room/reorder",
         "/app/room/devices/move",
-        "/app/room/devices/remove",
     ] {
         assert_eq!(
             app_facade_api::routing::route_policy_for_target(target)
@@ -259,7 +258,6 @@ fn room_has_only_the_canonical_public_facades() {
         "/app/room/delete",
         "/app/room/reorder",
         "/app/room/devices/move",
-        "/app/room/devices/remove",
     ] {
         assert_eq!(
             authorization::required(target),

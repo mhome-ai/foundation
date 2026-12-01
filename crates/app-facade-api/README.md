@@ -159,10 +159,10 @@ Room uses one `/app/room/list` read. Every Room has `roomId`, `roomName`,
 Membership IDs include Device groups without expanding their members or state.
 
 Room writes use `/app/room/create`, `/rename`, `/delete`, `/reorder`,
-`/devices/move`, and `/devices/remove` under the same `/app/room` prefix.
+`/devices/move` under the same `/app/room` prefix.
 Reorder accepts every current Room ID exactly once in the desired order.
-Moves require a destination for each unique member ID; removal explicitly unassigns
-members. Repeating a move or removal is a successful no-op. Deleting a Room
+Moves require an explicit destination for each unique member ID; null unassigns
+members. Repeating an assignment or unassignment is a successful no-op. Deleting a Room
 unassigns its members without deleting Devices or Device groups. Only deletion
 supports the prepared confirmation flow; other writes execute directly.
 Room write inputs use their declared fields and JSON string IDs/names; legacy fields
@@ -363,3 +363,13 @@ The caller keeps the original business arguments separately for a status request
 Neither arguments nor form values/credentials are copied into the receipt.
 A successful status query does not imply business completion. Accepted input must
 be inspected with the original invocation; never replay a write to obtain a result.
+
+Room creation accepts `{roomNames: ["Kitchen", "Bedroom"]}` (1–99 names) and
+returns `{rooms: [...]}` in input order, including IDs, names, order and membership.
+A single Room uses a one-element array. `/app/room/devices/move` accepts one entry
+per Device or Device group: `{deviceId, toRoomId}`. `toRoomId` is required: a
+nonempty Room ID assigns it, explicit `null` unassigns it. Assignment and
+unassignment may share one request. Both operations validate the entire batch
+and commit atomically at the Room owner; a rejected batch has no partial writes.
+There is no separate single-create or remove-membership Facade.
+See [Room batch writes](contract/room-writes-v1.md).

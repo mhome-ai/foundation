@@ -164,7 +164,6 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             nonempty(&data, "pendingIds") || nonempty(&data, "issues")
         }
         "/app/room/devices/move" => nonempty(&data, "notMoved"),
-        "/app/room/devices/remove" => nonempty(&data, "notRemoved"),
         "/app/capability/invoke" | "/app/capability/invoke/json" => nonempty(&data, "errors"),
         _ => false,
     };
