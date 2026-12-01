@@ -16,7 +16,10 @@ built-in Entity types; other types are Integration-defined.
   `resource` is `{entityId, latest: [{capabilityId, state?, event?, log?}]}`.
   These are latest persisted observations, without refreshing a Provider or deriving
   online status. Groups read their own observations without expanding members.
-  Existing Location/AppClient endpoints return `latest: []`; missing resources use
+  Saved Locations read their Twin observations, including retained current weather
+  only when its coordinates match the saved Location. Weather from an old address
+  is omitted; reads do not fetch replacement weather. Existing AppClient endpoints
+  return `latest: []`; missing resources use
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
 - `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 
