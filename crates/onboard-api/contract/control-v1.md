@@ -135,7 +135,7 @@ nonce before root signing; lock its exact Plan as this connection's volatile
 the saved Plan at every step. Standalone Wave rejects first-Hub intent. An expired
 or replaced challenge cannot silently retarget the volatile Plan.
 
-Cloud issues **two separate RS256 purposes** after possession/current-policy
+Cloud uses **two separate RS256 purposes** after possession/current-policy
 checks. `OperationGrant` authorizes device-owned work and can be presented by that
 device to role issuers. `ControlGrant`, type `meow-onboard-control+jws`, contains
 `{operation:OperationGrant,binding:ControlBinding,access:observe|continue}` and
@@ -144,6 +144,20 @@ authorizes this actual controller connection only. Both repeat the exact target;
 existing issuer/audience, safe UTC-millisecond, maximum five-minute lifetime and
 expiry checks apply. `observe` permits status only; `continue` also permits the
 defined prepare/start/input/retry protocol. Neither permits arbitrary role writes.
+
+Cloud redemption for `continue` returns both `authorizationProof` (the compact
+OperationGrant) and `controlProof` (the compact ControlGrant). Redemption for
+`observe` returns **only `controlProof`**: it must not issue an executable
+OperationGrant. The nested `ControlGrant.operation` contains operation claims,
+not a separately redeemable OperationGrant token. Native consumers reject an
+operation proof in an observation response and require it for Start/retry.
+
+Observation requires an existing approval matching the exact Product, Plan and
+root identity. Cloud checks it when creating the challenge, at redemption and
+again after signing, together with current Owner/Hub policy. Observation never
+creates, renews or restores an approval, including when it was revoked while a
+challenge or signing request was in flight. An explicitly authorized `continue`
+request owns approval creation or renewal.
 
 Send control authorization and operation Start as separate bounded messages;
 each compact proof is at most 8192 bytes. Check `typ` as well as signature, key,
