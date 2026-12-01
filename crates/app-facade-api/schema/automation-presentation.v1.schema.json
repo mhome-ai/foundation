@@ -679,6 +679,13 @@
             "INTERRUPTED",
             "CANCELLED"
           ]
+        },
+        "failureCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SUPPRESSED only when the whole Automation was blocked on entry/resume; absent otherwise."
         }
       }
     }

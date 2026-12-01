@@ -21,6 +21,9 @@ pub struct LastExecution {
     pub instance_id: String,
     pub finished_at: i64,
     pub outcome: ExecutionOutcome,
+    /// Present only for a known whole-execution admission failure, never inferred from member logs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_code: Option<String>,
 }
 
 pub const NAMES_GET_TARGET: &str = "/app/presentation/automation/names/get";

@@ -343,3 +343,42 @@ fn latest_execution_has_closed_outcomes_and_localized_completion_time() {
     }
     assert!(!validator.is_valid(&json!({"revision": 3, "threadId": 2, "instanceId": "run", "finishedAt": 1, "outcome": "SUPPRESSED"})));
 }
+
+#[test]
+fn optional_admission_reason_preserves_old_summary_compatibility() {
+    let old =
+        json!({"revision":1,"threadId":0,"instanceId":"run","finishedAt":10,"outcome":"FAILED"});
+    let legacy: LastExecution = serde_json::from_value(old.clone()).unwrap();
+    assert!(legacy.failure_code.is_none());
+    assert_eq!(serde_json::to_value(legacy).unwrap(), old);
+    let mut suppressed = old.clone();
+    suppressed["failureCode"] = json!("SUPPRESSED");
+    let value: LastExecution = serde_json::from_value(suppressed.clone()).unwrap();
+    assert_eq!(value.outcome, ExecutionOutcome::Failed);
+    assert_eq!(value.failure_code.as_deref(), Some("SUPPRESSED"));
+    let mut schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/automation-presentation.v1.schema.json"
+    ))
+    .unwrap();
+    schema["$ref"] = json!("#/$defs/lastExecution");
+    assert!(jsonschema::validator_for(&schema)
+        .unwrap()
+        .is_valid(&suppressed));
+    for detail in [
+        app_facade_api::ResponseDetail::Full,
+        app_facade_api::ResponseDetail::Essential,
+    ] {
+        let shown = serde_json::to_value(
+            app_facade_api::response::present_in_timezone(
+                OVERVIEW_GET_TARGET,
+                json!({"lastExecution":suppressed}),
+                detail,
+                "Asia/Shanghai",
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(shown.to_string().contains("SUPPRESSED"));
+        assert!(shown.to_string().contains("FAILED"));
+    }
+}
