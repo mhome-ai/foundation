@@ -1,7 +1,6 @@
-//! Cloud-standard contracts acquired through an authorized, online Hub.
-//!
-//! A Space selects the transport and grants access to the Hub. It never selects
-//! the schema channel, installed version or Preview used by these operations.
+//! Compiler-owned contracts acquired through an authorized, online Hub.
+//! Published standards and the Space's effective installed/Preview resources
+//! are explicit source choices; callers cannot inject versions or snapshots.
 use serde::{Deserialize, Serialize};
 
 pub const LIST_TARGET: &str = "/app/developer/contracts/list";
@@ -12,16 +11,26 @@ pub const MAX_SELECTED: usize = 64;
 // Leave room for the Facade envelope and JSON escaping on the 2 MiB Client socket.
 pub const MAX_RESULT_BYTES: usize = 512 * 1024;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ContractSource {
+    #[default]
+    Published,
+    Space,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListRequest {
     pub integration_id: String,
+    #[serde(default)]
+    pub source: ContractSource,
 }
 
 impl ListRequest {
     pub fn validate(&self) -> Result<(), &'static str> {
         if !valid_integration_id(&self.integration_id) {
-            return Err("integrationId must identify a standard Integration");
+            return Err("integrationId must identify an Integration");
         }
         Ok(())
     }
@@ -31,6 +40,8 @@ impl ListRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExportRequest {
     pub selected: Vec<String>,
+    #[serde(default)]
+    pub source: ContractSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub if_none_match: Option<String>,
 }

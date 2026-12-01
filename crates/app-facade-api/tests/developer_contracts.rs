@@ -16,7 +16,7 @@ fn contracts_require_a_hub_and_space_read_authority() {
 }
 
 #[test]
-fn input_cannot_select_space_channel_versions_or_preview() {
+fn input_selects_only_a_defined_source_without_injecting_versions_or_preview() {
     let request: ExportRequest =
         serde_json::from_value(json!({"selected":["basic.device.command.onOff"]})).unwrap();
     request.validate().unwrap();
@@ -45,4 +45,35 @@ fn input_cannot_select_space_channel_versions_or_preview() {
     .unwrap()
     .validate()
     .is_err());
+}
+
+#[test]
+fn source_is_explicit_and_rejects_arbitrary_channels() {
+    for (name, expected) in [
+        ("published", ContractSource::Published),
+        ("space", ContractSource::Space),
+    ] {
+        let input: ExportRequest = serde_json::from_value(
+            json!({"selected":["U-alice_lamp.device.command.set"],"source":name}),
+        )
+        .unwrap();
+        input.validate().unwrap();
+        assert_eq!(input.source, expected);
+        let list: ListRequest =
+            serde_json::from_value(json!({"integrationId":"U-alice_lamp.device","source":name}))
+                .unwrap();
+        list.validate().unwrap();
+        assert_eq!(list.source, expected);
+    }
+    for source in [
+        json!("preview"),
+        json!("stg"),
+        json!(null),
+        json!({"snapshot":"forged"}),
+    ] {
+        assert!(serde_json::from_value::<ExportRequest>(
+            json!({"selected":["basic.device.command.onOff"],"source":source})
+        )
+        .is_err());
+    }
 }
