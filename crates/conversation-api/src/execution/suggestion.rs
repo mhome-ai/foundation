@@ -77,7 +77,9 @@ impl SuggestionInvocationContext {
                     ()
                 }
                 _ => {
-                    return Err("Adoption requires the verified requesting principal in this Space");
+                    return Err(
+                        "Adoption requires the verified requesting principal in this Space",
+                    );
                 }
             }
         }
