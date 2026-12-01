@@ -72,12 +72,11 @@ impl SuggestionInvocationContext {
                     space_id,
                 } if self.space.tenant_id.as_ref().map(|id| id.as_str())
                     == Some(tenant_id.as_str())
-                    && self.space.space_id.as_str() == space_id =>
-                {
-                    ()
-                }
+                    && self.space.space_id.as_str() == space_id => {}
                 _ => {
-                    return Err("Adoption requires the verified requesting principal in this Space");
+                    return Err(
+                        "Adoption requires the verified requesting principal in this Space",
+                    );
                 }
             }
         }
