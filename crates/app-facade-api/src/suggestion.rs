@@ -232,6 +232,7 @@ const RESERVED_FIELDS: &[&str] = &[
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SuggestionStatus {
     Pending,
+    Processing,
     Resolved,
     Dismissed,
     Expired,
@@ -289,7 +290,7 @@ impl<C: SuggestionContent> Suggestion<C> {
         }
         let needs_resolution = matches!(
             self.status,
-            SuggestionStatus::Resolved | SuggestionStatus::Dismissed
+            SuggestionStatus::Processing | SuggestionStatus::Resolved | SuggestionStatus::Dismissed
         );
         if needs_resolution != self.resolution.is_some() {
             return Err("Suggestion lifecycle requires a matching business resolution");
@@ -351,13 +352,14 @@ pub enum AutomationContent {
             skip_serializing_if = "Option::is_none"
         )]
         automation_id: Option<String>,
+        /// The user-readable task; source is generated only after adoption.
+        request: String,
         #[serde(
             default,
-            rename = "baseScriptHash",
-            skip_serializing_if = "Option::is_none"
+            rename = "relatedAutomationIds",
+            skip_serializing_if = "Vec::is_empty"
         )]
-        base_script_hash: Option<String>,
-        script: AutomationScript,
+        related_automation_ids: Vec<String>,
     },
 }
 
@@ -369,30 +371,22 @@ impl SuggestionContent for AutomationContent {
         let Self::Automation {
             operation,
             automation_id,
-            base_script_hash,
-            script,
+            request,
+            related_automation_ids,
         } = self;
         match operation {
-            AutomationOperation::Create
-                if automation_id.is_some() || base_script_hash.is_some() =>
-            {
+            AutomationOperation::Create if automation_id.is_some() => {
                 return Err("CREATE cannot identify an existing Automation")
             }
-            AutomationOperation::Update
-                if automation_id.as_ref().is_none_or(|v| blank(v))
-                    || base_script_hash.as_ref().is_none_or(|v| blank(v)) =>
-            {
-                return Err("UPDATE requires automationId and baseScriptHash")
+            AutomationOperation::Update if automation_id.as_ref().is_none_or(|v| blank(v)) => {
+                return Err("UPDATE requires automationId")
             }
             _ => (),
         }
-        if blank(&script.script)
-            || script.scripts.keys().any(|name| blank(name))
-            || script.sdk_version.as_ref().is_some_and(|v| blank(v))
-        {
-            return Err("A complete Automation script source is required");
+        if blank(request) || related_automation_ids.iter().any(|id| blank(id)) {
+            return Err("Automation intent requires a nonblank request and resource IDs");
         }
-        // Source validation/compilation is a separate, required runtime operation.
+        // Adoption generates and validates source against current resources.
         Ok(())
     }
 }

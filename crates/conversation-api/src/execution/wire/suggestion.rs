@@ -26,6 +26,14 @@ pub enum SuggestionPayload {
         #[serde(deserialize_with = "deserialize_closed")]
         llm_plan: Box<LlmExecutionPlan>,
     },
+    /// Generate a draft for one authorized adoption, never save it in the worker.
+    Adopt {
+        input: Value,
+        #[serde(deserialize_with = "deserialize_closed")]
+        facts: OperationalContext,
+        #[serde(deserialize_with = "deserialize_closed")]
+        llm_plan: Box<LlmExecutionPlan>,
+    },
     #[serde(deserialize_with = "crate::execution::deserialize_empty_variant")]
     Cancel,
     /// Only authorized reads and script verification are permitted by the host.
@@ -84,8 +92,22 @@ impl SuggestionMessage {
         self.context
             .validate()
             .map_err(|e| ProtocolError::InvalidBinding(e.into()))?;
+        let adoption = matches!(
+            self.context.trigger,
+            crate::execution::SuggestionTrigger::Adoption { .. }
+        );
+        if matches!(self.payload, SuggestionPayload::Adopt { .. }) && !adoption
+            || matches!(self.payload, SuggestionPayload::Generate { .. }) && adoption
+        {
+            return Err(ProtocolError::InvalidBinding(
+                "Suggestion operation does not match its authority".into(),
+            ));
+        }
         match &self.payload {
             SuggestionPayload::Generate {
+                input, llm_plan, ..
+            }
+            | SuggestionPayload::Adopt {
                 input, llm_plan, ..
             } => {
                 if !input.is_object() {

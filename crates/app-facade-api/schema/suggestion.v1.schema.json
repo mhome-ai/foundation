@@ -297,6 +297,7 @@
         "status": {
           "enum": [
             "PENDING",
+            "PROCESSING",
             "RESOLVED",
             "DISMISSED",
             "EXPIRED"
@@ -344,6 +345,7 @@
             "properties": {
               "status": {
                 "enum": [
+                  "PROCESSING",
                   "RESOLVED",
                   "DISMISSED"
                 ]
@@ -434,19 +436,16 @@
             }
           ]
         },
-        "baseScriptHash": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "request": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
         },
-        "script": {
-          "$ref": "#/$defs/AutomationScript"
+        "relatedAutomationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
         }
       },
       "required": [
@@ -456,7 +455,7 @@
         "reasons",
         "evidence",
         "operation",
-        "script"
+        "request"
       ],
       "additionalProperties": false,
       "allOf": [
@@ -474,15 +473,10 @@
           },
           "then": {
             "required": [
-              "automationId",
-              "baseScriptHash"
+              "automationId"
             ],
             "properties": {
               "automationId": {
-                "type": "string",
-                "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-              },
-              "baseScriptHash": {
                 "type": "string",
                 "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
               }
@@ -492,9 +486,6 @@
           "else": {
             "properties": {
               "automationId": {
-                "type": "null"
-              },
-              "baseScriptHash": {
                 "type": "null"
               }
             },
@@ -561,20 +552,6 @@
             }
           ]
         },
-        "baseScriptHash": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "script": {
-          "$ref": "#/$defs/AutomationScript"
-        },
         "id": {
           "type": "string",
           "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
@@ -595,6 +572,7 @@
         "status": {
           "enum": [
             "PENDING",
+            "PROCESSING",
             "RESOLVED",
             "DISMISSED",
             "EXPIRED"
@@ -619,6 +597,17 @@
               "type": "null"
             }
           ]
+        },
+        "request": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "relatedAutomationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
         }
       },
       "required": [
@@ -635,7 +624,7 @@
         "createdAt",
         "updatedAt",
         "operation",
-        "script"
+        "request"
       ],
       "additionalProperties": false,
       "allOf": [
@@ -653,15 +642,10 @@
           },
           "then": {
             "required": [
-              "automationId",
-              "baseScriptHash"
+              "automationId"
             ],
             "properties": {
               "automationId": {
-                "type": "string",
-                "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-              },
-              "baseScriptHash": {
                 "type": "string",
                 "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
               }
@@ -671,9 +655,6 @@
           "else": {
             "properties": {
               "automationId": {
-                "type": "null"
-              },
-              "baseScriptHash": {
                 "type": "null"
               }
             },
@@ -685,6 +666,7 @@
             "properties": {
               "status": {
                 "enum": [
+                  "PROCESSING",
                   "RESOLVED",
                   "DISMISSED"
                 ]
@@ -821,6 +803,7 @@
           "items": {
             "enum": [
               "PENDING",
+              "PROCESSING",
               "RESOLVED",
               "DISMISSED",
               "EXPIRED"
@@ -875,6 +858,7 @@
         "status": {
           "enum": [
             "PENDING",
+            "PROCESSING",
             "RESOLVED",
             "DISMISSED",
             "EXPIRED"

@@ -251,6 +251,9 @@
         "action"
       ],
       "output": [
+        "suggestionId",
+        "status",
+        "operationId",
         "automationId",
         "previousStatus",
         "restoreIssue"

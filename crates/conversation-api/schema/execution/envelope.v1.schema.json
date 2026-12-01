@@ -2368,6 +2368,95 @@
             "userId"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ADOPTION"
+            },
+            "principal": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "kind": {
+                      "const": "user"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "userId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "spaceId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "kind": {
+                      "const": "space"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "tenantId",
+                    "spaceId"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "principal"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2555,6 +2644,30 @@
               "properties": {
                 "type": {
                   "const": "generate"
+                },
+                "input": {
+                  "type": "object"
+                },
+                "facts": {
+                  "$ref": "#/$defs/suggestion_facts"
+                },
+                "llm_plan": {
+                  "$ref": "#/$defs/llm_execution_plan"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "input",
+                "facts",
+                "llm_plan"
+              ],
+              "properties": {
+                "type": {
+                  "const": "adopt"
                 },
                 "input": {
                   "type": "object"

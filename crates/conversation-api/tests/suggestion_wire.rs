@@ -258,3 +258,20 @@ fn integer_usage_fields_still_reject_decimal_and_string_values() {
         assert!(Envelope::decode_json(&input.to_string()).is_err());
     }
 }
+
+#[test]
+fn adoption_has_its_own_authenticated_principal_and_strict_payload() {
+    let mut input = fixture();
+    input["payload"]["payload"]["payload"]["type"] = json!("adopt");
+    assert!(Envelope::decode_json(&input.to_string()).is_err());
+    input["payload"]["payload"]["context"]["trigger"] =
+        json!({"type":"ADOPTION","principal":{"kind":"user","userId":"adopter"}});
+    assert!(schema().is_valid(&input));
+    assert!(Envelope::decode_json(&input.to_string()).is_ok());
+    let mut wrong = input.clone();
+    wrong["payload"]["payload"]["payload"]["type"] = json!("generate");
+    assert!(Envelope::decode_json(&wrong.to_string()).is_err());
+    input["payload"]["payload"]["context"]["trigger"]["principal"]["payer"] = json!("forged");
+    assert!(!schema().is_valid(&input));
+    assert!(Envelope::decode_json(&input.to_string()).is_err());
+}

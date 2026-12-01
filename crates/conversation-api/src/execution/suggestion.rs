@@ -13,6 +13,8 @@ use super::{OperationId, RunId, SpaceContext, UserId};
 pub enum SuggestionTrigger {
     #[serde(deserialize_with = "crate::execution::deserialize_empty_variant")]
     Scheduled,
+    /// An explicitly authorized adoption; independent of discovery scheduling.
+    Adoption { principal: crate::ClientPrincipal },
     Explicit {
         #[serde(rename = "userId")]
         user_id: UserId,
@@ -62,6 +64,23 @@ impl SuggestionInvocationContext {
         {
             return Err("Explicit Suggestion generation requires the verified requesting user");
         }
+        if let SuggestionTrigger::Adoption { principal } = &self.trigger {
+            match principal {
+                crate::ClientPrincipal::User { user_id } if valid_id(user_id) => (),
+                crate::ClientPrincipal::Space {
+                    tenant_id,
+                    space_id,
+                } if self.space.tenant_id.as_ref().map(|id| id.as_str())
+                    == Some(tenant_id.as_str())
+                    && self.space.space_id.as_str() == space_id =>
+                {
+                    ()
+                }
+                _ => {
+                    return Err("Adoption requires the verified requesting principal in this Space");
+                }
+            }
+        }
         Ok(())
     }
 
@@ -69,6 +88,12 @@ impl SuggestionInvocationContext {
         self.validate()?;
         Ok(match &self.trigger {
             SuggestionTrigger::Explicit { user_id } => SuggestionPayer::User(user_id.clone()),
+            SuggestionTrigger::Adoption {
+                principal: crate::ClientPrincipal::User { user_id },
+            } => SuggestionPayer::User(user_id.clone().into()),
+            SuggestionTrigger::Adoption {
+                principal: crate::ClientPrincipal::Space { .. },
+            } => SuggestionPayer::CurrentSpaceOwner(self.space.clone()),
             SuggestionTrigger::Scheduled => SuggestionPayer::CurrentSpaceOwner(self.space.clone()),
         })
     }

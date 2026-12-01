@@ -80,22 +80,14 @@
           "excerpt": "The user selected brightness 30 after brightness 80"
         }
       ],
-      "script": {
-        "script": "name: Contract fixture\ntask: []\n",
-        "scripts": {
-          "lighting": "// Fixture source bundle\n",
-          "empty": ""
-        },
-        "sdkVersion": "test-sdk-1",
-        "parseResults": []
-      },
       "id": "pending",
       "spaceId": "space",
       "runId": "run",
       "version": 1,
       "status": "PENDING",
       "createdAt": 2000,
-      "updatedAt": 2000
+      "updatedAt": 2000,
+      "request": "Use lower evening brightness"
     }
   },
   {
@@ -117,15 +109,6 @@
           "excerpt": "The user selected brightness 30 after brightness 80"
         }
       ],
-      "script": {
-        "script": "name: Contract fixture\ntask: []\n",
-        "scripts": {
-          "lighting": "// Fixture source bundle\n",
-          "empty": ""
-        },
-        "sdkVersion": "test-sdk-1",
-        "parseResults": []
-      },
       "id": "resolved",
       "spaceId": "space",
       "runId": "run",
@@ -157,7 +140,8 @@
             }
           ]
         }
-      }
+      },
+      "request": "Use lower evening brightness"
     }
   }
 ]

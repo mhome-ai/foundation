@@ -9,7 +9,7 @@ separately. Existing conversation and Now Attention protocols are unchanged.
 
 - Foundation owns these DTOs, strict schemas and shared conformance fixtures.
 - Agent owns SuggestionGenerator: prompts, allowed read/validation tools,
-  analysis, type-specific generation and validation. Automation is the first
+  analysis, natural-language intent and adoption-time draft generation. Automation is the first
   production content type, not a restriction of the common framework.
 - The backend responsible for a Space (Core or Lion) owns admission, budgets,
   authorization, persistence, run completion, feedback and business handlers.
@@ -34,6 +34,7 @@ chat surfaces and threads. Its trigger selects payment attribution:
 | Trigger | Payer | Result owner |
 | --- | --- | --- |
 | `EXPLICIT`, verified requesting `userId` | That user | The Space |
+| `ADOPTION`, verified `principal` | Requesting User, or the current owner for a Space principal | The Space |
 | `SCHEDULED` | Current Space owner, resolved by the billing adapter | The Space |
 
 For example, if owner Alice and member Bob share a Space, a periodic run bills
@@ -53,7 +54,7 @@ Space access. Shape validation cannot substitute for those checks.
 ## Cloud transport
 
 The existing authenticated execution envelope has a `suggestion` family with
-`generate`, `read`, `completed`, `failed` and `cancel` messages. Each carries the
+`generate`, `adopt`, `read`, `completed`, `failed` and `cancel` messages. Each carries the
 trusted Suggestion invocation and existing dispatch/session binding, without
 inventing a conversation identity. `generate` freezes the collected input, facts
 and model plan. `completed` carries registered result documents, candidate
@@ -104,23 +105,28 @@ spell out that set because JavaScript `\s` treats NEXT LINE and BOM differently.
 
 ## Automation content
 
-`AUTOMATION` adds `operation`, `automationId`, `baseScriptHash` and `script`.
+`AUTOMATION` adds `operation`, `request`, optional `automationId` and optional
+`relatedAutomationIds`. `request` describes the proposed behavior in natural language.
+CREATE has no target ID; UPDATE names the existing Automation. No script or source
+hash is generated or stored in the proposal.
 
-- `CREATE` has no existing Automation ID or base hash.
-- `UPDATE` requires both the existing ID and the hash of its source at generation.
-- `script` preserves the complete existing AutomationScript object: main `script`,
-  auxiliary `scripts`, optional `sdkVersion` and optional `parseResults`.
-- The final source bundle must pass the existing Automation verifier before the
-  Suggestion is published. Nonempty source or model-supplied parse results do not
-  constitute verification. No Automation is saved/enabled during generation.
-- Applying an update checks the base hash within the existing editing boundary.
-  It must not overwrite an intervening user change after a separate stale check.
+Adoption uses a separately authorized `ADOPTION` invocation and the current Chat
+model mapping, frozen at start. It reads current Automation source, generates and
+verifies an ephemeral draft through the existing read-only workflow. The host saves
+that draft; UPDATE checks the hash read during this adoption inside the editor's
+atomic write boundary. An earlier change since discovery does not reject adoption;
+a change during generation must not be overwritten. Background discovery continues
+to use the Suggestion model and its own schedule/context watermark.
 
 The first Automation handler declares `APPLY`: a newly created Automation is
 saved and enabled; an update preserves the existing Automation's enabled or
 stopped state within the editing boundary. A deliberately stopped Automation must
 not be re-enabled by applying an update. UI labels state the resulting action.
-Handling is one-shot. After an admitted action ends, its Suggestion is `RESOLVED`
+Handling is one-shot. Admission returns `PROCESSING`; the detail and list show the
+processing state until its durable receipt settles. The bounded owner survives caller
+disconnection. Duplicate clicks do not start another generation or write. During
+PROCESSING, resolution identifies the admitted operation and has no final result.
+No queue, replay or recovery worker is introduced. After an admitted action ends, its Suggestion is `RESOLVED`
 regardless of success, partial success, failure or an unknown write outcome. For
 example, saving the new Automation and failing to enable it records a `partial`
 result with its Automation ID and the enable failure. The UI says what succeeded
@@ -129,9 +135,9 @@ pending Suggestion, retry button, recovery task or compensation workflow.
 Enabling a new task-flow Automation does not mean executing its task immediately.
 
 Other type handlers declare their own actions. The common framework does not
-equate acceptance with enabling or running a resource. UI opens the already
-generated source without a new model call; handling may revalidate against
-current resources and supported SDK rules.
+equate acceptance with enabling or running a resource. The UI shows the intent
+and reasons. Adoption generates and validates source against current resources
+and supported SDK rules before the host applies it.
 
 ## Run and result semantics
 
@@ -139,8 +145,9 @@ One Space has at most one active run. A duplicate admission returns that run wit
 `accepted: false`; its focus is not incorporated and its payer is not substituted.
 The host owns `SuggestionRun` status and measured model usage. The generator
 returns drafts and an optional bounded context summary, never a success claim or
-its own accounting. Analysis, script generation and bounded repair share one
-run budget: model calls, prompt/output size, tool results and deadline.
+its own accounting. Discovery analysis and reads share a bounded run budget.
+Each adoption has a separate bounded generation and repair budget; it does not
+alter the discovery run, watermark, context summary or periodic clock.
 
 | Status | Meaning |
 | --- | --- |
@@ -158,9 +165,10 @@ unbounded run log, a retry service or catch-up runs for every missed period.
 
 ## Suggestion lifecycle and handling
 
-`PENDING` means available for review, `RESOLVED` means one-shot handling has ended,
+`PENDING` means available for review, `PROCESSING` means adoption is in progress,
+`RESOLVED` means one-shot handling has ended,
 `DISMISSED` records rejection, and `EXPIRED` means no longer applicable.
-Resolved/dismissed records require a backend resolution. Pending/expired records
+Processing/resolved/dismissed records require a backend resolution. Pending/expired records
 have none. Resolution records the action, existing operation ID, time, canonical
 actor, resulting resource IDs/feedback, and the full canonical `FacadeResponse`
 in `result`. Handling lifecycle and business outcome are independent: `RESOLVED`
@@ -205,7 +213,7 @@ The following are contract declarations, not a current support inventory.
 | `/app/suggestion/settings/save` | `SaveSettingsInput`: one or both of `enabled`, `intervalMinutes` | Complete saved `SuggestionSettings` |
 
 An explicit unknown or no-longer-retained run ID returns `NOT_FOUND`; it must not
-silently return an unrelated run. Lists are bounded and omit script bundles,
+silently return an unrelated run. Lists are bounded and omit full evidence,
 evidence and resolutions; detail reads return the saved complete content.
 Business errors/partial or unknown outcomes use the canonical Facade result;
 marking handling finished must not replace that result with `success`.
@@ -247,7 +255,7 @@ owner and `schedule` (`SuggestionScheduleState`); `STATE` carries that owner,
 `current` (run, trusted invocation, optional focus and observed usage), and optional
 `contextSummary`; `SUGGESTION` carries `tenantId` and the full typed `item`, whose
 `spaceId` supplies its Space owner. The shared `suggestion.migration.json` fixture
-covers disabled settings, retained context, complete source bundles and a partial
+covers disabled settings, retained context, structured intents and a partial
 handling receipt. Internal dispatch bindings, object addresses and handling claims
 are never transferred.
 

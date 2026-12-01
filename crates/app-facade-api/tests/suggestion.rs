@@ -9,8 +9,7 @@ fn draft_value() -> Value {
         "reasons":["The recorded manual adjustments suggest a lower setting"],
         "evidence":[{"sourceType":"BEHAVIOR","sourceId":"operation-1",
             "occurredAt":1000,"excerpt":"User adjusted brightness from 80 to 30"}],
-        "script":{"script":"name: Evening lighting\n",
-            "scripts":{"helper.js":"export const brightness = 30;"},"sdkVersion":"5.0.0"}
+        "request":"Dim the lights in the evening", "relatedAutomationIds":["related-1"]
     })
 }
 
@@ -29,7 +28,7 @@ fn suggestion_value() -> Value {
 }
 
 #[test]
-fn complete_flat_suggestion_roundtrips_with_script_bundle_and_evidence() {
+fn complete_flat_suggestion_roundtrips_with_intent_and_evidence() {
     let value = suggestion_value();
     let result: AutomationSuggestion = serde_json::from_value(value.clone()).unwrap();
     result.validate().unwrap();
@@ -65,13 +64,6 @@ fn create_and_update_cannot_be_confused() {
             .is_err()
     );
     value["operation"] = json!("UPDATE");
-    assert!(
-        serde_json::from_value::<SuggestionDraft<AutomationContent>>(value.clone())
-            .unwrap()
-            .validate()
-            .is_err()
-    );
-    value["baseScriptHash"] = json!("source-hash");
     serde_json::from_value::<SuggestionDraft<AutomationContent>>(value)
         .unwrap()
         .validate()
@@ -79,14 +71,14 @@ fn create_and_update_cannot_be_confused() {
 }
 
 #[test]
-fn incomplete_explanations_and_script_sources_are_rejected() {
+fn incomplete_explanations_and_intents_are_rejected() {
     for (pointer, value) in [
         ("/title", json!(" ")),
         ("/reasons", json!([])),
         ("/evidence", json!([])),
         ("/evidence/0/sourceId", json!("")),
         ("/evidence/0/sourceType", json!("behavior")),
-        ("/script/script", json!("")),
+        ("/request", json!("")),
     ] {
         let mut draft = draft_value();
         *draft.pointer_mut(pointer).unwrap() = value;
@@ -246,7 +238,8 @@ impl SuggestionContent for MixedContent {
 fn another_kind_uses_the_same_envelope_without_an_automation_script() {
     let mut value = suggestion_value();
     let object = value.as_object_mut().unwrap();
-    object.remove("script");
+    object.remove("request");
+    object.remove("relatedAutomationIds");
     object.remove("operation");
     object.insert("type".into(), json!("INFORMATION"));
     object.insert("text".into(), json!("A fictional information suggestion"));

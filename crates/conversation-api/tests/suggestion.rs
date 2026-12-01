@@ -102,3 +102,37 @@ fn execution_schema_and_types_agree_on_admission_shapes() {
         }
     }
 }
+
+#[test]
+fn adoption_retains_user_or_space_principal_without_discovery_identity() {
+    use conversation_api::ClientPrincipal;
+    let mut c = context();
+    c.trigger = SuggestionTrigger::Adoption {
+        principal: ClientPrincipal::User {
+            user_id: "member".into(),
+        },
+    };
+    assert_eq!(c.payer().unwrap(), SuggestionPayer::User("member".into()));
+    assert_eq!(
+        serde_json::from_value::<SuggestionInvocationContext>(serde_json::to_value(&c).unwrap())
+            .unwrap(),
+        c
+    );
+    c.trigger = SuggestionTrigger::Adoption {
+        principal: ClientPrincipal::Space {
+            tenant_id: "tenant-1".into(),
+            space_id: "space-1".into(),
+        },
+    };
+    assert_eq!(
+        c.payer().unwrap(),
+        SuggestionPayer::CurrentSpaceOwner(c.space.clone())
+    );
+    c.trigger = SuggestionTrigger::Adoption {
+        principal: ClientPrincipal::Space {
+            tenant_id: "other".into(),
+            space_id: "space-1".into(),
+        },
+    };
+    assert!(c.validate().is_err());
+}

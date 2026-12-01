@@ -1594,7 +1594,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-conversation-api"
-version = "5.8.4"
+version = "5.9.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1610,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.81.1"
+version = "1.81.2"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1635,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "1.17.8"
+version = "1.17.9"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1707,7 +1707,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.9"
+version = "1.5.10"
 dependencies = [
  "cc",
  "mhome-core-api",

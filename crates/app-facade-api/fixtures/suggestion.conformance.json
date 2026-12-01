@@ -20,15 +20,7 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        }
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -50,17 +42,8 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "automationId": "fixture-automation",
-        "baseScriptHash": "fixture-source-hash"
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -82,22 +65,14 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
         "version": 1,
         "status": "PENDING",
         "createdAt": 2000,
-        "updatedAt": 2000
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -119,15 +94,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -146,7 +112,8 @@
           "resourceIds": {
             "automationId": "fixture-automation"
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -198,15 +165,7 @@
                 "excerpt": "The user selected brightness 30 after brightness 80"
               }
             ],
-            "script": {
-              "script": "name: Contract fixture\ntask: []\n",
-              "scripts": {
-                "lighting": "// Fixture source bundle\n",
-                "empty": ""
-              },
-              "sdkVersion": "test-sdk-1",
-              "parseResults": []
-            }
+            "request": "Use lower evening brightness"
           },
           {
             "type": "INFORMATION",
@@ -357,16 +316,8 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
-        "expiresAt": null
+        "expiresAt": null,
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -420,7 +371,7 @@
       "value": {
         "type": "AUTOMATION",
         "operation": "CREATE",
-        "title": "\ufeff",
+        "title": "﻿",
         "summary": "Suggest a lower evening brightness",
         "reasons": [
           "Observed manual adjustments after the evening routine"
@@ -433,15 +384,7 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        }
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -463,15 +406,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -497,7 +431,8 @@
               "enabled": true
             }
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -534,15 +469,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -574,7 +500,8 @@
               }
             ]
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -611,15 +538,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -645,7 +563,8 @@
               "message": "Script validation failed"
             }
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -682,15 +601,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -716,7 +626,8 @@
               "message": "The write outcome is unknown"
             }
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -777,6 +688,47 @@
         "enabled": false,
         "intervalMinutes": 90
       }
+    },
+    {
+      "name": "processing adoption",
+      "type": "AutomationSuggestion",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Evening lighting",
+        "summary": "Suggest a lower evening brightness",
+        "reasons": [
+          "Observed manual adjustments after the evening routine"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-1",
+            "occurredAt": 1000,
+            "excerpt": "The user selected brightness 30 after brightness 80"
+          }
+        ],
+        "id": "fixture-suggestion-1",
+        "spaceId": "fixture-space",
+        "runId": "fixture-run",
+        "version": 1,
+        "status": "PROCESSING",
+        "createdAt": 2000,
+        "updatedAt": 3000,
+        "resolution": {
+          "action": "SAVE",
+          "operationId": "fixture-apply",
+          "handledAt": 3000,
+          "actor": {
+            "kind": "user",
+            "userId": "fixture-user"
+          },
+          "resourceIds": {
+            "automationId": "fixture-automation"
+          }
+        },
+        "request": "Use lower evening brightness"
+      }
     }
   ],
   "invalid": [
@@ -799,16 +751,8 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
-        "spaceId": "forged"
+        "spaceId": "forged",
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -858,15 +802,7 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        }
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -888,13 +824,11 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": " "
-        }
+        "request": ""
       }
     },
     {
-      "name": "unknown source field",
+      "name": "proposal cannot supply generated source",
       "type": "AutomationDraft",
       "value": {
         "type": "AUTOMATION",
@@ -912,15 +846,9 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
+        "request": "Use lower evening brightness",
         "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": [],
-          "unsafeExecute": true
+          "script": "not allowed"
         }
       }
     },
@@ -943,20 +871,12 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
-        "automationId": "old"
+        "automationId": "old",
+        "request": "Use lower evening brightness"
       }
     },
     {
-      "name": "UPDATE lacks source guard",
+      "name": "UPDATE lacks target",
       "type": "AutomationDraft",
       "value": {
         "type": "AUTOMATION",
@@ -974,16 +894,7 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
-        "automationId": "old"
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1033,22 +944,14 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
         "version": 1,
         "status": "RESOLVED",
         "createdAt": 2000,
-        "updatedAt": 2000
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1070,15 +973,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -1097,7 +991,8 @@
           "resourceIds": {
             "automationId": "fixture-automation"
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1119,22 +1014,14 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
         "version": 9007199254740992,
         "status": "PENDING",
         "createdAt": 2000,
-        "updatedAt": 2000
+        "updatedAt": 2000,
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1252,7 +1139,7 @@
       "value": {
         "type": "AUTOMATION",
         "operation": "CREATE",
-        "title": "\u0085",
+        "title": "",
         "summary": "Suggest a lower evening brightness",
         "reasons": [
           "Observed manual adjustments after the evening routine"
@@ -1265,15 +1152,7 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        }
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1315,15 +1194,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -1345,7 +1215,8 @@
           "result": {
             "status": "partial"
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1367,15 +1238,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -1397,7 +1259,8 @@
           "result": {
             "status": "unknown"
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
@@ -1419,15 +1282,6 @@
             "excerpt": "The user selected brightness 30 after brightness 80"
           }
         ],
-        "script": {
-          "script": "name: Contract fixture\ntask: []\n",
-          "scripts": {
-            "lighting": "// Fixture source bundle\n",
-            "empty": ""
-          },
-          "sdkVersion": "test-sdk-1",
-          "parseResults": []
-        },
         "id": "fixture-suggestion-1",
         "spaceId": "fixture-space",
         "runId": "fixture-run",
@@ -1450,7 +1304,8 @@
             "status": "success",
             "retry": true
           }
-        }
+        },
+        "request": "Use lower evening brightness"
       }
     },
     {
