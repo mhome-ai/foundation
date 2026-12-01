@@ -125,34 +125,28 @@ mod tests {
                 .unwrap(),
             ids
         );
-        assert!(
-            ResourceIdsInput {
-                ids: vec!["valid".into(), " ".into()]
-            }
-            .normalized_ids()
-            .is_err()
-        );
+        assert!(ResourceIdsInput {
+            ids: vec!["valid".into(), " ".into()]
+        }
+        .normalized_ids()
+        .is_err());
         for bad in [
             serde_json::json!(null),
             serde_json::json!(42),
             serde_json::json!(true),
         ] {
-            assert!(
-                serde_json::from_value::<ResourceIdsInput>(
-                    serde_json::json!({"ids":["valid",bad]})
-                )
-                .is_err()
-            );
+            assert!(serde_json::from_value::<ResourceIdsInput>(
+                serde_json::json!({"ids":["valid",bad]})
+            )
+            .is_err());
         }
-        assert!(
-            DeviceSourceResolveInput {
-                integration_id: "provider".into(),
-                connect_id: None,
-                source_ids: ids
-            }
-            .validate()
-            .is_ok()
-        );
+        assert!(DeviceSourceResolveInput {
+            integration_id: "provider".into(),
+            connect_id: None,
+            source_ids: ids
+        }
+        .validate()
+        .is_ok());
     }
     #[test]
     fn selected_reads_are_strict_and_ordered_without_count_cap() {
@@ -170,14 +164,12 @@ mod tests {
     #[test]
     fn entity_observations_require_typed_ids_without_runtime_options() {
         for ids in [vec![], vec![" ".into()]] {
-            assert!(
-                EntityStateInput {
-                    entity_type: "Location".into(),
-                    ids
-                }
-                .normalized_ids()
-                .is_err()
-            );
+            assert!(EntityStateInput {
+                entity_type: "Location".into(),
+                ids
+            }
+            .normalized_ids()
+            .is_err());
         }
         assert_eq!(
             EntityStateInput {
@@ -188,12 +180,10 @@ mod tests {
             .unwrap(),
             ["home"]
         );
-        assert!(
-            serde_json::from_value::<EntityStateInput>(
-                serde_json::json!({"entityType":"Location","ids":["home"],"refresh":true})
-            )
-            .is_err()
-        );
+        assert!(serde_json::from_value::<EntityStateInput>(
+            serde_json::json!({"entityType":"Location","ids":["home"],"refresh":true})
+        )
+        .is_err());
         assert!(
             serde_json::from_value::<EntityStateInput>(serde_json::json!({"ids":["home"]}))
                 .is_err()
@@ -319,21 +309,17 @@ mod device_source_tests {
         assert!(input.validate().is_ok());
         assert_eq!(input.source_ids[0], "  opaque  ");
         for ids in [vec![], vec![" ".into()]] {
-            assert!(
-                DeviceSourceResolveInput {
-                    integration_id: "provider".into(),
-                    connect_id: None,
-                    source_ids: ids
-                }
-                .validate()
-                .is_err()
-            );
+            assert!(DeviceSourceResolveInput {
+                integration_id: "provider".into(),
+                connect_id: None,
+                source_ids: ids
+            }
+            .validate()
+            .is_err());
         }
-        assert!(
-            serde_json::from_value::<DeviceSourceResolveInput>(
-                serde_json::json!({"integrationId":"provider","sourceIds":["a"],"refresh":true})
-            )
-            .is_err()
-        );
+        assert!(serde_json::from_value::<DeviceSourceResolveInput>(
+            serde_json::json!({"integrationId":"provider","sourceIds":["a"],"refresh":true})
+        )
+        .is_err());
     }
 }
