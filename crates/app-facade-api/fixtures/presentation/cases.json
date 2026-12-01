@@ -203,59 +203,67 @@
     "target": "/app/automation/detail/get",
     "status": "success",
     "data": {
-      "automations": [
+      "items": [
         {
-          "id": "a1",
-          "name": "Morning",
-          "description": "Turn on light",
-          "enabled": true,
-          "singleUse": false,
-          "hasExpire": false,
-          "usedCapabilities": [
-            "light.command.on"
-          ],
-          "inputVars": [
-            {
-              "name": "$room",
-              "type": "String",
-              "description": "Room"
-            }
-          ],
-          "scriptHash": "source-hash",
-          "script": {
-            "script": "private source",
-            "scripts": {
-              "function": "private"
-            }
-          },
-          "updatedAt": 2,
-          "descriptionTemplate": "Turn on {! $room !}",
-          "automationType": "TASK_FLOW"
+          "requestedId": "a1",
+          "found": true,
+          "automation": {
+            "id": "a1",
+            "name": "Morning",
+            "description": "Turn on light",
+            "enabled": true,
+            "singleUse": false,
+            "hasExpire": false,
+            "usedCapabilities": [
+              "light.command.on"
+            ],
+            "inputVars": [
+              {
+                "name": "$room",
+                "type": "String",
+                "description": "Room"
+              }
+            ],
+            "scriptHash": "source-hash",
+            "script": {
+              "script": "private source",
+              "scripts": {
+                "function": "private"
+              }
+            },
+            "updatedAt": 2,
+            "descriptionTemplate": "Turn on {! $room !}",
+            "automationType": "TASK_FLOW"
+          }
         }
       ]
     },
     "essential": {
-      "automations": [
+      "items": [
         {
-          "id": "a1",
-          "name": "Morning",
-          "description": "Turn on light",
-          "enabled": true,
-          "singleUse": false,
-          "hasExpire": false,
-          "usedCapabilities": [
-            "light.command.on"
-          ],
-          "inputVars": [
-            {
-              "name": "$room",
-              "type": "String",
-              "description": "Room"
-            }
-          ],
-          "scriptHash": "source-hash",
-          "descriptionTemplate": "Turn on {! $room !}",
-          "automationType": "TASK_FLOW"
+          "requestedId": "a1",
+          "found": true,
+          "automation": {
+            "id": "a1",
+            "name": "Morning",
+            "description": "Turn on light",
+            "enabled": true,
+            "singleUse": false,
+            "hasExpire": false,
+            "usedCapabilities": [
+              "light.command.on"
+            ],
+            "inputVars": [
+              {
+                "name": "$room",
+                "type": "String",
+                "description": "Room"
+              }
+            ],
+            "scriptHash": "source-hash",
+            "descriptionTemplate": "Turn on {! $room !}",
+            "automationType": "TASK_FLOW"
+          }
         }
       ]
     }
@@ -5385,6 +5393,149 @@
           "stage": "cleanup",
           "code": "TEMPORARY_UNAVAILABLE",
           "message": "Device operation could not complete"
+        }
+      ]
+    }
+  },
+  {
+    "name": "automation-detail-partial",
+    "target": "/app/automation/detail/get",
+    "status": "partial",
+    "data": {
+      "items": [
+        {
+          "requestedId": "a",
+          "found": true,
+          "automation": {
+            "id": "a",
+            "name": "A",
+            "script": {
+              "script": "private"
+            },
+            "scriptHash": "hash"
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "essential": {
+      "items": [
+        {
+          "requestedId": "a",
+          "found": true,
+          "automation": {
+            "id": "a",
+            "name": "A",
+            "scriptHash": "hash"
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-list-projection-partial",
+    "target": "/app/device/list",
+    "status": "partial",
+    "data": {
+      "devices": [
+        {
+          "entityId": "a",
+          "name": "A",
+          "active": true,
+          "lifecycle": "enabled",
+          "roomId": "",
+          "roomName": "unassigned",
+          "capabilities": [],
+          "group": false
+        },
+        {
+          "entityId": "g:1",
+          "name": "Lights",
+          "group": true,
+          "roomId": "",
+          "roomName": "unassigned",
+          "applyState": "ready",
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Group definition is available; its projection could not be read",
+            "details": {
+              "groupId": "g:1"
+            }
+          }
+        }
+      ]
+    },
+    "essential": {
+      "devices": [
+        {
+          "entityId": "a",
+          "name": "A",
+          "active": true,
+          "lifecycle": "enabled",
+          "roomId": "",
+          "roomName": "unassigned",
+          "capabilities": [],
+          "group": false
+        },
+        {
+          "entityId": "g:1",
+          "name": "Lights",
+          "group": true,
+          "roomId": "",
+          "roomName": "unassigned",
+          "applyState": "ready",
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Group definition is available; its projection could not be read",
+            "details": {
+              "groupId": "g:1"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "automation-detail-all-unavailable",
+    "target": "/app/automation/detail/get",
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
         }
       ]
     }

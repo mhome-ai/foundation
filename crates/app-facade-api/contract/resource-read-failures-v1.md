@@ -1,0 +1,47 @@
+# Independent resource read failures
+
+Independent resource reads isolate errors at the smallest boundary whose outcome
+is known. Facades own the complete outcome; adapters preserve it. Atomic writes,
+prepare/commit and dependent workflows retain their separate failure contracts.
+
+Validate the complete request and Space authority first. Invalid input and
+permission/authentication failures fail the request. A failed common enumeration
+or mandatory shared read fails the request when no reliable complete scope can be
+established. Never catch such errors and return an empty successful directory.
+Storage batch readers must report unresolved failures, never omit failed keys as
+if they were absent. Isolate only failures whose affected resource is known.
+
+For selected reads preserve normalized request order, one item per unique ID.
+`found: true` carries a definition. `found: false, reason: not_found` means the
+resource is confirmed absent in the authorized view. `found: false,
+reason: unavailable` carries a structured `problem` and means the read failed;
+it does not establish absence. Consumers must inspect `reason`, not infer
+absence or delete local records from `found: false` alone.
+
+A known definition whose optional projection failed remains `found: true`.
+Retain its identity and authoritative definition fields and attach `problem`.
+Omit unknown derived fields; empty arrays, false, zero and null are values, not
+failure substitutes. Device Group member projections use
+`GROUP_MEMBERS_UNAVAILABLE`; their persisted applyState is unchanged by a read.
+
+Complete lookups, including any number of confirmed not_found items, return
+`success`. Item/projection failures with reliable remaining results return
+`partial` with data and ID-scoped warnings. If every selected lookup is
+unavailable, return `error` with per-item diagnostics in error.details.items.
+A directory that enumerated all definitions retains unavailable definitions and
+returns partial; it does not silently shorten the directory.
+
+Full and Essential preserve identical outcomes, item identity, reason and
+problem/warnings. Essential may omit executable source and localize display
+values. UI renders healthy results and local errors; tools retain the canonical
+result. No client read/rebuild fallback, automatic absence inference or hidden
+retry is introduced. Required evidence for a dependent mutation remains required.
+
+## Current entrypoints
+
+- Device list and detail retain Group definitions when their member/Twin
+  projection fails; the Group's capabilities and Blueprint IDs remain unknown.
+- Automation detail uses `items: [{requestedId, found, reason?, automation?,
+  problem?}]`, not an uncorrelated automations array. The list endpoint retains
+  its automations summaries array. Source/internal program ID rejection remains
+  request validation; known user program and Automation Group lookups are isolated.

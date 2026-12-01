@@ -1,9 +1,10 @@
 //! Public App result projection. Transport serialization is not a business input.
 use crate::{FacadeResponse, ResponseDetail};
 use conversation_api::execution::essential_yaml;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 mod agent;
+mod read;
 mod runtime;
 mod space;
 pub mod time;
@@ -11,6 +12,9 @@ pub mod units;
 
 /// Outcomes are assigned by target contracts, never by scanning arbitrary data.
 pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
+    if let Some(outcome) = read::outcome(target, &data) {
+        return outcome;
+    }
     if let Some(outcome) = space::outcome(target, &data) {
         return outcome;
     }
@@ -360,6 +364,7 @@ fn device_briefs(data: &Value) -> Value {
                             | "setupStatus"
                             | "availabilityStatus"
                             | "blueprintIds"
+                            | "problem"
                     )
                 });
             }
@@ -385,7 +390,7 @@ fn automation(target: &str, data: &Value) -> Value {
             ],
         ),
         "/app/automation/detail/get" => (
-            "automations",
+            "items",
             &[
                 "id",
                 "name",
@@ -435,7 +440,12 @@ fn automation(target: &str, data: &Value) -> Value {
     let mut result = data.clone();
     if let Some(items) = result.get_mut(collection).and_then(Value::as_array_mut) {
         for item in items {
-            if let Some(object) = item.as_object_mut() {
+            let value = if target == "/app/automation/detail/get" {
+                item.get_mut("automation")
+            } else {
+                Some(item)
+            };
+            if let Some(object) = value.and_then(Value::as_object_mut) {
                 object.retain(|key, _| fields.contains(&key.as_str()));
             }
         }
@@ -685,11 +695,13 @@ mod tests {
         ] {
             assert!(!outcome(&format!("/app/plugin/llm/{route}"), data.clone()).is_error());
         }
-        assert!(!outcome(
-            "/app/plugin/llm/model/delete",
-            json!({"data":{"ok":true,"deleted":true}})
-        )
-        .is_error());
+        assert!(
+            !outcome(
+                "/app/plugin/llm/model/delete",
+                json!({"data":{"ok":true,"deleted":true}})
+            )
+            .is_error()
+        );
     }
     #[test]
     fn dashboard_card_reads_omit_layout_but_full_is_unchanged() {

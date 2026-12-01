@@ -161,3 +161,6 @@ gate may block a run after earlier actions have completed; the reason describes
 that gate's rejection, not whether any prior action succeeded. Rule-store/evaluation
 failures, older summaries and unknown reasons retain the ordinary outcome label.
 The marker uses the existing summary independently of diagnostic-log retention.
+
+Independent read failure and partial-result rules are defined in
+[resource-read-failures-v1.md](resource-read-failures-v1.md).

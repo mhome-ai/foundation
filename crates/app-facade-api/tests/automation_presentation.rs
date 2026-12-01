@@ -32,11 +32,11 @@ fn names_schema_matches_complete_selection_contract() {
 fn detail_essential_preserves_runnable_without_widening_group_fields() {
     let value = app_facade_api::response::essential(
         "/app/automation/detail/get",
-        &json!({"automations":[{"id":"a","runnable":false,"script":{"script":"secret"}}, {"id":"g:a","group":true}]}),
+        &json!({"items":[{"requestedId":"a","found":true,"automation":{"id":"a","runnable":false,"script":{"script":"secret"}}}, {"requestedId":"g:a","found":true,"automation":{"id":"g:a","group":true}}]}),
     );
-    assert_eq!(value["automations"][0]["runnable"], false);
-    assert!(value["automations"][0].get("script").is_none());
-    assert!(value["automations"][1].get("runnable").is_none());
+    assert_eq!(value["items"][0]["automation"]["runnable"], false);
+    assert!(value["items"][0]["automation"].get("script").is_none());
+    assert!(value["items"][1]["automation"].get("runnable").is_none());
 }
 
 #[test]
