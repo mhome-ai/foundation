@@ -14,3 +14,8 @@ Emit and accept are one protocol, not a third roundtrip shape:
 
 The Java adapter must encode through the typed protocol DTOs (same omit rules) rather than
 hand-built trees. Transport-specific handshakes wrap this envelope; they do not fork it.
+
+`lifecycle.v1.schema.json` is the independent deployment-control contract carried
+by the same authenticated link, without a conversation dispatch. See
+[lifecycle-v1.md](lifecycle-v1.md) for drain, Space freeze/release, correlation and
+host enforcement requirements. Its presence does not claim host implementation.

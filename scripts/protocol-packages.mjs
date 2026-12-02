@@ -56,12 +56,14 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       frame: "schema/conversation-frame.v2.schema.json",
       execution: "schema/execution/envelope.v1.schema.json",
       suggestionExecution: "schema/execution/suggestion.v1.schema.json",
+      lifecycle: "schema/execution/lifecycle.v1.schema.json",
       podTalk: "schema/pod-talk.v1.schema.json",
     }),
     fixtures: Object.freeze({
       valid: "fixtures",
       facadeResponse: "fixtures/response/conformance.json",
       suggestionExecution: "fixtures/suggestion/conformance.json",
+      lifecycle: "fixtures/lifecycle/conformance.json",
     }),
   }),
   appFacade: Object.freeze({

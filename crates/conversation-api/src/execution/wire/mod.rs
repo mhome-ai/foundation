@@ -3,6 +3,12 @@
 //! This crate defines envelopes but no WebSocket client, authentication, reconnect policy, or
 //! server. Transport implementations belong to their deployment repository.
 
+mod lifecycle;
+pub use lifecycle::{
+    LIFECYCLE_VERSION, LifecycleFailure, LifecycleMessage, LifecyclePayload,
+    MAX_MAINTENANCE_GENERATION, SpaceMaintenance,
+};
+
 mod suggestion;
 pub use suggestion::{SuggestionFailure, SuggestionMessage, SuggestionPayload};
 

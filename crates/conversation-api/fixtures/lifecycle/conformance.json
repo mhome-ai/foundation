@@ -1,0 +1,772 @@
+{
+  "valid": [
+    {
+      "name": "drain-process",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    },
+    {
+      "name": "freeze-space",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "release-space",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "release_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "quiesced",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "quiesced"
+        }
+      }
+    },
+    {
+      "name": "released",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "released"
+        }
+      }
+    },
+    {
+      "name": "rejected",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "rejected",
+          "message": "Maintenance does not match the active pause."
+        }
+      }
+    },
+    {
+      "name": "uncertain-writes",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "uncertain_writes",
+          "message": "A dispatched write has an unknown outcome."
+        }
+      }
+    },
+    {
+      "name": "internal-error",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "internal_error",
+          "message": "Participant settlement failed."
+        }
+      }
+    },
+    {
+      "name": "largest-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "unicode-space-identity",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "家",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "missing-version",
+      "value": {
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-version",
+      "value": {
+        "version": null,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-agent_session_id",
+      "value": {
+        "version": 1,
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-agent_session_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": null,
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-request_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-request_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": null,
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-payload",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42"
+      }
+    },
+    {
+      "name": "null-payload",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": null
+      }
+    },
+    {
+      "name": "blank-agent_session_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": " \t\n",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "blank-request_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": " \t\n",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "unsupported-version",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    },
+    {
+      "name": "unknown-root-field",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "drain_process"
+        },
+        "dispatch_id": "fake-dispatch"
+      }
+    },
+    {
+      "name": "unknown-payload-type",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "accepted"
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-0",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "drain_process",
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-1",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          },
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-2",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "release_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          },
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-3",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "quiesced",
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-4",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "released",
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-payload-field-5",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "rejected",
+          "message": "Maintenance does not match the active pause.",
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "missing-maintenance-tenant_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-maintenance-tenant_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": null,
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-maintenance-space_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-maintenance-space_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": null,
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-maintenance-operation_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "null-maintenance-operation_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": null,
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-maintenance-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7"
+          }
+        }
+      }
+    },
+    {
+      "name": "null-maintenance-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "blank-tenant_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": " ",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "blank-space_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": " ",
+            "operation_id": "maintenance-7",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "blank-operation_id",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": " ",
+            "generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "zero-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": -1
+          }
+        }
+      }
+    },
+    {
+      "name": "fraction-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 1.5
+          }
+        }
+      }
+    },
+    {
+      "name": "string-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": "7"
+          }
+        }
+      }
+    },
+    {
+      "name": "unsafe-generation",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 9007199254740992
+          }
+        }
+      }
+    },
+    {
+      "name": "legacy-scope-field",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "freeze_space",
+          "maintenance": {
+            "tenant_id": "tenant-home",
+            "space_id": "home",
+            "operation_id": "maintenance-7",
+            "generation": 7,
+            "scope_id": "home"
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-failure-code",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "timeout",
+          "message": "Maintenance does not match the active pause."
+        }
+      }
+    },
+    {
+      "name": "blank-failure-message",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "control-42",
+        "payload": {
+          "type": "failed",
+          "code": "rejected",
+          "message": " "
+        }
+      }
+    },
+    {
+      "name": "blank-next-line",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    },
+    {
+      "name": "blank-byte-order-mark",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "﻿",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    },
+    {
+      "name": "blank-ideographic-space",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "　",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    },
+    {
+      "name": "blank-mixed-unicode-space",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-3",
+        "request_id": "\t﻿ ",
+        "payload": {
+          "type": "drain_process"
+        }
+      }
+    }
+  ]
+}

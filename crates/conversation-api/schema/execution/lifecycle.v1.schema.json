@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.dev/schema/execution/lifecycle.v1.schema.json",
+  "title": "Authenticated deployment lifecycle control",
+  "$ref": "#/$defs/LifecycleMessage",
+  "$defs": {
+    "NonBlank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+      "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+    },
+    "SpaceMaintenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant_id",
+        "space_id",
+        "operation_id",
+        "generation"
+      ],
+      "properties": {
+        "tenant_id": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "space_id": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "LifecycleMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "agent_session_id",
+        "request_id",
+        "payload"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "agent_session_id": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "request_id": {
+          "$ref": "#/$defs/NonBlank"
+        },
+        "payload": {
+          "$ref": "#/$defs/LifecyclePayload"
+        }
+      }
+    },
+    "LifecyclePayload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "drain_process"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "maintenance"
+          ],
+          "properties": {
+            "type": {
+              "const": "freeze_space"
+            },
+            "maintenance": {
+              "$ref": "#/$defs/SpaceMaintenance"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "maintenance"
+          ],
+          "properties": {
+            "type": {
+              "const": "release_space"
+            },
+            "maintenance": {
+              "$ref": "#/$defs/SpaceMaintenance"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "quiesced"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "released"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "failed"
+            },
+            "code": {
+              "type": "string",
+              "enum": [
+                "rejected",
+                "uncertain_writes",
+                "internal_error"
+              ]
+            },
+            "message": {
+              "$ref": "#/$defs/NonBlank"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
