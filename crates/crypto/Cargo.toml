@@ -1,6 +1,6 @@
 [package]
 name = "mhome-crypto"
-version = "0.1.0"
+version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -13,7 +13,9 @@ include = ["src/**", "tests/**", "examples/**", "contract/**", "fixtures/**", "C
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
-p256 = { version = "0.14", features = ["ecdsa", "pkcs8"] }
+# Encoding and deterministic signing need no OS entropy provider. In particular,
+# shared wire-type validators must remain usable on wasm32 without a JS RNG.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pkcs8", "alloc"] }
 elliptic-curve = { version = "0.14.3", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

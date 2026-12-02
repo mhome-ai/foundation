@@ -5,13 +5,236 @@ use core_api::{
     host::auth::{SigningKey as CloudKey, SigningKeySet},
     runtime_space::SpaceIdentity,
 };
-use rsa::{pkcs8::EncodePrivateKey, traits::PublicKeyParts, RsaPrivateKey};
 use std::collections::BTreeSet;
 
 struct Fixture {
     root: tempfile::TempDir,
     host: Arc<Authority>,
-    issuer: RsaPrivateKey,
+    issuer: SigningKey,
+}
+
+fn cloud_key(issuer: &SigningKey, status: SigningKeyStatus) -> CloudKey {
+    let public = public_key(issuer.verifying_key());
+    CloudKey {
+        kid: key_id(issuer.verifying_key()),
+        status,
+        x: public.x,
+        y: public.y,
+    }
+}
+
+async fn reopen_with_keys(f: &Fixture, set: SigningKeySet) -> Result<Arc<Authority>> {
+    crate::secure_file::write_private_export(
+        &f.root.path().join("signing-keys.json"),
+        &serde_json::to_vec(&KeySnapshot {
+            key_set: Some(set),
+            checked_at: 0,
+        })?,
+    )?;
+    Authority::open(
+        f.root.path().into(),
+        "host".into(),
+        HostMode::Admin,
+        RuntimeEnv::Prod,
+        "https://127.0.0.1:1/api/v1",
+    )
+    .await
+}
+
+#[tokio::test]
+async fn ec_key_rotation_preserves_known_offline_tokens_and_disables_revoked_keys() {
+    let f = Fixture::admin().await;
+    let old_token = f.sign(ACCESS_TYPE, &f.access("alice", None));
+    let next = new_key();
+    let new_token = mhome_crypto::sign_jws(&next, ACCESS_TYPE, &f.access("alice", None)).unwrap();
+    let overlap = SigningKeySet {
+        version: 2,
+        keys: vec![
+            cloud_key(&f.issuer, SigningKeyStatus::VerifyOnly),
+            cloud_key(&next, SigningKeyStatus::Active),
+        ],
+    };
+    let host = reopen_with_keys(&f, overlap.clone()).await.unwrap();
+    // The directory's check time is stale and its cloud is unreachable. Known
+    // active/verify-only keys still verify; token lifetime remains enforced.
+    for token in [&old_token, &new_token] {
+        assert_eq!(
+            host.authenticate(token, Permission::Read).await.unwrap(),
+            "alice"
+        );
+    }
+    let mut disabled = overlap;
+    disabled.version = 3;
+    disabled.keys[0].status = SigningKeyStatus::Disabled;
+    let host = reopen_with_keys(&f, disabled).await.unwrap();
+    assert!(host
+        .authenticate(&old_token, Permission::Read)
+        .await
+        .is_err());
+    assert_eq!(
+        host.authenticate(&new_token, Permission::Read)
+            .await
+            .unwrap(),
+        "alice"
+    );
+}
+
+#[tokio::test]
+async fn cached_key_corruption_is_an_error_not_an_empty_or_repaired_trust_store() {
+    let f = Fixture::admin().await;
+    let mut key = cloud_key(&f.issuer, SigningKeyStatus::Active);
+    key.x = URL_SAFE_NO_PAD.encode([0; 32]);
+    key.y = key.x.clone();
+    let invalid = SigningKeySet {
+        version: 1,
+        keys: vec![key],
+    };
+    assert!(reopen_with_keys(&f, invalid.clone()).await.is_err());
+    let saved: KeySnapshot =
+        serde_json::from_slice(&std::fs::read(f.root.path().join("signing-keys.json")).unwrap())
+            .unwrap();
+    assert_eq!(saved.key_set, Some(invalid));
+}
+
+#[tokio::test]
+async fn signed_cloud_proofs_still_require_purpose_issuer_lifetime_and_host_authority() {
+    use p256::ecdsa::{signature::Signer, Signature};
+    let f = Fixture::admin().await;
+    let good = serde_json::to_value(f.access("alice", None)).unwrap();
+    for (field, value) in [
+        ("iss", serde_json::json!("other-cloud")),
+        ("aud", serde_json::json!("other-purpose")),
+        ("sub", serde_json::json!("mallory")),
+        ("exp", serde_json::json!(unix_seconds() - 1)),
+        ("iat", serde_json::json!(unix_seconds() + 60)),
+        ("jti", serde_json::json!("")),
+    ] {
+        let mut bad = good.clone();
+        bad[field] = value;
+        let token = f.sign(ACCESS_TYPE, &bad);
+        assert!(
+            f.host.authenticate(&token, Permission::Read).await.is_err(),
+            "{field}"
+        );
+    }
+    assert!(f
+        .host
+        .authenticate(&f.sign(CLAIM_TYPE, &good), Permission::Read)
+        .await
+        .is_err());
+    let header = serde_json::json!({"alg":"ES256", "typ":ACCESS_TYPE,
+        "kid":key_id(f.issuer.verifying_key())});
+    let raw = |header: &str, payload: &str| {
+        let input = format!(
+            "{}.{}",
+            URL_SAFE_NO_PAD.encode(header),
+            URL_SAFE_NO_PAD.encode(payload)
+        );
+        let signature: Signature = f.issuer.sign(input.as_bytes());
+        format!("{input}.{}", URL_SAFE_NO_PAD.encode(signature.to_bytes()))
+    };
+    for (field, value) in [
+        ("alg", serde_json::json!("RS256")),
+        ("alg", serde_json::json!("none")),
+        ("jwk", serde_json::json!({})),
+        ("kid", serde_json::json!("cloud")),
+    ] {
+        let mut bad = header.clone();
+        bad[field] = value;
+        let token = raw(&bad.to_string(), &good.to_string());
+        assert!(f.host.authenticate(&token, Permission::Read).await.is_err());
+    }
+    let payload = good.to_string();
+    let duplicated = format!("{{\"exp\":0,{}", &payload[1..]);
+    assert!(f
+        .host
+        .authenticate(&raw(&header.to_string(), &duplicated), Permission::Read)
+        .await
+        .is_err());
+    let forged = mhome_crypto::sign_jws(&new_key(), ACCESS_TYPE, &good).unwrap();
+    assert!(f
+        .host
+        .authenticate(&forged, Permission::Read)
+        .await
+        .is_err());
+}
+
+#[tokio::test]
+async fn cloud_claims_require_numeric_times_and_reject_undeclared_optional_claims() {
+    let f = Fixture::admin().await;
+    let good = serde_json::to_value(f.access("alice", None)).unwrap();
+    for field in ["iat", "exp"] {
+        for value in [
+            serde_json::json!("99999999999"),
+            serde_json::json!([1]),
+            serde_json::json!({"time": 1}),
+            serde_json::Value::Null,
+            serde_json::json!(true),
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+        ] {
+            let mut bad = good.clone();
+            bad[field] = value;
+            assert!(f
+                .host
+                .authenticate(&f.sign(ACCESS_TYPE, &bad), Permission::Read)
+                .await
+                .is_err());
+        }
+        let mut missing = good.clone();
+        missing.as_object_mut().unwrap().remove(field);
+        assert!(f
+            .host
+            .authenticate(&f.sign(ACCESS_TYPE, &missing), Permission::Read)
+            .await
+            .is_err());
+    }
+    // Host management does not declare nbf. It cannot be supplied as a hidden
+    // second activation policy, regardless of the value or signature validity.
+    let mut extra = good.clone();
+    extra["nbf"] = serde_json::json!(unix_seconds() + 3600);
+    assert!(f
+        .host
+        .authenticate(&f.sign(ACCESS_TYPE, &extra), Permission::Read)
+        .await
+        .is_err());
+    assert_eq!(
+        f.host
+            .authenticate(&f.sign(ACCESS_TYPE, &good), Permission::Read)
+            .await
+            .unwrap(),
+        "alice"
+    );
+}
+
+#[tokio::test]
+async fn claim_retry_preserves_the_original_signed_evidence_and_receipt() {
+    use p256::ecdsa::Signature;
+    let f = Fixture::new(HostMode::Admin).await;
+    let request = f.claim("alice", None).await;
+    let receipt = f.host.complete_claim(request.clone()).await.unwrap();
+    let mut changed = request.clone();
+    let (signed, encoded) = changed.proof.rsplit_once('.').unwrap();
+    let signature = Signature::from_slice(&URL_SAFE_NO_PAD.decode(encoded).unwrap()).unwrap();
+    let alternate =
+        Signature::from_scalars(signature.r().to_bytes(), (-*signature.s()).to_bytes()).unwrap();
+    changed.proof = format!("{signed}.{}", URL_SAFE_NO_PAD.encode(alternate.to_bytes()));
+    // Both are valid ECDSA proofs of identical claims. Existing exact-evidence
+    // retries must still send the original proof, never re-sign its jti.
+    let _: ClaimClaims = f
+        .host
+        .cloud_claims(&changed.proof, CLAIM_TYPE)
+        .await
+        .unwrap();
+    assert!(f.host.complete_claim(changed).await.is_err());
+    assert_eq!(f.host.complete_claim(request).await.unwrap(), receipt);
+    let status = f.host.status().unwrap();
+    assert_eq!(
+        status.claim,
+        Some(Claim::Admin {
+            user_ids: BTreeSet::from(["alice".to_owned()])
+        })
+    );
 }
 
 #[tokio::test]
@@ -40,15 +263,16 @@ async fn local_operator_can_manage_admins_without_impersonating_a_user_or_removi
 impl Fixture {
     async fn new(mode: HostMode) -> Self {
         let root = tempfile::tempdir().unwrap();
-        let issuer = RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap();
+        let issuer = new_key();
+        let coordinates = public_key(issuer.verifying_key());
         let keys = KeySnapshot {
             key_set: Some(SigningKeySet {
                 version: 1,
                 keys: vec![CloudKey {
-                    kid: "cloud".into(),
+                    kid: key_id(issuer.verifying_key()),
                     status: SigningKeyStatus::Active,
-                    n: URL_SAFE_NO_PAD.encode(issuer.n().to_bytes_be()),
-                    e: URL_SAFE_NO_PAD.encode(issuer.e().to_bytes_be()),
+                    x: coordinates.x,
+                    y: coordinates.y,
                 }],
             }),
             checked_at: unix_seconds(),
@@ -81,20 +305,9 @@ impl Fixture {
         Self { root, host, issuer }
     }
     fn sign(&self, kind: &str, claims: &impl Serialize) -> String {
-        let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256);
-        header.kid = Some("cloud".into());
-        header.typ = Some(kind.into());
-        let pem = self
-            .issuer
-            .to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)
-            .unwrap();
-        jsonwebtoken::encode(
-            &header,
-            claims,
-            &jsonwebtoken::EncodingKey::from_rsa_pem(pem.as_bytes()).unwrap(),
-        )
-        .unwrap()
+        mhome_crypto::sign_jws(&self.issuer, kind, claims).unwrap()
     }
+
     fn binding(&self, user: &str, space: Option<SpaceIdentity>) -> AccessBinding {
         let s = self.host.status().unwrap();
         AccessBinding {

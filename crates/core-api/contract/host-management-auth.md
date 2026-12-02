@@ -31,7 +31,7 @@ Android uses `admin`; iOS is a management Client, not a background Host.
 2. Authenticated User HTTPS requests `/api/v1/host/access/issue`; Web uses the
    equivalent cloud-owned `/app/host/access/issue`. Lion checks its trusted Host
    directory and current admin/Space owner authority.
-3. Lion returns an RS256 JWT with type `meow-host-access+jwt`, issuer
+3. Lion returns an ES256 JWT with type `meow-host-access+jwt`, issuer
    `meow-host-authority`, audience `meow-host-management`, unique `jti`, `sub`,
    `iat`, `exp`, `binding`, and explicit permissions. Lifetime is at most 300s.
    Binding contains Host ID, Host key ID, environment, reset generation, User ID
@@ -51,6 +51,32 @@ loss. Expiry affects management only, not running Core/Node services. There is n
 refresh token or offline authorization renewal. Logout fences in-flight requests
 and clears the Client's Host state. Identity mismatch requires explicit recovery;
 never substitute another route or key after a possibly executed mutation.
+
+### Cloud signing profile and directory
+
+All cloud Host access, claim and administrator-applicant proofs use P-256/SHA-256
+and the shared ES256 profile. The compact header contains only `alg: ES256`, the
+exact operation `typ`, and `kid`. `kid` is the RFC 7638 SHA-256 thumbprint of the
+canonical EC JWK `{crv: P-256, kty: EC, x, y}`. Coordinates are canonical unpadded
+base64url encodings of exactly 32 bytes; signatures are raw 64-byte R||S, never
+DER. Duplicate JSON members, alternate algorithms and token-supplied keys/URLs
+are rejected. Verifiers use the received signed bytes, without reserializing.
+
+`/api/v1/host/auth/keys` returns the authoritative `{version, keys}` snapshot.
+Each key has exactly `{kid, status, x, y}`. The directory validates finite
+on-curve points and the matching thumbprint before caching, including at startup.
+There is exactly one `active` key; `verifyOnly` keys accept existing unexpired
+proofs during normal rotation, and `disabled` keys accept none. Rollback,
+same-version equivocation, key-ID reuse and disabled-key resurrection/removal
+are forbidden. Existing version bounds, disabled tombstones and bounded refresh
+remain unchanged. A cache read/validation failure never silently creates empty
+trust or deletes the stored snapshot.
+
+This is a coordinated development cutover: no RSA directory, legacy key-ID or
+RS256 verifier fallback. Cloud issuers, Native/mobile Host consumers and cached
+development trust must be prepared together before release. Source changes do
+not erase existing files or provision KMS resources. External identity-provider
+tokens and long-lived Client/Core business credentials have separate contracts.
 
 ## Public and protected Host routes
 
@@ -92,6 +118,13 @@ administrator or changes the Space. Exact receipt retries are idempotent only
 within the original deadline. Expired transactions fail even if their database
 TTL deletion is delayed. A replaced Host key or generation requires explicit
 factory-reset recovery. Stale receipts cannot overwrite newer directory trust.
+
+For an exact retry, preserve the original compact grant and stored receipt byte
+for byte. Cloud issuance must not re-sign an existing `jti`: ECDSA may produce a
+different valid signature over identical claims. The Host rejects different
+evidence under that already-used ID, while returning its stored receipt for the
+original evidence. A new authorization attempt has a new transaction/challenge;
+signature normalization is not an operation-ID or cache-recovery mechanism.
 
 ## Additional administrators
 

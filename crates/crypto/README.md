@@ -13,7 +13,10 @@ This is a leaf library: no transports, database, KMS client, account policy,
 trusted-key directory, credential lifecycle or onboarding state machine.
 `verify_jws` verifies the signature, key ID and explicit message purpose. The
 caller must still validate issuer, audience, target, nonce, time, revocation and
-operation authority. `inspect_unverified_payload` is explicitly unauthenticated.
+operation authority. `inspect_unverified_payload` and `inspect_unverified_key_id`
+are explicitly unauthenticated. The latter checks the fixed profile and expected
+purpose before returning a directory-selection hint; only `verify_jws` against a
+trusted key authenticates the signed message.
 
 `fixtures/es256.json` contains a fictional Node/OpenSSL signature and a public
 JWK. `tests/profile.rs` exercises it and signed negative inputs. For bidirectional

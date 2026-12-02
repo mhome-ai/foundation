@@ -16,6 +16,12 @@ ACLs. Platform adapters own runtime lifecycle and transport wiring.
   administrator application/approval/removal and secure identity/ACL persistence.
   `authority::http` supplies the common bootstrap admission and HTTPS token gate.
   Adapters must not implement a second platform-specific authorization engine.
+  Cloud proofs use the same shared ES256 parser/verifier and RFC 7638 IDs as Host
+  proofs. The cached EC directory validates coordinates and IDs at load/refresh;
+  malformed stored trust fails without deletion or automatic repair. `verifyOnly`
+  preserves unexpired offline proofs during normal rotation; `disabled` rejects
+  them. There is no RS256/legacy-directory reader. Cloud/mobile consumer cutover
+  and publication remain required before product release.
 - `local-state` (optional): private atomic binding and reset intent files. The
   colocated Client is the only binding writer; a dependent Host reads it for
   management and service authorization. No User credentials are shared in files.

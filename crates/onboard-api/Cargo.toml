@@ -1,6 +1,6 @@
 [package]
 name = "mhome-onboard-api"
-version = "0.7.0"
+version = "0.7.1"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -14,7 +14,7 @@ include = ["src/**", "tests/**", "schema/**", "fixtures/**", "manifest/**", "con
 name = "onboard_api"
 
 [dependencies]
-crypto = { package = "mhome-crypto", version = "=0.1.0", path = "../crypto" }
+crypto = { package = "mhome-crypto", version = "=0.2.0", path = "../crypto" }
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"

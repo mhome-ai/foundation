@@ -13,12 +13,12 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Owner / source | Current responsibility | Work / retained boundary |
 | --- | --- | --- |
 | Foundation `crates/host-auth/src/signatures.rs` | Host P-256 signatures and RFC 7638 IDs | Delegates encoding to `mhome-crypto`; keeps Host DTO adapter |
-| Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Cloud RS256 grants and directory | Coordinated ES256 authority/directory cutover |
-| Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.0 | Types, limits, schemas and vectors prepared; coordinated consumer cutover remains pending |
+| Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Host Cloud ES256 grant verification and EC directory | Shared verifier and strict cached-directory validation prepared; Cloud/mobile producers/consumers must cut over together |
+| Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.1 | Types, limits, schemas and vectors prepared; coordinated consumer cutover remains pending |
 | Foundation `crates/protocomm/src/{srp,server,sec2}.rs` | Host/Pod SRP provisioning | Fixed-width arithmetic, constant-time proof comparison, fallible RNG and owned-secret cleanup implemented; PAKE selection and target qualification remain open |
 | Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | Replace Ed25519 with the selected runtime signature profile |
 | Foundation `crates/host-auth/src/storage_grants.rs` | Local capabilities | Retain HMAC and generation/expiry semantics |
-| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 source and independent vectors locally delivered; registry CI pin/consumer cutover awaits published Onboard 0.7.0 |
+| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 source and independent vectors locally delivered; registry CI pin/consumer cutover awaits published Onboard 0.7.x |
 | `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | Qualify PAKE; full EC operation at MTU 23 and 247; retain independent SDK |
 | Core `crates/wave-client` | Native Wave client handshake | Same selected profile and vectors; no second state machine |
 | Core `src/server/commission_identity.rs`, `commission_handler.rs` | First-Hub identity/proof | ES256; verify received proof rather than re-sign-and-compare |
@@ -76,6 +76,13 @@ exponentiation and wipe-on-drop owners do not establish whole-handshake
 constant-time execution or complete erasure of library/compiler scratch. The
 general-purpose BigUint implementation and infallible RNG APIs are removed from
 this crate; no alternate implementation is retained.
+
+Host cloud authorization source now uses the shared ES256 verifier and an EC
+directory with RFC 7638 IDs. Normal verify-only overlap, disabled-key rejection,
+offline verification of unexpired known-key tokens, strict claim types and
+exact-evidence claim retries are regression-tested. This preserves the existing
+claim/ACL policy; it does not update Cloud issuers, mobile adapters or live trust
+caches. Those consumers remain a coordinated publication/implementation gate.
 
 Test records must name exact source commits and distinguish Rust/Node software
 interop, firmware compilation, actual radio measurements and real KMS/IAM. A

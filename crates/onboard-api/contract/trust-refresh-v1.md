@@ -1,6 +1,6 @@
 # Platform trust refresh v1
 
-Status: ES256 contract 0.7.0. Coordinated producer/device consumer cutover and
+Status: ES256 contract 0.7.x. Coordinated producer/device consumer cutover and
 full-operation acceptance remain mandatory; this contract does not claim those
 consumers are already migrated. This is platform trust-data
 maintenance, not firmware OTA, a manufacturer-certification system or a second

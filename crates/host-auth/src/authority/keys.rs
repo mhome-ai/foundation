@@ -35,8 +35,12 @@ impl KeyCache {
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(10))
             .build()?;
-        let store = SecureFile::new(path)?;
-        let snapshot = Arc::new(RwLock::new(store.read()?));
+        let store = SecureFile::<KeySnapshot>::new(path)?;
+        let saved = store.read()?;
+        if let Some(set) = &saved.key_set {
+            set.validate_update(None).map_err(anyhow::Error::msg)?;
+        }
+        let snapshot = Arc::new(RwLock::new(saved));
         Ok(Self {
             endpoint,
             store,

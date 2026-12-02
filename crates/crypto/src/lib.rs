@@ -172,6 +172,15 @@ pub fn verify_jws<T: DeserializeOwned>(
     decode_payload(compact.payload)
 }
 
+/// Unauthenticated key-selection hint after bounded ES256/purpose parsing.
+/// Resolve it only in the caller's trusted directory, then call `verify_jws`.
+/// This does not authenticate the key ID, payload, signature or token lifetime.
+pub fn inspect_unverified_key_id(value: &str, purpose: &str) -> Result<String> {
+    let compact = parse_compact(value)?;
+    ensure!(compact.header.typ == purpose, "unexpected JWS purpose");
+    Ok(compact.header.kid)
+}
+
 fn decode_payload<T: DeserializeOwned>(encoded: &str) -> Result<T> {
     let bytes = B64.decode(encoded)?;
     unique_json::validate(&bytes)?;

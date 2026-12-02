@@ -392,24 +392,10 @@ impl Authority {
         )
     }
     async fn cloud_claims<T: DeserializeOwned>(&self, token: &str, purpose: &str) -> Result<T> {
-        ensure!(token.len() <= 16384, "cloud token too large");
-        let header = jsonwebtoken::decode_header(token)?;
-        ensure!(
-            header.alg == jsonwebtoken::Algorithm::RS256 && header.typ.as_deref() == Some(purpose),
-            "incorrect Host token algorithm or type"
-        );
-        ensure!(
-            header.jku.is_none()
-                && header.jwk.is_none()
-                && header.x5u.is_none()
-                && header.x5c.is_none(),
-            "token cannot supply a verification key"
-        );
-        let kid = header.kid.context("Host token has no signing key ID")?;
-        ensure!(
-            !kid.is_empty() && kid.len() <= 128,
-            "invalid signing key ID"
-        );
+        // An unverified ID only selects from the configured cloud directory.
+        // Every caller applies its access/claim/applicant lifetime and authority
+        // checks after this signature verification; the parser owns no policy.
+        let kid = mhome_crypto::inspect_unverified_key_id(token, purpose)?;
         let snapshot = self.keys.refresh(Some(&kid)).await?;
         let set = snapshot.key_set.context("cloud signing keys unavailable")?;
         let public = set
@@ -417,13 +403,8 @@ impl Authority {
             .iter()
             .find(|k| k.kid == kid && k.status != SigningKeyStatus::Disabled)
             .context("cloud signing key unknown or disabled")?;
-        let key = jsonwebtoken::DecodingKey::from_rsa_components(&public.n, &public.e)?;
-        let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::RS256);
-        validation.set_audience(&[ACCESS_AUDIENCE]);
-        validation.set_issuer(&[CLOUD_ISSUER]);
-        validation.leeway = 0;
-        validation.set_required_spec_claims(&["iss", "exp", "iat", "sub", "aud", "jti"]);
-        Ok(jsonwebtoken::decode::<T>(token, &key, &validation)?.claims)
+        let key = mhome_crypto::verifying_key(&public.x, &public.y)?;
+        mhome_crypto::verify_jws(&key, purpose, token)
     }
     pub async fn authenticate(&self, token: &str, action: Permission) -> Result<String> {
         let claims: AccessClaims = self.cloud_claims(token, ACCESS_TYPE).await?;

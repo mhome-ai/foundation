@@ -215,3 +215,32 @@ fn signature_malleability_is_not_an_operation_identity() {
         verify_jws::<Value>(k.verifying_key(), PURPOSE, &token2).unwrap()
     );
 }
+
+#[test]
+fn unverified_key_selection_enforces_the_profile_but_grants_no_trust() {
+    let k = key();
+    let good = sign_jws(&k, PURPOSE, &json!({})).unwrap();
+    assert_eq!(
+        inspect_unverified_key_id(&good, PURPOSE).unwrap(),
+        key_id(k.verifying_key())
+    );
+    assert!(inspect_unverified_key_id(&good, "wrong-purpose").is_err());
+    let h = header(&k);
+    for header in [
+        h.replace("ES256", "RS256"),
+        h.replace("ES256", "none"),
+        format!("{{\"jku\":\"https://example.invalid\",{}", &h[1..]),
+        format!("{{\"kid\":\"duplicate\",{}", &h[1..]),
+    ] {
+        assert!(inspect_unverified_key_id(&raw(&k, header.as_bytes(), b"{}"), PURPOSE).is_err());
+    }
+    // A structurally valid forged signature can still supply a hint. It never
+    // passes verification against the selected trusted key.
+    let other = SigningKey::from_slice(&[8; 32]).unwrap();
+    let forged = raw(&other, h.as_bytes(), b"{}");
+    assert_eq!(
+        inspect_unverified_key_id(&forged, PURPOSE).unwrap(),
+        key_id(k.verifying_key())
+    );
+    assert!(verify_jws::<Value>(k.verifying_key(), PURPOSE, &forged).is_err());
+}
