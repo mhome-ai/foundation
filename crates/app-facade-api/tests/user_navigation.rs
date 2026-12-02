@@ -7,8 +7,9 @@ fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
     schema["$ref"] = json!("#/definitions/updateRequest");
     let validator = jsonschema::validator_for(&schema).unwrap();
     for layout in ["compact", "wide"] {
-        assert!(validator
-            .is_valid(&json!({"layout":layout,"cardIds":["widgets","menu","dashboard","now"]})));
+        assert!(validator.is_valid(
+            &json!({"layout":layout,"cardIds":["widgets","suppression","menu","dashboard","now"]})
+        ));
     }
     for invalid in [
         json!({"layout":"phone","cardIds":["dashboard","now","menu"]}),
@@ -39,7 +40,7 @@ fn menu_order_is_additive_and_only_accepts_optional_catalog_cards() {
     let validator = jsonschema::validator_for(&schema).unwrap();
     assert!(validator.is_valid(&json!({
         "layout":"wide", "cardIds":["dashboard","now","menu"],
-        "menuCardIds":["widgets","device","phone-setting"]
+        "menuCardIds":["widgets","device","phone-setting","suppression"]
     })));
     for menu in [
         json!(["dashboard"]),

@@ -24,6 +24,7 @@
     "matter",
     "person",
     "camera",
-    "widgets"
+    "widgets",
+    "suppression"
   ]
 }

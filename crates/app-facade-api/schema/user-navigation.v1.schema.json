@@ -12,7 +12,7 @@
     "cardIds": {
       "type": "array",
       "minItems": 3,
-      "maxItems": 15,
+      "maxItems": 16,
       "uniqueItems": true,
       "items": {
         "type": "string",
@@ -31,7 +31,8 @@
           "matter",
           "person",
           "camera",
-          "widgets"
+          "widgets",
+          "suppression"
         ]
       },
       "allOf": [
@@ -110,7 +111,7 @@
     "menuCardIds": {
       "type": "array",
       "uniqueItems": true,
-      "maxItems": 12,
+      "maxItems": 13,
       "items": {
         "type": "string",
         "enum": [
@@ -125,7 +126,8 @@
           "matter",
           "person",
           "camera",
-          "widgets"
+          "widgets",
+          "suppression"
         ]
       }
     }

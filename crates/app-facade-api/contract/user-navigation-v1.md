@@ -29,7 +29,9 @@ entries are appended, and newly pinned entries leave Menu. Older readers may
 ignore the additive response field. The default Nav list is
 `[dashboard, now, menu]`; the default Menu order is Devices, Automations, Widgets,
 Integrations, Messaging Apps, NFC, Matter, Camera, Floor Plan, People, Storage,
-Phone Setting. No startup data rewrite or separate Menu document is needed.
+Phone Setting, Suppression. Suppression opens the current Space's independent
+Automation/Command rule-management page; it does not change rule ownership or
+execution policy. No startup data rewrite or separate Menu document is needed.
 
 UI edits are drafts until the user clicks Done. Normal browsing does not reorder
 or show per-card editing menus. Editing blocks page navigation, supports transfers
