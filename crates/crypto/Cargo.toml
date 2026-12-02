@@ -1,6 +1,6 @@
 [package]
 name = "mhome-crypto"
-version = "0.4.0"
+version = "0.5.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -25,7 +25,7 @@ rcgen = { version = "0.13", default-features = false, optional = true }
 rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
 getrandom = { version = "0.4", optional = true }
 
-[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))'.dependencies]
 rustix = { version = "1.1.6", features = ["fs", "process"], optional = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
@@ -33,6 +33,7 @@ core-foundation = { version = "0.10", optional = true }
 security-framework-sys = { version = "2.15", features = ["OSX_10_15"], optional = true }
 
 [features]
+android-keystore = ["dep:jni", "dep:fs2", "dep:rustix"]
 tls = ["dep:rcgen", "dep:rustls"]
 service-account = ["dep:rustix", "dep:getrandom"]
 apple-keychain = ["dep:core-foundation", "dep:security-framework-sys", "dep:getrandom"]
@@ -40,3 +41,7 @@ apple-keychain = ["dep:core-foundation", "dep:security-framework-sys", "dep:getr
 [dev-dependencies]
 rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
 tempfile = "3"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", optional = true }
+fs2 = { version = "0.4", optional = true }

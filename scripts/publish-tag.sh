@@ -163,6 +163,9 @@ cargo test -p "${package}" --locked
 if [[ "$package" == "mhome-crypto" ]]; then
   cargo clippy -p "$package" --all-targets --locked --all-features -- -D warnings
   cargo test -p "$package" --locked --all-features
+  cargo clippy --locked --manifest-path tests/android-keystore/Cargo.toml --all-targets -- -D warnings
+  cargo test --locked --manifest-path tests/android-keystore/Cargo.toml
+  cargo check --locked -p "$package" --features android-keystore --target aarch64-linux-android
 fi
 cargo publish -p "${package}" --locked --dry-run --allow-dirty
 # A publish dry-run verifies a temporary archive but does not retain the final

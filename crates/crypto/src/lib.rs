@@ -9,6 +9,8 @@ use p256::{
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+#[cfg(all(feature = "android-keystore", target_os = "android"))]
+pub mod android_keystore;
 #[cfg(all(
     feature = "apple-keychain",
     any(target_os = "macos", target_os = "ios")

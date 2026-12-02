@@ -38,8 +38,8 @@ keys merely because a database record is missing.
 
 This backend deliberately reports `ServiceAccount`, including on macOS. It does
 not provide encryption, hardware protection or protection against the same
-account, root or offline volume access. Windows and Android adapters,
-installation selection and product consumer migration are separate work.
+account, root or offline volume access. Windows adapters, installation selection and product consumer migration
+are separate work.
 Never choose this backend after an OS store error. The default crate keeps
 this filesystem adapter and its OS RNG dependencies disabled.
 
@@ -59,6 +59,24 @@ operations for a test installation/access group so packaging qualification can
 verify persistence across process restarts and software upgrades. Its ordinary
 unentitled Cargo invocation must fail. Successful compilation and query-policy
 tests do not establish real Keychain, locked-session or deployed app acceptance.
+
+The optional Android-only `android-keystore` adapter uses Android Keystore
+P-256 signing keys (API 23+). The owner supplies its Java VM, a stable installation
+ID and one existing private 0700 lock directory shared by every process using
+that installation. A stable 0600 lock serializes alias creation/reset; replaced
+or unsafe locks are refused. Alias length is fixed and namespace resets make
+bounded progress. Signing returns raw ES256 signatures through JNI without
+exporting the private key. Keys do not require interactive authentication.
+Protection is `OperatingSystem`; no TEE/StrongBox qualification is inferred.
+Temporary provider failures remain unavailable, explicit permanent invalidation
+is corrupt, and neither causes identity replacement or file-store fallback.
+
+The isolated, unpublished `tests/android-keystore` workspace compiles this same
+adapter source against a JVM fixture with real JCA signatures. Its JDK dependency
+is absent from ordinary SDK builds/tests and public archives. It checks concurrent
+creation/signing, reset, failures and lock safety; it is not an Android emulator.
+Real ART/Keystore execution, locked/reboot state, app restart/upgrade and device
+hardware qualification remain separate acceptance gates.
 
 `sign_jws_with` uses the signing handle directly. The optional `tls` feature
 provides the same handle to rcgen and rustls without exporting private key bytes.

@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["tests/android-keystore"]
 members = [
   "crates/crypto",
   "crates/script-api",

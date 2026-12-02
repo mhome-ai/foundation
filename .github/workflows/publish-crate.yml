@@ -44,6 +44,13 @@ jobs:
         uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: clippy,rustfmt
+          targets: aarch64-linux-android
+      - name: Install JVM for Android custody fixtures
+        if: startsWith(github.ref_name, 'mhome-crypto-v')
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install Node.js
         uses: actions/setup-node@v6
         with:

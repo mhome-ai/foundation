@@ -18,6 +18,25 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.95.0
       - name: Test service-account custody and signing handles
         run: cargo test --locked -p mhome-crypto --features service-account,tls
+  android-custody:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test Android JNI boundary with isolated JVM provider
+        run: |
+          cargo clippy --locked --manifest-path tests/android-keystore/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path tests/android-keystore/Cargo.toml
+      - name: Check Android signing adapter
+        run: cargo check --locked -p mhome-crypto --features android-keystore --target aarch64-linux-android
   release-tools:
     runs-on: ubuntu-latest
     timeout-minutes: 10

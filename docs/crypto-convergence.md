@@ -91,8 +91,27 @@ by a consumer, and an OS error never falls back to file storage.
   the no-interaction query option on each supported OS operation.
 - Independent Gemini change reviews found and prompted the buffer/perms/reset
   fixes. These are leaf-library evidence only. Native Host/Client/Core consumer
-  adoption, production entitlements/profiles, Windows/Android signing adapters,
+  adoption, production entitlements/profiles, Windows signing adapters,
   complete BLE product attachment and the M4/M6 gates remain open.
+
+### Android signing adapter milestone
+
+`mhome-crypto` 0.5.0 adds an explicit Android Keystore signing adapter. JNI transfers
+public keys and signing inputs/results only; the Android private key remains a
+provider handle. Installation/namespace/name separation, fixed-length aliases,
+non-overwriting creation and stable-inode locks preserve identity. Reset proceeds
+in bounded batches, including corrupt entries; unavailable storage does not
+create or replace keys. Permanent invalidation and transient provider failures
+are distinct, without treating every `InvalidKeyException` as permanent.
+
+The private `tests/android-keystore` workspace compiles the actual adapter source
+on macOS/Linux with a JCA fixture; its Java dependencies do not enter the public
+SDK. Tests cover concurrent creators/signers, exportable/wrong/null entries,
+exception cleanup, restart continuity, 128-byte references, more than 4,096 reset
+entries, installation isolation, restrictive umask and replaced/unsafe locks.
+Android target compilation and host tests are software evidence only. Production
+consumer injection and physical Android/ART, boot/lock, restart/upgrade and
+hardware qualification remain OPEN. No live credential reset is performed.
 
 The existing crypto 0.3.0 release succeeded. A subsequent Core release exposed
 a dependency reconciler bug: Cargo shorthand string pins were omitted while
