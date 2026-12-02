@@ -94,6 +94,9 @@ pub struct SourceReadRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SourceReadResponse {
     pub source: IntegrationSource,
+    /// Composite target contract; standard packages own their Integration root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integration: Option<String>,
     pub schemas: BTreeMap<String, String>,
     pub script_digests: BTreeMap<String, String>,
     /// Language tag to intro-translation YAML; English remains in the schema.
@@ -115,15 +118,15 @@ impl IntegrationSource {
         {
             return Err("invalid Integration source identity");
         }
-        if self.integration_id.len() > 240
+        if self.integration_id == "composite.local"
+            || (self.integration_id == "base" && self.package_type != PackageType::Standard)
+            || self.integration_id.len() > 240
             || self.version.is_some() == self.snapshot.is_some()
             || self.version.is_some_and(|v| v == 0 || v > i32::MAX as u32)
         {
             return Err("invalid Integration source version");
         }
-        if self.snapshot.is_some()
-            && (self.integration_id == "base" || self.package_type != PackageType::Standard)
-        {
+        if self.snapshot.is_some() && self.integration_id == "base" {
             return Err("invalid preview source snapshot");
         }
         Ok(())
@@ -139,13 +142,14 @@ impl SpaceSources {
             return Err("invalid Space source snapshot");
         }
         let mut sources = std::collections::HashSet::new();
+        let mut kinds = BTreeMap::new();
         for source in &self.integrations {
             source.validate()?;
-            if !sources.insert((
-                &source.integration_id,
-                source.package_type,
-                source.snapshot.is_some(),
-            )) {
+            if kinds
+                .insert(&source.integration_id, source.package_type)
+                .is_some_and(|kind| kind != source.package_type)
+                || !sources.insert((&source.integration_id, source.snapshot.is_some()))
+            {
                 return Err("conflicting Integration sources");
             }
         }
@@ -163,7 +167,7 @@ impl SpaceSources {
     pub fn resolved(&self) -> Vec<&IntegrationSource> {
         let mut selected = BTreeMap::new();
         for source in &self.integrations {
-            let key = (&source.integration_id, source.package_type);
+            let key = &source.integration_id;
             if source.snapshot.is_some() || !selected.contains_key(&key) {
                 selected.insert(key, source);
             }
@@ -175,6 +179,27 @@ impl SpaceSources {
 impl SourceReadResponse {
     pub fn validate(&self) -> Result<(), &'static str> {
         self.source.validate()?;
+        match (self.source.package_type, &self.integration) {
+            (PackageType::Standard, None) => {}
+            (PackageType::Composite, Some(target)) => {
+                let target_source = IntegrationSource {
+                    integration_id: target.clone(),
+                    version: Some(1),
+                    package_type: PackageType::Standard,
+                    snapshot: None,
+                };
+                target_source.validate()?;
+                if target == &self.source.integration_id
+                    || target == "base"
+                    || target.split('.').nth(1) != self.source.integration_id.split('.').nth(1)
+                {
+                    return Err("invalid Composite target Integration");
+                }
+            }
+            _ => {
+                return Err("Composite target Integration is required only for Composite packages")
+            }
+        }
         if self.schemas.is_empty()
             || self.schemas.len() > 1000
             || self.script_digests.len() > 1000

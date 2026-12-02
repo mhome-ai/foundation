@@ -114,7 +114,7 @@
     {
       "name": "composite-preview",
       "kind": "source",
-      "valid": false,
+      "valid": true,
       "value": {
         "integrationId": "garden.device",
         "type": "composite",
@@ -514,6 +514,240 @@
             "snapshot": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         ]
+      }
+    },
+    {
+      "name": "reserved-local-package",
+      "kind": "source",
+      "valid": false,
+      "value": {
+        "integrationId": "composite.local",
+        "type": "composite",
+        "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "composite-base",
+      "kind": "source",
+      "valid": false,
+      "value": {
+        "integrationId": "base",
+        "type": "composite",
+        "version": 1
+      }
+    },
+    {
+      "name": "qualified-composite-published",
+      "kind": "source",
+      "valid": true,
+      "value": {
+        "integrationId": "camera.device",
+        "type": "composite",
+        "version": 1
+      }
+    },
+    {
+      "name": "cross-kind-duplicate-standard",
+      "kind": "snapshot",
+      "valid": false,
+      "value": {
+        "revision": 1,
+        "integrations": [
+          {
+            "integrationId": "camera.device",
+            "type": "standard",
+            "version": 1
+          },
+          {
+            "integrationId": "camera.device",
+            "type": "composite",
+            "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cross-kind-duplicate-composite",
+      "kind": "snapshot",
+      "valid": false,
+      "value": {
+        "revision": 1,
+        "integrations": [
+          {
+            "integrationId": "camera.device",
+            "type": "composite",
+            "version": 1
+          },
+          {
+            "integrationId": "camera.device",
+            "type": "standard",
+            "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      }
+    },
+    {
+      "name": "independent-composite-selection",
+      "kind": "snapshot",
+      "valid": true,
+      "value": {
+        "revision": 1,
+        "integrations": [
+          {
+            "integrationId": "camera.device",
+            "type": "composite",
+            "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "integrationId": "archive.device",
+            "type": "composite",
+            "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "integrationId": "camera.device",
+            "type": "composite",
+            "version": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "composite-material",
+      "kind": "material",
+      "valid": true,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "integration": "basic.device",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "composite-target-self",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "integration": "camera.device",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "composite-target-entity-mismatch",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "integration": "basic.app",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "composite-target-reserved",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "integration": "composite.local",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "composite-target-invalid",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "integration": "basic",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "composite-target-absent",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "standard-target-rejected",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "garden.device",
+          "type": "standard",
+          "version": 1
+        },
+        "integration": "basic.device",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
       }
     }
   ]

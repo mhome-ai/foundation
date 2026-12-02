@@ -11,7 +11,7 @@ accepts caller-controlled tenant/Space fields.
 | `/dispatch/extension/sources/read` | `SourceReadRequest` | `SourceReadResponse` |
 | `/dispatch/extension/acquire` | `{integrations: string[]}` | `true` after preparation/activation |
 | `/dispatch/extension/resources/plan` | `{capabilityId, role, source}` | `{invokePlan}` from the exact local cache |
-| `/dispatch/extension/resources/guides` | `{keys: [{capabilityId, version?, snapshot?, type}]}` | `{guides: [{key, guide}]}` from the exact local cache |
+| `/dispatch/extension/resources/guides` | `{keys: [{packageId, capabilityId, version?, snapshot?, type}]}` | `{guides: [{key, guide}]}` from the exact local cache |
 
 Local Spaces own these records on their bound Hub. Cloud Spaces own published
 selections in a separate Space-partitioned cloud table and cannot select a local
@@ -23,13 +23,17 @@ and its Space binding remain separate from this source-read protocol.
 A source contains `integrationId`, `type` (`standard` or `composite`), and exactly
 one content identity: a positive signed-32-bit `version` for a registry release,
 or a lowercase SHA-256 `snapshot` for Preview. Preview has no numeric version and
-cannot replace `base` or a composite package. Neither identity may substitute for
+cannot replace `base`. Standard and rootless Composite packages both support Preview.
+`integrationId` identifies the owning source package, not a Composite capability's
+public namespace. It uses `domain.entity` (or the reserved platform ID `base`);
+`composite.local` is reserved for type authoring. Neither identity may substitute for
 the other.
 
 `SpaceSources` contains a safe-integer `revision` and up to 1,000 `integrations`,
 with at most 256 KiB of encoded selection metadata on both storage platforms.
 There is at most one published source and one Preview override per
-`(integrationId, type)`. The shared resolver selects Preview first regardless of
+`integrationId`, with the same package kind across both sources. Different kinds
+may not share an ID. The shared resolver selects Preview first regardless of
 list order. Updating a published source does not displace its override; exiting
 Preview removes only that override and resolves the ordinary source again. Without
 an ordinary source, the ID is unavailable. The complete selection is
@@ -38,7 +42,8 @@ Revision zero and an empty list represent a Space with no selections. Acquiring 
 package and creating its business Connection remain separate operations.
 
 The read request contains one exact `source`. The response echoes that exact
-source, `schemas` (normalized relative YAML paths to UTF-8 text), and
+source, optional `integration` (required target for a Composite, absent for a standard
+package), `schemas` (normalized relative YAML paths to UTF-8 text), and
 `scriptDigests` (function name to lowercase SHA-256), and required `i18n`
 (language tag to intro-translation YAML; an empty map is valid). English remains
 in the schema. Language tags follow the existing intro-i18n grammar; path-like,
@@ -90,8 +95,10 @@ Core stores immutable resources first, then commits selection and matching runti
 models/provider data under one local transaction. A stale selection revision rolls
 back that transaction. Projection refresh remains the existing retryable operation.
 
-Runtime `PlanSource` contains exactly one positive `version` or lowercase SHA-256
-`snapshot`, plus `type` and `archived`. Plan cache keys use `v<version>` or
+Runtime `PlanSource` contains required `packageId` and exactly one positive `version` or lowercase SHA-256
+`snapshot`, plus `type` and `archived`. Resource identity includes package ID,
+public capability, role and content kind; identical public IDs/versions from
+different packages cannot share a cache entry. Content keys use `v<version>` or
 `p<snapshot>`; guide keys and frozen invocation references carry the same source.
 Derived snapshots cover exact dependency material, environment and compiler/protocol
 identity. Unaffected published packages retain their released keys. A missing Preview
@@ -104,4 +111,7 @@ Catalog guide reads may supply `integrationIds` to `/bridge/schema/manifest`;
 Lion returns the prospective package/dependency selection without activating it.
 An empty list reads the current Space selection. Installed guide reads continue to
 use committed local sources, including while offline. Public Preview commands and
-configuration activation remain a later slice.
+configuration activation use the Preview apply contract. The runtime manifest
+projects standard Integration models; the source snapshot separately enumerates
+all selected packages. Composite versions are not stored as a companion version
+on their target Integration.

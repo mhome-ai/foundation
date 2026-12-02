@@ -15,6 +15,10 @@ pub const MAX_CONFIGURATION_BYTES: usize = 64 * 1024;
 pub struct PreviewManifest {
     pub format_version: u32,
     pub integration_id: String,
+    #[serde(rename = "type")]
+    pub package_type: PackageType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integration: Option<String>,
     pub schemas: BTreeMap<String, String>,
     pub i18n: BTreeMap<String, String>,
     pub scripts: BTreeMap<String, script_api::ScriptArtifact>,
@@ -34,9 +38,10 @@ impl PreviewManifest {
             source: IntegrationSource {
                 integration_id: self.integration_id.clone(),
                 version: None,
-                package_type: PackageType::Standard,
+                package_type: self.package_type,
                 snapshot: Some(snapshot),
             },
+            integration: self.integration.clone(),
             schemas: self.schemas.clone(),
             i18n: self.i18n.clone(),
             script_digests: self
@@ -102,6 +107,8 @@ mod tests {
         PreviewManifest {
             format_version: 1,
             integration_id: "garden.device".into(),
+            package_type: PackageType::Standard,
+            integration: None,
             schemas: BTreeMap::from([(
                 "root.yml".into(),
                 "integration:\n  domain: garden\n  entity: device\n".into(),
@@ -136,6 +143,40 @@ mod tests {
         raw["configuration"] = serde_json::json!({"token":"private"});
         assert!(serde_json::from_value::<PreviewManifest>(raw).is_err());
     }
+    #[test]
+    fn composite_preview_binds_owner_and_target_into_content_identity() {
+        let mut value = manifest();
+        value.package_type = PackageType::Composite;
+        value.integration = Some("basic.device".into());
+        value.schemas = BTreeMap::from([("basic-device-state-extra.yml".into(),
+            "capability:\n  domain: basic\n  entity: device\n  method: state\n  capability: extra\n".into())]);
+        let first = value.material().unwrap();
+        assert_eq!(first.source.integration_id, "garden.device");
+        assert_eq!(first.integration.as_deref(), Some("basic.device"));
+        value.integration_id = "other.device".into();
+        assert_ne!(
+            first.source.snapshot,
+            value.material().unwrap().source.snapshot
+        );
+        value.integration = Some("another.device".into());
+        assert_ne!(
+            first.source.snapshot,
+            value.material().unwrap().source.snapshot
+        );
+        for target in [
+            None,
+            Some("other.device"),
+            Some("basic.app"),
+            Some("composite.local"),
+        ] {
+            value.integration = target.map(str::to_owned);
+            assert!(value.material().is_err());
+        }
+        let mut raw = serde_json::to_value(manifest()).unwrap();
+        raw.as_object_mut().unwrap().remove("type");
+        assert!(serde_json::from_value::<PreviewManifest>(raw).is_err());
+    }
+
     #[test]
     fn invalid_inventory_paths_metadata_and_inline_limits_are_rejected() {
         let mut value = manifest();

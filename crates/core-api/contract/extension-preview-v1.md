@@ -1,6 +1,6 @@
 # Integration Preview apply
 
-This source contract implements standard Integration Preview on a Local Space Hub.
+This source contract implements standard and rootless Composite package Preview on a Local Space Hub.
 Native Plugin Preview and long-lived subscription refresh have separate owners.
 
 App calls use the ordinary Facade envelope and Space authorization:
@@ -18,7 +18,9 @@ Each resource is `{"kind":"inline","text":"..."}` or
 path, tenant or Hub identifier is accepted. The CLI sends bytes to the explicitly
 selected Space; the desktop and Hub may be on different machines.
 
-The manifest has `formatVersion: 1`, `integrationId`, `schemas` (relative filename
+The manifest has `formatVersion: 1`, `integrationId` (owning package), required `type` (`standard` or `composite`),
+optional `integration` (required distinct target for Composite, same entity kind),
+`schemas` (relative filename
 to YAML), `i18n` (language to YAML), and `scripts` (function to ScriptArtifact).
 The Hub derives its content identity from canonical serialization, using sorted
 maps. A Preview has no release version. Its exact script inventory and every size,
@@ -26,7 +28,8 @@ digest and runtime SDK version are checked before activation. Limits: 16 MiB
 manifest, 100 scripts, 4 MiB per script, 1 MiB serialized apply input. Script bodies
 do not share the manifest's 16 MiB budget.
 
-Optional `configuration` is a separate JSON object, limited to 64 KiB/1000 keys.
+Composite Preview does not accept provider configuration.
+Optional standard-Provider `configuration` is a separate JSON object, limited to 64 KiB/1000 keys.
 Omission preserves Hub values; explicit null removes a key. Values are checked
 against the candidate's declarations, and removed declarations are projected out.
 Configuration is absent from source hashes, publication objects, compiler callbacks

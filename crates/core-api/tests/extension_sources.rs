@@ -73,6 +73,7 @@ fn material_inventory_is_bounded_and_retains_relative_schema_paths() {
             package_type: PackageType::Standard,
             snapshot: Some("a".repeat(64).parse().unwrap()),
         },
+        integration: None,
         schemas: BTreeMap::from([("capabilities/read.yml".into(), "capability: {}".into())]),
         i18n: BTreeMap::new(),
         script_digests: BTreeMap::from([("read".into(), "b".repeat(64))]),
