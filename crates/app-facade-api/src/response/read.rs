@@ -5,7 +5,10 @@ use serde_json::{json, Value};
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {
         "/app/device/list" => "devices",
-        "/app/device/detail/get" | "/app/automation/detail/get" => "items",
+        "/app/device/detail/get"
+        | "/app/automation/detail/get"
+        | "/app/device/state/get"
+        | "/app/entity/state/get" => "items",
         _ => return None,
     };
     let rows = data.get(collection)?.as_array()?;

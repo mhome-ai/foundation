@@ -44,6 +44,8 @@ pub struct ResourceReadItem<T> {
     pub reason: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resource: Option<T>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub problem: Option<crate::FacadeProblem>,
 }
 impl<T> ResourceReadItem<T> {
     pub fn new(id: String, resource: Option<T>) -> Self {
@@ -52,7 +54,14 @@ impl<T> ResourceReadItem<T> {
             found: resource.is_some(),
             reason: resource.is_none().then(|| "not_found".into()),
             resource,
+            problem: None,
         }
+    }
+    pub fn unavailable(id: String, problem: crate::FacadeProblem) -> Self {
+        let mut item = Self::new(id, None);
+        item.reason = Some("unavailable".into());
+        item.problem = Some(problem);
+        item
     }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -188,6 +197,22 @@ mod tests {
             serde_json::from_value::<EntityStateInput>(serde_json::json!({"ids":["home"]}))
                 .is_err()
         );
+    }
+    #[test]
+    fn unavailable_is_not_confirmed_absence_and_preserves_its_diagnostic() {
+        let item = ResourceReadItem::<DeviceObservation>::unavailable(
+            "bad".into(),
+            crate::FacadeProblem {
+                code: "RESOURCE_UNAVAILABLE".into(),
+                message: "Read failed".into(),
+                details: Some(serde_json::json!({"requestedId":"bad"})),
+            },
+        );
+        let value = serde_json::to_value(item).unwrap();
+        assert_eq!(value["reason"], "unavailable");
+        assert!(value.get("resource").is_none());
+        let item: ResourceReadItem<DeviceObservation> = serde_json::from_value(value).unwrap();
+        assert_eq!(item.problem.unwrap().details.unwrap()["requestedId"], "bad");
     }
     #[test]
     fn missing_and_empty_observations_are_different() {

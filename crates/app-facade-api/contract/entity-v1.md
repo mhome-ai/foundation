@@ -12,14 +12,18 @@ built-in Entity types; other types are Integration-defined.
   `{items: [{requestedId, found, reason?, entity?}]}`. `entity` is exactly the same
   metadata model as a list row; callers with known IDs need not list first.
 - `/app/entity/state/get`: `{entityType, ids}` (one or more nonblank IDs before
-  deduplication) returns ordered `{items: [{requestedId, found, reason?, resource?}]}`.
+  deduplication) returns ordered `{items: [{requestedId, found, reason?, resource?, problem?}]}`.
   `resource` is `{entityId, latest: [{capabilityId, state?, event?, log?}]}`.
   These are latest persisted observations, without refreshing a Provider or deriving
   online status. Groups read their own observations without expanding members.
   Saved Locations read their Twin observations, including retained current weather
   only when its coordinates match the saved Location. Weather from an old address
   is omitted; reads do not fetch replacement weather. Existing AppClient endpoints
-  return `latest: []`; missing resources use
+  return `latest: []`. Failed per-ID Group or observation reads use `unavailable`
+  with a structured problem and no resource; they never imply absence or empty state.
+  Mixed reliable/failed reads are partial; all-unavailable returns error with
+  error.details.items. Input, authority and mandatory shared-read failures remain
+  request errors. Missing resources use
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
 - `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 

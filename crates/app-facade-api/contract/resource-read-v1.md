@@ -35,6 +35,13 @@ Observation batches accept one or more IDs, reject blanks, trim and deduplicate 
 request order. Every normalized ID gets `{requestedId, found, resource?}`; missing
 resources have `found: false, reason: "not_found"`. A known Device with no observations
 has `found: true` and `latest: []`. Unknown reachability omits `online`; it is not false.
+Device and Entity state isolate Group-definition, per-ID recovery and decoding failures:
+`found: false, reason: "unavailable", problem` omits resource. Reliable remaining
+results yield partial; all-unavailable diagnostics are in error.details.items.
+The complete input and Space authority are checked before fan-out. Unattributable
+mandatory shared-cache and online reads still fail the request. Full/Essential
+retain the same IDs, reasons and diagnostics; see resource-read-failures-v1.md.
+
 Device state supports visible physical devices and Device groups. General Entity state
 also requires entityType, supports same-type Groups and respects source visibility;
 saved Locations read their Twin observations, including retained weather matching

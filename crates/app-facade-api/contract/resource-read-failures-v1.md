@@ -45,3 +45,9 @@ retry is introduced. Required evidence for a dependent mutation remains required
   problem?}]`, not an uncorrelated automations array. The list endpoint retains
   its automations summaries array. Source/internal program ID rejection remains
   request validation; known user program and Automation Group lookups are isolated.
+
+- Device and Entity state retain ordered items when a selected Group or observation
+  read fails. An unavailable item has no resource or fabricated latest/online values.
+  All-unavailable diagnostics live in error.details.items; shared cache/online reads
+  and strict visibility consumers still fail the request. Location aliases retain
+  the caller's requestedId in diagnostics.

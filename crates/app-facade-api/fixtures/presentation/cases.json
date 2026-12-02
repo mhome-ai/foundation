@@ -5539,5 +5539,221 @@
         }
       ]
     }
+  },
+  {
+    "name": "device-state-mixed-unavailable",
+    "target": "/app/device/state/get",
+    "status": "partial",
+    "data": {
+      "items": [
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "entityId": "good",
+            "latest": []
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "essential": {
+      "items": [
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "entityId": "good",
+            "latest": []
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-state-all-unavailable",
+    "target": "/app/device/state/get",
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-state-confirmed-absent",
+    "target": "/app/device/state/get",
+    "status": "success",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "entity-state-mixed-unavailable",
+    "target": "/app/entity/state/get",
+    "status": "partial",
+    "data": {
+      "items": [
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "entityId": "good",
+            "latest": []
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "essential": {
+      "items": [
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "entityId": "good",
+            "latest": []
+          }
+        },
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "entity-state-all-unavailable",
+    "target": "/app/entity/state/get",
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "entity-state-confirmed-absent",
+    "target": "/app/entity/state/get",
+    "status": "success",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
   }
 ]

@@ -14,7 +14,10 @@ They have no native Agent, external CLI Skill, MCP or CLI entrypoint. Shared
 - `/app/presentation/device/history/series/get`, `{deviceId, capabilityIds?: []}`:
   `{deviceId, series}` with per-capability decoded `states`, `events`, `logs`. Empty
   capability selection reads all series. This preserves chart structure; the shared
-  Device history Facade returns the complete retained matching business timeline; see history-v1.md.
+  Device history Facade returns the complete retained matching business timeline.
+  Both use the same pure retained-fact reader and source retention window. Series
+  adds no per-capability count clipping and never triggers compaction or cache
+  repair; see history-v1.md.
 - `/app/presentation/device/online/list`, `{entityIds?: []}`:
   `{devices:[{entityId,online,updatedAtSec}]}`. Normalizes and deduplicates selected
   IDs, preserves request order and returns only IDs with stored online records.
@@ -27,7 +30,11 @@ Device details and Device Group State tabs read static bindings first, then use
 shared selected `/app/device/state/get` and `/app/widget/value/get` observations. Canvas
 content reuses static Card assembly; it does not call the single-device view API.
 History renderers request chart series only when needed. The Devices directory
-reads selected online rows after loading its catalog. These reads never refresh
+publishes its reliable Device definitions before independent display metadata or
+online reads finish. Each failed section retains its own error/retry; unavailable
+online is unknown, and unavailable rooms do not mean unassigned. Canvas similarly
+keeps definitions and reliable/cached values while exposing scoped observation
+errors and retry. These reads never refresh
 providers, change Twin lifecycle or initialize new business resources.
 
 The backend adapters own visibility, unique render-anchor validation and existing
