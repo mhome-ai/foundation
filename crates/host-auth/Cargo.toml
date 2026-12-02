@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "1.19.5"
+version = "1.19.6"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -15,7 +15,7 @@ name = "host_auth"
 
 [dependencies]
 mhome-crypto = { version = "=0.5.0", path = "../crypto" }
-core-api = { package = "mhome-core-api", version = "=1.84.1", path = "../core-api" }
+core-api = { package = "mhome-core-api", version = "=1.85.0", path = "../core-api" }
 anyhow = "1"
 base64 = "0.22"
 http = "1"
