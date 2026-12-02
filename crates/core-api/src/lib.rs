@@ -778,7 +778,7 @@ impl FromStr for NodeBindingStatus {
 
 pub const NODE_ONBOARDING_CHALLENGE_PROTOCOL: &str = "meow.node.onboarding.challenge";
 pub const NODE_ONBOARDING_CHALLENGE_AUDIENCE: &str = "meow-core:node-onboarding";
-pub const NODE_ONBOARDING_CHALLENGE_ALGORITHM: &str = "Ed25519";
+pub const NODE_ONBOARDING_CHALLENGE_ALGORITHM: &str = "ES256";
 pub const NODE_ONBOARDING_TOKEN_ISSUER_PREFIX: &str = "meow-core:hub:";
 pub const NODE_ONBOARDING_TOKEN_AUDIENCE: &str = "meow-node:onboarding";
 pub const NODE_ONBOARDING_ES256_ALGORITHM: &str = "ES256";

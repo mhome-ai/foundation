@@ -16,13 +16,13 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Host Cloud ES256 grant verification and EC directory | Shared verifier and strict cached-directory validation prepared; Cloud/mobile producers/consumers must cut over together |
 | Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.1 | Types, limits, schemas and vectors prepared; coordinated consumer cutover remains pending |
 | Foundation `crates/protocomm/src/{srp,server,sec2}.rs` | Host/Pod SRP provisioning | Fixed-width arithmetic, constant-time proof comparison, fallible RNG and owned-secret cleanup implemented; PAKE selection and target qualification remain open |
-| Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | Replace Ed25519 with the selected runtime signature profile |
+| Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | P-256/SHA-256 first-Hub nonce/TLS proof verification; canonical SEC1/raw signature encodings and fingerprint binding tested |
 | Foundation `crates/host-auth/src/storage_grants.rs` | Local capabilities | Retain HMAC and generation/expiry semantics |
 | `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 source and independent vectors locally delivered; registry CI pin/consumer cutover awaits published Onboard 0.7.x |
 | `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | Qualify PAKE; full EC operation at MTU 23 and 247; retain independent SDK |
 | Core `crates/wave-client` | Native Wave client handshake | Same selected profile and vectors; no second state machine |
 | Core `src/server/commission_identity.rs`, `commission_handler.rs` | First-Hub identity/proof | ES256; verify received proof rather than re-sign-and-compare |
-| Core `src/manager/hub/hub_identity_key_manager.rs` | Hub P-256 key and prefixed digest ID | RFC 7638 ID, coordinated with Onboard Plan and all verifiers |
+| Core `src/manager/hub/hub_identity_key_manager.rs` | Hub P-256 key and authenticating ID | RFC 7638 ID, coordinated with Onboard Plan and all verifiers |
 | Core `src/manager/hub/hub_scope_token_key_manager.rs` | Space credential verification | New EC directory and key status, preserving offline semantics |
 | Core `src/manager/hub/hub_node_auth_manager.rs` | Node proof and issuance retry | Exact first-proof evidence retained; Native Node now caches the first signed challenge, matching the ESP retry rule |
 | Core `src/application/artifact/{upload,delivery}.rs` | Local artifact capabilities | Retain independent HMAC, expiry and authorization generation |
@@ -87,3 +87,10 @@ caches. Those consumers remain a coordinated publication/implementation gate.
 Test records must name exact source commits and distinguish Rust/Node software
 interop, firmware compilation, actual radio measurements and real KMS/IAM. A
 successful parser/unit test does not close a device or production gate.
+
+Identity protocol preparation (2026-12-02): Core API 1.83.0 declares ES256 as the
+sole Node challenge algorithm; BLE commissioning 0.19.0 verifies P-256 first-Hub
+proofs and RFC 7638 Hub/Host IDs. The owned Foundation test source also includes
+Host Auth 1.19.1, App Facade 1.179.2 and OS Permissions 1.5.12 for exact dependency
+alignment. Consumer source cutover and physical radio/KMS acceptance remain
+separate; publishing these contracts alone does not establish product readiness.

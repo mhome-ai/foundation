@@ -33,7 +33,7 @@ pub fn pod_identity() -> app_facade_api::pod::PodIdentity {
                 key.verifying_key().to_sec1_point(false).as_bytes(),
             ));
             app_facade_api::pod::PodIdentity {
-                key_id: format!("p256:{fingerprint}"),
+                key_id: host_protocol::signatures::key_id(key.verifying_key()),
                 alg: "ES256".into(),
                 x: public.x,
                 y: public.y,
@@ -982,7 +982,7 @@ fn hub_identity(hub_id: &str, space_id: &Value) -> Value {
             let fingerprint = hex::encode(Sha256::digest(
                 key.verifying_key().to_sec1_point(false).as_bytes(),
             ));
-            json!({"tenantId":"tenant","keyId":format!("p256:{fingerprint}"),"algorithm":"ES256",
+            json!({"tenantId":"tenant","keyId":host_protocol::signatures::key_id(key.verifying_key()),"algorithm":"ES256",
             "publicKeyX":public.x,"publicKeyY":public.y,"fingerprint":fingerprint,
             "hostId":"host","hostPublicKey":public})
         })

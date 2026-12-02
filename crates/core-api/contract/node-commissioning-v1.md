@@ -3,7 +3,7 @@
 Scope: metadata, health, challenge, prepare, status, accept. All Node implementations adopt this contract. There is no Node commissioning cancel endpoint; cancelling a Core add session only stops that session and revokes its provisional credentials.
 
 - Health uses ServiceStatusPayload, not the internal SDK state enum.
-- Challenge uses NodeChallengePayload camelCase JSON before signing. ES256 and Ed25519 are valid. The payload is distinct from snake_case JWT claims.
+- Challenge uses NodeChallengePayload camelCase JSON before signing. Only ES256 (P-256 / SHA-256) is valid: public keys are uncompressed 65-byte SEC1 points and signatures are 64-byte R||S, encoded with canonical padded standard Base64. Authenticating key IDs are RFC 7638 EC JWK thumbprints; a separate displayed fingerprint hashes the SEC1 point. The payload is distinct from snake_case JWT claims.
 - Repeating an identical live challenge must reuse its original signature evidence; it must not extend the original deadline. Different bindings sharing a nonce conflict. A reserved challenge cannot be replaced.
 - Prepare/status/accept authenticate token, Hub and local challenge binding. hubUrl is an address hint, never a trust root.
 - Prepare authenticates and checks admission/readiness without starting, stopping or repairing a runtime. It takes the same identity fields as status; no idempotencyKey or expectedRevision. Runtime lifecycle belongs to the Node owner.

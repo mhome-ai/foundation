@@ -175,7 +175,7 @@ pub(crate) async fn resolve_setup_hub(
     .map_err(|_| CallError::Unreadable("invalid Hub public key".into()))?;
     let fingerprint = hex::encode(Sha256::digest(key.to_sec1_point(false).as_bytes()));
     if identity.algorithm != "ES256"
-        || identity.key_id != format!("p256:{fingerprint}")
+        || identity.key_id != host_protocol::signatures::key_id(&key)
         || identity.fingerprint != fingerprint
         || identity.host_id.is_empty()
         || host_protocol::signatures::verifying_key(&identity.host_public_key).is_err()

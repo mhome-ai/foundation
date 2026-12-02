@@ -1,6 +1,7 @@
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use p256::ecdsa::{signature::Verifier, Signature, VerifyingKey};
+use sha2::{Digest, Sha256};
 
 pub(super) fn verify(
     value: &Value,
@@ -9,7 +10,7 @@ pub(super) fn verify(
     nonce: &str,
 ) -> Result<(), String> {
     let env: RuntimeEnv =
-        serde_json::from_value(value.get("env").cloned().unwrap_or(json!("prod")))
+        serde_json::from_value(value.get("env").cloned().ok_or("Missing Hub environment")?)
             .map_err(|e| e.to_string())?;
     let policy: RuntimeSpacePolicy =
         serde_json::from_value(value["runtimeSpacePolicy"].clone()).map_err(|e| e.to_string())?;
@@ -28,11 +29,20 @@ pub(super) fn verify(
             "Hub challenge does not match the selected device, Space policy or TLS peer".into(),
         );
     }
+    if candidate.public_key.len() != 88 {
+        return Err("Invalid Hub public key encoding".into());
+    }
     let bytes = STANDARD
         .decode(&candidate.public_key)
         .map_err(|e| e.to_string())?;
-    let key = VerifyingKey::from_bytes(&bytes.try_into().map_err(|_| "Invalid Hub public key")?)
-        .map_err(|e| e.to_string())?;
+    if bytes.len() != 65
+        || bytes[0] != 4
+        || STANDARD.encode(&bytes) != candidate.public_key
+        || hex::encode(Sha256::digest(&bytes)) != candidate.fingerprint
+    {
+        return Err("Invalid Hub public key or fingerprint".into());
+    }
+    let key = VerifyingKey::from_sec1_bytes(&bytes).map_err(|e| e.to_string())?;
     for (name, payload) in [
         ("signature", nonce.as_bytes().to_vec()),
         (
@@ -46,12 +56,15 @@ pub(super) fn verify(
             ),
         ),
     ] {
-        let signature = Signature::from_slice(
-            &STANDARD
-                .decode(text(value, name)?)
-                .map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+        let encoded = text(value, name)?;
+        if encoded.len() != 88 {
+            return Err("Invalid Hub signature encoding".into());
+        }
+        let raw = STANDARD.decode(&encoded).map_err(|e| e.to_string())?;
+        if raw.len() != 64 || STANDARD.encode(&raw) != encoded {
+            return Err("Invalid Hub signature encoding".into());
+        }
+        let signature = Signature::from_slice(&raw).map_err(|e| e.to_string())?;
         key.verify(&payload, &signature)
             .map_err(|_| "Invalid Hub identity proof".to_owned())?;
     }

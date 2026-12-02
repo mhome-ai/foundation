@@ -1,6 +1,7 @@
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
-use ed25519_dalek::Signer;
+use p256::ecdsa::{signature::Signer, Signature, SigningKey};
+use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
 struct Fake {
@@ -42,8 +43,8 @@ impl Fake {
             entered: tokio::sync::Notify::new(),
         })
     }
-    fn key() -> ed25519_dalek::SigningKey {
-        ed25519_dalek::SigningKey::from_bytes(&[7; 32])
+    fn key() -> SigningKey {
+        SigningKey::from_slice(&[7; 32]).unwrap()
     }
     fn peer() -> PublicKey {
         PublicKey {
@@ -56,8 +57,11 @@ impl Fake {
             host_id: "host".into(),
             host_name: "Host".into(),
             hub_type: "linux".into(),
-            fingerprint: "fingerprint".into(),
-            public_key: STANDARD.encode(Self::key().verifying_key().to_bytes()),
+            fingerprint: hex::encode(Sha256::digest(
+                Self::key().verifying_key().to_sec1_point(false).as_bytes(),
+            )),
+            public_key: STANDARD
+                .encode(Self::key().verifying_key().to_sec1_point(false).as_bytes()),
             addresses: vec!["192.168.1.2".into()],
             port: 443,
             runtime_space_policy: RuntimeSpacePolicy::Multi {},
@@ -124,7 +128,7 @@ impl Platform for Fake {
             "/commission/challenge" => {
                 let nonce = body["nonce"].as_str().unwrap();
                 let key = Self::key();
-                json!({"env":RuntimeEnv::current(),"runtimeSpacePolicy":c.runtime_space_policy,"hostId":c.host_id,"hostPublicKey":peer,"nonce":nonce,"fingerprint":c.fingerprint,"publicKey":c.public_key,"signature":STANDARD.encode(key.sign(nonce.as_bytes()).to_bytes()),"hostTlsSignature":STANDARD.encode(key.sign(&core_api::hub_commission_tls_payload(nonce,&c.host_id,&peer,RuntimeEnv::current(),&c.runtime_space_policy)).to_bytes())})
+                json!({"env":RuntimeEnv::current(),"runtimeSpacePolicy":c.runtime_space_policy,"hostId":c.host_id,"hostPublicKey":peer,"nonce":nonce,"fingerprint":c.fingerprint,"publicKey":c.public_key,"signature":STANDARD.encode(<SigningKey as Signer<Signature>>::sign(&key, nonce.as_bytes()).to_bytes()),"hostTlsSignature":STANDARD.encode(<SigningKey as Signer<Signature>>::sign(&key, &core_api::hub_commission_tls_payload(nonce,&c.host_id,&peer,RuntimeEnv::current(),&c.runtime_space_policy)).to_bytes())})
             }
             "/commission/pairing/start" => {
                 assert!(pin.is_some());
@@ -362,6 +366,25 @@ async fn signed_proof_rejects_changed_host_space_tls_key_nonce_and_signature() {
         .await
         .unwrap();
     assert!(proof::verify(&response.body, &response.peer_key, &candidate, "nonce").is_ok());
+    let mut missing_env = response.body.clone();
+    missing_env.as_object_mut().unwrap().remove("env");
+    assert!(proof::verify(&missing_env, &response.peer_key, &candidate, "nonce").is_err());
+    let mut wrong_fingerprint = candidate.clone();
+    wrong_fingerprint.fingerprint = "ab".repeat(32);
+    let mut changed = response.body.clone();
+    changed["fingerprint"] = json!(wrong_fingerprint.fingerprint);
+    assert!(proof::verify(&changed, &response.peer_key, &wrong_fingerprint, "nonce").is_err());
+    for public in [STANDARD.encode([7u8; 32]), STANDARD.encode([0u8; 65])] {
+        let mut invalid = candidate.clone();
+        invalid.public_key = public;
+        invalid.fingerprint = hex::encode(Sha256::digest(
+            STANDARD.decode(&invalid.public_key).unwrap(),
+        ));
+        let mut changed = response.body.clone();
+        changed["publicKey"] = json!(invalid.public_key);
+        changed["fingerprint"] = json!(invalid.fingerprint);
+        assert!(proof::verify(&changed, &response.peer_key, &invalid, "nonce").is_err());
+    }
     for (field, value) in [
         ("hostId", json!("other")),
         ("nonce", json!("other")),

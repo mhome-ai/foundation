@@ -195,7 +195,7 @@ pub(crate) fn pod_network_info(info: &Value) -> Option<(PodInfo, PodDeviceInfo, 
             platform: String::new(),
             firmware_version: network.firmware_version,
             identity: PodIdentity {
-                key_id: format!("p256:{fingerprint}"),
+                key_id: host_protocol::signatures::key_id(&key),
                 alg: "ES256".into(),
                 x,
                 y,
@@ -397,7 +397,10 @@ mod tests {
         let digest = hex::encode(Sha256::digest(
             key.verifying_key().to_sec1_point(false).as_bytes(),
         ));
-        assert_eq!(info.identity.key_id, format!("p256:{digest}"));
+        assert_eq!(
+            info.identity.key_id,
+            host_protocol::signatures::key_id(key.verifying_key())
+        );
         assert_eq!(info.identity.fingerprint, digest);
         let mut fresh = value.clone();
         fresh.as_object_mut().unwrap().remove("clientMode");
