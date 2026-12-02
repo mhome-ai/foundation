@@ -2,13 +2,15 @@
 //! the SRP session key, 12-byte device nonce, 16-byte tag appended.
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
-use rand::{rngs::OsRng, RngCore};
+use rand::{rngs::OsRng, CryptoRng, RngCore};
 
 /// Highest security 2 patch version this crate speaks.
 pub const MAX_PATCH_VERSION: u32 = 1;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum CipherError {
+    #[error("secure randomness unavailable")]
+    Entropy,
     #[error("device nonce must be 12 bytes with a non-zero counter")]
     InvalidNonce,
     #[error("security 2 patch version {0} is not supported")]
@@ -21,11 +23,18 @@ pub enum CipherError {
 
 /// A device nonce as ESP-IDF builds it: 8 random session bytes, then a
 /// big-endian 32-bit counter starting at 1.
-pub fn new_device_nonce() -> [u8; 12] {
+pub fn new_device_nonce() -> Result<[u8; 12], CipherError> {
+    new_device_nonce_with_rng(&mut OsRng)
+}
+
+pub(crate) fn new_device_nonce_with_rng(
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<[u8; 12], CipherError> {
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce[..8]);
+    rng.try_fill_bytes(&mut nonce[..8])
+        .map_err(|_| CipherError::Entropy)?;
     nonce[8..].copy_from_slice(&1u32.to_be_bytes());
-    nonce
+    Ok(nonce)
 }
 
 /// Every record advances the nonce counter. Fixed-nonce patch 0 is forbidden.
@@ -96,6 +105,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nonce_entropy_failure_is_not_a_partial_success() {
+        assert_eq!(
+            new_device_nonce_with_rng(&mut crate::test_rng::Failing),
+            Err(CipherError::Entropy)
+        );
+    }
+
+    #[test]
     fn both_sides_stay_in_step() {
         let key = [7u8; 64];
         let nonce = [0, 1, 2, 3, 4, 5, 6, 7, 0xff, 0xff, 0xff, 0xfd];
@@ -116,7 +133,7 @@ mod tests {
     #[test]
     fn a_failed_decrypt_keeps_the_counter() {
         let key = [9u8; 64];
-        let nonce = new_device_nonce();
+        let nonce = new_device_nonce().unwrap();
         assert_eq!(nonce[8..], [0, 0, 0, 1]);
         let mut client = Sec2Cipher::new(&key, &nonce, 1).unwrap();
         let mut device = Sec2Cipher::new(&key, &nonce, 1).unwrap();
@@ -142,7 +159,7 @@ mod tests {
             Err(CipherError::UnsupportedPatch(0))
         ));
         assert_eq!(
-            Sec2Cipher::new(&key, &new_device_nonce(), 2).err(),
+            Sec2Cipher::new(&key, &new_device_nonce().unwrap(), 2).err(),
             Some(CipherError::UnsupportedPatch(2))
         );
         assert_eq!(

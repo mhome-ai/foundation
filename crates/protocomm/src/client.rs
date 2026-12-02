@@ -36,6 +36,8 @@ pub trait Transport: Send + Sync {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ProtocommError {
+    #[error("secure randomness unavailable")]
+    Entropy,
     #[error("link lost: {0}")]
     Disconnected(String),
     #[error("device rejected the request: {0}")]
@@ -183,7 +185,7 @@ impl<T: Transport> ProtocommClient<T> {
         }
         let mut state = self.cipher.lock().await;
         *state = CipherState::None;
-        let srp = SrpClient::new(username, password);
+        let srp = SrpClient::new(username, password).map_err(|_| ProtocommError::Entropy)?;
         let cmd0 = session(
             proto::Sec2MsgType::S2SessionCommand0,
             Payload::Sc0(proto::S2SessionCmd0 {

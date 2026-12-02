@@ -6,6 +6,9 @@ pub mod sec2;
 pub mod server;
 pub mod srp;
 
+#[cfg(test)]
+mod test_rng;
+
 pub use client::{
     ProtocommClient, ProtocommError, ScanEntry, Transport, TransportError, VersionInfo,
     WifiFailure, WifiStatus,
@@ -108,7 +111,7 @@ mod tests {
     }
 
     fn device(code: &str) -> Device {
-        let (salt, verifier) = srp::generate_salt_verifier("meow", code);
+        let (salt, verifier) = srp::generate_salt_verifier("meow", code).unwrap();
         Device {
             session: Mutex::new(SessionResponder::new("meow", salt, verifier)),
             drop_next_echo: AtomicBool::new(false),
@@ -216,7 +219,7 @@ mod tests {
         use prost::Message;
         use proto::sec2_payload::Payload;
 
-        let (salt, verifier) = srp::generate_salt_verifier("meow", "123456");
+        let (salt, verifier) = srp::generate_salt_verifier("meow", "123456").unwrap();
         let mut responder = SessionResponder::new("meow", salt, verifier);
         let message = |payload| {
             proto::SessionData {
@@ -243,7 +246,7 @@ mod tests {
             responder.handle(&early_proof),
             Err(SessionError::UnexpectedMessage)
         );
-        let client = srp::SrpClient::new("meow", "123456");
+        let client = srp::SrpClient::new("meow", "123456").unwrap();
         let start = message(Payload::Sc0(proto::S2SessionCmd0 {
             client_username: b"meow".to_vec(),
             client_pubkey: client.public_key(),

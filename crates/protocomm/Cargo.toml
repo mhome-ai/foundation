@@ -1,6 +1,6 @@
 [package]
 name = "mhome-protocomm"
-version = "0.2.2"
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -16,11 +16,13 @@ name = "protocomm"
 [dependencies]
 aes-gcm = "0.10"
 async-trait = "0.1"
-num-bigint = "0.4"
+crypto-bigint = { version = "0.7.11", default-features = false, features = ["zeroize"] }
+subtle = "2.6"
+zeroize = "1"
 prost = "0.13"
 rand = "0.8"
 serde_json = "1.0"
-sha2 = "0.10"
+sha2 = { version = "0.11", features = ["zeroize"] }
 thiserror = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 

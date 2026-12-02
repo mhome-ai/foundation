@@ -228,7 +228,7 @@ pub struct FakeDevice {
 
 impl FakeDevice {
     pub fn new(script: Script, journal: Journal) -> Arc<Self> {
-        let (salt, verifier) = protocomm::srp::generate_salt_verifier("meow", script.code);
+        let (salt, verifier) = protocomm::srp::generate_salt_verifier("meow", script.code).unwrap();
         let sta = if script.wifi_configured {
             Sta::Kept { polls: 0 }
         } else {

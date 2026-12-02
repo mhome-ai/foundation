@@ -9,9 +9,11 @@
 //! - `A` travels as exactly 384 bytes; `B` without leading zeros.
 use std::sync::OnceLock;
 
-use num_bigint::BigUint;
-use rand::{rngs::OsRng, RngCore};
+use crypto_bigint::{modular::ConstMontyForm, U1024, U256, U3072, U512};
+use rand::{rngs::OsRng, CryptoRng, RngCore};
 use sha2::{Digest, Sha512};
+use subtle::ConstantTimeEq;
+use zeroize::Zeroizing;
 
 const N_HEX: &str = concat!(
     "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74",
@@ -33,37 +35,53 @@ pub const GROUP_BYTES: usize = 384;
 pub const SALT_BYTES: usize = 16;
 pub const PROOF_BYTES: usize = 64;
 const EPHEMERAL_BYTES: usize = 32;
+const MAX_RANDOM_ATTEMPTS: usize = 64;
+
+mod modulus {
+    use crypto_bigint::{const_monty_params, U3072};
+    const_monty_params!(SrpModulus, U3072, super::N_HEX);
+}
+use modulus::SrpModulus;
+type Element = ConstMontyForm<SrpModulus, { U3072::LIMBS }>;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum SrpError {
-    #[error("peer public key is invalid")]
+    #[error("peer public key or salt is invalid")]
     InvalidPublicKey,
     #[error("peer proof does not match")]
     ProofMismatch,
+    #[error("secure randomness unavailable")]
+    Entropy,
+    #[error("invalid SRP ephemeral")]
+    InvalidEphemeral,
+    #[error("invalid SRP salt or verifier")]
+    InvalidVerifier,
 }
 
 struct Group {
-    n: BigUint,
-    g: BigUint,
-    k: BigUint,
+    g: Element,
+    k: Element,
     hn_xor_hg: [u8; 64],
 }
 
 fn group() -> &'static Group {
     static GROUP: OnceLock<Group> = OnceLock::new();
     GROUP.get_or_init(|| {
-        let n = BigUint::parse_bytes(N_HEX.as_bytes(), 16).expect("valid SRP group");
-        let g = BigUint::from(GENERATOR);
-        let n_bytes = n.to_bytes_be();
-        let padded_g = pad(&g.to_bytes_be());
-        let k = BigUint::from_bytes_be(&hash(&[&n_bytes, &padded_g]));
-        let hn = hash(&[&n_bytes]);
+        let n = U3072::from_be_hex(N_HEX).to_be_bytes();
+        let g = U3072::from_u32(GENERATOR);
+        let padded_g = g.to_be_bytes();
+        let k = U512::from_be_slice(&hash(&[&n, &padded_g])).resize();
+        let hn = hash(&[&n]);
         let hg = hash(&[&padded_g]);
         let mut hn_xor_hg = [0u8; 64];
         for (i, byte) in hn_xor_hg.iter_mut().enumerate() {
             *byte = hn[i] ^ hg[i];
         }
-        Group { n, g, k, hn_xor_hg }
+        Group {
+            g: Element::new(&g),
+            k: Element::new(&k),
+            hn_xor_hg,
+        }
     })
 }
 
@@ -75,10 +93,10 @@ fn hash(parts: &[&[u8]]) -> [u8; 64] {
     hasher.finalize().into()
 }
 
-fn pad(bytes: &[u8]) -> Vec<u8> {
-    let bytes = strip(bytes);
-    let mut out = vec![0u8; GROUP_BYTES.saturating_sub(bytes.len())];
-    out.extend_from_slice(bytes);
+fn pad(bytes: &[u8]) -> [u8; GROUP_BYTES] {
+    // All wire input lengths are checked before reaching this fixed-size helper.
+    let mut out = [0; GROUP_BYTES];
+    out[GROUP_BYTES - bytes.len()..].copy_from_slice(bytes);
     out
 }
 
@@ -90,20 +108,24 @@ fn strip(bytes: &[u8]) -> &[u8] {
     &bytes[first..]
 }
 
-fn random_ephemeral() -> BigUint {
-    let mut bytes = [0u8; EPHEMERAL_BYTES];
-    OsRng.fill_bytes(&mut bytes);
+fn random_ephemeral(
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<Zeroizing<[u8; EPHEMERAL_BYTES]>, SrpError> {
+    let mut bytes = Zeroizing::new([0; EPHEMERAL_BYTES]);
+    rng.try_fill_bytes(&mut bytes[..])
+        .map_err(|_| SrpError::Entropy)?;
     bytes[0] |= 0x80;
-    BigUint::from_bytes_be(&bytes)
+    Ok(bytes)
 }
 
-fn compute_x(salt: &[u8], username: &str, password: &str) -> BigUint {
-    let inner = hash(&[username.as_bytes(), b":", password.as_bytes()]);
-    BigUint::from_bytes_be(&hash(&[strip(salt), &inner]))
+fn compute_x(salt: &[u8], username: &str, password: &str) -> Zeroizing<U512> {
+    let inner = Zeroizing::new(hash(&[username.as_bytes(), b":", password.as_bytes()]));
+    let digest = Zeroizing::new(hash(&[strip(salt), &inner[..]]));
+    Zeroizing::new(U512::from_be_slice(&digest[..]))
 }
 
-fn compute_u(a_pub: &[u8], b_pub: &[u8]) -> BigUint {
-    BigUint::from_bytes_be(&hash(&[&pad(a_pub), &pad(b_pub)]))
+fn compute_u(a_pub: &[u8], b_pub: &[u8]) -> U512 {
+    U512::from_be_slice(&hash(&[&pad(a_pub), &pad(b_pub)]))
 }
 
 fn compute_m(username: &str, salt: &[u8], a_pub: &[u8], b_pub: &[u8], key: &[u8]) -> [u8; 64] {
@@ -115,44 +137,67 @@ fn compute_h_amk(a_pub: &[u8], m: &[u8], key: &[u8]) -> [u8; 64] {
     hash(&[a_pub, m, key])
 }
 
-/// A device-side salt and verifier, as `esp_srp_gen_salt_verifier` produces
-/// them. The salt never starts with a zero byte, so clients that hash it as an
-/// integer everywhere agree with ESP-IDF.
-pub fn generate_salt_verifier(username: &str, password: &str) -> (Vec<u8>, Vec<u8>) {
-    let mut salt = vec![0u8; SALT_BYTES];
-    while salt[0] == 0 {
-        OsRng.fill_bytes(&mut salt);
+fn session_key(secret: &Element) -> Zeroizing<[u8; 64]> {
+    let value = Zeroizing::new(secret.retrieve());
+    let bytes = Zeroizing::new(value.to_be_bytes());
+    // ESP-IDF hashes the minimal integer encoding, not a new padded profile.
+    Zeroizing::new(hash(&[strip(&bytes[..])]))
+}
+
+/// A device-side salt and verifier. Randomness failure is an error, never a
+/// panic, a fixed value or an unbounded retry. The caller owns the verifier.
+pub fn generate_salt_verifier(
+    username: &str,
+    password: &str,
+) -> Result<(Vec<u8>, Vec<u8>), SrpError> {
+    generate_with_rng(username, password, &mut OsRng)
+}
+
+fn generate_with_rng(
+    username: &str,
+    password: &str,
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<(Vec<u8>, Vec<u8>), SrpError> {
+    let mut salt = vec![0; SALT_BYTES];
+    for _ in 0..MAX_RANDOM_ATTEMPTS {
+        rng.try_fill_bytes(&mut salt)
+            .map_err(|_| SrpError::Entropy)?;
+        if salt[0] != 0 {
+            let verifier = verifier_for(&salt, username, password);
+            return Ok((salt, verifier));
+        }
     }
-    let verifier = verifier_for(&salt, username, password);
-    (salt, verifier)
+    Err(SrpError::Entropy)
 }
 
 pub fn verifier_for(salt: &[u8], username: &str, password: &str) -> Vec<u8> {
-    let group = group();
-    group
-        .g
-        .modpow(&compute_x(salt, username, password), &group.n)
-        .to_bytes_be()
+    let x = compute_x(salt, username, password);
+    let v = Zeroizing::new(group().g.pow(&x));
+    let value = Zeroizing::new(v.retrieve());
+    let bytes = Zeroizing::new(value.to_be_bytes());
+    strip(&bytes[..]).to_vec()
 }
 
-/// The commissioner side.
+/// The commissioner side. Password and owned secret intermediates are wiped on
+/// drop, including rejected handshakes and cancellation of an async caller.
 pub struct SrpClient {
     username: String,
-    password: String,
-    a: BigUint,
+    password: Zeroizing<String>,
+    a: Zeroizing<U256>,
     a_pub: Vec<u8>,
 }
 
 pub struct ClientProof {
     pub proof: Vec<u8>,
     expected_device_proof: [u8; 64],
-    key: [u8; 64],
+    key: Zeroizing<[u8; 64]>,
 }
 
 impl ClientProof {
-    /// Checks the device proof and returns the 64-byte session key.
-    pub fn verify(self, device_proof: &[u8]) -> Result<[u8; 64], SrpError> {
-        if device_proof != self.expected_device_proof {
+    /// Checks the device proof without prefix-dependent comparison and transfers
+    /// the secret key to a wipe-on-drop owner.
+    pub fn verify(self, device_proof: &[u8]) -> Result<Zeroizing<[u8; 64]>, SrpError> {
+        if !bool::from(device_proof.ct_eq(&self.expected_device_proof)) {
             return Err(SrpError::ProofMismatch);
         }
         Ok(self.key)
@@ -160,25 +205,46 @@ impl ClientProof {
 }
 
 impl SrpClient {
-    /// Picks a new ephemeral until `A` fills all 384 bytes; ESP-IDF rejects any
-    /// other length and a padded `A` would differ from what other clients hash.
-    pub fn new(username: &str, password: &str) -> Self {
-        loop {
-            if let Some(client) = Self::with_ephemeral(username, password, random_ephemeral()) {
-                return client;
-            }
-        }
+    /// ESP-IDF requires a full 384-byte A. Retry a bounded number of admissible
+    /// random ephemerals; no deterministic substitute is used on entropy error.
+    pub fn new(username: &str, password: &str) -> Result<Self, SrpError> {
+        Self::new_with_rng(username, password, &mut OsRng)
     }
 
-    /// `None` when `g^a mod N` has a leading zero byte.
-    pub fn with_ephemeral(username: &str, password: &str, a: BigUint) -> Option<Self> {
-        let group = group();
-        let a_pub = group.g.modpow(&a, &group.n).to_bytes_be();
-        (a_pub.len() == GROUP_BYTES).then(|| Self {
+    fn new_with_rng(
+        username: &str,
+        password: &str,
+        rng: &mut (impl RngCore + CryptoRng),
+    ) -> Result<Self, SrpError> {
+        for _ in 0..MAX_RANDOM_ATTEMPTS {
+            let bytes = random_ephemeral(rng)?;
+            if let Ok(client) = Self::with_ephemeral(username, password, &bytes) {
+                return Ok(client);
+            }
+        }
+        Err(SrpError::Entropy)
+    }
+
+    /// Deterministic vector entrypoint. Exactly 256 bits; zero and a short A are
+    /// rejected. Production callers must use `new` instead of supplying a secret.
+    pub fn with_ephemeral(
+        username: &str,
+        password: &str,
+        bytes: &[u8; EPHEMERAL_BYTES],
+    ) -> Result<Self, SrpError> {
+        let a = Zeroizing::new(U256::from_be_slice(bytes));
+        if *a == U256::ZERO {
+            return Err(SrpError::InvalidEphemeral);
+        }
+        let a_pub = group().g.pow(&a).retrieve().to_be_bytes();
+        if a_pub[0] == 0 {
+            return Err(SrpError::InvalidEphemeral);
+        }
+        Ok(Self {
             username: username.to_string(),
-            password: password.to_string(),
+            password: Zeroizing::new(password.to_string()),
             a,
-            a_pub,
+            a_pub: a_pub.to_vec(),
         })
     }
 
@@ -191,26 +257,32 @@ impl SrpClient {
         salt: &[u8],
         device_pubkey: &[u8],
     ) -> Result<ClientProof, SrpError> {
-        let group = group();
-        if device_pubkey.len() > GROUP_BYTES {
+        if salt.len() != SALT_BYTES || device_pubkey.is_empty() || device_pubkey.len() > GROUP_BYTES
+        {
             return Err(SrpError::InvalidPublicKey);
         }
-        let b_pub = BigUint::from_bytes_be(device_pubkey);
-        if (&b_pub % &group.n) == BigUint::ZERO {
+        let group = group();
+        let b_pub = Element::new(&U3072::from_be_slice(&pad(device_pubkey)));
+        if b_pub == Element::ZERO {
             return Err(SrpError::InvalidPublicKey);
         }
         let u = compute_u(&self.a_pub, device_pubkey);
-        if u == BigUint::ZERO {
+        if u == U512::ZERO {
             return Err(SrpError::InvalidPublicKey);
         }
         let x = compute_x(salt, &self.username, &self.password);
-        let v = group.g.modpow(&x, &group.n);
-        let kv = (&group.k * &v) % &group.n;
-        let base = ((&b_pub % &group.n) + &group.n - kv) % &group.n;
-        let s = base.modpow(&(&self.a + &u * &x), &group.n);
-        let key = hash(&[&s.to_bytes_be()]);
-        let m = compute_m(&self.username, salt, &self.a_pub, device_pubkey, &key);
-        let expected_device_proof = compute_h_amk(&self.a_pub, &m, &key);
+        let v = Zeroizing::new(group.g.pow(&x));
+        let kv = Zeroizing::new(group.k * *v);
+        let base = Zeroizing::new(b_pub - *kv);
+        // 512-bit u*x plus a 256-bit a fits 1024 bits, without reducing the
+        // exponent modulo N. All exponent widths are fixed, never secret-derived.
+        let ux = Zeroizing::new(u.concatenating_mul::<{ U512::LIMBS }, { U1024::LIMBS }>(&x));
+        let a = Zeroizing::new(self.a.resize());
+        let exponent = Zeroizing::new(ux.wrapping_add(&a));
+        let s = Zeroizing::new(base.pow(&exponent));
+        let key = session_key(&s);
+        let m = compute_m(&self.username, salt, &self.a_pub, device_pubkey, &key[..]);
+        let expected_device_proof = compute_h_amk(&self.a_pub, &m, &key[..]);
         Ok(ClientProof {
             proof: m.to_vec(),
             expected_device_proof,
@@ -219,70 +291,110 @@ impl SrpClient {
     }
 }
 
-/// The device side, holding only the salt and verifier.
+/// Device side: the password is absent, and the owned verifier/ephemeral are
+/// wipe-on-drop values. The verifier is still a credential and must be protected.
 pub struct SrpServer {
     username: String,
     salt: Vec<u8>,
-    v: BigUint,
-    b: BigUint,
+    v: Zeroizing<Element>,
+    b: Zeroizing<U256>,
     b_pub: Vec<u8>,
 }
 
 pub struct ServerSession {
     pub device_proof: Vec<u8>,
-    pub key: [u8; 64],
+    pub key: Zeroizing<[u8; 64]>,
 }
 
 impl SrpServer {
-    pub fn new(username: &str, salt: &[u8], verifier: &[u8]) -> Self {
-        Self::with_ephemeral(username, salt, verifier, random_ephemeral())
+    pub fn new(username: &str, salt: &[u8], verifier: &[u8]) -> Result<Self, SrpError> {
+        Self::new_with_rng(username, salt, verifier, &mut OsRng)
     }
 
-    pub fn with_ephemeral(username: &str, salt: &[u8], verifier: &[u8], b: BigUint) -> Self {
-        let group = group();
-        let v = BigUint::from_bytes_be(verifier);
-        let b_pub = ((&group.k * &v) + group.g.modpow(&b, &group.n)) % &group.n;
-        Self {
+    pub(crate) fn new_with_rng(
+        username: &str,
+        salt: &[u8],
+        verifier: &[u8],
+        rng: &mut (impl RngCore + CryptoRng),
+    ) -> Result<Self, SrpError> {
+        let bytes = random_ephemeral(rng)?;
+        Self::with_ephemeral(username, salt, verifier, &bytes)
+    }
+
+    pub fn with_ephemeral(
+        username: &str,
+        salt: &[u8],
+        verifier: &[u8],
+        bytes: &[u8; EPHEMERAL_BYTES],
+    ) -> Result<Self, SrpError> {
+        if salt.len() != SALT_BYTES || verifier.is_empty() || verifier.len() > GROUP_BYTES {
+            return Err(SrpError::InvalidVerifier);
+        }
+        let encoded = Zeroizing::new(pad(verifier));
+        let value = Zeroizing::new(U3072::from_be_slice(&encoded[..]));
+        let v = Zeroizing::new(Element::new(&value));
+        if *v == Element::ZERO {
+            return Err(SrpError::InvalidVerifier);
+        }
+        let b = Zeroizing::new(U256::from_be_slice(bytes));
+        if *b == U256::ZERO {
+            return Err(SrpError::InvalidEphemeral);
+        }
+        let gb = Zeroizing::new(group().g.pow(&b));
+        let kv = Zeroizing::new(group().k * *v);
+        let b_pub = (*kv + *gb).retrieve().to_be_bytes();
+        Ok(Self {
             username: username.to_string(),
             salt: salt.to_vec(),
             v,
             b,
-            b_pub: b_pub.to_bytes_be(),
-        }
+            b_pub: strip(&b_pub).to_vec(),
+        })
     }
 
-    /// `B` without leading zero bytes, as ESP-IDF sends it.
+    /// B without leading zero bytes, as ESP-IDF sends it.
     pub fn public_key(&self) -> Vec<u8> {
         self.b_pub.clone()
     }
-
     pub fn salt(&self) -> &[u8] {
         &self.salt
     }
 
-    /// `client_pubkey` must be exactly 384 bytes.
     pub fn verify_client(
         &self,
         client_pubkey: &[u8],
         client_proof: &[u8],
     ) -> Result<ServerSession, SrpError> {
-        let group = group();
         if client_pubkey.len() != GROUP_BYTES {
             return Err(SrpError::InvalidPublicKey);
         }
-        let a_pub = BigUint::from_bytes_be(client_pubkey);
-        if (&a_pub % &group.n) == BigUint::ZERO {
+        if client_proof.len() != PROOF_BYTES {
+            return Err(SrpError::ProofMismatch);
+        }
+        let a_pub = Element::new(&U3072::from_be_slice(client_pubkey));
+        if a_pub == Element::ZERO {
             return Err(SrpError::InvalidPublicKey);
         }
         let u = compute_u(client_pubkey, &self.b_pub);
-        let s = ((&a_pub * self.v.modpow(&u, &group.n)) % &group.n).modpow(&self.b, &group.n);
-        let key = hash(&[&s.to_bytes_be()]);
-        let m = compute_m(&self.username, &self.salt, client_pubkey, &self.b_pub, &key);
-        if client_proof != m {
+        if u == U512::ZERO {
+            return Err(SrpError::InvalidPublicKey);
+        }
+        let vu = Zeroizing::new(self.v.pow(&u));
+        let base = Zeroizing::new(a_pub * *vu);
+        let s = Zeroizing::new(base.pow(&self.b));
+        let key = session_key(&s);
+        let m = compute_m(
+            &self.username,
+            &self.salt,
+            client_pubkey,
+            &self.b_pub,
+            &key[..],
+        );
+        if !bool::from(client_proof.ct_eq(&m)) {
             return Err(SrpError::ProofMismatch);
         }
         Ok(ServerSession {
-            device_proof: compute_h_amk(client_pubkey, &m, &key).to_vec(),
+            device_proof: compute_h_amk(client_pubkey, &m, &key[..]).to_vec(),
             key,
         })
     }
@@ -293,12 +405,112 @@ mod tests {
     use super::*;
 
     #[test]
+    fn entropy_errors_propagate_and_rejection_sampling_is_bounded() {
+        use crate::test_rng::{Failing, Zero};
+        assert_eq!(
+            generate_with_rng("meow", "code", &mut Failing).err(),
+            Some(SrpError::Entropy)
+        );
+        assert_eq!(
+            SrpClient::new_with_rng("meow", "code", &mut Failing).err(),
+            Some(SrpError::Entropy)
+        );
+        let verifier = verifier_for(&[7; SALT_BYTES], "meow", "code");
+        assert_eq!(
+            SrpServer::new_with_rng("meow", &[7; SALT_BYTES], &verifier, &mut Failing).err(),
+            Some(SrpError::Entropy)
+        );
+        let mut zero = Zero::default();
+        assert_eq!(
+            generate_with_rng("meow", "code", &mut zero).err(),
+            Some(SrpError::Entropy)
+        );
+        assert_eq!(zero.calls, MAX_RANDOM_ATTEMPTS);
+    }
+
+    #[test]
+    fn malformed_secrets_and_peer_values_do_not_panic_or_truncate() {
+        assert!(SrpClient::with_ephemeral("meow", "code", &[0; 32]).is_err());
+        for verifier in [
+            vec![],
+            vec![0; GROUP_BYTES],
+            vec![1; GROUP_BYTES + 1],
+            U3072::from_be_hex(N_HEX).to_be_bytes().to_vec(),
+        ] {
+            assert!(
+                SrpServer::with_ephemeral("meow", &[7; SALT_BYTES], &verifier, &[7; 32]).is_err()
+            );
+        }
+        let verifier = verifier_for(&[7; SALT_BYTES], "meow", "code");
+        assert!(SrpServer::with_ephemeral("meow", &[7; SALT_BYTES], &verifier, &[0; 32]).is_err());
+        let client = SrpClient::new("meow", "code").unwrap();
+        assert!(client.process_challenge(&[], &[1]).is_err());
+        assert!(client.process_challenge(&[7; SALT_BYTES], &[]).is_err());
+        assert!(client
+            .process_challenge(&[7; SALT_BYTES + 1], &[1])
+            .is_err());
+    }
+
+    #[test]
+    fn every_proof_byte_and_wrong_lengths_are_rejected() {
+        let (salt, verifier) = generate_salt_verifier("meow", "code").unwrap();
+        let server = SrpServer::new("meow", &salt, &verifier).unwrap();
+        let client = SrpClient::new("meow", "code").unwrap();
+        let proof = client
+            .process_challenge(&salt, &server.public_key())
+            .unwrap();
+        let session = server
+            .verify_client(&client.public_key(), &proof.proof)
+            .unwrap();
+        for index in 0..PROOF_BYTES {
+            let mut client_proof = proof.proof.clone();
+            client_proof[index] ^= 1;
+            assert_eq!(
+                server
+                    .verify_client(&client.public_key(), &client_proof)
+                    .err(),
+                Some(SrpError::ProofMismatch)
+            );
+            let mut device_proof = session.device_proof.clone();
+            device_proof[index] ^= 1;
+            let candidate = ClientProof {
+                proof: proof.proof.clone(),
+                expected_device_proof: proof.expected_device_proof,
+                key: Zeroizing::new(*proof.key),
+            };
+            assert_eq!(
+                candidate.verify(&device_proof).err(),
+                Some(SrpError::ProofMismatch)
+            );
+        }
+        for length in [0, 63, 65, 128] {
+            assert_eq!(
+                server
+                    .verify_client(&client.public_key(), &vec![0; length])
+                    .err(),
+                Some(SrpError::ProofMismatch)
+            );
+        }
+    }
+
+    #[test]
+    fn password_hash_state_and_session_keys_have_drop_cleanup() {
+        fn wipes<T: zeroize::ZeroizeOnDrop>() {}
+        wipes::<Sha512>();
+        wipes::<Zeroizing<U256>>();
+        wipes::<Zeroizing<U512>>();
+        wipes::<Zeroizing<U1024>>();
+        wipes::<Zeroizing<Element>>();
+        wipes::<Zeroizing<[u8; 64]>>();
+    }
+
+    #[test]
     fn client_and_server_agree_and_reject_a_wrong_code() {
-        let (salt, verifier) = generate_salt_verifier("meow", "042137");
+        let (salt, verifier) = generate_salt_verifier("meow", "042137").unwrap();
         assert_eq!(salt.len(), SALT_BYTES);
         assert_ne!(salt[0], 0);
-        let server = SrpServer::new("meow", &salt, &verifier);
-        let client = SrpClient::new("meow", "042137");
+        let server = SrpServer::new("meow", &salt, &verifier).unwrap();
+        let client = SrpClient::new("meow", "042137").unwrap();
         assert_eq!(client.public_key().len(), GROUP_BYTES);
         let proof = client
             .process_challenge(server.salt(), &server.public_key())
@@ -306,9 +518,9 @@ mod tests {
         let session = server
             .verify_client(&client.public_key(), &proof.proof)
             .unwrap();
-        assert_eq!(proof.verify(&session.device_proof).unwrap(), session.key);
+        assert_eq!(*proof.verify(&session.device_proof).unwrap(), *session.key);
 
-        let wrong = SrpClient::new("meow", "042138");
+        let wrong = SrpClient::new("meow", "042138").unwrap();
         let wrong_proof = wrong
             .process_challenge(server.salt(), &server.public_key())
             .unwrap();
@@ -322,12 +534,12 @@ mod tests {
 
     #[test]
     fn rejects_degenerate_public_keys() {
-        let (salt, verifier) = generate_salt_verifier("meow", "042137");
-        let server = SrpServer::new("meow", &salt, &verifier);
-        let client = SrpClient::new("meow", "042137");
+        let (salt, verifier) = generate_salt_verifier("meow", "042137").unwrap();
+        let server = SrpServer::new("meow", &salt, &verifier).unwrap();
+        let client = SrpClient::new("meow", "042137").unwrap();
         assert!(client.process_challenge(&salt, &[0u8; 384]).is_err());
         assert!(client.process_challenge(&salt, &[1u8; 385]).is_err());
-        let n = group().n.to_bytes_be();
+        let n = U3072::from_be_hex(N_HEX).to_be_bytes();
         assert_eq!(
             server.verify_client(&n, &[0u8; 64]).err(),
             Some(SrpError::InvalidPublicKey)

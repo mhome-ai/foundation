@@ -15,16 +15,16 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Foundation `crates/host-auth/src/signatures.rs` | Host P-256 signatures and RFC 7638 IDs | Delegates encoding to `mhome-crypto`; keeps Host DTO adapter |
 | Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Cloud RS256 grants and directory | Coordinated ES256 authority/directory cutover |
 | Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.0 | Types, limits, schemas and vectors prepared; coordinated consumer cutover remains pending |
-| Foundation `crates/protocomm/src/srp.rs` | Host/Pod SRP provisioning | PAKE gate; proof comparison, secret cleanup and arithmetic review |
+| Foundation `crates/protocomm/src/{srp,server,sec2}.rs` | Host/Pod SRP provisioning | Fixed-width arithmetic, constant-time proof comparison, fallible RNG and owned-secret cleanup implemented; PAKE selection and target qualification remain open |
 | Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | Replace Ed25519 with the selected runtime signature profile |
 | Foundation `crates/host-auth/src/storage_grants.rs` | Local capabilities | Retain HMAC and generation/expiry semantics |
-| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | EC verifier, bounded scratch, no-RTC refresh and crash/retry vectors |
+| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 source and independent vectors locally delivered; registry CI pin/consumer cutover awaits published Onboard 0.7.0 |
 | `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | Qualify PAKE; full EC operation at MTU 23 and 247; retain independent SDK |
 | Core `crates/wave-client` | Native Wave client handshake | Same selected profile and vectors; no second state machine |
 | Core `src/server/commission_identity.rs`, `commission_handler.rs` | First-Hub identity/proof | ES256; verify received proof rather than re-sign-and-compare |
 | Core `src/manager/hub/hub_identity_key_manager.rs` | Hub P-256 key and prefixed digest ID | RFC 7638 ID, coordinated with Onboard Plan and all verifiers |
 | Core `src/manager/hub/hub_scope_token_key_manager.rs` | Space credential verification | New EC directory and key status, preserving offline semantics |
-| Core `src/manager/hub/hub_node_auth_manager.rs` | Node proof and issuance retry | Trace real retry; signature-sensitive evidence hash needs an explicit contract |
+| Core `src/manager/hub/hub_node_auth_manager.rs` | Node proof and issuance retry | Exact first-proof evidence retained; Native Node now caches the first signed challenge, matching the ESP retry rule |
 | Core `src/application/artifact/{upload,delivery}.rs` | Local artifact capabilities | Retain independent HMAC, expiry and authorization generation |
 | Core `src/person/backup.rs` | Argon2id/AES-GCM backup | New authenticated format, bounded work and no old reader implemented; mobile resource qualification pending |
 | Core `src/script/host/services/crypto.rs` | Script/vendor crypto helpers | Audit MD5 default; preserve required vendor protocols |
@@ -48,7 +48,7 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | --- | --- | --- |
 | M0 | Caller/key-purpose ledger, exact source set and platform budgets | Source ledger recorded; deployment/credential metadata and hardware qualification remain separate |
 | M1 | Shared profile, language vectors, qualified SRP/SPAKE choice | ES256 leaf and Host adapter implemented here; PAKE comparison gate open |
-| M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding, fail-closed Node identity, iOS RNG, and received first-Hub proof fixes locally delivered; other consumers pending |
+| M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding, fail-closed Node identity, exact-proof retry, iOS RNG, and received first-Hub proof fixes locally delivered; Protocomm fixed-width SRP, fallible RNG and cleanup regression-tested; other consumers pending |
 | M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | Pending coordinated consumer cutover |
 | M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | Pending; do not ship incompatible partial credential/key-ID switches |
 | M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
@@ -66,6 +66,16 @@ hardware acceleration profiles; they do not establish a universal winner. The
 original Flash was restored and verified. Its 20-byte writes still negotiated
 MTU 247, so they are not an actual MTU 23 full-operation result. Wider supported-
 target evidence remains pending; no global PAKE winner is frozen by this milestone.
+
+Protocomm 0.3.0 keeps the ESP-IDF Security 2 wire format. Its 2026-12-02 local
+regression covers the independent ESP-IDF vectors, every proof-byte mutation,
+invalid peer values, failed/partially written entropy, bounded salt sampling,
+failure after proof verification, and a fresh handshake after failure. The BLE
+commissioning suite exercises its real client/responder paths. Fixed-width
+exponentiation and wipe-on-drop owners do not establish whole-handshake
+constant-time execution or complete erasure of library/compiler scratch. The
+general-purpose BigUint implementation and infallible RNG APIs are removed from
+this crate; no alternate implementation is retained.
 
 Test records must name exact source commits and distinguish Rust/Node software
 interop, firmware compilation, actual radio measurements and real KMS/IAM. A

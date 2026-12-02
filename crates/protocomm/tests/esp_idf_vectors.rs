@@ -1,4 +1,3 @@
-use num_bigint::BigUint;
 use protocomm::sec2::Sec2Cipher;
 use protocomm::srp::{verifier_for, SrpClient, SrpServer, GROUP_BYTES};
 use serde_json::Value;
@@ -24,8 +23,9 @@ fn server(vector: &Value) -> SrpServer {
         text(vector, "username"),
         &bytes(vector, "salt"),
         &bytes(vector, "verifier"),
-        BigUint::from_bytes_be(&bytes(vector, "b")),
+        &bytes(vector, "b").try_into().unwrap(),
     )
+    .unwrap()
 }
 
 fn check_device_side(vector: &Value) {
@@ -35,7 +35,7 @@ fn check_device_side(vector: &Value) {
         .verify_client(&bytes(vector, "A"), &bytes(vector, "M"))
         .unwrap();
     assert_eq!(session.device_proof, bytes(vector, "HAMK"));
-    assert_eq!(session.key, key(vector));
+    assert_eq!(*session.key, key(vector));
 }
 
 fn check_client_side(vector: &Value) {
@@ -50,7 +50,7 @@ fn check_client_side(vector: &Value) {
     let client = SrpClient::with_ephemeral(
         text(vector, "username"),
         text(vector, "password"),
-        BigUint::from_bytes_be(&bytes(vector, "a")),
+        &bytes(vector, "a").try_into().unwrap(),
     )
     .unwrap();
     assert_eq!(client.public_key(), bytes(vector, "A"));
@@ -58,7 +58,7 @@ fn check_client_side(vector: &Value) {
         .process_challenge(&bytes(vector, "salt"), &bytes(vector, "B"))
         .unwrap();
     assert_eq!(proof.proof, bytes(vector, "M"));
-    assert_eq!(proof.verify(&bytes(vector, "HAMK")).unwrap(), key(vector));
+    assert_eq!(*proof.verify(&bytes(vector, "HAMK")).unwrap(), key(vector));
 }
 
 #[test]
@@ -92,9 +92,9 @@ fn never_sends_a_client_key_with_a_leading_zero() {
     assert!(SrpClient::with_ephemeral(
         text(vector, "username"),
         text(vector, "password"),
-        BigUint::from_bytes_be(&bytes(vector, "a")),
+        &bytes(vector, "a").try_into().unwrap(),
     )
-    .is_none());
+    .is_err());
     check_device_side(vector);
 }
 
