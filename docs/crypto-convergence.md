@@ -94,6 +94,56 @@ by a consumer, and an OS error never falls back to file storage.
   adoption, production entitlements/profiles, Windows signing adapters,
   complete BLE product attachment and the M4/M6 gates remain open.
 
+### Core signing ownership milestone
+
+The current Core source replaces Hub and Wave private keys in SQLite with public
+metadata and references into an explicitly supplied signing store. A private
+Core key-custody journal coordinates candidate/committed/deleting keys with
+business transactions. Exclusive installation ownership precedes database
+initialization; restart cleanup, failed commits, cancelled startup, in-flight OS
+signing and shutdown retain that ownership until their work actually finishes.
+No startup legacy-data conversion, silent key replacement or storage fallback
+is added. Existing incompatible development databases require an explicit rebuild.
+
+Native Linux uses the declared service-account store. macOS production selects
+Data Protection Keychain; Dev/E2E select service-account storage explicitly.
+Android injects the Java VM Keystore adapter. The iOS probe remains a disposable
+fixture, not the production iOS storage owner. Wave TLS uses signer handles and
+retains the actual TLS 1.3 certificate/key binding.
+
+The macOS package carries the sole key owner in `bin/MeowCore.app`. The embedded
+entrypoint is an exec-only launcher; the external service shell starts the same
+bundled key owner. The production signer requires a matching Apple provisioning
+profile, fixed Core identity and Keychain access group. Both package integrity
+and installation/signature checks include the bundle. Local source tests do not
+establish positive real-profile Keychain acceptance or unattended boot support.
+
+Source delivery: Core `492cbf6b88578671c0878a13f849e60f1a23a8e7` and
+Baycat `536bcd0fcdba27dde825a59f4e8c3167007b4289`. Core regression coverage passed
+2,703 library tests (7 existing skips), both ownership lifecycle integration
+tests, 28 journal tests (the separate umask child is invoked by its parent),
+31 Wave unit/TLS tests and 30 Android host tests. Android arm64 and iOS probe
+compilation passed. After the final upstream fixture rebase, all Core targets
+compiled and 33 preflight plus 5 Hub/automation migration tests passed.
+
+Native wrapper coverage passed 69 embedded and 88 external Core service tests,
+137 runtime-manager tests plus the targeted 4 signature checks, and 4 archive
+verifier tests. Node packaging/integrity/profile checks passed, including actual
+macOS certificate/entitlement extraction, resource-signature tampering and a
+PATH-invoked launcher. The production verifier rejects missing profiles, wrong
+signer certificates, extra/wildcard entitlements and a key-owning sidecar shell.
+Gemini independently reviewed the runtime and packaging changes; its concrete
+findings were fixed and regression-tested. No eligible production provisioning
+profile was available on this Mac, so positive production Keychain acceptance
+remains unqualified. These checks neither create a profile nor use a live key.
+
+Remaining M3C source work includes Host-owned TLS signing for dependent services,
+Host bootstrap and Client/device credentials, protected refresh-token storage and
+unsupported platform adapters. These are separate from the completed leaf-library
+publication. The full Onboard MTU 23/247, PAKE comparison, physical OS/ESP and live
+KMS/IAM gates remain open. No runtime database, live key, Apple account or firmware
+is reset by this milestone.
+
 ### Android signing adapter milestone
 
 `mhome-crypto` 0.5.0 adds an explicit Android Keystore signing adapter. JNI transfers
