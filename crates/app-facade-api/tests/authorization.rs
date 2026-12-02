@@ -407,3 +407,41 @@ fn execution_records_are_read_only_but_stopping_requires_write() {
         Some(SpaceWrite)
     );
 }
+
+#[test]
+fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
+    use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
+    for (target, policy) in [
+        (
+            "/app/entity/extension/get",
+            authorization::OperationPolicy::SpaceRead,
+        ),
+        (
+            "/app/entity/extension/change",
+            authorization::OperationPolicy::SpaceManage,
+        ),
+        (
+            "/app/entity/extension/default/set",
+            authorization::OperationPolicy::SpaceManage,
+        ),
+    ] {
+        assert_eq!(authorization::required(target), Some(policy));
+        assert_eq!(
+            route_policy_for_target(target).unwrap().execution,
+            ExecutionSelector::SpaceMode
+        );
+    }
+    assert_eq!(
+        authorization::required("/app/entity/extension/unknown"),
+        None
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    assert_eq!(
+        manifest["domains"]["entityExtensions"]["requestTargets"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+}
