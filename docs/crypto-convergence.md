@@ -191,6 +191,27 @@ confirmation and mutation authorization boundaries. This is JDK software
 evidence, not qualification of Android's on-device TLS provider. Physical
 Android acceptance remains part of M6.
 
+Android follow-up `04d31b5409bfbb241f63154a0664f440c06b60f3` applies the same
+authenticated loopback transport to the Camera advertiser. It loads the Host
+certificate lazily, retries missing/corrupt identity, and closes its owned HTTP
+resources on stop. Local certificate errors have an explicit Java-compatible
+IOException boundary. Thirteen JVM tests passed, including the actual advertiser
+callbacks with mocked Android scheduling/mDNS, missing-to-corrupt-to-ready
+identity recovery, and the real TLS regressions. The isolated compilation uses
+the unrelated Camera Host owner's verified endpoint constants; it is not a full
+APK or physical-device qualification. Gemini's independent follow-up found no
+remaining blockers. Android 0.8.1 records this source fix.
+
+iOS source `c0b1b653c6f4dae59d675f13e91d23e716e91f15` restricts every pinned Host
+transport to TLS 1.3: Network.framework HTTP, commissioning identity validation,
+URLSession HTTP and WebSocket. Caller-owned URLSession configuration is copied
+before applying the local transport policy. Public HTTPS/WSS is unaffected.
+The actual Swift transport, commissioning and WebSocket test suites passed on
+macOS, including TLS 1.3 data exchange, TLS 1.2 refusal, identity failures and
+WebSocket ping/pong behavior. Gemini independently reviewed the final changes.
+The iOS App version is 1.4/build 2; physical iOS and complete App qualification
+remain M6 gates.
+
 Matter Node source `8508fbc7cebfc0bcb3405c90de722593e9a86bae` enables
 certificate-authenticated TLS 1.3 in the ESP32-C5 build and restricts only the
 pinned MeowLink LAN connection to that protocol. Matter's DTLS and public HTTPS
