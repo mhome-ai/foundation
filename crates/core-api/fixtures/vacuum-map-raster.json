@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "deviceUid": "example.device:robot-1",
+  "mapId": "example-map-a",
+  "frameId": "example-frame-a",
+  "coordinateSystem": {
+    "unit": "m",
+    "xAxis": "right",
+    "yAxis": "up",
+    "angleUnit": "rad",
+    "angleDirection": "counterclockwise",
+    "angleZeroAxis": "+x"
+  },
+  "grids": [
+    {
+      "id": "grid-1",
+      "width": 4,
+      "height": 3,
+      "resolutionM": 0.05,
+      "originCellCenterM": [
+        0.025,
+        0.025
+      ]
+    }
+  ],
+  "requiredLayerIds": [
+    "floor",
+    "labels",
+    "rooms"
+  ],
+  "layers": [
+    {
+      "id": "floor",
+      "kind": "occupancy",
+      "data": {
+        "gridId": "grid-1",
+        "encoding": "rle-v1",
+        "runs": [
+          [
+            1,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "labels",
+      "kind": "regionLabels",
+      "data": {
+        "gridId": "grid-1",
+        "encoding": "rle-v1",
+        "runs": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rooms",
+      "kind": "regions",
+      "data": {
+        "regions": [
+          {
+            "id": "region-1",
+            "name": "Example room A",
+            "geometry": {
+              "type": "rasterMask",
+              "labelLayerId": "labels",
+              "label": 1
+            },
+            "areaName": "Kitchen"
+          },
+          {
+            "id": "region-2",
+            "name": "Example room B",
+            "geometry": {
+              "type": "rasterMask",
+              "labelLayerId": "labels",
+              "label": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dock",
+      "kind": "dock",
+      "data": {
+        "positionM": [
+          0.075,
+          0.025
+        ],
+        "headingRad": 0
+      }
+    },
+    {
+      "id": "no-go",
+      "kind": "noGoZones",
+      "data": {
+        "zones": []
+      }
+    }
+  ]
+}

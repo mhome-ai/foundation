@@ -1,0 +1,707 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.mhome.ai/core-api/vacuum-map.v1.schema.json",
+  "$comment": "Shared opaque File payload for vacuum maps. Semantic constraints are defined in ../contract/vacuum-map-v1.md; this schema does not add Integration value types.",
+  "$defs": {
+    "Point2D": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Pose2D": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "positionM": {
+          "$ref": "#/$defs/Point2D"
+        },
+        "headingRad": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 6.283185307179586
+        }
+      },
+      "required": [
+        "positionM"
+      ]
+    },
+    "Ring": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Point2D"
+      },
+      "minItems": 4,
+      "maxItems": 16384
+    },
+    "MultiPolygon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "multiPolygon"
+        },
+        "polygons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "outer": {
+                "$ref": "#/$defs/Ring"
+              },
+              "holes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Ring"
+                },
+                "minItems": 0,
+                "maxItems": 128
+              }
+            },
+            "required": [
+              "outer",
+              "holes"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 1024
+        }
+      },
+      "required": [
+        "type",
+        "polygons"
+      ]
+    },
+    "Grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "resolutionM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "originCellCenterM": {
+          "$ref": "#/$defs/Point2D"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "height",
+        "resolutionM",
+        "originCellCenterM"
+      ]
+    },
+    "RasterMask": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "rasterMask"
+        },
+        "labelLayerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "type",
+        "labelLayerId",
+        "label"
+      ]
+    },
+    "Region": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "geometry": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RasterMask"
+            },
+            {
+              "$ref": "#/$defs/MultiPolygon"
+            }
+          ]
+        },
+        "areaName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "\\S",
+          "description": "Exact canonical name from this device's current vacuumAreas catalog, only when provider evidence establishes the correspondence. Omit for display-only geometry."
+        }
+      },
+      "required": [
+        "id",
+        "geometry"
+      ]
+    },
+    "Layer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "occupancy"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "gridId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "\\S"
+                },
+                "encoding": {
+                  "const": "rle-v1"
+                },
+                "runs": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 16777216
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 1,
+                  "maxItems": 16777216
+                }
+              },
+              "required": [
+                "gridId",
+                "encoding",
+                "runs"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "regionLabels"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "gridId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "\\S"
+                },
+                "encoding": {
+                  "const": "rle-v1"
+                },
+                "runs": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 65535
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 16777216
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 1,
+                  "maxItems": 16777216
+                }
+              },
+              "required": [
+                "gridId",
+                "encoding",
+                "runs"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "regions"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "regions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Region"
+                  },
+                  "minItems": 0,
+                  "maxItems": 1024
+                }
+              },
+              "required": [
+                "regions"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "dock"
+            },
+            "data": {
+              "$ref": "#/$defs/Pose2D"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "noGoZones"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "zones": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/MultiPolygon"
+                  },
+                  "minItems": 0,
+                  "maxItems": 1024
+                }
+              },
+              "required": [
+                "zones"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "noMopZones"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "zones": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/MultiPolygon"
+                  },
+                  "minItems": 0,
+                  "maxItems": 1024
+                }
+              },
+              "required": [
+                "zones"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "const": "virtualWalls"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Point2D"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 0,
+                  "maxItems": 1024
+                }
+              },
+              "required": [
+                "lines"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "not": {
+                "enum": [
+                  "occupancy",
+                  "regionLabels",
+                  "regions",
+                  "dock",
+                  "noGoZones",
+                  "noMopZones",
+                  "virtualWalls"
+                ]
+              }
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "data"
+          ]
+        }
+      ]
+    },
+    "VacuumMapSnapshotV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "deviceUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "mapId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "coordinateSystem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "unit": {
+              "const": "m"
+            },
+            "xAxis": {
+              "const": "right"
+            },
+            "yAxis": {
+              "const": "up"
+            },
+            "angleUnit": {
+              "const": "rad"
+            },
+            "angleDirection": {
+              "const": "counterclockwise"
+            },
+            "angleZeroAxis": {
+              "const": "+x"
+            }
+          },
+          "required": [
+            "unit",
+            "xAxis",
+            "yAxis",
+            "angleUnit",
+            "angleDirection",
+            "angleZeroAxis"
+          ]
+        },
+        "grids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Grid"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "requiredLayerIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Layer"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "sourceObservedAtMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "layerStatuses": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/LayerStatus"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "deviceUid",
+        "mapId",
+        "frameId",
+        "coordinateSystem",
+        "requiredLayerIds",
+        "layers"
+      ]
+    },
+    "LayerStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "empty",
+            "unsupported",
+            "unknown",
+            "unavailable"
+          ]
+        },
+        "problem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "availability"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "unavailable"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "required": [
+              "problem"
+            ],
+            "properties": {
+              "problem": {}
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "problem"
+              ],
+              "properties": {
+                "problem": {}
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$ref": "#/$defs/VacuumMapSnapshotV1"
+}

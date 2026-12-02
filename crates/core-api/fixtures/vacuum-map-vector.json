@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "deviceUid": "example.device:robot-1",
+  "mapId": "example-map-a",
+  "frameId": "example-frame-a",
+  "coordinateSystem": {
+    "unit": "m",
+    "xAxis": "right",
+    "yAxis": "up",
+    "angleUnit": "rad",
+    "angleDirection": "counterclockwise",
+    "angleZeroAxis": "+x"
+  },
+  "requiredLayerIds": [
+    "rooms"
+  ],
+  "layers": [
+    {
+      "id": "rooms",
+      "kind": "regions",
+      "data": {
+        "regions": [
+          {
+            "id": "region-1",
+            "geometry": {
+              "type": "multiPolygon",
+              "polygons": [
+                {
+                  "outer": [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      5,
+                      0
+                    ],
+                    [
+                      5,
+                      5
+                    ],
+                    [
+                      0,
+                      5
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ],
+                  "holes": [
+                    [
+                      [
+                        1,
+                        1
+                      ],
+                      [
+                        1,
+                        2
+                      ],
+                      [
+                        2,
+                        2
+                      ],
+                      [
+                        2,
+                        1
+                      ],
+                      [
+                        1,
+                        1
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            "areaName": "Kitchen"
+          }
+        ]
+      }
+    }
+  ]
+}

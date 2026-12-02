@@ -228,3 +228,7 @@ work where supported. It does not roll back completed writes, stop arbitrary
 blocking code, or prove that detached work drained. Request-owned spawned tasks
 must explicitly carry the captured deadline. Responses and independent background
 jobs have their own lifetime. Migration freezing/drain remains a separate feature.
+
+The [vacuum map file contract](contract/vacuum-map-v1.md) defines the opaque FILE
+payload shared by vacuum Providers and map renderers. It does not introduce
+Integration geometry types, system Areas or Room bindings.

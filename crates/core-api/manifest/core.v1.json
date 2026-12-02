@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.83.2",
+  "contractVersion": "1.84.0",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
@@ -100,6 +100,11 @@
       "transferPrepareTarget": "/app/resource/transfer/prepare",
       "transferReadTarget": "/bridge/resource/transfer/read",
       "runtimeEnvReadTarget": "/dispatch/integration/preview/env/read"
+    },
+    "vacuumMap": {
+      "contract": "contract/vacuum-map-v1.md",
+      "schema": "schema/vacuum-map.v1.schema.json",
+      "schemaVersion": 1
     }
   },
   "hostManagement": {
