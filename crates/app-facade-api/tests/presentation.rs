@@ -343,3 +343,33 @@ fn suggestion_display_formats_only_declared_times_and_preserves_full_data() {
         assert_eq!(actual, expected, "{target}");
     }
 }
+
+#[test]
+fn independent_read_fixtures_carry_real_domain_dtos_and_preserve_problems() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../fixtures/presentation/cases.json")).unwrap();
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let data = case["data"].clone();
+        if name.starts_with("group-independent-") {
+            let parsed: app_facade_api::group::GetGroupsOutput =
+                serde_json::from_value(data.clone()).unwrap();
+            assert_eq!(serde_json::to_value(parsed).unwrap(), data);
+        } else if name.starts_with("meta-independent-") {
+            let parsed: app_facade_api::entity_presentation::EntityMetadataOutput =
+                serde_json::from_value(data.clone()).unwrap();
+            assert_eq!(serde_json::to_value(parsed).unwrap(), data);
+        } else if name.starts_with("widget-value-independent-") {
+            let parsed: app_facade_api::resource_read::ResourceReadOutput<
+                app_facade_api::resource_read::WidgetValue,
+            > = serde_json::from_value(data.clone()).unwrap();
+            assert_eq!(serde_json::to_value(parsed).unwrap(), data);
+        } else if name == "/app/presentation/reference/item/list-retained-definitions" {
+            let parsed: app_facade_api::reference_presentation::ItemListOutput =
+                serde_json::from_value(data.clone()).unwrap();
+            assert!(parsed.items[0].capabilities.is_none());
+            assert!(parsed.items[0].problem.is_some());
+            assert_eq!(serde_json::to_value(parsed).unwrap(), data);
+        }
+    }
+}
