@@ -5755,5 +5755,773 @@
         }
       ]
     }
+  },
+  {
+    "name": "group-independent-mixed",
+    "target": "/app/group/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "group": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "group": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "group-independent-all-unavailable",
+    "target": "/app/group/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "group-independent-confirmed-absent",
+    "target": "/app/group/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "entity-independent-mixed",
+    "target": "/app/entity/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "entity": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "entity": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "entity-independent-all-unavailable",
+    "target": "/app/entity/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "entity-independent-confirmed-absent",
+    "target": "/app/entity/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "meta-independent-mixed",
+    "target": "/app/presentation/entity/meta/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "meta-independent-all-unavailable",
+    "target": "/app/presentation/entity/meta/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "meta-independent-confirmed-absent",
+    "target": "/app/presentation/entity/meta/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "integration-independent-mixed",
+    "target": "/app/integration/detail/batch",
+    "data": {
+      "items": [
+        {
+          "integrationId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "integrationId": "good",
+          "found": true,
+          "integration": {
+            "id": "good"
+          }
+        },
+        {
+          "integrationId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "integrationId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "integrationId": "good",
+          "found": true,
+          "integration": {
+            "id": "good"
+          }
+        },
+        {
+          "integrationId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "integration-independent-all-unavailable",
+    "target": "/app/integration/detail/batch",
+    "data": {
+      "items": [
+        {
+          "integrationId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "integration-independent-confirmed-absent",
+    "target": "/app/integration/detail/batch",
+    "data": {
+      "items": [
+        {
+          "integrationId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "integrationId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-config-independent-mixed",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "widget": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "widget": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-config-independent-all-unavailable",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "widget-config-independent-confirmed-absent",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-value-independent-mixed",
+    "target": "/app/widget/value/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        },
+        {
+          "requestedId": "good",
+          "found": true,
+          "resource": {
+            "id": "good"
+          }
+        },
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-value-independent-all-unavailable",
+    "target": "/app/widget/value/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "bad",
+          "found": false,
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "error",
+    "code": "RESOURCE_UNAVAILABLE"
+  },
+  {
+    "name": "widget-value-independent-confirmed-absent",
+    "target": "/app/widget/value/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "missing",
+          "found": false,
+          "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "/app/entity/list-retained-definitions",
+    "target": "/app/entity/list",
+    "data": {
+      "entities": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "entities": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "/app/presentation/widget/list-retained-definitions",
+    "target": "/app/presentation/widget/list",
+    "data": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "/app/presentation/widget/defaults/get-retained-definitions",
+    "target": "/app/presentation/widget/defaults/get",
+    "data": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "/app/presentation/reference/item/list-retained-definitions",
+    "target": "/app/presentation/reference/item/list",
+    "data": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "id": "known",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Optional projection unavailable",
+            "details": {
+              "requestedId": "known"
+            }
+          }
+        }
+      ]
+    }
   }
 ]

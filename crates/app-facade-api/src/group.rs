@@ -123,6 +123,8 @@ pub struct ListGroupsOutput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupDetailItem {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<FacadeProblem>,
     pub requested_id: String,
     pub found: bool,
     #[serde(skip_serializing_if = "Option::is_none")]

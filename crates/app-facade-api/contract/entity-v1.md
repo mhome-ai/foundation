@@ -58,3 +58,9 @@ identity fail the request. Only installed, visible Provider-owned Devices match.
 The operation never synchronizes sources or returns metadata, state or cards.
 Source synchronization remains `/app/integration/entity/refresh`; onboarding reads
 standard Device metadata only after an explicitly successful synchronization.
+
+General Entity list/detail and reference candidates retain Group definitions when
+optional projection fails. `capabilities`, `tags`, `active` and `issue` are omitted
+when unknown, with `problem`; confirmed empty/false values remain valid. Selected
+definition failures are unavailable items. Selected reference-name reads preserve
+the same ID order and diagnostics. See [independent reads](resource-read-failures-v1.md).

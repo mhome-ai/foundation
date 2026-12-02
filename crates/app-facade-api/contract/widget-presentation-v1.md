@@ -35,3 +35,8 @@ Controllers, including reads and writes, are removed. Writes use the shared
 `/app/widget/*` Facades described in `widget-writes-v1.md`.
 `/widget/reportUpdate` remains a push protocol; internal Automation dispatch
 remains separate from public request routing.
+
+Presentation rows retain Widget identity and known configuration when optional
+value/curve/next decoding fails, with `problem` and omitted unknown fields.
+Configuration and runtime values decode independently; invalid bytes never become
+a successful null. See [independent reads](resource-read-failures-v1.md).

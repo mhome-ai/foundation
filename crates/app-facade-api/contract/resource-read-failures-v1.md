@@ -51,3 +51,14 @@ retry is introduced. Required evidence for a dependent mutation remains required
   All-unavailable diagnostics live in error.details.items; shared cache/online reads
   and strict visibility consumers still fail the request. Location aliases retain
   the caller's requestedId in diagnostics.
+
+- Group detail, general Entity list/detail and reference candidates retain known
+  definitions when member/runtime projection fails; unknown capabilities, tags,
+  active and issue are omitted. Selected Group definition/name failures use
+  unavailable items, never not_found.
+- Integration batch detail completes mandatory shared context reads before
+  selected-ID lookups. Per-ID detail failures are isolated; shared failures remain
+  request errors.
+- Widget selected values strictly decode only value/next, preserving legal null.
+  Configuration reads never decode runtime value/next. Detail and presentation
+  rows retain known definitions and omit failed configuration/value projections.

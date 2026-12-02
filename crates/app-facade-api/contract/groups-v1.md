@@ -44,3 +44,7 @@ The cloud Group record gains one optional boolean attribute. Primary keys and
 indexes do not change. Core SQLite includes `presentation_pending` in its complete
 baseline; an existing database requires an explicit rebuild under the workspace
 baseline policy. No startup conversion or automatic deletion is performed.
+
+Selected definition failures carry `reason: unavailable` and an ID-scoped `problem`.
+Member projection failures retain the definition, omit unknown derived fields and
+carry `problem`. Outcomes follow [independent resource reads](resource-read-failures-v1.md).

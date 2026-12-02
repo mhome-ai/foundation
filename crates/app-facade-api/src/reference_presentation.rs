@@ -48,7 +48,10 @@ pub struct ReferenceItem {
     pub name: String,
     pub entity_type: String,
     pub category: Category,
-    pub capabilities: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capabilities: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<crate::FacadeProblem>,
     pub group: bool,
 }
 
