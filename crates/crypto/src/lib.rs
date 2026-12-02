@@ -9,7 +9,17 @@ use p256::{
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+#[cfg(all(
+    feature = "apple-keychain",
+    any(target_os = "macos", target_os = "ios")
+))]
+pub mod apple_keychain;
 pub mod custody;
+#[cfg(all(
+    feature = "service-account",
+    any(target_os = "linux", target_os = "macos")
+))]
+pub mod service_account;
 #[cfg(feature = "tls")]
 pub mod tls;
 mod unique_json;

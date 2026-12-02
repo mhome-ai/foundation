@@ -60,6 +60,49 @@ not an inventory of secret values or a claim about deployed infrastructure.
 This dated progress record supplements the milestone gates above; a component
 test or local delivery is not a deployed-product acceptance result.
 
+### Native custody adapter milestone
+
+`mhome-crypto` 0.4.0 adds opt-in `service-account` and `apple-keychain`
+adapters behind the existing custody ports. Neither adapter is selected implicitly
+by a consumer, and an OS error never falls back to file storage.
+
+- Service-account custody passed 22 crypto/TLS/adapter checks on actual Linux
+  in a disposable container and on macOS. It uses an already-existing private
+  directory, fd-relative bounded records, atomic create/replace, zeroizing read
+  buffers and explicit namespace reset. Tests cover concurrent independent
+  writers/readers, restrictive umasks, corrupt records, unsafe links/permissions,
+  interrupted cleanup and a reset spanning 1,200 entries. It reports software
+  service-account protection, not encryption or hardware protection.
+- Apple custody uses Data Protection Keychain generic-password uniqueness,
+  explicit installation/access-group isolation, nonsynchronizing records and
+  `AfterFirstUnlockThisDeviceOnly`. Its software signing handle exports no
+  private key through the custody API. The caller-owned CF input buffer is
+  zeroized after the final retain is released; OS-owned returned/internal
+  buffers remain outside that guarantee. It reports OS protection, not Secure
+  Enclave hardware protection.
+- The final macOS all-feature suite passed 25 checks and Clippy; the iOS
+  simulator target compiled. The default Foundation workspace passed 776 tests
+  and the default crypto library passed its WebAssembly check. The expanded
+  signed-profile probe covers overwrite, empty secrets, single-record deletion,
+  multiple-record reset, kind/namespace isolation and restart/upgrade identity
+  continuity. Only the expected unentitled rejection has run locally: positive
+  signed-profile Keychain execution, all CRUD operations, lock/restart/upgrade
+  and real iOS acceptance remain OPEN. In particular, qualification must confirm
+  the no-interaction query option on each supported OS operation.
+- Independent Gemini change reviews found and prompted the buffer/perms/reset
+  fixes. These are leaf-library evidence only. Native Host/Client/Core consumer
+  adoption, production entitlements/profiles, Windows/Android signing adapters,
+  complete BLE product attachment and the M4/M6 gates remain open.
+
+The existing crypto 0.3.0 release succeeded. A subsequent Core release exposed
+a dependency reconciler bug: Cargo shorthand string pins were omitted while
+inline-table pins advanced. The workspace utility now handles both forms, with
+75 dependency tests and 14 publication-fix tests passing. The failed Core
+1.138.0 tag is retained as evidence; 1.138.1 is the new repair version. Neither
+this fix nor a new publication run proves completion of the remaining gates.
+
+### Delivered consumer sources and measured limits
+
 - Lion Runtime `59dec5f08721f151412e3c0dbb5b9219cffb3ba6`, Service
   `1e50acaffaf1bcd640e5a61afe7532aea0276947` and parent
   `57f6138632d59793c3883cbb14eca4748cb1b22b` are locally delivered. Full Java

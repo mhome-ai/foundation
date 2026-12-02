@@ -25,6 +25,41 @@ actually supplied: ephemeral, service-account access controls, operating-system
 protection or qualified hardware. Software files are not described as hardware
 protection or encrypted storage. There is no automatic backend fallback.
 
+The optional `service-account` adapter supplies explicit software custody for
+Linux/headless/container installations (also testable on macOS). The product
+owner supplies an existing persistent 0700 directory owned by the effective
+service account. Opening a store never creates or repairs it. Keys and opaque
+secrets use separate namespaces, private 0600 files, bounded names, atomic
+replacement and durable no-replace key creation. All entry access uses the opened
+directory handle and refuses symlinks, extra hard links and non-regular files.
+Missing, unreadable and malformed records remain distinct. Explicit namespace
+reset requires stopped writers and includes interrupted writes; it never collects
+keys merely because a database record is missing.
+
+This backend deliberately reports `ServiceAccount`, including on macOS. It does
+not provide encryption, hardware protection or protection against the same
+account, root or offline volume access. Windows and Android adapters,
+installation selection and product consumer migration are separate work.
+Never choose this backend after an OS store error. The default crate keeps
+this filesystem adapter and its OS RNG dependencies disabled.
+
+The optional `apple-keychain` adapter targets Apple's Data Protection Keychain
+exclusively. Its stable installation ID and exact signed access group are supplied
+by the product owner. Generic-password uniqueness provides atomic key creation;
+software signing keys load from OS-protected PKCS#8 records and expose only the
+signer interface. Protection is `OperatingSystem`, not Secure Enclave `Hardware`.
+Records use `AfterFirstUnlockThisDeviceOnly`, disable synchronization and disallow
+interactive authentication. A missing profile, locked keychain or service error
+never creates a replacement identity or selects file storage.
+
+On macOS, the credential-owning executable must have the required entitlements
+and provisioning profile in its app-like bundle, and run in a user login context.
+The `apple_custody_probe` example accepts explicit `create`, `check` and `reset`
+operations for a test installation/access group so packaging qualification can
+verify persistence across process restarts and software upgrades. Its ordinary
+unentitled Cargo invocation must fail. Successful compilation and query-policy
+tests do not establish real Keychain, locked-session or deployed app acceptance.
+
 `sign_jws_with` uses the signing handle directly. The optional `tls` feature
 provides the same handle to rcgen and rustls without exporting private key bytes.
 Certificate names/usages, trust policy, lifecycle and platform adapters remain

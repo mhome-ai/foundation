@@ -160,6 +160,10 @@ node "$readiness_script" --dependencies-of "$package"
 cargo fmt --all -- --check
 cargo clippy -p "${package}" --all-targets --locked -- -D warnings
 cargo test -p "${package}" --locked
+if [[ "$package" == "mhome-crypto" ]]; then
+  cargo clippy -p "$package" --all-targets --locked --all-features -- -D warnings
+  cargo test -p "$package" --locked --all-features
+fi
 cargo publish -p "${package}" --locked --dry-run --allow-dirty
 # A publish dry-run verifies a temporary archive but does not retain the final
 # target/package/*.crate path. Create the reference explicitly without another

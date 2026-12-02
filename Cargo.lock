@@ -385,6 +385,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 
 [[package]]
+name = "core-foundation"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b2a6cd9ae233e7f62ba4e9353e81a88df7fc8a5987b8d445b4d90c879bd156f6"
+dependencies = [
+ "core-foundation-sys",
+ "libc",
+]
+
+[[package]]
 name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1398,7 +1408,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mhome-app-facade-api"
-version = "1.179.3"
+version = "1.179.4"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1427,7 +1437,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-ble-commission"
-version = "0.19.1"
+version = "0.19.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1472,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.83.1"
+version = "1.83.2"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1491,17 +1501,22 @@ dependencies = [
 
 [[package]]
 name = "mhome-crypto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
+ "core-foundation",
  "elliptic-curve 0.14.3",
+ "getrandom 0.4.3",
  "p256 0.14.0",
  "rcgen",
+ "rustix",
  "rustls",
+ "security-framework-sys",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
  "zeroize",
 ]
 
@@ -1514,7 +1529,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "1.19.2"
+version = "1.19.3"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1574,7 +1589,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-onboard-api"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1586,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.13"
+version = "1.5.14"
 dependencies = [
  "cc",
  "mhome-core-api",
@@ -2494,6 +2509,16 @@ dependencies = [
  "hybrid-array",
  "subtle",
  "zeroize",
+]
+
+[[package]]
+name = "security-framework-sys"
+version = "2.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ce2691df843ecc5d231c0b14ece2acc3efb62c0a398c7e1d875f3983ce020e3"
+dependencies = [
+ "core-foundation-sys",
+ "libc",
 ]
 
 [[package]]

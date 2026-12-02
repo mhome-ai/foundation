@@ -9,6 +9,15 @@ permissions:
   contents: read
 
 jobs:
+  service-custody-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - name: Test service-account custody and signing handles
+        run: cargo test --locked -p mhome-crypto --features service-account,tls
   release-tools:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -70,6 +79,11 @@ jobs:
       - name: Test
         working-directory: ${{ steps.source.outputs.directory || github.workspace }}
         run: cargo test --workspace --locked
+      - name: Test native custody and TLS handles
+        working-directory: ${{ steps.source.outputs.directory || github.workspace }}
+        run: |
+          cargo clippy --locked -p mhome-crypto --all-features --all-targets -- -D warnings
+          cargo test --locked -p mhome-crypto --all-features
       - name: Test cloud JSON number decoding
         working-directory: ${{ steps.source.outputs.directory || github.workspace }}
         run: cargo test -p mhome-conversation-api --features serde_json/arbitrary_precision --locked
