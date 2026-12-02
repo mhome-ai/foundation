@@ -84,9 +84,43 @@ test or local delivery is not a deployed-product acceptance result.
   remains an explicit headless profile; it is not represented as hardware-backed
   or encrypted storage. Platform installation and reset policy stay outside the
   leaf library.
-- Core, Native, mobile, Node and ESP consumer delivery, complete pure-BLE product
-  attachment, PAKE platform qualification, Native store adapters and all M6
-  deployment/hardware gates remain open until their own evidence is recorded.
+- The custody ports are locally delivered as `7c012d1a8f013f0e1257da58d3a2a48e31975551`,
+  preserving the independently added Node lifecycle contract. The rebased source
+  passed 606 Foundation tests and the default WebAssembly build. Consumer adapters
+  still require implementation; publishing the interfaces does not close M3C.
+- Core `ae1583c76ed79913695c6a4269dd10afbab7d281` passed 2,697 library tests
+  (7 existing ignores) and 30 Android-wrapper tests. Native
+  `65b016429a13dca406ae67695c0bdfa479f122e3` passed the 258 Host/authentication
+  and 222 Client checks. Both are locally delivered. The Core change also repairs
+  provider-triggered composite refresh by resolving its parent before planning;
+  the Android webhook fixture now explicitly enables its HTTP ingress.
+- Tiger `c0ef2299b66f72dd4ff0e60ec3b81aa6777b6c7f` is locally delivered. Root
+  tests (114 passed, 2 existing ignores), the real Script builder, Node tests,
+  trust tests and Clippy passed. The additional ignored trust transaction test
+  passed against owned, disposable DynamoDB Local. No live KMS/IAM deployment
+  or privilege acceptance is implied.
+- Mobile `3c7be6725a2a571a65ec523a81ab23c25f3d9a1e` is locally delivered.
+  Its 43 targeted JVM tests, 11 Rust binding tests and Swift protocol tests passed;
+  Android cross-compilation also passed. Keystore fault tests use real JCA
+  encryption with a fixture key provider, not physical Android Keystore hardware.
+  Native Node SDK `2c0d08e70c11d4c3b4774baeaf5fdf239791a350` is locally delivered
+  with 363 Node tests and the Plugin SDK suite passing.
+- Onboard SDK `633257d86defb8a90a550f602de87f6f20be23e3` and Wave
+  `1fa12ce94cc1801bcb361b84f9ff36da748787b7` are locally delivered. The common
+  engine's 14 sanitizer suites and the Wave native smoke checks passed. These
+  commits include the bounded 30-second exchange and EC radio evidence above.
+- ESP Pod `3b55058c50f65cc42815872b82092718de7b3b42` is locally delivered with
+  32 host suites passing, including actual TLS 1.3 pin/downgrade tests and the
+  separate camera DTLS suite. S3 and supported 32 MiB C5 production builds passed.
+  The C5 source now declares 4 MiB OTA slots because the TLS 1.3 image exceeds the
+  old 2 MiB slots; no installed partition table or NVS was changed. Matter Node
+  `66181156df1d7a8142e2333e723f5ab84e45204c` passed four host sanitizer programs
+  and its C5 PSRAM/BLE build with a disposable test publisher. Neither compilation
+  establishes physical Pod/Matter acceptance.
+- Complete pure-BLE product attachment, PAKE platform qualification, Native
+  store adapters and all M6 deployment/hardware gates remain open. The consumer
+  commits above are source delivery evidence, not a declaration of a fully
+  accepted or deployed cryptography cutover.
 
 Coupled changes: Onboard Plan Hub key ID and actual Hub identity must switch
 together. M3A includes any freshness/carrier fix necessary to pass its MTU 23
