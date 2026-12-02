@@ -144,6 +144,28 @@ publication. The full Onboard MTU 23/247, PAKE comparison, physical OS/ESP and l
 KMS/IAM gates remain open. No runtime database, live key, Apple account or firmware
 is reset by this milestone.
 
+### Host handshake scheduling preparation
+
+`mhome-host-auth` 1.19.7 isolates synchronous TLS signing from the async executor.
+Each listener bounds blocking handshake workers independently, reads ClientHello
+asynchronously, and retains the worker permit/signing handle until an in-progress
+OS call returns. Cancellation and expired queued jobs cannot admit a connection.
+The existing five-second network deadline and TLS protocol policy are preserved.
+
+Software verification passed 66 Host authentication tests, the minimal
+`tls-server` feature build, and 133 dependent BLE commissioning tests. Real TLS
+tests cover current-thread runtime progress, blocked signing, cancellation,
+silent peers, expired blocking-pool jobs and the existing TLS 1.2 path.
+Gemini independently reviewed the patch and found no new blocking defect; explicit
+Tokio macro features and TLS 1.2 regression coverage address its small observations.
+
+This is preparation for Host custody, not its completion. Whole-owner drain/reset,
+the restricted child-service signing broker, OS key ownership and removal of
+private-key exports remain pending. The Android Client currently permits API 27
+and uses system JSSE, whose TLS 1.3 support begins at API 29. Choosing a higher
+Android floor or an explicitly supplied TLS provider remains a product decision;
+this preparation does not silently choose either or restrict the server protocol.
+
 ### Android signing adapter milestone
 
 `mhome-crypto` 0.5.0 adds an explicit Android Keystore signing adapter. JNI transfers

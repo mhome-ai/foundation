@@ -63,6 +63,12 @@ A signed challenge or authenticated cloud response must establish the key before
 sending credentials. Never substitute a new key after a mismatch or fall back to HTTP.
 `tls-server` adds the bounded, concurrent Axum TLS listener. Certificates are prepared
 on startup; changing identity requires restarting the owning services.
+ClientHello reads remain asynchronous. Each listener admits at most eight blocking
+handshake workers, within its existing five-second handshake deadline. Synchronous
+key-store/signing calls therefore do not block the async executor. Cancellation
+keeps the worker slot and signing handle alive until any in-progress OS call
+returns; queued expired jobs never begin signing. This is scheduling isolation,
+not a complete key-owner shutdown/drain or OS custody implementation.
 
 `file-gateway` provides a loopback-only, random capability URL for native WebViews.
 It pins the upstream HTTPS key from the authenticated artifact/Storage response,

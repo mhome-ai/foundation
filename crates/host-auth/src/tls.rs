@@ -1,6 +1,8 @@
 //! LAN TLS authenticates a Host P-256 key, not an IP address or a public CA.
 //! Certificates are containers for that key; their dates are not an offline
 //! authorization lease. TLS CertificateVerify is always verified by rustls.
+#[cfg(feature = "tls-server")]
+mod handshake;
 use crate::signatures::{public_key, verifying_key};
 use anyhow::{ensure, Context, Result};
 use core_api::host::auth::PublicKey;
@@ -245,6 +247,7 @@ pub fn load_public_key(root: &Path) -> Result<PublicKey> {
 pub struct Listener {
     tcp: tokio::net::TcpListener,
     acceptor: tokio_rustls::TlsAcceptor,
+    handshake_slots: Arc<tokio::sync::Semaphore>,
     pending: tokio::task::JoinSet<
         std::io::Result<(
             tokio_rustls::server::TlsStream<tokio::net::TcpStream>,
@@ -258,6 +261,7 @@ impl Listener {
         Self {
             tcp,
             acceptor: tokio_rustls::TlsAcceptor::from(Arc::new(config)),
+            handshake_slots: Arc::new(tokio::sync::Semaphore::new(8)),
             pending: tokio::task::JoinSet::new(),
         }
     }
@@ -276,8 +280,12 @@ impl axum::serve::Listener for Listener {
                     match result {
                         Ok((stream, address)) => {
                             let acceptor = self.acceptor.clone();
+                            let slots = self.handshake_slots.clone();
                             self.pending.spawn(async move {
-                                let tls = tokio::time::timeout(std::time::Duration::from_secs(5), acceptor.accept(stream)).await??;
+                                let tls = tokio::time::timeout(
+                                    std::time::Duration::from_secs(5),
+                                    handshake::accept(acceptor, stream, slots),
+                                ).await??;
                                 Ok((tls, address))
                             });
                         }
