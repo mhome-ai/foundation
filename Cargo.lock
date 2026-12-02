@@ -1491,15 +1491,18 @@ dependencies = [
 
 [[package]]
 name = "mhome-crypto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
  "elliptic-curve 0.14.3",
  "p256 0.14.0",
+ "rcgen",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "zeroize",
 ]
 
 [[package]]
@@ -1571,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-onboard-api"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",

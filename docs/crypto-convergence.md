@@ -32,12 +32,12 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Tiger `deploy/onboard/{key,authority}.yml` | KMS resources/policy | Separate EC resources and purpose-isolated rights; no live mutation implied |
 | Lion runtime AWS/Aliyun KMS adapters | Platform sign/hash and envelope encryption | ECDSA DER/raw, RAW/DIGEST tests; reuse envelope protection |
 | Lion service `ScopeSigningKeyManager` | Space signer, century-lived credentials, artifact grants | One coordinated EC + custody + artifact-purpose split + VERIFY_ONLY cutover |
-| Lion `RsaSigningKeys`, Host/Onboard/OAuth services | Grant issuance and key directory/discovery | EC JWK, ES256 and metadata; verify all consumers |
+| Lion shared `Es256`, Host/Onboard/OAuth services | Grant issuance and key directory/discovery | EC JWK, ES256 and metadata; legacy runtime RSA helper removed in the local Cloud delivery |
 | Lion `AliyunAuthTokenService` | Already-ES256 account signer | Custody and rotation, not an RSA algorithm migration |
 | Baycat Host provisioning identity / Client store | Device identifier and local credentials | Distinguish display fingerprint from authenticating key; custody and read errors |
 | Native mobile Host/Hub crypto adapters | P-256 signatures, RNG and secure storage | RFC 7638, platform RNG, distinguish session recovery from durable identity failure |
 | `meow-pod` identity/JWS/TLS adapters | ESP Client identity and transport | EC profile and real TLS 1.3 build/resource gate |
-| Integration `sdk/node-core/src/commission_identity.rs` | Node local Ed25519 identity | ES256 migration; never replace identity on arbitrary read failure |
+| Integration `sdk/node-core/src/commission_identity.rs` | Node local identity | ES256 source migration; never replace identity on arbitrary read failure |
 | `meow-matter-esp/main/onboarding/challenge_identity.cpp`, `node/hub_trust.cpp` | MeowLink Node/Hub authentication | In scope; Matter's own protocol crypto remains unchanged |
 | Integration/Runtime Catalog signatures | Minisign publisher/update artifacts | Retain standard Ed25519 toolchain; do not conflate with Node runtime identity |
 | Cognito, Matter, APNs, WebRTC/DTLS, vendor integrations | External interoperability | Explicit exceptions, not legacy runtime fallbacks |
@@ -54,6 +54,39 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
 | M5 | Argon2id resource and archive tamper tests | Core source locally delivered: 51 Person tests passed, 1 benchmark ignored in routine run; explicit M4 Max Argon2id benchmark 71–73 ms (64 MiB, t=3, p=4). Mobile resource gate pending |
 | M6 | Full source/hardware/KMS/product acceptance and residual-path cleanup | Pending |
+
+## Consumer work evidence, 2026-12-02
+
+This dated progress record supplements the milestone gates above; a component
+test or local delivery is not a deployed-product acceptance result.
+
+- Lion Runtime `59dec5f08721f151412e3c0dbb5b9219cffb3ba6`, Service
+  `1e50acaffaf1bcd640e5a61afe7532aea0276947` and parent
+  `57f6138632d59793c3883cbb14eca4748cb1b22b` are locally delivered. Full Java
+  regressions passed after the Runtime rebase: 3,275 Runtime tests and 12,058
+  Service tests, with 4 and 41 existing skips respectively. Parent class/resource
+  and executable-JAR tests also passed. The parent rebase retained exactly the
+  tested tree. These changes include strict EC parsing, purpose-isolated signing,
+  context-bound encrypted Space keys, verify-only overlap, short-lived artifact
+  signatures, cancellation-safe refresh ordering and consistent directory reads.
+  Infrastructure source/preflight checks do not provision or qualify live KMS.
+- Actual ESP32-S3 GATT measurements at negotiated MTU 247 and 23 accepted the
+  one-key and maximum eight-key EC snapshots. At MTU 23 these took 4.74 and 12.03
+  seconds. Bounded write backpressure and the measured 30-second exchange ceiling
+  retain signed expiry and whole-RTT accounting. The ephemeral signer fixture
+  excludes production Cloud latency and does not complete product addition or
+  Client-to-Hub handoff. Original Flash was restored and verified.
+- `mhome-crypto` 0.3.0 supplies platform custody ports and an optional rcgen/rustls
+  signing-handle bridge. Its real TLS 1.3 test performs certificate signing and
+  CertificateVerify without exporting the private key; its default library also
+  passes the WebAssembly check. This is shared infrastructure, not a claim that
+  Native consumers have adopted OS custody. Software service-account storage
+  remains an explicit headless profile; it is not represented as hardware-backed
+  or encrypted storage. Platform installation and reset policy stay outside the
+  leaf library.
+- Core, Native, mobile, Node and ESP consumer delivery, complete pure-BLE product
+  attachment, PAKE platform qualification, Native store adapters and all M6
+  deployment/hardware gates remain open until their own evidence is recorded.
 
 Coupled changes: Onboard Plan Hub key ID and actual Hub identity must switch
 together. M3A includes any freshness/carrier fix necessary to pass its MTU 23

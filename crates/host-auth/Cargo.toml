@@ -14,7 +14,7 @@ include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 name = "host_auth"
 
 [dependencies]
-mhome-crypto = { version = "=0.2.0", path = "../crypto" }
+mhome-crypto = { version = "=0.3.0", path = "../crypto" }
 core-api = { package = "mhome-core-api", version = "=1.83.1", path = "../core-api" }
 anyhow = "1"
 base64 = "0.22"

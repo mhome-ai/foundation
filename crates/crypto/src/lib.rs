@@ -3,15 +3,15 @@
 use anyhow::{ensure, Context, Result};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use p256::{
-    ecdsa::{
-        signature::{Signer, Verifier},
-        Signature,
-    },
+    ecdsa::{signature::Verifier, Signature},
     pkcs8::{DecodePrivateKey, EncodePrivateKey},
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub mod custody;
+#[cfg(feature = "tls")]
+pub mod tls;
 mod unique_json;
 pub use p256::ecdsa::{SigningKey, VerifyingKey};
 
@@ -131,7 +131,17 @@ fn parse_compact(value: &str) -> Result<Compact<'_>> {
 
 /// Signs JSON bytes once; verifiers never reserialize the signed input.
 pub fn sign_jws(key: &SigningKey, purpose: &str, payload: &impl Serialize) -> Result<String> {
+    sign_jws_with(key, purpose, payload)
+}
+
+/// Signs through a platform handle without exporting or reconstructing its key.
+pub fn sign_jws_with(
+    key: &dyn custody::P256Signer,
+    purpose: &str,
+    payload: &impl Serialize,
+) -> Result<String> {
     validate_purpose(purpose)?;
+    let public_key = VerifyingKey::from_sec1_bytes(&key.public_key_sec1())?;
     let payload = serde_json::to_vec(payload)?;
     ensure!(
         payload.len() <= MAX_COMPACT_BYTES,
@@ -141,7 +151,7 @@ pub fn sign_jws(key: &SigningKey, purpose: &str, payload: &impl Serialize) -> Re
     let header = Header {
         alg: "ES256".into(),
         typ: purpose.into(),
-        kid: key_id(key.verifying_key()),
+        kid: key_id(&public_key),
     };
     let data = format!(
         "{}.{}",
@@ -152,8 +162,9 @@ pub fn sign_jws(key: &SigningKey, purpose: &str, payload: &impl Serialize) -> Re
         data.len() + 1 + 86 <= MAX_COMPACT_BYTES,
         "signed message too large"
     );
-    let signature: Signature = key.sign(data.as_bytes());
-    Ok(format!("{data}.{}", B64.encode(signature.to_bytes())))
+    let signature = key.sign_es256(data.as_bytes())?;
+    Signature::from_slice(&signature)?;
+    Ok(format!("{data}.{}", B64.encode(signature)))
 }
 
 /// Checks encoding, key, purpose and signature. The caller MUST then check the

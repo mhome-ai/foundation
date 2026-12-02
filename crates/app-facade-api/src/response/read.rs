@@ -1,6 +1,6 @@
 //! Outcomes of explicitly independent resource reads; never applied to writes.
 use crate::{FacadeProblem, FacadeResponse};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {

@@ -14,7 +14,7 @@ include = ["src/**", "tests/**", "contract/**", "manifest/**", "schema/**", "fix
 name = "core_api"
 
 [dependencies]
-mhome-crypto = { version = "=0.2.0", path = "../crypto" }
+mhome-crypto = { version = "=0.3.0", path = "../crypto" }
 script-api = { package = "mhome-script-api", version = "=0.3.2", path = "../script-api" }
 storage-api = { package = "mhome-storage-api", version = "=0.4.2", path = "../storage-api" }
 runtime-paths = { package = "mhome-runtime-paths", version = "=1.2.1", path = "../runtime-paths" }

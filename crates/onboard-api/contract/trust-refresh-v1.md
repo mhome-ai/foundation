@@ -110,9 +110,9 @@ complete payload; do not authenticate only a version or caller-provided digest.
    trusted UTC floor **before** checking it is strictly before expiry; no backward
    anchor or overflow is permitted. Native OS-clock products additionally check
    `issuedAtMs <= nowMs + 5000` and `nowMs < expiresAtMs`. No App/NTP/HTTP Date trust.
-   The current device implementation defaults to a conservative 5000-ms measured
-   exchange ceiling. That is not a wire timeout: M3/M4 may calibrate a bounded
-   implementation ceiling from real carrier/crypto evidence while preserving
+   The device implementation uses a 30000-ms measured exchange ceiling, calibrated
+   with the EC small-MTU GATT carrier on ESP32-S3. That is not a wire timeout;
+   every implementation must preserve
    `max(issuedAtMs + wholeRttMs, priorUtcFloor) < expiresAtMs` and the signed
    maximum 60000-ms lifetime. An exchange can never extend authorization.
 4. Atomically install the complete verified state before exposing its business
