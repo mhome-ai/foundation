@@ -205,15 +205,15 @@ mod tests {
     }
 
     #[tokio::test(flavor = "current_thread")]
-    async fn scheduling_isolation_preserves_the_existing_tls12_protocol() {
+    async fn pinned_client_rejects_tls12_before_the_server_signs() {
         let (acceptor, pin, gate, _release) = configuration_for(&rustls::version::TLS12);
         gate.open();
         let (stream, client) = connection(pin).await;
-        serve(acceptor, stream, Arc::new(Semaphore::new(1)))
+        assert!(serve(acceptor, stream, Arc::new(Semaphore::new(1)))
             .await
-            .unwrap();
-        client.await.unwrap().unwrap();
-        assert_eq!(gate.calls.load(Ordering::SeqCst), 1);
+            .is_err());
+        assert!(!tls::is_identity_error(&client.await.unwrap().unwrap_err()));
+        assert_eq!(gate.calls.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test(flavor = "current_thread")]

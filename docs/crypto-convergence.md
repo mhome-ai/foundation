@@ -161,10 +161,49 @@ Tokio macro features and TLS 1.2 regression coverage address its small observati
 
 This is preparation for Host custody, not its completion. Whole-owner drain/reset,
 the restricted child-service signing broker, OS key ownership and removal of
-private-key exports remain pending. The Android Client currently permits API 27
-and uses system JSSE, whose TLS 1.3 support begins at API 29. Choosing a higher
-Android floor or an explicitly supplied TLS provider remains a product decision;
-this preparation does not silently choose either or restrict the server protocol.
+private-key exports remain pending. The user subsequently approved Android 10
+(API 29) as the minimum supported Android OS. The Client migration below uses
+the system TLS provider; this scheduling preparation itself does not restrict
+the server protocol.
+
+### Android and Matter Node TLS 1.3 consumers
+
+`mhome-host-auth` 1.20.0 now restricts both `PeerPin::config` and the Host server
+configuration to TLS 1.3. The required TLS 1.2 verifier trait entry rejects the
+protocol instead of providing a fallback. Real handshake regressions cover
+rejection in both directions and successful TLS 1.3 application exchange.
+`mhome-ble-commission` 0.19.8 consumes the updated Host transport.
+Verification passed 67 Host tests, 133 BLE commissioning tests and the minimal
+`tls-server` build. Gemini independently reviewed the protocol cutover; its
+error-classification observation is covered and TLS 1.2 support is requested
+only by the rejected-peer test dependency.
+
+Android source `357a6e77` now requires API 29, and its pinned Host/Node connection builder permits
+only TLS 1.3 through the system provider. Public HTTPS retains its own policy;
+no bundled provider or TLS 1.2 fallback is added. The Card acceptance fixture
+reads the same minimum-SDK configuration. Android product version 0.8.0 records
+the changed installation requirement.
+
+Eight JVM tests compiled the actual production Kotlin with its existing library
+versions and passed: Host proof/encoding regressions, real TLS 1.3 communication,
+TLS 1.2 rejection, wrong-key rejection before HTTP data, bootstrap identity
+confirmation and mutation authorization boundaries. This is JDK software
+evidence, not qualification of Android's on-device TLS provider. Physical
+Android acceptance remains part of M6.
+
+Matter Node source `8508fbc7cebfc0bcb3405c90de722593e9a86bae` enables
+certificate-authenticated TLS 1.3 in the ESP32-C5 build and restricts only the
+pinned MeowLink LAN connection to that protocol. Matter's DTLS and public HTTPS
+remain separate. The custom pin verifier supplies the required empty CA-chain
+object without trusting a CA; build guards reject dynamic freeing of that
+shared object and a TLS configuration lacking ephemeral key exchange.
+
+All five host test suites passed under AddressSanitizer/UndefinedBehaviorSanitizer,
+including actual bidirectional TLS 1.3 exchange and rejection of TLS 1.2 and an
+incorrect Host key. Eight release-contract tests passed. The final committed
+source also built for ESP32-C5 with ESP-IDF 5.5.6 (`psram_ble`, test mode); these
+checks do not claim physical C5 acceptance. Gemini independently reviewed the
+transport changes, and its configuration/test observations were addressed.
 
 ### Android signing adapter milestone
 

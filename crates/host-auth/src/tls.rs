@@ -9,7 +9,7 @@ use core_api::host::auth::PublicKey;
 use p256::{ecdsa::SigningKey, pkcs8::EncodePrivateKey};
 use rustls::{
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
-    crypto::{ring, verify_tls12_signature, verify_tls13_signature},
+    crypto::{ring, verify_tls13_signature},
     pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer, ServerName, UnixTime},
     ClientConfig, DigitallySignedStruct, Error, ServerConfig, SignatureScheme,
 };
@@ -148,7 +148,7 @@ impl PeerPin {
 
     pub fn config(&self) -> ClientConfig {
         ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
-            .with_safe_default_protocol_versions()
+            .with_protocol_versions(&[&rustls::version::TLS13])
             .expect("TLS protocols")
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(self.clone()))
@@ -182,16 +182,11 @@ impl ServerCertVerifier for PeerPin {
     }
     fn verify_tls12_signature(
         &self,
-        msg: &[u8],
-        cert: &CertificateDer<'_>,
-        sig: &DigitallySignedStruct,
+        _msg: &[u8],
+        _cert: &CertificateDer<'_>,
+        _sig: &DigitallySignedStruct,
     ) -> std::result::Result<HandshakeSignatureValid, Error> {
-        verify_tls12_signature(
-            msg,
-            cert,
-            sig,
-            &ring::default_provider().signature_verification_algorithms,
-        )
+        Err(Error::General("Host LAN requires TLS 1.3".into()))
     }
     fn verify_tls13_signature(
         &self,
@@ -221,7 +216,7 @@ pub fn server_config(cert_pem: &[u8], key_pem: &[u8]) -> Result<ServerConfig> {
         .context("Host private key is missing")?;
     Ok(
         ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
-            .with_safe_default_protocol_versions()?
+            .with_protocol_versions(&[&rustls::version::TLS13])?
             .with_no_client_auth()
             .with_single_cert(certs, key)?,
     )
@@ -328,6 +323,10 @@ mod tests {
                     io,
                 )
                 .await?;
+            assert_eq!(
+                tls.get_ref().1.protocol_version(),
+                Some(rustls::ProtocolVersion::TLSv1_3)
+            );
             let mut bytes = [0; 2];
             tls.read_exact(&mut bytes).await?;
             Ok::<_, anyhow::Error>(bytes == *b"ok")
@@ -357,6 +356,47 @@ mod tests {
             .is_err());
         assert!(!handshake(new_key(), pin).await);
     }
+    #[tokio::test]
+    async fn host_server_rejects_tls12_only_clients() {
+        let key = new_key();
+        let pin = PeerPin::trusted(public_key(key.verifying_key())).unwrap();
+        let (cert, pem) = certificate(&key).unwrap();
+        let server = tokio_rustls::TlsAcceptor::from(Arc::new(
+            server_config(cert.as_bytes(), pem.as_bytes()).unwrap(),
+        ));
+        // Explicit old-protocol fixture, not a runtime fallback.
+        let client = ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
+            .with_protocol_versions(&[&rustls::version::TLS12])
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(pin))
+            .with_no_client_auth();
+        let connector = tokio_rustls::TlsConnector::from(Arc::new(client));
+        let (client_io, server_io) = tokio::io::duplex(16384);
+        let (accepted, connected) =
+            tokio::time::timeout(std::time::Duration::from_secs(2), async {
+                tokio::join!(
+                    server.accept(server_io),
+                    connector.connect(ServerName::try_from("meow-host.local").unwrap(), client_io)
+                )
+            })
+            .await
+            .unwrap();
+        let error = accepted.unwrap_err();
+        assert!(
+            matches!(
+                error
+                    .get_ref()
+                    .and_then(|error| error.downcast_ref::<Error>()),
+                Some(Error::PeerIncompatible(
+                    rustls::PeerIncompatible::Tls12NotOfferedOrEnabled
+                ))
+            ),
+            "{error}"
+        );
+        assert!(!is_identity_error(&connected.unwrap_err()));
+    }
+
     #[test]
     fn child_services_require_host_identity_and_never_create_one() {
         let dir = tempfile::tempdir().unwrap();

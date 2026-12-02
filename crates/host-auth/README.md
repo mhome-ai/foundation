@@ -50,6 +50,10 @@ signatures; it is excluded from normal runtime dependencies.
 
 ## Host TLS and native files
 
+Pinned Host LAN clients and servers use TLS 1.3 only. TLS 1.2 peers are rejected
+before application requests; public HTTPS keeps its independent transport policy.
+Android consumers require Android 10 (API 29) or later for the system provider.
+
 `tls` exports a self-signed server certificate from the existing Host P-256 identity.
 The Host prepares `identity.json`, `host-key.pem` and `host-cert.pem` under
 `<workdir>/security/host/` before starting independently listening services.
