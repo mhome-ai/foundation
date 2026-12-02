@@ -138,11 +138,27 @@ profile was available on this Mac, so positive production Keychain acceptance
 remains unqualified. These checks neither create a profile nor use a live key.
 
 Remaining M3C source work includes Host-owned TLS signing for dependent services,
-Host bootstrap and Client/device credentials, protected refresh-token storage and
+Host and Client/device credentials, protected refresh-token storage and
 unsupported platform adapters. These are separate from the completed leaf-library
 publication. The full Onboard MTU 23/247, PAKE comparison, physical OS/ESP and live
 KMS/IAM gates remain open. No runtime database, live key, Apple account or firmware
 is reset by this milestone.
+
+### Host discovery identifier cleanup
+
+Baycat source `4a3aace2c900edf4b91505bba82065f9f8b5f688` removes the redundant
+bootstrap private key, which had only supplied a public discovery fingerprint.
+The fingerprint and short discovery ID now derive from the existing Host P-256
+public key. These hints remain distinct from the RFC 7638 key ID, authenticating
+proof and stable product/Host ID. Restart and Wi-Fi changes retain the same hints;
+an explicit Host identity reset changes them. No legacy-key reader or automatic
+data deletion is introduced.
+
+Verification passed 53 provisioning tests, 4 product-reset tests and 20 rebuild
+inventory fixture tests. Gemini independently reviewed the identity and claim
+consumers with no remaining blockers. Host 1.8.2 records the change. This is local
+software verification, not physical BLE acceptance or completion of Host key
+custody and the child-service signing broker.
 
 ### Host handshake scheduling preparation
 
