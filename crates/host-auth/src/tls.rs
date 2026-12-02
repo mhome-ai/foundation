@@ -1,6 +1,11 @@
 //! LAN TLS authenticates a Host P-256 key, not an IP address or a public CA.
 //! Certificates are containers for that key; their dates are not an offline
 //! authorization lease. TLS CertificateVerify is always verified by rustls.
+#[cfg(all(
+    feature = "tls-broker",
+    any(target_os = "linux", target_os = "android", target_os = "macos")
+))]
+pub mod broker;
 #[cfg(feature = "tls-server")]
 mod handshake;
 use crate::signatures::{public_key, verifying_key};

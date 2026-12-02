@@ -144,6 +144,40 @@ publication. The full Onboard MTU 23/247, PAKE comparison, physical OS/ESP and l
 KMS/IAM gates remain open. No runtime database, live key, Apple account or firmware
 is reset by this milestone.
 
+### Restricted Host TLS signing broker preparation
+
+Host Auth 1.21.0 adds `tls-broker` for Linux, Android and macOS. The sole Host
+key owner can supply a signing handle; child listeners receive a public
+certificate and a TLS-server-only remote key. The private same-user Unix
+transport accepts only a TLS 1.3 transcript hash and constructs the server
+CertificateVerify context itself. It has no arbitrary-message, application-JWS,
+certificate-issuance or TLS-client signing command. Child listeners verify the
+returned signature against the expected Host public key.
+
+Socket ownership, peer identity, 128 pending peers, eight signing workers and
+five-second network deadlines are enforced. Blocking OS calls retain their
+signer, admission slot and socket lease until they return; shutdown drains the
+tracked closures including capture destruction. Cancellation does not release
+ownership early. Saturated Unix connect queues fail without replay, transient
+accept failures recover with bounded backoff, and an exclusive owner can recover
+a crashed listener in its private directory.
+
+The macOS all-feature Host suite passes 81 checks; its separate ignored SIGPIPE
+child is actually executed by its parent. Coverage includes real TLS 1.3, both
+transcript sizes, wrong keys/purposes, malformed frames, unsafe files, stale
+socket recovery, backlog saturation, expired queued work, cancellation and slow
+signer destruction. Clippy and Android API 29 arm64 compilation pass. The BLE
+consumer regression passes 133 checks. Linux/Android runtime and actual OS-key
+product acceptance remain open. Independent Gemini review prompted corrections
+to admission, listener errors and shutdown lifetime.
+
+This is a shared-library milestone only. Host Authority still persists its
+current private identity and child product services still load the existing
+private PEM. The coordinated Authority/store/child-service cutover must supply
+and retain the installation key-owner lease separately; this socket lease is
+not a substitute. No current product boundary is claimed migrated by enabling
+this feature, and no live key or runtime database is changed.
+
 ### Host discovery identifier cleanup
 
 Baycat source `4a3aace2c900edf4b91505bba82065f9f8b5f688` removes the redundant

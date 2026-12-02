@@ -74,6 +74,30 @@ keeps the worker slot and signing handle alive until any in-progress OS call
 returns; queued expired jobs never begin signing. This is scheduling isolation,
 not a complete key-owner shutdown/drain or OS custody implementation.
 
+`tls-broker` adds an independently testable Host signing broker for Linux, Android
+and macOS. A child receives a public certificate and `TlsServerSigningKey`; only
+the Host receives the private signing handle. The private Unix socket accepts one
+version byte (`1`), one hash-length byte (`32` or `48`), and that transcript hash.
+The Host constructs the TLS 1.3 server CertificateVerify context and returns one
+64-byte ES256 signature. Invalid frames/busy/retired requests close the connection.
+There is no arbitrary-message, JWS, certificate, or TLS-client signing operation.
+The child verifies the response against its expected Host public key before
+returning the DER signature to rustls.
+
+Both peers require the same OS user. The caller supplies a trusted 0700 directory;
+the socket and exclusive persistent lock use 0600. Only the socket-lease owner
+reclaims a safe stale socket. At most 128 connections and 8 signing calls are
+admitted, with a five-second network deadline including the child's nonblocking
+connect. The blocking call retains its slot, signer and socket lease until the OS
+returns, even if the request or shutdown future is cancelled. `shutdown` drains
+these calls; `stopped` permits cancellation-safe listener supervision. The actual
+signer must separately retain the installation's key-owner lease. The broker does
+not choose an OS store, own credentials, or authorize a reset.
+
+This library is not yet wired into the Host/Core/Node product owners. Their current
+private-file consumers above remain until that coordinated source cutover; adding
+this feature alone does not establish nonexportable Host custody.
+
 `file-gateway` provides a loopback-only, random capability URL for native WebViews.
 It pins the upstream HTTPS key from the authenticated artifact/Storage response,
 streams data with Range support, forbids redirects and bounds active transfers.

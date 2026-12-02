@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "1.20.0"
+version = "1.21.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -36,6 +36,7 @@ local-state = ["dep:fs2", "dep:tempfile", "dep:libc", "dep:windows-sys"]
 authority = ["local-state", "tls-server", "dep:reqwest", "reqwest/json", "dep:tokio-util", "dep:tracing", "dep:libc", "dep:windows-sys", "tokio/sync", "tokio/rt", "tokio/macros", "axum/json"]
 file-gateway = ["tls-server", "dep:reqwest", "dep:tokio-util", "dep:futures-util", "dep:async-stream"]
 tls-server = ["tls", "dep:axum", "dep:tokio-util", "tokio/rt", "tokio/sync", "tokio/macros"]
+tls-broker = ["tls-server", "dep:libc", "dep:socket2", "tokio/io-util"]
 tls = ["dep:fs2", "dep:tempfile", "dep:rustls", "dep:rcgen", "dep:x509-parser", "dep:tokio-rustls", "dep:tokio"]
 
 [dependencies.rustls]
@@ -108,6 +109,9 @@ version = "0.1"
 optional = true
 [target.'cfg(unix)'.dependencies.libc]
 version = "0.2"
+optional = true
+[target.'cfg(unix)'.dependencies.socket2]
+version = "0.6"
 optional = true
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.61"
