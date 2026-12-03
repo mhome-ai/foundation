@@ -5,6 +5,43 @@ cutover has no compatibility reader, dual writes or algorithm fallback. Existing
 real credentials/backups are not deleted by a source change. Publication,
 infrastructure mutation and hardware acceptance are distinct gates.
 
+## Current status, 2026-12-03
+
+The tables below describe current source. The later dated evidence records
+describe their respective deliveries; an older statement that a consumer is
+pending is not the current status of every consumer.
+
+- The shared EC profile is implemented. Core and its Wave client consume
+  Onboard 0.7.4 and Crypto 0.5.0. The device SDK's `protocol-source.json` and CI
+  retain the immutable published 0.7.1 conformance corpus, whose descriptor
+  bytes are unchanged; this is not a claim that consumers still require 0.7.1.
+- Native Client has real LAN discovery, Start, explicit Retry and Observe routes
+  in `client/src/services/onboard.rs`. It obtains Cloud authorization and carries
+  trust material. Core's `src/manager/integration/wave/onboarding.rs` admits only
+  a standalone Wave with LAN networking; the device's common engine owns its
+  operation. Pure-BLE addition and the BLE Wi-Fi trial/input adapter are still
+  missing. Neither existing BLE trust tests nor relay connections close that gap.
+- Core signing custody and Cloud EC/custody sources are integrated. Native Host
+  and Node still consume private-key files, and Client account credentials still
+  require protected-store adoption. Host Auth 1.21.0 supplies restricted TLS
+  signing-broker and handle entrypoints, but these new APIs have not yet been
+  published or adopted by those products. Current Host Auth pins are 1.19.6 in
+  Baycat/Core and 1.19.1 in the Native Node SDK.
+- Android's minimum is API 29, and Android/iOS, ESP Pod and Matter Node have
+  TLS 1.3 source/build coverage. This does not establish physical-platform
+  acceptance or update Native consumers' older published Host Auth pins.
+- Full MTU 23/247 product addition, the PAKE selection gate, positive production
+  Keychain acceptance, real KMS/IAM deployment and mobile backup budgets remain
+  open. No overall milestone is closed solely by library test results.
+
+Inspected source set: Foundation `28c00b423c9a2afbe10695677ee4ffd88226450b`,
+Onboard `633257d86defb8a90a550f602de87f6f20be23e3`, Wave
+`5ad7a5ea7b4d1e2b7a538d8930054122db28eb99`, Core
+`8d83808d4ae187b5fd2707753b105fea3ce46c0d`, Baycat
+`13b1893f8034e8c6fccd107f54c6b2bffe81bb6b`, and Integration
+`362e44c133f6ee317291c0ae442c74e2db1a459d`. These are source references,
+not a newly executed whole-product test or a deployed release set.
+
 ## Owners and active paths
 
 Paths are relative to the named workspace repository. This is a source inventory,
@@ -13,13 +50,13 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Owner / source | Current responsibility | Work / retained boundary |
 | --- | --- | --- |
 | Foundation `crates/host-auth/src/signatures.rs` | Host P-256 signatures and RFC 7638 IDs | Delegates encoding to `mhome-crypto`; keeps Host DTO adapter |
-| Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Host Cloud ES256 grant verification and EC directory | Shared verifier and strict cached-directory validation prepared; Cloud/mobile producers/consumers must cut over together |
-| Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.1 | Types, limits, schemas and vectors prepared; coordinated consumer cutover remains pending |
+| Foundation `crates/host-auth/src/authority`, `core-api/src/host/auth.rs` | Host Cloud ES256 grant verification and EC directory | Verifier and Cloud/mobile EC sources implemented; Native custody and formal published-pin alignment remain open |
+| Foundation `crates/onboard-api` | EC trust/control/authority contract 0.7.4 | Core/Wave client consume the published contract; complete BLE product attachment remains open |
 | Foundation `crates/protocomm/src/{srp,server,sec2}.rs` | Host/Pod SRP provisioning | Fixed-width arithmetic, constant-time proof comparison, fallible RNG and owned-secret cleanup implemented; PAKE selection and target qualification remain open |
 | Foundation `crates/ble-commission/src/hub/proof.rs` | First-Hub proof verification | P-256/SHA-256 first-Hub nonce/TLS proof verification; canonical SEC1/raw signature encodings and fingerprint binding tested |
 | Foundation `crates/host-auth/src/storage_grants.rs` | Local capabilities | Retain HMAC and generation/expiry semantics |
-| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 source and independent vectors locally delivered; registry CI pin/consumer cutover awaits published Onboard 0.7.x |
-| `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | Qualify PAKE; full EC operation at MTU 23 and 247; retain independent SDK |
+| `meow-onboard/sdk/src/{trust,authority,control}.c` | One device operation engine and trust verification | ES256 implementation, published conformance corpus and LAN consumer exist; remaining product adapters and physical acceptance are separate |
+| `meow-wave/sdk/crypto`, `docs/gatt-carrier.md` | Embedded TLS/PAKE and carrier resource limits | EC trust exchange measured at MTU 23/247; full addition and PAKE qualification remain open; retain independent SDK |
 | Core `crates/wave-client` | Native Wave client handshake | Same selected profile and vectors; no second state machine |
 | Core `src/server/commission_identity.rs`, `commission_handler.rs` | First-Hub identity/proof | ES256; verify received proof rather than re-sign-and-compare |
 | Core `src/manager/hub/hub_identity_key_manager.rs` | Hub P-256 key and authenticating ID | RFC 7638 ID, coordinated with Onboard Plan and all verifiers |
@@ -48,9 +85,9 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | --- | --- | --- |
 | M0 | Caller/key-purpose ledger, exact source set and platform budgets | Source ledger recorded; deployment/credential metadata and hardware qualification remain separate |
 | M1 | Shared profile, language vectors, qualified SRP/SPAKE choice | ES256 leaf and Host adapter implemented here; PAKE comparison gate open |
-| M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding, fail-closed Node identity, exact-proof retry, iOS RNG, and received first-Hub proof fixes locally delivered; Protocomm fixed-width SRP, fallible RNG and cleanup regression-tested; other consumers pending |
-| M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | Pending coordinated consumer cutover |
-| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | Pending; do not ship incompatible partial credential/key-ID switches |
+| M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding and EC consumers implemented; Node exact-proof retry, first-Hub proof, iOS RNG and Protocomm fixed-width SRP/fallible RNG regression-tested; remaining lifecycle/platform qualification is recorded below |
+| M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | LAN consumer path integrated; pure-BLE/BLE Wi-Fi adapters and full physical addition at both MTUs remain open |
+| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | EC consumer sources and Core/Cloud custody integrated; Native Host/Node/Client custody, final pin alignment and real platform/deployment acceptance remain open |
 | M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
 | M5 | Argon2id resource and archive tamper tests | Core source locally delivered: 51 Person tests passed, 1 benchmark ignored in routine run; explicit M4 Max Argon2id benchmark 71–73 ms (64 MiB, t=3, p=4). Mobile resource gate pending |
 | M6 | Full source/hardware/KMS/product acceptance and residual-path cleanup | Pending |
