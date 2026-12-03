@@ -1,7 +1,7 @@
 use super::*;
 use mhome_crypto::custody::{P256Signer, ProtectionLevel};
 use p256::ecdsa::signature::Verifier;
-use rustls::{pki_types::pem::PemObject, sign::Signer};
+use rustls::sign::Signer;
 use std::{
     os::unix::fs::PermissionsExt,
     sync::{
@@ -490,29 +490,14 @@ async fn normal_shutdown_drops_signer_and_socket_lease_before_returning() {
 #[tokio::test]
 async fn actual_tls13_server_handshake_uses_broker_on_current_thread_runtime() {
     use axum::serve::Listener as _;
-    use rustls::{
-        crypto::ring, pki_types::CertificateDer, server::ResolvesServerCertUsingSni,
-        sign::CertifiedKey, ServerConfig,
-    };
     let dir = directory();
     let path = dir.path().join("s");
     let key = crate::signatures::new_key();
     let broker = SigningBroker::bind(&path, Arc::new(key.clone())).unwrap();
-    let (certificate, _) = crate::tls::certificate(&key).unwrap();
-    let certificate = CertificateDer::from_pem_slice(certificate.as_bytes()).unwrap();
+    let certificate = crate::tls::certificate_with_signer(Arc::new(key.clone())).unwrap();
     let remote = Arc::new(client(&path, &key));
-    let mut resolver = ResolvesServerCertUsingSni::new();
-    resolver
-        .add(
-            "meow-host.local",
-            CertifiedKey::new(vec![certificate], remote),
-        )
-        .unwrap();
-    let config = ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
-        .with_protocol_versions(&[&rustls::version::TLS13])
-        .unwrap()
-        .with_no_client_auth()
-        .with_cert_resolver(Arc::new(resolver));
+    let config =
+        crate::tls::server_config_with_signing_key(certificate.as_bytes(), remote).unwrap();
     let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = tcp.local_addr().unwrap();
     let mut listener = crate::tls::Listener::new(tcp, config);
@@ -526,7 +511,8 @@ async fn actual_tls13_server_handshake_uses_broker_on_current_thread_runtime() {
     let mut stream = tokio::time::timeout(
         Duration::from_secs(3),
         connector.connect(
-            "meow-host.local".try_into().unwrap(),
+            // The public key is authoritative; LAN names and addresses may change.
+            "192.168.99.42".try_into().unwrap(),
             tokio::net::TcpStream::connect(address).await.unwrap(),
         ),
     )

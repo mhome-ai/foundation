@@ -30,13 +30,27 @@ pub const KEY_FILE: &str = "host-key.pem";
 pub fn certificate(key: &SigningKey) -> Result<(String, String)> {
     let pem = key.to_pkcs8_pem(p256::pkcs8::LineEnding::LF)?.to_string();
     let pair = rcgen::KeyPair::from_pem(&pem)?;
+    Ok((certificate_parameters()?.self_signed(&pair)?.pem(), pem))
+}
+
+/// Create only the public certificate from an existing platform signing handle.
+/// This may call a blocking OS store; invoke it on the owner's blocking worker.
+pub fn certificate_with_signer(
+    signer: Arc<dyn mhome_crypto::custody::P256Signer>,
+) -> Result<String> {
+    let pair =
+        rcgen::KeyPair::from_remote(Box::new(mhome_crypto::tls::TlsSigningKey::new(signer)?))?;
+    Ok(certificate_parameters()?.self_signed(&pair)?.pem())
+}
+
+fn certificate_parameters() -> Result<rcgen::CertificateParams> {
     let mut params = rcgen::CertificateParams::new(vec!["meow-host.local".into()])?;
     params
         .distinguished_name
         .push(rcgen::DnType::CommonName, "MeowLink Host");
     params.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
     params.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ServerAuth];
-    Ok((params.self_signed(&pair)?.pem(), pem))
+    Ok(params)
 }
 
 /// Child services consume the identity already created by their Host. They
@@ -227,6 +241,27 @@ pub fn server_config(cert_pem: &[u8], key_pem: &[u8]) -> Result<ServerConfig> {
     )
 }
 
+/// Configure a Host listener from a public certificate and either a direct
+/// platform key handle or the restricted child-service TLS broker handle.
+/// Reject missing/mismatched public keys before opening the listener. Use
+/// `Listener` for bounded blocking signing during actual TLS handshakes.
+pub fn server_config_with_signing_key(
+    cert_pem: &[u8],
+    key: Arc<dyn rustls::sign::SigningKey>,
+) -> Result<ServerConfig> {
+    let certs = CertificateDer::pem_slice_iter(cert_pem).collect::<Result<Vec<_>, _>>()?;
+    let cert = certs.first().context("Host certificate is missing")?;
+    certificate_public_key(cert.as_ref())?;
+    let certified = rustls::sign::CertifiedKey::new(certs, key);
+    certified.keys_match()?;
+    Ok(
+        ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
+            .with_protocol_versions(&[&rustls::version::TLS13])?
+            .with_no_client_auth()
+            .with_cert_resolver(Arc::new(rustls::sign::SingleCertAndKey::from(certified))),
+    )
+}
+
 pub fn load_server(root: &Path) -> Result<ServerConfig> {
     server_config(
         &std::fs::read(root.join(CERT_FILE))?,
@@ -309,9 +344,10 @@ mod tests {
     // Real handshakes verify possession and pinning before application bytes.
     async fn handshake(server: SigningKey, pin: PeerPin) -> bool {
         let (cert, key) = certificate(&server).unwrap();
-        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(
-            server_config(cert.as_bytes(), key.as_bytes()).unwrap(),
-        ));
+        handshake_config(server_config(cert.as_bytes(), key.as_bytes()).unwrap(), pin).await
+    }
+    async fn handshake_config(config: ServerConfig, pin: PeerPin) -> bool {
+        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let task = tokio::spawn(async move {
@@ -424,5 +460,69 @@ mod tests {
         let (cert, _) = certificate(&new_key()).unwrap();
         let (_, key) = certificate(&new_key()).unwrap();
         assert!(server_config(cert.as_bytes(), key.as_bytes()).is_err());
+    }
+
+    struct Handle {
+        key: SigningKey,
+        unavailable: std::sync::atomic::AtomicBool,
+        signatures: std::sync::atomic::AtomicUsize,
+    }
+    impl Handle {
+        fn new() -> Arc<Self> {
+            Arc::new(Self {
+                key: new_key(),
+                unavailable: false.into(),
+                signatures: 0.into(),
+            })
+        }
+    }
+    impl mhome_crypto::custody::P256Signer for Handle {
+        fn public_key_sec1(&self) -> [u8; 65] {
+            self.key.public_key_sec1()
+        }
+        fn sign_es256(&self, message: &[u8]) -> mhome_crypto::custody::Result<[u8; 64]> {
+            use std::sync::atomic::Ordering::SeqCst;
+            if self.unavailable.load(SeqCst) {
+                return Err(mhome_crypto::custody::CustodyError::Unavailable);
+            }
+            self.signatures.fetch_add(1, SeqCst);
+            self.key.sign_es256(message)
+        }
+        fn protection_level(&self) -> mhome_crypto::custody::ProtectionLevel {
+            mhome_crypto::custody::ProtectionLevel::Ephemeral
+        }
+    }
+
+    #[tokio::test]
+    async fn host_certificate_and_real_tls13_use_only_the_signing_handle() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let handle = Handle::new();
+        let public = public_key(handle.key.verifying_key());
+        let cert = certificate_with_signer(handle.clone()).unwrap();
+        let der = CertificateDer::from_pem_slice(cert.as_bytes()).unwrap();
+        assert_eq!(certificate_public_key(der.as_ref()).unwrap(), public);
+        let signing_key = Arc::new(mhome_crypto::tls::TlsSigningKey::new(handle.clone()).unwrap());
+        let config = server_config_with_signing_key(cert.as_bytes(), signing_key).unwrap();
+        assert!(handshake_config(config, PeerPin::trusted(public).unwrap()).await);
+        assert_eq!(handle.signatures.load(SeqCst), 2);
+
+        // Losing OS access after configuration must fail possession proof,
+        // rather than generate a replacement key or select a file-based path.
+        handle.unavailable.store(true, SeqCst);
+        assert!(certificate_with_signer(handle.clone()).is_err());
+        let signing_key = Arc::new(mhome_crypto::tls::TlsSigningKey::new(handle.clone()).unwrap());
+        let config = server_config_with_signing_key(cert.as_bytes(), signing_key).unwrap();
+        let pin = PeerPin::trusted(public_key(handle.key.verifying_key())).unwrap();
+        assert!(!handshake_config(config, pin).await);
+        assert_eq!(handle.signatures.load(SeqCst), 2);
+    }
+
+    #[test]
+    fn handle_config_rejects_missing_certificate_or_a_different_public_key() {
+        let original = Handle::new();
+        let cert = certificate_with_signer(original).unwrap();
+        let other = Arc::new(mhome_crypto::tls::TlsSigningKey::new(Handle::new()).unwrap());
+        assert!(server_config_with_signing_key(cert.as_bytes(), other.clone()).is_err());
+        assert!(server_config_with_signing_key(b"", other).is_err());
     }
 }

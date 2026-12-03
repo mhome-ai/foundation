@@ -405,3 +405,15 @@ proofs and RFC 7638 Hub/Host IDs. The owned Foundation test source also includes
 Host Auth 1.19.1, App Facade 1.179.2 and OS Permissions 1.5.12 for exact dependency
 alignment. Consumer source cutover and physical radio/KMS acceptance remain
 separate; publishing these contracts alone does not establish product readiness.
+
+Host TLS handle entrypoints (2026-12-03): the still-unpublished Host Auth 1.21.0
+preparation now includes `certificate_with_signer` and
+`server_config_with_signing_key`. The first creates only a public certificate;
+the second accepts the direct platform TLS adapter or restricted broker handle,
+checks the public key against the certificate, and enforces TLS 1.3. Host-specific
+tests perform real pinned handshakes through both handles, reject missing or
+mismatched certificates, and preserve a signing-store failure without replacing
+the identity. The broker handshake also exercises an IP address without SNI.
+Product Authority persistence, installation-owner drain/reset and Core/Node
+private-file consumer replacement remain pending. These entrypoints make that
+cutover possible; they do not claim that product private-key exports are removed.

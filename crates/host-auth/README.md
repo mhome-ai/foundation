@@ -50,6 +50,15 @@ signatures; it is excluded from normal runtime dependencies.
 
 ## Host TLS and native files
 
+`certificate_with_signer` creates only a public Host certificate using an injected
+`P256Signer`. Certificate creation may block and belongs on the owner's blocking
+worker. `server_config_with_signing_key` accepts that public certificate and either
+the direct platform TLS key adapter or a child-service broker handle. It verifies
+their public keys match before configuring TLS 1.3. No private PEM is required by
+these entrypoints. Listener handshakes still use the bounded `tls-server` worker.
+The product Authority and child-service callers have not switched to these
+entrypoints yet; their current private-file path is described below.
+
 Pinned Host LAN clients and servers use TLS 1.3 only. TLS 1.2 peers are rejected
 before application requests; public HTTPS keeps its independent transport policy.
 Android consumers require Android 10 (API 29) or later for the system provider.
