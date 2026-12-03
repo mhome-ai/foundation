@@ -24,9 +24,12 @@ pending is not the current status of every consumer.
 - Core signing custody and Cloud EC/custody sources are integrated. Native Host
   and Node still consume private-key files, and Client account credentials still
   require protected-store adoption. Host Auth 1.21.0 supplies restricted TLS
-  signing-broker and handle entrypoints, but these new APIs have not yet been
-  published or adopted by those products. Current Host Auth pins are 1.19.6 in
-  Baycat/Core and 1.19.1 in the Native Node SDK.
+  signing-broker and handle entrypoints. Its exact-tag CI and crates.io availability
+  are now verified by run `20261203T010419Z-e49px979`; the complete publication run
+  is still in progress. Host Auth 2.0 additionally prepares the Authority cutover
+  described below, without changing that frozen release. At the inspected source
+  revisions, Host Auth pins are 1.19.6 in Baycat/Core and 1.19.1 in the Native Node
+  SDK; final pin reconciliation and product adoption remain separate.
 - Android's minimum is API 29, and Android/iOS, ESP Pod and Matter Node have
   TLS 1.3 source/build coverage. This does not establish physical-platform
   acceptance or update Native consumers' older published Host Auth pins.
@@ -468,3 +471,18 @@ still use the previous published API until that coordinated source cutover.
 This breaking Rust API is prepared as 2.0.0, without an old-state reader; publishing
 that major version requires its own frozen version approval. It is not part of
 the already captured Host Auth 1.21.0 publication run.
+
+Authority verification at `ea366eb` passes 89 Host checks (the separate ignored
+SIGPIPE helper is exercised by its parent), all-feature/all-target Clippy and
+Android API 29 arm64 compilation with `authority,tls-broker`. The earlier
+Authority snapshot `0cc09ce` also passes 133 BLE consumer checks; the later fix
+only changes the Authority cache's ownership/refresh serialization. The 20 Dev
+rebuild inventory fixtures pass; the same non-SQLite Host identity path remains
+outside that database-only rebuild inventory. No real data is erased.
+
+The cancellation regression includes a real HTTP key-directory response blocked
+at the atomic cache writer. Cancelling its caller retains both the installation
+handle and refresh serialization until durable and in-memory publication finish.
+This is software evidence for the shared Authority. Product OS stores, installation
+recovery journals, full shutdown/reset and production Keychain acceptance remain
+consumer work, not conclusions from these tests.
