@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.185.0",
+  "contractVersion": "1.186.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -561,8 +561,10 @@
       "contract": "contract/entity-extensions-v1.md",
       "requestTargets": [
         "/app/entity/extension/get",
-        "/app/entity/extension/change",
-        "/app/entity/extension/default/set"
+        "/app/entity/extension/candidates",
+        "/app/entity/extension/list",
+        "/app/entity/extension/associate",
+        "/app/entity/extension/change"
       ]
     }
   },

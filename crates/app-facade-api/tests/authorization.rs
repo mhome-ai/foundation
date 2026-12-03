@@ -417,11 +417,19 @@ fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
             authorization::OperationPolicy::SpaceRead,
         ),
         (
+            "/app/entity/extension/candidates",
+            authorization::OperationPolicy::SpaceRead,
+        ),
+        (
+            "/app/entity/extension/list",
+            authorization::OperationPolicy::SpaceRead,
+        ),
+        (
             "/app/entity/extension/change",
             authorization::OperationPolicy::SpaceManage,
         ),
         (
-            "/app/entity/extension/default/set",
+            "/app/entity/extension/associate",
             authorization::OperationPolicy::SpaceManage,
         ),
     ] {
@@ -432,7 +440,7 @@ fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
         );
     }
     assert_eq!(
-        authorization::required("/app/entity/extension/unknown"),
+        authorization::required("/app/entity/extension/default/set"),
         None
     );
     let manifest: serde_json::Value =
@@ -442,6 +450,6 @@ fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
             .as_array()
             .unwrap()
             .len(),
-        3
+        5
     );
 }

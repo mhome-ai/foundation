@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.185.0",
+  "contractVersion": "1.186.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -103,7 +103,9 @@
     "/app/dialog/reply": "spaceWrite",
     "/app/entity/detail/get": "spaceRead",
     "/app/entity/extension/change": "spaceManage",
-    "/app/entity/extension/default/set": "spaceManage",
+    "/app/entity/extension/associate": "spaceManage",
+    "/app/entity/extension/candidates": "spaceRead",
+    "/app/entity/extension/list": "spaceRead",
     "/app/entity/extension/get": "spaceRead",
     "/app/entity/history/list": "spaceRead",
     "/app/entity/list": "spaceRead",
