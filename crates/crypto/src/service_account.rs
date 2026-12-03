@@ -171,8 +171,12 @@ impl ServiceAccountStore {
 
     fn reset(&self, namespace: &str, kind: &str) -> Result<()> {
         validate_namespace(namespace)?;
-        self.check_directory()?;
         let prefix = prefix(namespace, kind);
+        self.remove_matching(|name| name.starts_with(prefix.as_bytes()))
+    }
+
+    fn remove_matching(&self, matches: impl Fn(&[u8]) -> bool) -> Result<()> {
+        self.check_directory()?;
         loop {
             // Do not mutate a directory during enumeration. Bound memory and
             // open a fresh stream for each batch; reset requires stopped writers.
@@ -180,7 +184,7 @@ impl ServiceAccountStore {
             let entries = Dir::read_from(&self.directory).map_err(unavailable)?;
             for entry in entries {
                 let entry = entry.map_err(unavailable)?;
-                if entry.file_name().to_bytes().starts_with(prefix.as_bytes()) {
+                if matches(entry.file_name().to_bytes()) {
                     names.push(entry.file_name().to_owned());
                     if names.len() == 128 {
                         break;
@@ -201,6 +205,45 @@ impl ServiceAccountStore {
                 fs::fsync(&self.directory).map_err(unavailable)?;
                 return Err(CustodyError::Unavailable);
             }
+        }
+    }
+}
+
+impl crate::custody::InstallationReset for ServiceAccountStore {
+    fn delete_installation(&self) -> Result<()> {
+        // This directory belongs to one installation, but its lease and any
+        // non-credential metadata must survive. Include interrupted writes and
+        // corrupt values without following symlinks or decoding their contents.
+        self.remove_matching(is_credential_entry)
+    }
+}
+
+fn is_credential_entry(name: &[u8]) -> bool {
+    let Ok(name) = std::str::from_utf8(name) else {
+        return false;
+    };
+    let mut parts = name.split('.');
+    let digest = |v: Option<&str>| {
+        v.is_some_and(|v| {
+            v.len() == 64
+                && v.bytes()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        })
+    };
+    if !digest(parts.next())
+        || !matches!(parts.next(), Some("key" | "secret"))
+        || !digest(parts.next())
+    {
+        return false;
+    }
+    match parts.next() {
+        None => true,
+        Some(suffix) => {
+            suffix.strip_prefix("tmp-").is_some_and(|v| {
+                !v.is_empty()
+                    && v.bytes()
+                        .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+            }) && parts.next().is_none()
         }
     }
 }

@@ -5,7 +5,8 @@
 
 use mhome_crypto::{
     custody::{
-        CredentialRef, CustodyError, P256KeyStore, ProtectionLevel, SecretStore, MAX_SECRET_BYTES,
+        CredentialRef, CustodyError, InstallationReset, P256KeyStore, ProtectionLevel, SecretStore,
+        MAX_SECRET_BYTES,
     },
     service_account::ServiceAccountStore,
     sign_jws_with, verify_jws, VerifyingKey,
@@ -27,6 +28,53 @@ fn fixture() -> (tempfile::TempDir, ServiceAccountStore, CredentialRef) {
         store,
         CredentialRef::new("hub-identity", "hub-a").unwrap(),
     )
+}
+
+#[test]
+fn installation_reset_clears_unknown_purposes_corruption_and_partial_writes_but_keeps_leases() {
+    let (dir, store, reference) = fixture();
+    let (other_dir, other, _) = fixture();
+    other.put(&reference, b"other installation").unwrap();
+    fs::write(dir.path().join("owner.lock"), b"stable lease inode").unwrap();
+    fs::write(dir.path().join("metadata.json"), b"owner metadata").unwrap();
+    for i in 0..260 {
+        let reference = CredentialRef::new(&format!("unknown-purpose-{i}"), "credential").unwrap();
+        raw(
+            dir.path(),
+            &reference,
+            if i % 2 == 0 { "key" } else { "secret" },
+            b"corrupt",
+        );
+    }
+    let partial = format!("{}.tmp-{}", filename(&reference, "secret"), "1".repeat(32));
+    fs::write(dir.path().join(partial), b"interrupted secret write").unwrap();
+    let external = other_dir.path().join("external");
+    fs::write(&external, b"external file").unwrap();
+    symlink(&external, dir.path().join(filename(&reference, "key"))).unwrap();
+    store.delete_installation().unwrap();
+    store.delete_installation().unwrap();
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+    assert_eq!(
+        fs::read(dir.path().join("owner.lock")).unwrap(),
+        b"stable lease inode"
+    );
+    assert_eq!(fs::read(&external).unwrap(), b"external file");
+    assert_eq!(
+        other.get(&reference).unwrap().unwrap().as_slice(),
+        b"other installation"
+    );
+}
+
+#[test]
+fn installation_reset_reports_partial_failure_and_retry_does_not_require_readable_values() {
+    let (dir, store, reference) = fixture();
+    store.put(&reference, b"secret").unwrap();
+    let damaged = dir.path().join(filename(&reference, "key"));
+    fs::create_dir(&damaged).unwrap();
+    assert_eq!(store.delete_installation(), Err(CustodyError::Unavailable));
+    fs::remove_dir(damaged).unwrap();
+    store.delete_installation().unwrap();
+    assert!(store.get(&reference).unwrap().is_none());
 }
 fn filename(reference: &CredentialRef, kind: &str) -> String {
     format!(

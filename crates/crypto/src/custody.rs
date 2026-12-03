@@ -154,3 +154,14 @@ pub trait SecretStore: Send + Sync {
     fn delete_namespace(&self, namespace: &str) -> Result<()>;
     fn protection_level(&self) -> ProtectionLevel;
 }
+
+/// A separate capability for the installation owner, never an ordinary runtime
+/// credential operation. After stopping and draining every writer/handle, the
+/// owner holds its stable installation lease throughout credential AND product
+/// data deletion. This removes only this adapter's installation, across purposes,
+/// without requiring a readable business database or decoding stored secrets.
+/// Partial failure is an error; the owner's durable reset intent must remain so
+/// retry can finish. Missing credentials are success; unavailable storage is not.
+pub trait InstallationReset: Send + Sync {
+    fn delete_installation(&self) -> Result<()>;
+}

@@ -1,6 +1,6 @@
 {
   "protocol": "mhome.onboard",
-  "contractVersion": "0.7.4",
+  "contractVersion": "0.7.5",
   "wireVersion": 1,
   "schema": "schema/onboard.v1.schema.json",
   "fixtures": "fixtures/conformance.json",

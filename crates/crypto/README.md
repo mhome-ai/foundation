@@ -78,6 +78,20 @@ creation/signing, reset, failures and lock safety; it is not an Android emulator
 Real ART/Keystore execution, locked/reboot state, app restart/upgrade and device
 hardware qualification remain separate acceptance gates.
 
+`InstallationReset` is a separate trusted-owner capability, not part of ordinary
+key or secret access. It clears this installation's credentials across namespaces,
+including corrupt/orphaned values, without reading a business database. It never
+deletes another installation, an OS access group, or the adapter's stable locks.
+The owner must stop/drain signers, hold a stable lease through credential and data
+cleanup, and keep a durable reset intent until every step succeeds. A partial or
+unavailable-store result leaves reset pending; idempotent retry completes it.
+
+Apple records carry an exact installation attribute within their signed access
+group. Android P-256 aliases have separate installation and namespace prefixes
+(205 ASCII bytes including a maximum-length credential name). These development
+storage layouts replace the earlier layouts without a legacy reader or automatic
+conversion. Query-policy/JVM tests do not replace real OS-store qualification.
+
 `sign_jws_with` uses the signing handle directly. The optional `tls` feature
 provides the same handle to rcgen and rustls without exporting private key bytes.
 Certificate names/usages, trust policy, lifecycle and platform adapters remain

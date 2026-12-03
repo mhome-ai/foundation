@@ -29,6 +29,7 @@ use zeroize::Zeroizing;
 extern "C" {
     static kSecUseAuthenticationUIFail: CFStringRef;
     static kSecAttrAccessible: CFStringRef;
+    static kSecAttrGeneric: CFStringRef;
 }
 
 type Query = Vec<(CFString, CFType)>;
@@ -65,8 +66,19 @@ impl AppleKeychainStore {
             "ai.mhome.custody.{}.{}.{}",
             self.installation, kind, namespace
         );
+        let mut query = self.installation_query();
+        query.push(unsafe { pair(kSecAttrService, CFString::new(&service).into_CFType()) });
+        if let Some(name) = name {
+            query.push(unsafe { pair(kSecAttrAccount, CFString::new(name).into_CFType()) });
+        }
+        query
+    }
+
+    fn installation_query(&self) -> Query {
+        // A dedicated non-secret attribute makes whole-installation deletion an
+        // exact OS query. It never relies on a list of namespaces from the DB.
         // All keys below are non-null immutable Security.framework constants.
-        let mut query = unsafe {
+        unsafe {
             vec![
                 pair(kSecClass, symbol(kSecClassGenericPassword).into_CFType()),
                 pair(
@@ -85,13 +97,12 @@ impl AppleKeychainStore {
                     kSecAttrAccessGroup,
                     CFString::new(&self.access_group).into_CFType(),
                 ),
-                pair(kSecAttrService, CFString::new(&service).into_CFType()),
+                pair(
+                    kSecAttrGeneric,
+                    CFData::from_buffer(self.installation.as_bytes()).into_CFType(),
+                ),
             ]
-        };
-        if let Some(name) = name {
-            query.push(unsafe { pair(kSecAttrAccount, CFString::new(name).into_CFType()) });
         }
-        query
     }
 
     fn read(
@@ -160,6 +171,18 @@ impl AppleKeychainStore {
     fn remove(&self, namespace: &str, kind: &str, name: Option<&str>) -> Result<()> {
         validate_namespace(namespace)?;
         let query = CFDictionary::from_CFType_pairs(&self.query(namespace, kind, name));
+        let status = unsafe { SecItemDelete(query.as_concrete_TypeRef()) };
+        if status == errSecItemNotFound {
+            Ok(())
+        } else {
+            status_result(status)
+        }
+    }
+}
+
+impl crate::custody::InstallationReset for AppleKeychainStore {
+    fn delete_installation(&self) -> Result<()> {
+        let query = CFDictionary::from_CFType_pairs(&self.installation_query());
         let status = unsafe { SecItemDelete(query.as_concrete_TypeRef()) };
         if status == errSecItemNotFound {
             Ok(())
@@ -335,6 +358,43 @@ mod tests {
             assert_eq!(
                 value(&a, kSecUseAuthenticationUI),
                 symbol(kSecUseAuthenticationUIFail).into_CFType()
+            );
+        }
+    }
+
+    #[test]
+    fn installation_reset_query_is_scoped_without_requesting_any_secret_values() {
+        let store = AppleKeychainStore::new("core-a", "TEAM.ai.mhome.core").unwrap();
+        let reset = store.installation_query();
+        let record = store.query("hub-identity", "key", Some("primary"));
+        let other = AppleKeychainStore::new("core-b", "TEAM.ai.mhome.core").unwrap();
+        unsafe {
+            assert_eq!(
+                value(&reset, kSecAttrGeneric),
+                value(&record, kSecAttrGeneric)
+            );
+            assert_ne!(
+                value(&reset, kSecAttrGeneric),
+                value(&other.installation_query(), kSecAttrGeneric)
+            );
+            assert_eq!(
+                value(&reset, kSecAttrGeneric)
+                    .downcast::<CFData>()
+                    .unwrap()
+                    .bytes(),
+                b"core-a"
+            );
+            for key in [
+                kSecAttrService,
+                kSecAttrAccount,
+                kSecReturnData,
+                kSecValueData,
+            ] {
+                assert!(!reset.iter().any(|(k, _)| *k == symbol(key)));
+            }
+            assert_eq!(
+                value(&reset, kSecAttrAccessGroup),
+                value(&record, kSecAttrAccessGroup)
             );
         }
     }

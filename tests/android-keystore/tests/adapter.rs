@@ -1,7 +1,7 @@
 use jni::{objects::JValue, InitArgsBuilder, JNIVersion, JavaVM};
 use mhome_crypto_android_test::{
     android_keystore::AndroidKeyStore,
-    custody::{CredentialRef, CustodyError, P256KeyStore, ProtectionLevel},
+    custody::{CredentialRef, CustodyError, InstallationReset, P256KeyStore, ProtectionLevel},
 };
 use std::{os::unix::fs::PermissionsExt, sync::Arc};
 
@@ -190,7 +190,7 @@ fn jni_boundary_preserves_keys_serializes_creation_and_distinguishes_failures() 
             .unwrap()
             .i()
             .unwrap(),
-        140
+        205
     );
     env.call_static_method(
         "fixture/ProviderFixture",
@@ -218,6 +218,33 @@ fn jni_boundary_preserves_keys_serializes_creation_and_distinguishes_failures() 
             .public_key_sec1(),
         foreign
     );
+    let orphan = CredentialRef::new("purpose-absent-from-database", "orphan").unwrap();
+    reopened.create(&orphan).unwrap();
+    reopened.create(&other).unwrap();
+    env.call_static_method("fixture/ProviderFixture", "corruptLast", "()V", &[])
+        .unwrap();
+    env.call_static_method(
+        "fixture/ProviderFixture",
+        "seedCopies",
+        "(I)V",
+        &[JValue::Int(260)],
+    )
+    .unwrap();
+    reopened.delete_installation().unwrap();
+    reopened.delete_installation().unwrap();
+    assert!(matches!(
+        reopened.open(&orphan),
+        Err(CustodyError::NotFound)
+    ));
+    assert!(matches!(reopened.open(&other), Err(CustodyError::NotFound)));
+    assert_eq!(
+        other_installation
+            .open(&reference)
+            .unwrap()
+            .public_key_sec1(),
+        foreign
+    );
+    assert!(directory.path().join("android-keystore.lock").is_file());
     other_installation.delete_namespace("hub-identity").unwrap();
     assert!(matches!(
         other_installation.open(&reference),

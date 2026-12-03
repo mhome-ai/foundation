@@ -89,11 +89,10 @@ impl AndroidKeyStore {
 
     fn namespace_prefix(&self, namespace: &str) -> String {
         // Fixed ASCII length, including on Keystore1 filesystem-backed aliases.
-        // NUL is excluded by the validated installation/namespace grammar.
-        format!(
-            "mhome.p256.{}.",
-            hex_digest(&format!("{}\0{namespace}", self.installation))
-        )
+        format!("{}{}.", self.installation_prefix(), hex_digest(namespace))
+    }
+    fn installation_prefix(&self) -> String {
+        format!("mhome.p256.{}.", hex_digest(&self.installation))
     }
     fn alias(&self, reference: &CredentialRef) -> String {
         format!(
@@ -297,8 +296,22 @@ impl P256KeyStore for AndroidKeyStore {
     }
     fn delete_namespace(&self, namespace: &str) -> Result<()> {
         validate_namespace(namespace)?;
+        self.delete_prefix(&self.namespace_prefix(namespace))
+    }
+    fn protection_level(&self) -> ProtectionLevel {
+        ProtectionLevel::OperatingSystem
+    }
+}
+
+impl crate::custody::InstallationReset for AndroidKeyStore {
+    fn delete_installation(&self) -> Result<()> {
+        self.delete_prefix(&self.installation_prefix())
+    }
+}
+
+impl AndroidKeyStore {
+    fn delete_prefix(&self, prefix: &str) -> Result<()> {
         self.with_store(|env, store| {
-            let prefix = self.namespace_prefix(namespace);
             loop {
                 let names = with_frame(env, 16, |env| {
                     let aliases = env
@@ -321,7 +334,7 @@ impl P256KeyStore for AndroidKeyStore {
                                 .map(Into::into)
                                 .map_err(unavailable)
                         })?;
-                        if name.starts_with(&prefix) {
+                        if name.starts_with(prefix) {
                             names.push(name);
                         }
                     }
@@ -342,9 +355,6 @@ impl P256KeyStore for AndroidKeyStore {
             }
             Ok(())
         })
-    }
-    fn protection_level(&self) -> ProtectionLevel {
-        ProtectionLevel::OperatingSystem
     }
 }
 

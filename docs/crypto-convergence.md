@@ -22,13 +22,16 @@ pending is not the current status of every consumer.
   operation. Pure-BLE addition and the BLE Wi-Fi trial/input adapter are still
   missing. Neither existing BLE trust tests nor relay connections close that gap.
 - Core signing custody and Cloud EC/custody sources are integrated. Native Node
-  now uses the Host TLS signing broker (Integration `447b7357`). Native Host
-  adoption and Client account credential storage remain consumer work. Host Auth
+  uses the Host TLS signing broker (Integration `447b7357`). Native Host now uses
+  the shared installation owner (Baycat `0ad01cdd`, Android `e8798278`); Android
+  Core consumes the public Host snapshot and signing broker (`a8951b7c`). Client
+  account credential storage and whole-product Core credential reset remain
+  consumer work. Host Auth
   2.0.0 and Core 1.142.0 were tag-CI verified by run
   `20261203T020525Z-23u1uk05`; Host Auth registry availability was also verified.
-  The complete workspace publication is still in progress. Host Auth 2.1.0 source
-  supplies the optional shared installation lifecycle described below; source
-  completion does not imply that Android or desktop products already use it.
+  Host Auth 2.1.0 and Core 1.142.1 also passed tag/registry verification in run
+  `20261203T032727Z-arel9zui`. The complete workspace publication is still in
+  progress; the newer consumer commits above are local deliveries.
 - Android's minimum is API 29, and Android/iOS, ESP Pod and Matter Node have
   TLS 1.3 source/build coverage. This does not establish physical-platform
   acceptance or update Native consumers' older published Host Auth pins.
@@ -524,3 +527,28 @@ build/bindings, and an iOS Client compile; Android Core's real-broker suite pass
 31 tests and ARM64 compilation. These consumers are still in local delivery.
 Production Keychain/Keystore acceptance and whole-product Core credential reset
 remain open. No live installation credentials were reset.
+
+### Installation-scoped credential reset port, 2026-12-03
+
+Crypto 0.6.0 adds `InstallationReset` separately from runtime signing/secret
+access. Apple deletion uses the exact installation attribute and signed access
+group; Android P-256 aliases identify the installation independently of their
+purpose; service-account cleanup removes credential files and interrupted writes
+while preserving stable locks and unrelated files. No business database or secret
+decoding is needed to clear orphaned/corrupt credentials. These are clean
+development storage layouts, without a legacy reader or automatic conversion.
+
+The product owner must still persist reset intent, stop/drain users, hold its
+stable lease through credential AND product-data deletion, and leave failures
+pending for retry. This library delivery does not close the Core factory-reset
+consumer gap or authorize resetting any real installation.
+
+Verification: 629 Foundation tests passed (the isolated signal child is invoked
+by its parent); crypto all-target Clippy passed with warnings denied; the actual
+Android adapter passed the JVM fixture including cross-installation isolation,
+unknown purposes, corrupt keys and bounded multi-batch deletion. ARM64 Android
+and iOS simulator compile checks passed. Apple query-policy tests are not positive
+production Keychain qualification. Desktop/Android native consumer deliveries
+above passed 260 Host, 19 Host-auth, 69 Core-service, 12 mobile Rust, 71 JVM and
+31 Android Core tests plus their platform checks; full reset attachment remains
+next. No live credentials, database or firmware were erased.
