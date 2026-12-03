@@ -6659,5 +6659,381 @@
         }
       ]
     }
+  },
+  {
+    "name": "canvas-widget-projection-partial",
+    "target": "/app/dashboard/canvas/content/get",
+    "data": {
+      "id": "canvas",
+      "revision": 1,
+      "cards": [
+        {
+          "cardId": "c",
+          "views": [],
+          "widgets": [
+            {
+              "id": "bad-d",
+              "type": "data",
+              "dataType": "Bool",
+              "problem": {
+                "code": "RESOURCE_UNAVAILABLE",
+                "message": "The selected resource could not be read",
+                "details": {
+                  "requestedId": "bad-d"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "cardId": "good",
+          "views": [],
+          "widgets": [
+            {
+              "id": "good-d",
+              "type": "data",
+              "dataType": "Bool",
+              "options": []
+            }
+          ]
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "id": "canvas",
+      "revision": 1,
+      "cards": [
+        {
+          "cardId": "c",
+          "views": [],
+          "widgets": [
+            {
+              "id": "bad-d",
+              "type": "data",
+              "dataType": "Bool",
+              "problem": {
+                "code": "RESOURCE_UNAVAILABLE",
+                "message": "The selected resource could not be read",
+                "details": {
+                  "requestedId": "bad-d"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "cardId": "good",
+          "views": [],
+          "widgets": [
+            {
+              "id": "good-d",
+              "type": "data",
+              "dataType": "Bool",
+              "options": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "canvas-all-widget-projections-unavailable",
+    "target": "/app/dashboard/canvas/content/get",
+    "data": {
+      "id": "canvas",
+      "revision": 1,
+      "cards": [
+        {
+          "cardId": "c",
+          "views": [],
+          "widgets": [
+            {
+              "id": "bad-d",
+              "type": "data",
+              "dataType": "Bool",
+              "problem": {
+                "code": "RESOURCE_UNAVAILABLE",
+                "message": "The selected resource could not be read",
+                "details": {
+                  "requestedId": "bad-d"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "id": "canvas",
+      "revision": 1,
+      "cards": [
+        {
+          "cardId": "c",
+          "views": [],
+          "widgets": [
+            {
+              "id": "bad-d",
+              "type": "data",
+              "dataType": "Bool",
+              "problem": {
+                "code": "RESOURCE_UNAVAILABLE",
+                "message": "The selected resource could not be read",
+                "details": {
+                  "requestedId": "bad-d"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "automation-overview-widget-projection-partial",
+    "target": "/app/presentation/automation/overview/get",
+    "data": {
+      "id": "a",
+      "name": "Morning",
+      "widgets": [
+        {
+          "id": "bad-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          },
+          "value": false
+        },
+        {
+          "id": "good-d",
+          "type": "data",
+          "value": false
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "id": "a",
+      "name": "Morning",
+      "widgets": [
+        {
+          "id": "bad-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          },
+          "value": false
+        },
+        {
+          "id": "good-d",
+          "type": "data",
+          "value": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "automation-overview-all-widget-projections-unavailable",
+    "target": "/app/presentation/automation/overview/get",
+    "data": {
+      "id": "a",
+      "name": "Morning",
+      "widgets": [
+        {
+          "id": "bad-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "id": "a",
+      "name": "Morning",
+      "widgets": [
+        {
+          "id": "bad-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "card-detail-weather-location-unavailable",
+    "target": "/app/dashboard/card/detail/get",
+    "data": {
+      "spaceId": "s",
+      "items": [
+        {
+          "cardId": "c",
+          "status": "found",
+          "canvasId": "canvas",
+          "card": {
+            "cardId": "c",
+            "type": "WEATHER",
+            "title": "Weather",
+            "views": []
+          },
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          }
+        },
+        {
+          "cardId": "missing",
+          "status": "not_found"
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "spaceId": "s",
+      "items": [
+        {
+          "cardId": "c",
+          "status": "found",
+          "canvasId": "canvas",
+          "card": {
+            "cardId": "c",
+            "type": "WEATHER",
+            "title": "Weather",
+            "views": [],
+            "viewCount": 0
+          },
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-d"
+            }
+          }
+        },
+        {
+          "cardId": "missing",
+          "status": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-view-widget-projection-partial",
+    "target": "/app/presentation/device/view/get",
+    "status": "partial",
+    "data": {
+      "deviceId": "device",
+      "widgets": [
+        {
+          "id": "w-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "w-d"
+            }
+          }
+        }
+      ]
+    },
+    "essential": {
+      "deviceId": "device",
+      "widgets": [
+        {
+          "id": "w-d",
+          "type": "data",
+          "dataType": "Bool",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "w-d"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "canvas-entity-metadata-projection-partial",
+    "target": "/app/dashboard/canvas/content/get",
+    "status": "partial",
+    "data": {
+      "id": "canvas",
+      "cards": [
+        {
+          "cardId": "bad-card",
+          "meta": {
+            "entityId": "bad-entity"
+          },
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-entity"
+            }
+          }
+        },
+        {
+          "cardId": "good-card",
+          "twin": {
+            "entityId": "good-entity"
+          }
+        }
+      ]
+    },
+    "essential": {
+      "id": "canvas",
+      "cards": [
+        {
+          "cardId": "bad-card",
+          "meta": {
+            "entityId": "bad-entity"
+          },
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad-entity"
+            }
+          }
+        },
+        {
+          "cardId": "good-card",
+          "twin": {
+            "entityId": "good-entity"
+          }
+        }
+      ]
+    }
   }
 ]

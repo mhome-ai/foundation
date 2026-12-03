@@ -62,3 +62,15 @@ retry is introduced. Required evidence for a dependent mutation remains required
 - Widget selected values strictly decode only value/next, preserving legal null.
   Configuration reads never decode runtime value/next. Detail and presentation
   rows retain known definitions and omit failed configuration/value projections.
+
+- Dashboard management list/detail project Widget identity summaries, without decoding
+  unrelated configuration or observations. Weather type is defined by its source;
+  an unreadable detail location retains the Card and its `status: found`, with
+  an item-scoped problem. Confirmed missing Cards remain `status: not_found`.
+- Canvas static content and Automation overview retain each Widget definition when
+  a configuration/value projection fails. Unknown fields are omitted and the Widget
+  carries a problem. Canvas entity metadata is similarly scoped after mandatory
+  shared context reads. Even if every optional Widget projection fails, known
+  Card/Automation definitions remain useful and the outcome is partial, not empty.
+
+The Device static view uses the same Card/Widget projection boundary and diagnostics.

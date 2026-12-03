@@ -5,8 +5,13 @@ use serde_json::{json, Value};
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {
         "/app/device/list" => "devices",
+        "/app/dashboard/card/list" | "/app/dashboard/canvas/content/get" => "cards",
+        "/app/presentation/automation/overview/get" | "/app/presentation/device/view/get" => {
+            "widgets"
+        }
         "/app/device/detail/get"
         | "/app/automation/detail/get"
+        | "/app/dashboard/card/detail/get"
         | "/app/device/state/get"
         | "/app/entity/state/get"
         | "/app/group/detail/get"
@@ -24,13 +29,39 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let rows = data.get(collection)?.as_array()?;
     let mut warnings: Vec<FacadeProblem> = rows
         .iter()
-        .filter_map(|row| {
-            row.get("problem")
-                .or_else(|| row.get("device").and_then(|device| device.get("problem")))
-                .or_else(|| row.get("entity").and_then(|entity| entity.get("problem")))
-                .and_then(|problem| serde_json::from_value(problem.clone()).ok())
+        .flat_map(|row| {
+            let mut problems = Vec::new();
+            for object in [
+                Some(row),
+                row.get("device"),
+                row.get("entity"),
+                row.get("card"),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                problems.extend(object.get("problem"));
+                for widget in object
+                    .get("widgets")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    problems.extend(widget.get("problem"));
+                }
+            }
+            problems
+                .into_iter()
+                .filter_map(|problem| serde_json::from_value(problem.clone()).ok())
+                .collect::<Vec<FacadeProblem>>()
         })
         .collect();
+    if let Some(problem) = data
+        .get("problem")
+        .and_then(|value| serde_json::from_value(value.clone()).ok())
+    {
+        warnings.insert(0, problem);
+    }
     if target == crate::group::DETAIL {
         warnings.extend(
             rows.iter()
