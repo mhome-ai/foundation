@@ -21,7 +21,7 @@ pub struct LastExecution {
     pub instance_id: String,
     pub finished_at: i64,
     pub outcome: ExecutionOutcome,
-    /// Present only for a known whole-execution admission failure, never inferred from member logs.
+    /// Best-effort known reason for FAILED; never inferred from handled errors or member logs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure_code: Option<String>,
 }

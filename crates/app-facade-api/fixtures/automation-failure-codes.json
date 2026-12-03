@@ -1,0 +1,215 @@
+{
+  "source": "foundation/crates/app-facade-api/fixtures/automation-failure-codes.json",
+  "cases": [
+    {
+      "stage": "automationAdmission",
+      "code": "SUPPRESSED",
+      "summaryCode": "SUPPRESSED",
+      "label": "Last execution suppressed"
+    },
+    {
+      "stage": "execution",
+      "code": "SUPPRESSED",
+      "summaryCode": "STEP_SUPPRESSED",
+      "label": "Last execution failed: action suppressed"
+    },
+    {
+      "stage": "execution",
+      "code": "DEADLINE_EXCEEDED",
+      "summaryCode": "DEADLINE_EXCEEDED",
+      "label": "Last execution timed out"
+    },
+    {
+      "stage": "execution",
+      "code": "UNREACHABLE",
+      "summaryCode": "UNREACHABLE",
+      "label": "Last execution failed: connection unavailable"
+    },
+    {
+      "stage": "execution",
+      "code": "WS_CONNECTION_LOST",
+      "summaryCode": "WS_CONNECTION_LOST",
+      "label": "Last execution failed: connection lost"
+    },
+    {
+      "stage": "execution",
+      "code": "UNAUTHENTICATED",
+      "summaryCode": "UNAUTHENTICATED",
+      "label": "Last execution failed: sign-in required"
+    },
+    {
+      "stage": "execution",
+      "code": "SESSION_EXPIRED",
+      "summaryCode": "SESSION_EXPIRED",
+      "label": "Last execution failed: sign-in required"
+    },
+    {
+      "stage": "execution",
+      "code": "UNAUTHORIZED",
+      "summaryCode": "UNAUTHORIZED",
+      "label": "Last execution failed: permission denied"
+    },
+    {
+      "stage": "execution",
+      "code": "HUB_REVOKED",
+      "summaryCode": "HUB_REVOKED",
+      "label": "Last execution failed: permission denied"
+    },
+    {
+      "stage": "execution",
+      "code": "PHONE_PROVIDER_REVOKED",
+      "summaryCode": "PHONE_PROVIDER_REVOKED",
+      "label": "Last execution failed: permission denied"
+    },
+    {
+      "stage": "execution",
+      "code": "UNSUPPORTED",
+      "summaryCode": "UNSUPPORTED",
+      "label": "Last execution failed: unsupported operation"
+    },
+    {
+      "stage": "execution",
+      "code": "FUNCTION_NO_IMPL",
+      "summaryCode": "FUNCTION_NO_IMPL",
+      "label": "Last execution failed: unsupported operation"
+    },
+    {
+      "stage": "execution",
+      "code": "PRECONDITION_FAIL",
+      "summaryCode": "PRECONDITION_FAIL",
+      "label": "Last execution failed: requirements not met"
+    },
+    {
+      "stage": "execution",
+      "code": "SETUP_SUPERSEDED",
+      "summaryCode": "SETUP_SUPERSEDED",
+      "label": "Last execution failed: requirements not met"
+    },
+    {
+      "stage": "execution",
+      "code": "CONFLICT",
+      "summaryCode": "CONFLICT",
+      "label": "Last execution failed: requirements not met"
+    },
+    {
+      "stage": "execution",
+      "code": "RATE_LIMIT",
+      "summaryCode": "RATE_LIMIT",
+      "label": "Last execution failed: rate limited"
+    },
+    {
+      "stage": "execution",
+      "code": "NOT_FOUND",
+      "summaryCode": "NOT_FOUND",
+      "label": "Last execution failed: resource not found"
+    },
+    {
+      "stage": "execution",
+      "code": "ALREADY_EXISTS",
+      "summaryCode": "ALREADY_EXISTS",
+      "label": "Last execution failed: resource already exists"
+    },
+    {
+      "stage": "execution",
+      "code": "BAD_REQUEST",
+      "summaryCode": "BAD_REQUEST",
+      "label": "Last execution failed: invalid input"
+    },
+    {
+      "stage": "execution",
+      "code": "INVALID_WIDGET_DEFINITION",
+      "summaryCode": "INVALID_WIDGET_DEFINITION",
+      "label": "Last execution failed: invalid input"
+    },
+    {
+      "stage": "execution",
+      "code": "TEMPORARY_UNAVAILABLE",
+      "summaryCode": "TEMPORARY_UNAVAILABLE",
+      "label": "Last execution failed: temporarily unavailable"
+    },
+    {
+      "stage": "execution",
+      "code": "RESOURCE_LOCKED",
+      "summaryCode": "RESOURCE_LOCKED",
+      "label": "Last execution failed: resource busy"
+    },
+    {
+      "stage": "execution",
+      "code": "ERROR_LOCK",
+      "summaryCode": "ERROR_LOCK",
+      "label": "Last execution failed: resource busy"
+    },
+    {
+      "stage": "execution",
+      "code": "BILL_TOKEN_EXCEED",
+      "summaryCode": "BILL_TOKEN_EXCEED",
+      "label": "Last execution failed: usage limit reached"
+    },
+    {
+      "stage": "execution",
+      "code": "BILL_AUTOMATION_EXCEED",
+      "summaryCode": "BILL_AUTOMATION_EXCEED",
+      "label": "Last execution failed: usage limit reached"
+    },
+    {
+      "stage": "execution",
+      "code": "SCRIPT_ERROR",
+      "summaryCode": "SCRIPT_ERROR",
+      "label": "Last execution failed: script error"
+    },
+    {
+      "stage": "execution",
+      "code": "SCRIPT_RUNTIME_ERROR",
+      "summaryCode": "SCRIPT_RUNTIME_ERROR",
+      "label": "Last execution failed: script error"
+    },
+    {
+      "stage": "execution",
+      "code": "SCRIPT_INVALID_OUTPUT",
+      "summaryCode": "SCRIPT_INVALID_OUTPUT",
+      "label": "Last execution failed: script error"
+    },
+    {
+      "stage": "execution",
+      "code": "INVALID_SCRIPT",
+      "summaryCode": "INVALID_SCRIPT",
+      "label": "Last execution failed: script error"
+    },
+    {
+      "stage": "execution",
+      "code": "SCRIPT_RUNTIME_UNAVAILABLE",
+      "summaryCode": "SCRIPT_RUNTIME_UNAVAILABLE",
+      "label": "Last execution failed: script runtime unavailable"
+    },
+    {
+      "stage": "execution",
+      "code": "UNKNOWN",
+      "summaryCode": null,
+      "label": "Last execution failed"
+    },
+    {
+      "stage": "execution",
+      "code": "INTERNAL",
+      "summaryCode": null,
+      "label": "Last execution failed"
+    },
+    {
+      "stage": "execution",
+      "code": "EXECUTION_FAILED",
+      "summaryCode": null,
+      "label": "Last execution failed"
+    },
+    {
+      "stage": "execution",
+      "code": "RUNTIME_ERROR",
+      "summaryCode": null,
+      "label": "Last execution failed"
+    },
+    {
+      "stage": "execution",
+      "code": "FUTURE_CODE",
+      "summaryCode": null,
+      "label": "Last execution failed"
+    }
+  ]
+}

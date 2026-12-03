@@ -381,3 +381,34 @@ fn optional_admission_reason_preserves_old_summary_compatibility() {
         assert!(shown.to_string().contains("FAILED"));
     }
 }
+
+#[test]
+fn known_failure_reasons_survive_full_and_essential_without_a_stage() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/automation-failure-codes.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let Some(code) = case["summaryCode"].as_str() else {
+            continue;
+        };
+        let summary = json!({"revision":1,"threadId":0,"instanceId":"run","finishedAt":10,"outcome":"FAILED","failureCode":code});
+        let typed: LastExecution = serde_json::from_value(summary.clone()).unwrap();
+        assert_eq!(serde_json::to_value(typed).unwrap(), summary);
+        for detail in [
+            app_facade_api::ResponseDetail::Full,
+            app_facade_api::ResponseDetail::Essential,
+        ] {
+            let shown = serde_json::to_value(
+                app_facade_api::response::present_in_timezone(
+                    OVERVIEW_GET_TARGET,
+                    json!({"lastExecution":summary}),
+                    detail,
+                    "Asia/Shanghai",
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            assert!(shown.to_string().contains(code));
+            assert!(!shown.to_string().contains("failureStage"));
+        }
+    }
+}

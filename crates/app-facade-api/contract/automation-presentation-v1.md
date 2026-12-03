@@ -103,12 +103,24 @@ The small activity summary is independent of detailed diagnostic retention and d
 not add an activity-history row. Suppression follows the existing runtime outcome;
 there is no separate suppressed terminal state. The durable `corrupted` flag is removed.
 
-`lastExecution.failureCode` is optional. `FAILED` with `failureCode: SUPPRESSED`
-means the whole Automation execution was blocked by its entry/resume suppression
-gate. UI may render this as "Suppressed" without changing the outcome. An internal
-command/member failure never supplies this classification, even when its own error
-code is SUPPRESSED. Internal errors are not aggregated into this reason. A resume
-gate may block a run after earlier actions have completed; the reason describes
-that gate's rejection, not whether any prior action succeeded. Rule-store/evaluation
-failures, older summaries and unknown reasons retain the ordinary outcome label.
-The marker uses the existing summary independently of diagnostic-log retention.
+`lastExecution.failureCode` is an optional best-effort reason for a committed
+`FAILED` outcome. It does not determine success/failure and has no companion stage
+field. Known raw operation codes are retained; missing, malformed, ambiguous or
+unknown reasons are omitted. Consumers must fall back to the ordinary outcome
+label for absent or unrecognized codes. The shared cases in
+`fixtures/automation-failure-codes.json` define current recognized codes.
+
+`SUPPRESSED` means the whole Automation was rejected at its entry/resume gate.
+`STEP_SUPPRESSED` means an unhandled action suppression caused execution to fail;
+the diagnostic retains its original `SUPPRESSED` code. A resume gate can reject a
+run after earlier actions succeeded. Neither classification claims that nothing
+ran. Successful continue/fallback paths and successful Group commands with failed
+members remain successful and have no summary failure code.
+
+Sequential/repeat failures propagate the unhandled action reason. An exhausted
+alternative uses its last attempted branch. Parallel execution retains a reason
+only when exactly one branch failed. Selected then/else actions are covered;
+internal context/condition evaluation and wait setup/cleanup may remain generic. An
+unclassified fatal runtime fault must not reuse a prior handled action's reason.
+Old generated Plans can remain generic until normal regeneration; no automatic
+migration is required. The summary is independent of diagnostic-log retention.

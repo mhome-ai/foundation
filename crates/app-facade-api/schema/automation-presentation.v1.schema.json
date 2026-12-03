@@ -684,7 +684,7 @@
             "string",
             "null"
           ],
-          "description": "SUPPRESSED only when the whole Automation was blocked on entry/resume; absent otherwise."
+          "description": "Optional known reason for FAILED. SUPPRESSED is whole admission/resume; STEP_SUPPRESSED is an unhandled action. Unknown reasons are omitted."
         }
       }
     }
