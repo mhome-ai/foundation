@@ -53,22 +53,20 @@ fn certificate_parameters() -> Result<rcgen::CertificateParams> {
     Ok(params)
 }
 
-/// Child services consume the identity already created by their Host. They
-/// never initialize or repair Host security state themselves.
+/// Child services validate the public snapshot created by their Host. They never
+/// initialize/repair Host state or read private material. The subsequent TLS
+/// handshake proves that the owning Host broker still holds the matching key.
 pub fn require_host_identity(root: &Path, host_id: &str) -> Result<()> {
-    let state: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(root.join("identity.json"))?)?;
+    let state: serde_json::Value = crate::secure_file::read_snapshot(&root.join("identity.json"))?;
+    let public = load_public_key(root)?;
+    let id = crate::signatures::key_id(&verifying_key(&public)?);
     ensure!(
-        state["host_id"].as_str() == Some(host_id),
-        "Host identity mismatch"
+        !host_id.is_empty()
+            && state["host_id"].as_str() == Some(host_id)
+            && state["host_key_id"].as_str() == Some(id.as_str())
+            && state.get("private_key").is_none(),
+        "Host identity mismatch or unsupported Host identity state"
     );
-    let key =
-        crate::signatures::decode_key(state["private_key"].as_str().context("Host key missing")?)?;
-    ensure!(
-        load_public_key(root)? == crate::signatures::public_key(key.verifying_key()),
-        "Host TLS identity mismatch"
-    );
-    load_server(root)?;
     Ok(())
 }
 
@@ -439,20 +437,39 @@ mod tests {
     }
 
     #[test]
-    fn child_services_require_host_identity_and_never_create_one() {
+    fn child_services_require_public_host_identity_and_never_create_one() {
         let dir = tempfile::tempdir().unwrap();
         assert!(require_host_identity(dir.path(), "host").is_err());
         assert!(!dir.path().join("identity.json").exists());
-        let key = new_key();
-        let (cert, pem) = certificate(&key).unwrap();
-        std::fs::write(dir.path().join(KEY_FILE), pem).unwrap();
-        std::fs::write(dir.path().join(CERT_FILE), cert).unwrap();
+        let key = Arc::new(new_key());
+        let cert = certificate_with_signer(key.clone()).unwrap();
+        std::fs::write(dir.path().join(CERT_FILE), &cert).unwrap();
+        let id = crate::signatures::key_id(key.verifying_key());
+        let store = crate::secure_file::SecureFile::<Option<serde_json::Value>>::new(
+            dir.path().join("identity.json"),
+        )
+        .unwrap();
+        let write = |value| {
+            store
+                .update(|state| {
+                    *state = Some(value);
+                    Ok(())
+                })
+                .unwrap()
+        };
         assert!(require_host_identity(dir.path(), "host").is_err());
-        std::fs::write(dir.path().join("identity.json"), serde_json::to_vec(&serde_json::json!({"host_id":"host", "private_key":crate::signatures::encode_key(&key).unwrap()})).unwrap()).unwrap();
+        write(serde_json::json!({"host_id":"host", "host_key_id":id}));
         require_host_identity(dir.path(), "host").unwrap();
+        assert!(!dir.path().join(KEY_FILE).exists());
         assert!(require_host_identity(dir.path(), "other").is_err());
-        let (other_cert, _) = certificate(&new_key()).unwrap();
-        std::fs::write(dir.path().join(CERT_FILE), other_cert).unwrap();
+        assert!(require_host_identity(dir.path(), "").is_err());
+        let other = certificate_with_signer(Arc::new(new_key())).unwrap();
+        std::fs::write(dir.path().join(CERT_FILE), other).unwrap();
+        assert!(require_host_identity(dir.path(), "host").is_err());
+        std::fs::write(dir.path().join(CERT_FILE), cert).unwrap();
+        write(serde_json::json!({"host_id":"host", "host_key_id":id, "private_key":"unsupported"}));
+        assert!(require_host_identity(dir.path(), "host").is_err());
+        std::fs::write(store.path(), b"damaged").unwrap();
         assert!(require_host_identity(dir.path(), "host").is_err());
     }
     #[test]

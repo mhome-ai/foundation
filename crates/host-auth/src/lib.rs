@@ -26,5 +26,8 @@ pub mod service_control;
 #[cfg(all(feature = "local-state", windows))]
 pub mod windows_security;
 
-#[cfg(all(feature = "installation", unix))]
+#[cfg(all(
+    feature = "installation",
+    any(target_os = "linux", target_os = "android", target_os = "macos")
+))]
 pub mod installation;

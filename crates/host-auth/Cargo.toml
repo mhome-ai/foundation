@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.1.0"
+version = "2.1.1"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -38,7 +38,7 @@ authority = ["local-state", "tls-server", "dep:reqwest", "reqwest/json", "dep:to
 file-gateway = ["tls-server", "dep:reqwest", "dep:tokio-util", "dep:futures-util", "dep:async-stream"]
 tls-server = ["tls", "dep:axum", "dep:tokio-util", "tokio/rt", "tokio/sync", "tokio/macros"]
 tls-broker = ["tls-server", "dep:libc", "dep:socket2", "tokio/io-util"]
-tls = ["mhome-crypto/tls", "dep:fs2", "dep:tempfile", "dep:rustls", "dep:rcgen", "dep:x509-parser", "dep:tokio-rustls", "dep:tokio"]
+tls = ["local-state", "mhome-crypto/tls", "dep:fs2", "dep:tempfile", "dep:rustls", "dep:rcgen", "dep:x509-parser", "dep:tokio-rustls", "dep:tokio"]
 
 [dependencies.rustls]
 version = "0.23"

@@ -185,8 +185,8 @@ use ordinary stop/start, preserve intent, and never bypass a disabled setting.
 
 ## Shared native installation owner
 
-The optional `installation` feature supplies the Unix `installation::HostIdentity`
-for desktop and Android products. Products inject an explicit OS store factory;
+The optional `installation` feature supplies `installation::HostIdentity`
+on Linux, macOS and Android. iOS does not provide a native Host runtime. Products inject an explicit OS store factory;
 the library owns the installation lease, initialization journal, public Authority
 record and restricted TLS broker lifetime. The factory runs after acquiring the
 lease. Every signing handle retains that lease, including cancelled OS work.
@@ -196,3 +196,8 @@ creation resumes with the original key. Reset is startup-only, after all writers
 have drained, and must be surrounded by the product's explicit durable reset
 intent and Authority-data cleanup. The library does not authorize reset, delete
 other components' credentials, or erase that intent.
+
+Child services call `tls::require_host_identity` against the public Host snapshot
+and certificate. It validates the Host ID and signing-key ID without loading a
+private-key file or accepting the retired private-key-bearing identity record.
+A real TLS handshake through the broker establishes key possession.

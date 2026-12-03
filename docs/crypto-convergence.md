@@ -505,3 +505,22 @@ Keychain/Keystore acceptance. Native Node adopted the Host broker in Integration
 consumer work. Whole-product reset must also delete each component's OS-owned
 credentials before its durable reset marker is cleared; Host-only cleanup is
 not evidence that Core/Client reset is complete.
+
+### Public Host snapshot and platform boundary correction
+
+Host Auth 2.1.0 and BLE Commissioning 0.19.13 were published and registry/CI
+verified by run `20261203T032727Z-arel9zui`. The follow-up 2.1.1 / 0.19.14 source
+corrects the existing child identity validator to consume the public Host ID and
+key ID, reject the retired private-key state, and require no private-key file.
+The helper now uses the same secure snapshot reader as other Host state reads.
+The installation owner is available on Linux/macOS/Android, not iOS; iOS retains
+Client/TLS operations without a native Host product entrypoint.
+
+Software validation passed 96 all-feature Host tests (the ignored SIGPIPE helper
+is invoked by its parent), 32 TLS-feature tests, 133 BLE tests, all-feature
+Clippy with warnings denied, and an all-feature iOS simulator compile. Android
+consumer work separately passed 12 Rust and 71 JVM tests, native ARM64 API 29
+build/bindings, and an iOS Client compile; Android Core's real-broker suite passed
+31 tests and ARM64 compilation. These consumers are still in local delivery.
+Production Keychain/Keystore acceptance and whole-product Core credential reset
+remain open. No live installation credentials were reset.
