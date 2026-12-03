@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.85.1",
+  "contractVersion": "1.86.0",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
@@ -105,6 +105,18 @@
       "contract": "contract/vacuum-map-v1.md",
       "schema": "schema/vacuum-map.v1.schema.json",
       "schemaVersion": 1
+    },
+    "entityExtensions": {
+      "contract": "contract/entity-extensions-v1.md",
+      "snapshotTarget": "/plugin/extension/snapshot",
+      "changedTarget": "/plugin/extension/changed",
+      "detachTarget": "/plugin/extension/detach",
+      "invokeTarget": "/plugin/capability/invoke",
+      "discoverTarget": "/plugin/capability/discover",
+      "subscribeTarget": "/plugin/capability/subscribe",
+      "renewTarget": "/plugin/capability/renew",
+      "unsubscribeTarget": "/plugin/capability/unsubscribe",
+      "reportTarget": "/plugin/capability/report"
     }
   },
   "hostManagement": {

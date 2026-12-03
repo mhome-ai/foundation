@@ -5,8 +5,10 @@ second inventory and do not transfer Provider Connection data. Requests use the
 ordinary Facade call envelope and current Space authority.
 
 - `/app/entity/extension/get`: `{ "entityUid": "device-1" }`; Space read access.
-  Returns `entityUid`, `revision`, `extensionBindings`, full `capabilities`, and
-  `visibleCapabilities`. The revision is an optimistic concurrency token.
+  Returns `entityUid`, `revision`, `extensionBindings`, full `capabilities`,
+  `visibleCapabilities`, and compatible instance `candidates` (service ID, Node ID,
+  full canonical capability IDs). Candidates are computed from verified offers and
+  current dependencies; reading never attaches an instance. The revision is an optimistic concurrency token.
 - `/app/entity/extension/change`: `{ "entityUid": "device-1", "serviceId": "camera",
   "expectedRevision": 4, "action": "add", "nodeId": "camera-A" }`; Space management
   access. Actions are `add`, `disable`, `enable`, and `remove`. Only `add` accepts
@@ -17,7 +19,8 @@ ordinary Facade call envelope and current Space authority.
   Space management access. Omit `nodeId` to clear the default. The selected default
   affects only unassigned eligible entities, never existing or disabled bindings.
 
-Changes return the current entity extension view. Removal clears extension-owned
+Association changes return the current entity extension view. Default changes return
+`serviceId` and `nodeId` (null when cleared). Removal clears extension-owned
 settings, recordings and cached data, while preserving the source entity and its
 Provider Connection. An unavailable owner or unknown acknowledgement leaves the
 association `removing`; the response fails and subsequent reads expose that state.
@@ -29,7 +32,9 @@ and `bindingId`. `disabled` has either both (paused) or neither (sticky opt-out)
 Group projections are not standalone extension targets. Full support remains the
 invocation contract; visible support applies authored shadow solely to presentation.
 
-These are backend interfaces. UI, Agent, CLI and Plugin SDK adapters are delivered
-with their invocation/synchronization integration; a manifest does not establish
-that those adapters exist. Cloud Spaces currently have no native Plugin instances;
-they preserve association metadata and expose only eligible pure composites.
+The device details panel reads and changes associations. Agent and CLI adapters
+expose all three Facades, retaining the current revision and backend outcomes.
+The UI has no default-instance editor. Plugin synchronization uses the separate
+Core Node extension protocol, not these management interfaces. Cloud Spaces have
+no native Plugin instances: they return empty candidates, preserve association
+metadata and expose only eligible pure composites.
