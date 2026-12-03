@@ -278,8 +278,9 @@ impl Authority {
         })
         .await??;
         let api_base = api_base.to_owned();
+        let cache_owner = key.signer.clone();
         let keys = tokio::task::spawn_blocking(move || {
-            KeyCache::new(&api_base, root.join("signing-keys.json"))
+            KeyCache::new(&api_base, root.join("signing-keys.json"), cache_owner)
         })
         .await??;
         let keys = Arc::new(keys);
