@@ -61,7 +61,7 @@ replaced by Authority. Existing development identities require an explicit reset
 The product must retain its exclusive installation lease in every supplied
 signing handle, coordinate key creation with initialization, and stop/drain its
 writers before explicit key reset. This library does not select an OS store or
-claim that these product lifecycle adapters have already migrated. Authority
+claim that every product lifecycle adapter has already migrated. Authority
 retains its handle through cancelled blocking writes/signing. Challenge, receipt
 and Preview signing use the injected handle on blocking workers; Preview proof
 creation is now asynchronous. Direct signing admits at most eight workers per
@@ -182,3 +182,17 @@ Host releases admission and stops the process under its per-service operation
 lock. Stop failure retains intent, allowing retry even if the process is already
 gone. Process death releases OS locks without erasing intent. Restart and upgrade
 use ordinary stop/start, preserve intent, and never bypass a disabled setting.
+
+## Shared native installation owner
+
+The optional `installation` feature supplies the Unix `installation::HostIdentity`
+for desktop and Android products. Products inject an explicit OS store factory;
+the library owns the installation lease, initialization journal, public Authority
+record and restricted TLS broker lifetime. The factory runs after acquiring the
+lease. Every signing handle retains that lease, including cancelled OS work.
+
+A missing committed key or damaged journal is an error. An interrupted initial
+creation resumes with the original key. Reset is startup-only, after all writers
+have drained, and must be surrounded by the product's explicit durable reset
+intent and Authority-data cleanup. The library does not authorize reset, delete
+other components' credentials, or erase that intent.

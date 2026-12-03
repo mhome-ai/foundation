@@ -160,9 +160,11 @@ node "$readiness_script" --dependencies-of "$package"
 cargo fmt --all -- --check
 cargo clippy -p "${package}" --all-targets --locked -- -D warnings
 cargo test -p "${package}" --locked
-if [[ "$package" == "mhome-crypto" ]]; then
+if [[ "$package" == "mhome-crypto" || "$package" == "mhome-host-auth" ]]; then
   cargo clippy -p "$package" --all-targets --locked --all-features -- -D warnings
   cargo test -p "$package" --locked --all-features
+fi
+if [[ "$package" == "mhome-crypto" ]]; then
   cargo clippy --locked --manifest-path tests/android-keystore/Cargo.toml --all-targets -- -D warnings
   cargo test --locked --manifest-path tests/android-keystore/Cargo.toml
   cargo check --locked -p "$package" --features android-keystore --target aarch64-linux-android

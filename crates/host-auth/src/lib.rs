@@ -25,3 +25,6 @@ pub mod secure_file;
 pub mod service_control;
 #[cfg(all(feature = "local-state", windows))]
 pub mod windows_security;
+
+#[cfg(all(feature = "installation", unix))]
+pub mod installation;

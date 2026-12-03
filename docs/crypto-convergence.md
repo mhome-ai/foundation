@@ -21,15 +21,14 @@ pending is not the current status of every consumer.
   a standalone Wave with LAN networking; the device's common engine owns its
   operation. Pure-BLE addition and the BLE Wi-Fi trial/input adapter are still
   missing. Neither existing BLE trust tests nor relay connections close that gap.
-- Core signing custody and Cloud EC/custody sources are integrated. Native Host
-  and Node still consume private-key files, and Client account credentials still
-  require protected-store adoption. Host Auth 1.21.0 supplies restricted TLS
-  signing-broker and handle entrypoints. Its exact-tag CI and crates.io availability
-  are now verified by run `20261203T010419Z-e49px979`; the complete publication run
-  is still in progress. Host Auth 2.0 additionally prepares the Authority cutover
-  described below, without changing that frozen release. At the inspected source
-  revisions, Host Auth pins are 1.19.6 in Baycat/Core and 1.19.1 in the Native Node
-  SDK; final pin reconciliation and product adoption remain separate.
+- Core signing custody and Cloud EC/custody sources are integrated. Native Node
+  now uses the Host TLS signing broker (Integration `447b7357`). Native Host
+  adoption and Client account credential storage remain consumer work. Host Auth
+  2.0.0 and Core 1.142.0 were tag-CI verified by run
+  `20261203T020525Z-23u1uk05`; Host Auth registry availability was also verified.
+  The complete workspace publication is still in progress. Host Auth 2.1.0 source
+  supplies the optional shared installation lifecycle described below; source
+  completion does not imply that Android or desktop products already use it.
 - Android's minimum is API 29, and Android/iOS, ESP Pod and Matter Node have
   TLS 1.3 source/build coverage. This does not establish physical-platform
   acceptance or update Native consumers' older published Host Auth pins.
@@ -90,7 +89,7 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | M1 | Shared profile, language vectors, qualified SRP/SPAKE choice | ES256 leaf and Host adapter implemented here; PAKE comparison gate open |
 | M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding and EC consumers implemented; Node exact-proof retry, first-Hub proof, iOS RNG and Protocomm fixed-width SRP/fallible RNG regression-tested; remaining lifecycle/platform qualification is recorded below |
 | M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | LAN consumer path integrated; pure-BLE/BLE Wi-Fi adapters and full physical addition at both MTUs remain open |
-| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | EC consumer sources and Core/Cloud custody integrated; Native Host/Node/Client custody, final pin alignment and real platform/deployment acceptance remain open |
+| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | EC consumer sources and Core/Cloud custody integrated; Native Host/Client custody, independent Node credential custody, final pin alignment and real platform/deployment acceptance remain open |
 | M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
 | M5 | Argon2id resource and archive tamper tests | Core source locally delivered: 51 Person tests passed, 1 benchmark ignored in routine run; explicit M4 Max Argon2id benchmark 71–73 ms (64 MiB, t=3, p=4). Mobile resource gate pending |
 | M6 | Full source/hardware/KMS/product acceptance and residual-path cleanup | Pending |
@@ -486,3 +485,23 @@ handle and refresh serialization until durable and in-memory publication finish.
 This is software evidence for the shared Authority. Product OS stores, installation
 recovery journals, full shutdown/reset and production Keychain acceptance remain
 consumer work, not conclusions from these tests.
+
+## Shared Host installation owner, 2026-12-03
+
+Host Auth 2.0.0 was published and registry/tag-CI verified in run
+`20261203T020525Z-23u1uk05`. The 2.1.0 source adds optional Unix
+`installation::HostIdentity` so native desktop and Android consumers can share
+one initialization/lease/reset implementation. Products explicitly select an OS
+store. Missing committed keys and damaged journals are not recreated; interrupted
+initialization retains the original key. Signing handles keep ownership until
+their OS work completes. The public certificate and TLS broker never export a key.
+
+Validation: 96 Host Auth tests passed (the SIGPIPE child fixture is run by its parent test),
+133 BLE commissioning tests passed, all-feature/all-target Clippy passed with
+warnings denied, and ARM64 Android API 29 compilation passed. Publication now
+checks Host Auth optional features. These checks do not establish production
+Keychain/Keystore acceptance. Native Node adopted the Host broker in Integration
+`447b7357`; desktop ownership adoption and Android product wiring remain separate
+consumer work. Whole-product reset must also delete each component's OS-owned
+credentials before its durable reset marker is cleared; Host-only cleanup is
+not evidence that Core/Client reset is complete.

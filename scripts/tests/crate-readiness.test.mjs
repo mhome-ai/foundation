@@ -324,3 +324,12 @@ test('verification-only publication checks dependencies without uploading or wai
   assert.equal(result.commands.filter((line) => line.startsWith('node ')).length, 1);
   assert.equal(result.commands.some((line) => line.startsWith('cargo publish') && !line.includes('--dry-run')), false);
 });
+
+test('Host Auth publication verifies optional custody and signing features before upload', () => {
+  const result = publishFixture({packageName: 'mhome-host-auth', packageVersion: '2.1.0', directory: 'host-auth'});
+  assert.equal(result.status, 0, result.stderr);
+  const full = result.commands.findIndex(line => line.startsWith('cargo test ') && line.includes('--all-features'));
+  const upload = result.commands.findIndex(line => line.startsWith('cargo publish ') && !line.includes('--dry-run'));
+  assert.ok(full >= 0 && upload > full, result.commands.join('\n'));
+  assert.ok(result.commands.some(line => line.startsWith('cargo clippy ') && line.includes('--all-features')));
+});
