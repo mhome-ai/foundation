@@ -127,13 +127,15 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
           JSON.parse(fs.readFileSync(new URL(`../../${config.crateDir}/${fixturePath}`, import.meta.url), "utf8"))
         );
       }
-      if (name === "appFacade") {
+      if (name === "appFacade" || name === "core") {
         const contractRoot = fileURLToPath(new URL(`../../${config.crateDir}/contract/`, import.meta.url));
         for (const relative of fs.readdirSync(contractRoot, { recursive: true })) {
           if (!fs.statSync(path.join(contractRoot, relative)).isFile()) continue;
           const file = `contract/${relative.split(path.sep).join("/")}`;
           assert.ok(packedFiles.has(file), `${file} missing from npm package`);
         }
+      }
+      if (name === "appFacade") {
         // Cloud response presentation loads this resource directly, not through a $ref.
         const timesPath = "manifest/presentation-times.v1.json";
         assert.ok(packedFiles.has(timesPath), `${timesPath} missing from npm package`);

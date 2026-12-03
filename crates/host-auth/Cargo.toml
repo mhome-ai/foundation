@@ -15,7 +15,7 @@ name = "host_auth"
 
 [dependencies]
 mhome-crypto = { version = "=0.6.0", path = "../crypto" }
-core-api = { package = "mhome-core-api", version = "=1.86.0", path = "../core-api" }
+core-api = { package = "mhome-core-api", version = "=1.86.1", path = "../core-api" }
 anyhow = "1"
 base64 = "0.22"
 http = "1"

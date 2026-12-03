@@ -168,21 +168,11 @@ export const PROTOCOL_PACKAGES = Object.freeze({
     protocol: "mhome.core",
     manifest: "manifest/core.v1.json",
     additionalFiles: Object.freeze([
+      // Keep canonical contracts together, as in the App Facade package.
+      "contract",
       "manifest/operation-timeouts.v1.json",
       "fixtures/operation-timeouts.conformance.json",
-      "contract/node-runtime-protocol-v1.json",
-      "contract/node-service-protocol-v1.json",
-      "contract/node-metadata-v2.md",
-      "contract/plugin-management-v1.md",
-      "contract/plugin-contributions-v1.md",
-      "contract/plugin-routing-v1.md",
       "schema/node-metadata.v2.schema.json",
-      "contract/recipient-id-v1.md",
-      "contract/host-management-v1.json",
-      "contract/host-permissions.md",
-      "contract/extension-sources-v1.md",
-      "contract/extension-preview-v1.md",
-      "contract/vacuum-map-v1.md",
     ]),
     schemas: Object.freeze({
       storage: "schema/storage.v1.schema.json",
