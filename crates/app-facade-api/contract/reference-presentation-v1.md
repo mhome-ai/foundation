@@ -31,5 +31,6 @@ rows and group capability resolution; this contract does not promise one DB quer
 
 The UI lazily caches types and items by Space/type and merges in-flight reads.
 Search remains client-side. Failed requests are retryable and are not successful
-empty catalogs. Space changes discard late results. Message reference identity and
-serialization remain unchanged. Legacy `/reference/*` request routes are retired.
+empty catalogs. Space changes discard late results. Chat reference serialization
+and decoding follow [chat-reference-v1.md](./chat-reference-v1.md). Legacy
+`/reference/*` request routes are retired.

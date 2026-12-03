@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "contract": "chat-reference-v1",
+  "parseHrefCases": [
+    {
+      "id": "entity_device",
+      "href": "meow://entity?type=basic.device.Device&id=dev_123",
+      "expected": {
+        "kind": "entity",
+        "type": "basic.device.Device",
+        "id": "dev_123"
+      }
+    },
+    {
+      "id": "entity_group",
+      "href": "meow://entity?type=basic.device.Device&id=g%3Aoffice-lights",
+      "expected": {
+        "kind": "entity",
+        "type": "basic.device.Device",
+        "id": "g:office-lights"
+      }
+    },
+    {
+      "id": "entity_opaque_id_special_chars_and_bare_plus",
+      "href": "meow://entity?type=basic.device.Device&id=provider%3Aa%26b%25c+d%2Be%281%29",
+      "expected": {
+        "kind": "entity",
+        "type": "basic.device.Device",
+        "id": "provider:a&b%c+d+e(1)"
+      }
+    },
+    {
+      "id": "automation_basic",
+      "href": "meow://automation?id=auto_456",
+      "expected": {
+        "kind": "automation",
+        "id": "auto_456"
+      }
+    },
+    {
+      "id": "widget_with_automation_and_alias",
+      "href": "meow://widget?type=data&id=w_1&automation=auto_9",
+      "expected": {
+        "kind": "widget",
+        "type": "basic.widget.DataWidget",
+        "id": "w_1",
+        "automationId": "auto_9"
+      }
+    },
+    {
+      "id": "route_relative",
+      "href": "meow://route?url=L25vdw",
+      "expected": {
+        "kind": "route",
+        "path": "/now"
+      }
+    },
+    {
+      "id": "shortcut_percent_encoded_with_placeholder",
+      "href": "meow://shortcut?phrase=Office%20lights%20to%20brightness%20%7B%7BNumber%7D%7D",
+      "expected": {
+        "kind": "shortcut",
+        "phrase": "Office lights to brightness {{Number}}"
+      }
+    },
+    {
+      "id": "shortcut_preserves_bare_plus",
+      "href": "meow://shortcut?phrase=AC+1%20degree",
+      "expected": {
+        "kind": "shortcut",
+        "phrase": "AC+1 degree"
+      }
+    },
+    {
+      "id": "suggestion_basic",
+      "href": "meow://suggestion?id=sug_789",
+      "expected": {
+        "kind": "suggestion",
+        "id": "sug_789"
+      }
+    },
+    {
+      "id": "reject_non_meow_scheme",
+      "href": "https://example.com/entity?type=basic.device.Device&id=1",
+      "expected": null
+    },
+    {
+      "id": "reject_unknown_kind",
+      "href": "meow://unknown?id=1",
+      "expected": null
+    },
+    {
+      "id": "reject_entity_missing_type",
+      "href": "meow://entity?id=dev_1",
+      "expected": null
+    },
+    {
+      "id": "reject_duplicate_param",
+      "href": "meow://automation?id=a1&id=a2",
+      "expected": null
+    },
+    {
+      "id": "reject_userinfo",
+      "href": "meow://user@automation?id=a1",
+      "expected": null
+    },
+    {
+      "id": "reject_port",
+      "href": "meow://automation:8080?id=a1",
+      "expected": null
+    },
+    {
+      "id": "reject_extra_path",
+      "href": "meow://automation/extra?id=a1",
+      "expected": null
+    },
+    {
+      "id": "reject_fragment",
+      "href": "meow://automation?id=a1#sec",
+      "expected": null
+    },
+    {
+      "id": "reject_malformed_percent",
+      "href": "meow://automation?id=%ZZ",
+      "expected": null
+    },
+    {
+      "id": "reject_route_protocol_relative",
+      "href": "meow://route?url=Ly9ldmlsLmNvbQ",
+      "expected": null
+    }
+  ],
+  "serializeCases": [
+    {
+      "id": "serialize_entity_with_special_chars",
+      "input": {
+        "kind": "entity",
+        "type": "basic.device.Device",
+        "id": "p:a&b%c+d(1)",
+        "label": "Lamp [1]\nDesk"
+      },
+      "expected": "[Lamp \\[1\\] Desk](meow://entity?type=basic.device.Device&id=p%3Aa%26b%25c%2Bd%281%29)"
+    },
+    {
+      "id": "serialize_entity_empty_label_never_exposes_id",
+      "input": {
+        "kind": "entity",
+        "type": "basic.device.Device",
+        "id": "secret_dev_id",
+        "label": ""
+      },
+      "expected": "[device](meow://entity?type=basic.device.Device&id=secret_dev_id)"
+    },
+    {
+      "id": "serialize_automation",
+      "input": {
+        "kind": "automation",
+        "id": "auto_1",
+        "label": "Good Night"
+      },
+      "expected": "[Good Night](meow://automation?id=auto_1)"
+    },
+    {
+      "id": "serialize_widget_with_automation",
+      "input": {
+        "kind": "widget",
+        "type": "basic.widget.ButtonWidget",
+        "id": "w_1",
+        "automationId": "auto_1",
+        "label": "Evening Lights"
+      },
+      "expected": "[Evening Lights](meow://widget?type=basic.widget.ButtonWidget&id=w_1&automation=auto_1)"
+    },
+    {
+      "id": "serialize_shortcut_phrase",
+      "input": {
+        "kind": "shortcut",
+        "phrase": "Office lights to brightness {{Number}}",
+        "label": "Want to set up a shortcut?"
+      },
+      "expected": "[Want to set up a shortcut?](meow://shortcut?phrase=Office%20lights%20to%20brightness%20%7B%7BNumber%7D%7D)"
+    },
+    {
+      "id": "serialize_suggestion",
+      "input": {
+        "kind": "suggestion",
+        "id": "sug_42",
+        "label": "Turn off forgotten hallway light"
+      },
+      "expected": "[Turn off forgotten hallway light](meow://suggestion?id=sug_42)"
+    }
+  ],
+  "projectionCases": [
+    {
+      "id": "inline_entity_device",
+      "input": "Turned on [Living Room Lamp](meow://entity?type=basic.device.Device&id=dev_1).",
+      "expected": "Turned on Living Room Lamp."
+    },
+    {
+      "id": "inline_group",
+      "input": "Dimmed [Office Lights](meow://entity?type=basic.device.Device&id=g%3Aoffice-1).",
+      "expected": "Dimmed Office Lights."
+    },
+    {
+      "id": "inline_automation",
+      "input": "Updated [Night Mode](meow://automation?id=auto_123).",
+      "expected": "Updated Night Mode."
+    },
+    {
+      "id": "inline_widget",
+      "input": "Added [Brightness](meow://widget?type=basic.widget.DataWidget&id=w_1&automation=auto_1).",
+      "expected": "Added Brightness."
+    },
+    {
+      "id": "inline_route",
+      "input": "Open [Now](meow://route?url=L25vdw) to inspect.",
+      "expected": "Open Now to inspect."
+    },
+    {
+      "id": "inline_suggestion",
+      "input": "Review [Evening Lights Suggestion](meow://suggestion?id=sug_1).",
+      "expected": "Review Evening Lights Suggestion."
+    },
+    {
+      "id": "inline_shortcut_encoded",
+      "input": "It's 72°F. [Want to set up a shortcut?](meow://shortcut?phrase=Office%20lights%20to%20brightness%20%7B%7BNumber%7D%7D)",
+      "expected": "It's 72°F. Want to set up a shortcut?"
+    },
+    {
+      "id": "inline_shortcut_angle_brackets",
+      "input": "Done. [Set up a shortcut?](<meow://shortcut?phrase=Office lights to brightness {{Number}}>)",
+      "expected": "Done. Set up a shortcut?"
+    },
+    {
+      "id": "inline_shortcut_unencoded_spaces_fallback",
+      "input": "Done. [Set up a shortcut?](meow://shortcut?phrase=Office lights to brightness {{Number}})",
+      "expected": "Done. Set up a shortcut?"
+    },
+    {
+      "id": "nested_markdown_and_unicode_in_label",
+      "input": "Check [**客厅灯** _主灯_](meow://entity?type=basic.device.Device&id=d1) ✅",
+      "expected": "Check **客厅灯** _主灯_ ✅"
+    },
+    {
+      "id": "escaped_brackets_in_label",
+      "input": "Opened [Lamp \\[1\\]](meow://entity?type=basic.device.Device&id=d1).",
+      "expected": "Opened Lamp \\[1\\]."
+    },
+    {
+      "id": "unknown_or_invalid_meow_still_strips_target",
+      "input": "See [My Object](meow://future_kind?id=secret_999) and [Broken](meow://entity?id=missing_type).",
+      "expected": "See My Object and Broken."
+    },
+    {
+      "id": "empty_label_uses_safe_kind_fallback",
+      "input": "Check [](meow://automation?id=secret_auto) and [](meow://entity?type=basic.device.Device&id=secret_dev).",
+      "expected": "Check automation and device."
+    },
+    {
+      "id": "autolink_never_leaks_internal_uri",
+      "input": "Open <meow://entity?type=basic.device.Device&id=secret_id> and <meow://automation?id=secret_2>.",
+      "expected": "Open device and automation."
+    },
+    {
+      "id": "internal_image_degrades_artifact_image_preserved",
+      "input": "![Lamp](meow://entity?type=basic.device.Device&id=d1) and ![Snap](meow-artifact://v3/img123)",
+      "expected": "Lamp and ![Snap](meow-artifact://v3/img123)"
+    },
+    {
+      "id": "external_links_preserved",
+      "input": "See [Docs](https://example.com/a?b=1&c=2) and [Mail](mailto:hi@example.com) with [Lamp](meow://entity?type=basic.device.Device&id=d1).",
+      "expected": "See [Docs](https://example.com/a?b=1&c=2) and [Mail](mailto:hi@example.com) with Lamp."
+    },
+    {
+      "id": "reference_style_link_and_definition",
+      "input": "Toggle [Lamp][r] and [Docs][ext].\n\n[r]: meow://entity?type=basic.device.Device&id=secret_1\n[ext]: https://example.com",
+      "expected": "Toggle Lamp and [Docs][ext].\n\n[ext]: https://example.com"
+    },
+    {
+      "id": "code_blocks_and_inline_code_preserved",
+      "input": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<MeowEntity id=\"x\" name=\"Y\"></MeowEntity>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<MeowShortcutSuggestion shortcut=\"s\">keep</MeowShortcutSuggestion>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal [Lamp](meow://entity?type=basic.device.Device&id=d1).",
+      "expected": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<MeowEntity id=\"x\" name=\"Y\"></MeowEntity>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<MeowShortcutSuggestion shortcut=\"s\">keep</MeowShortcutSuggestion>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal Lamp."
+    },
+    {
+      "id": "unclosed_backtick_does_not_suppress_projection",
+      "input": "Note ` unclosed backtick then [Lamp](meow://entity?type=basic.device.Device&id=d1).",
+      "expected": "Note ` unclosed backtick then Lamp."
+    },
+    {
+      "id": "legacy_xml_tags_and_multiline_shortcut",
+      "input": "Checked <MeowEntity type=\"basic.device.Device\" name=\"Kitchen &amp; Bar\" id=\"secret_1\"></MeowEntity>, <MeowAutomation id=\"secret_2\" name=\"\"></MeowAutomation>, <MeowWidget type=\"basic.widget.DataWidget\" id=\"secret_3\" name=\"Temp\"/>.\n<MeowShortcutSuggestion shortcut=\"weather\">\nWant a shortcut\nfor weather?\n</MeowShortcutSuggestion>",
+      "expected": "Checked Kitchen & Bar, automation, Temp.\nWant a shortcut\nfor weather?"
+    },
+    {
+      "id": "crlf_line_endings_preserved",
+      "input": "Line 1 [Lamp](meow://entity?type=basic.device.Device&id=d1)\r\nLine 2 [Night](meow://automation?id=a1)",
+      "expected": "Line 1 Lamp\r\nLine 2 Night"
+    },
+    {
+      "id": "opaque_id_special_chars",
+      "input": "Fixed [Sensor](meow://entity?type=basic.device.Device&id=p%3Aa%26b%25c+d%281%29).",
+      "expected": "Fixed Sensor."
+    }
+  ]
+}
