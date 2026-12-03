@@ -15,20 +15,21 @@ use core_api::{
     runtime_space::RuntimeSpacePolicy,
     RuntimeEnv,
 };
-use p256::ecdsa::SigningKey;
+use mhome_crypto::custody::P256Signer;
+use p256::ecdsa::VerifyingKey;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     path::PathBuf,
     sync::{Arc, RwLock},
 };
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Semaphore};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AuthorityState {
     host_id: String,
-    private_key: String,
+    host_key_id: String,
     authorization: AuthorizationSource,
     administrator_requests: BTreeMap<String, AdministratorRequest>,
     administrator_profiles: BTreeMap<String, AdministratorProfile>,
@@ -125,13 +126,35 @@ fn require_administrator(policy: &HostPolicy, actor: &ManagementActor) -> Result
 
 pub struct Authority {
     pub host_id: String,
-    key: SigningKey,
+    key: Arc<Identity>,
+    signing: Arc<Semaphore>,
     store: SecureFile<Option<AuthorityState>>,
     state: Arc<RwLock<AuthorityState>>,
     mutation: Arc<Mutex<()>>,
     pub keys: Arc<KeyCache>,
     binding: Option<crate::device_binding::Reader>,
 }
+
+/// The product owns key creation, recovery and reset. The supplied handle must
+/// retain the installation's exclusive owner lease, including in blocking calls.
+struct Identity {
+    signer: Arc<dyn P256Signer>,
+    public: VerifyingKey,
+}
+impl Identity {
+    fn verifying_key(&self) -> &VerifyingKey {
+        &self.public
+    }
+}
+
+/// Explicit trusted product initialization is distinct from an ordinary reopen.
+/// Neither mode creates a key; both require the product's existing signing handle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StateAccess {
+    Initialize,
+    Open,
+}
+
 impl Authority {
     pub async fn open(
         root: PathBuf,
@@ -139,19 +162,24 @@ impl Authority {
         mode: HostMode,
         env: RuntimeEnv,
         api_base: &str,
+        signer: Arc<dyn P256Signer>,
+        access: StateAccess,
     ) -> Result<Arc<Self>> {
         ensure!(
             mode != HostMode::SpaceDep,
             "dependent Host requires an explicit Client binding source"
         );
-        Self::open_source(root, host_id, mode, env, api_base, None).await
+        Self::open_source(root, host_id, mode, env, api_base, None, signer, access).await
     }
+    #[allow(clippy::too_many_arguments)]
     pub async fn open_dependent(
         root: PathBuf,
         host_id: String,
         env: RuntimeEnv,
         api_base: &str,
         binding: PathBuf,
+        signer: Arc<dyn P256Signer>,
+        access: StateAccess,
     ) -> Result<Arc<Self>> {
         Self::open_source(
             root,
@@ -160,9 +188,12 @@ impl Authority {
             env,
             api_base,
             Some(crate::device_binding::Reader::new(binding)),
+            signer,
+            access,
         )
         .await
     }
+    #[allow(clippy::too_many_arguments)]
     async fn open_source(
         root: PathBuf,
         host_id: String,
@@ -170,31 +201,42 @@ impl Authority {
         env: RuntimeEnv,
         api_base: &str,
         binding: Option<crate::device_binding::Reader>,
+        signer: Arc<dyn P256Signer>,
+        access: StateAccess,
     ) -> Result<Arc<Self>> {
         ensure!(
             !host_id.is_empty() && host_id != "unknown-host",
             "Host identity unavailable"
         );
-        ensure!(
-            root.join("identity.json").exists()
-                || (!root.join(crate::tls::KEY_FILE).exists()
-                    && !root.join(crate::tls::CERT_FILE).exists()),
-            "Host identity missing; refusing to replace existing TLS identity"
-        );
+        match std::fs::symlink_metadata(root.join(crate::tls::KEY_FILE)) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+            Ok(_) => anyhow::bail!(
+                "Host private-key export exists; explicit development reset is required"
+            ),
+        }
+        let key = Arc::new(Identity {
+            public: VerifyingKey::from_sec1_bytes(&signer.public_key_sec1())?,
+            signer,
+        });
+        let expected_key_id = key_id(key.verifying_key());
         let store = SecureFile::<Option<AuthorityState>>::new(root.join("identity.json"))?;
-        let exists = root.join("identity.json").exists();
         let load = store.clone();
         let id = host_id.clone();
+        let retained_identity = key.clone();
         let state = tokio::task::spawn_blocking(move || {
-            load.update(|saved| {
-                if saved.is_none() {
+            let _identity = retained_identity;
+            let state = match access {
+                StateAccess::Initialize => load.update(|saved| {
+                    // `None` can also be an existing null file. It is not a new
+                    // installation, and must not silently become unclaimed.
                     ensure!(
-                        !exists,
-                        "Host identity is empty; explicit reset is required"
+                        saved.is_none() && !load.path().try_exists()?,
+                        "Host state already exists; explicit reset is required"
                     );
-                    *saved = Some(AuthorityState {
+                    let state = AuthorityState {
                         host_id: id.clone(),
-                        private_key: encode_key(&new_key())?,
+                        host_key_id: expected_key_id.clone(),
                         authorization: if mode == HostMode::SpaceDep {
                             AuthorizationSource::Client { env }
                         } else {
@@ -205,44 +247,34 @@ impl Authority {
                         administrator_requests: BTreeMap::new(),
                         administrator_profiles: BTreeMap::new(),
                         completed_authorizations: BTreeMap::new(),
-                    });
+                    };
+                    *saved = Some(state.clone());
+                    Ok(state)
+                })?,
+                StateAccess::Open => load
+                    .read()?
+                    .context("Host state missing; explicit initialization is required")?,
+            };
+            ensure!(state.host_id == id, "Host security identity mismatch");
+            ensure!(
+                state.host_key_id == expected_key_id,
+                "Host signing key mismatch"
+            );
+            match &state.authorization {
+                AuthorizationSource::Client { env: saved_env } => ensure!(
+                    mode == HostMode::SpaceDep && *saved_env == env,
+                    "Host product mode or environment changed"
+                ),
+                AuthorizationSource::Host { policy } => {
+                    ensure!(mode != HostMode::SpaceDep, "Host product mode changed");
+                    policy.validate(mode)?;
+                    ensure!(
+                        policy.status(expected_key_id).env == env,
+                        "Host environment changed"
+                    );
                 }
-                let state = saved.as_ref().unwrap();
-                ensure!(state.host_id == id, "Host security identity mismatch");
-                match &state.authorization {
-                    AuthorizationSource::Client { env: saved_env } => ensure!(
-                        mode == HostMode::SpaceDep && *saved_env == env,
-                        "Host product mode or environment changed"
-                    ),
-                    AuthorizationSource::Host { policy } => {
-                        ensure!(mode != HostMode::SpaceDep, "Host product mode changed");
-                        policy.validate(mode)?;
-                        ensure!(
-                            policy
-                                .status(key_id(decode_key(&state.private_key)?.verifying_key()))
-                                .env
-                                == env,
-                            "Host environment changed"
-                        );
-                    }
-                }
-                Ok(state.clone())
-            })
-        })
-        .await??;
-        let export_root = root.clone();
-        let key = decode_key(&state.private_key)?;
-        let export_key = key.clone();
-        tokio::task::spawn_blocking(move || {
-            let (cert, key) = crate::tls::certificate(&export_key)?;
-            crate::secure_file::write_private_export(
-                &export_root.join(crate::tls::KEY_FILE),
-                key.as_bytes(),
-            )?;
-            crate::secure_file::write_private_export(
-                &export_root.join(crate::tls::CERT_FILE),
-                cert.as_bytes(),
-            )
+            }
+            Ok::<_, anyhow::Error>(state)
         })
         .await??;
         let api_base = api_base.to_owned();
@@ -254,6 +286,7 @@ impl Authority {
         Ok(Arc::new(Self {
             host_id,
             key,
+            signing: Arc::new(Semaphore::new(8)),
             store,
             state: Arc::new(RwLock::new(state)),
             mutation: Arc::new(Mutex::new(())),
@@ -265,24 +298,44 @@ impl Authority {
         public_key(self.key.verifying_key())
     }
 
+    /// Host-owned TLS or its restricted child-service broker only. Returning a
+    /// handle never exports key material or transfers installation ownership.
+    pub fn tls_signer(&self) -> Arc<dyn P256Signer> {
+        self.key.signer.clone()
+    }
+
+    async fn sign(
+        &self,
+        purpose: &'static str,
+        payload: impl Serialize + Send + 'static,
+    ) -> Result<String> {
+        let permit = self.signing.clone().acquire_owned().await?;
+        let key = self.key.clone();
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            sign_identity(&key, purpose, &payload)
+        })
+        .await?
+    }
+
     /// Called by the local installer only after selecting a verified Preview.
     /// This is Host provenance, not a publisher signature or a Space grant.
-    pub fn plugin_preview_proof(&self, manifest_sha256: String) -> Result<String> {
+    pub async fn plugin_preview_proof(&self, manifest_sha256: String) -> Result<String> {
         use core_api::plugin_preview::{is_sha256, PluginPreviewProof, PLUGIN_PREVIEW_PROOF_TYPE};
         ensure!(
             is_sha256(&manifest_sha256),
             "Invalid Preview content digest"
         );
         let status = self.status()?;
-        sign_jws(
-            &self.key,
+        self.sign(
             PLUGIN_PREVIEW_PROOF_TYPE,
-            &PluginPreviewProof {
+            PluginPreviewProof {
                 host_id: self.host_id.clone(),
                 env: status.env,
                 manifest_sha256,
             },
         )
+        .await
     }
     pub async fn request_device_reset(&self) -> Result<()> {
         let state = self
@@ -345,8 +398,10 @@ impl Authority {
         let gate = self.mutation.clone().lock_owned().await;
         let store = self.store.clone();
         let cached = self.state.clone();
+        let identity = self.key.clone();
         tokio::task::spawn_blocking(move || {
             let _gate = gate;
+            let _identity = identity;
             let (state, result) = store.update(|saved| {
                 let state = saved.as_mut().context("Host security state missing")?;
                 let result = change(state)?;
@@ -372,10 +427,9 @@ impl Authority {
             "invalid claim exchange hash"
         );
         let now = unix_seconds();
-        sign_jws(
-            &self.key,
+        self.sign(
             CHALLENGE_TYPE,
-            &HostChallenge {
+            HostChallenge {
                 device_binding: self
                     .binding
                     .as_ref()
@@ -390,6 +444,7 @@ impl Authority {
                 exp: now + ACCESS_TTL_SECONDS,
             },
         )
+        .await
     }
     async fn cloud_claims<T: DeserializeOwned>(&self, token: &str, purpose: &str) -> Result<T> {
         // An unverified ID only selects from the configured cloud directory.
@@ -550,15 +605,15 @@ impl Authority {
         let current = self.binding.as_ref().unwrap().read()?;
         ensure!(current == expected, "Client binding has not been committed");
         let grant: ClaimClaims = self.cloud_claims(&request.proof, CLAIM_TYPE).await?;
-        sign_jws(
-            &self.key,
+        self.sign(
             RECEIPT_TYPE,
-            &AuthorizationReceipt {
+            AuthorizationReceipt {
                 proof: request.proof.clone(),
                 status: self.status()?,
                 user_id: grant.sub,
             },
         )
+        .await
     }
 
     /// Only the applicant identity is trusted here. No management permission is granted.
@@ -627,7 +682,7 @@ impl Authority {
             };
             let already_member = is_administrator(state.policy()?, &claims.sub);
             let receipt = if already_member {
-                Some(sign_jws(
+                Some(sign_identity(
                     &key,
                     RECEIPT_TYPE,
                     &AuthorizationReceipt {
@@ -743,7 +798,7 @@ impl Authority {
                 state
                     .administrator_profiles
                     .insert(request.user_id.clone(), request.profile.clone());
-                request.receipt = Some(sign_jws(
+                request.receipt = Some(sign_identity(
                     &key,
                     RECEIPT_TYPE,
                     &AuthorizationReceipt {
@@ -789,14 +844,14 @@ fn prune(state: &mut AuthorityState, now: u64) {
 }
 fn receipt(
     state: &mut AuthorityState,
-    key: &SigningKey,
+    key: &Identity,
     id: String,
     exchange_hash: Option<String>,
     proof: String,
     user: String,
     expires_at: u64,
 ) -> Result<String> {
-    let signed = sign_jws(
+    let signed = sign_identity(
         key,
         RECEIPT_TYPE,
         &AuthorizationReceipt {
@@ -817,9 +872,16 @@ fn receipt(
     Ok(signed)
 }
 
+fn sign_identity(key: &Identity, purpose: &str, payload: &impl Serialize) -> Result<String> {
+    mhome_crypto::sign_jws_with(key.signer.as_ref(), purpose, payload)
+}
+
 #[cfg(test)]
 #[path = "authority_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod custody_tests;
 
 fn proof_digest(bytes: &[u8]) -> String {
     use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};

@@ -2,8 +2,9 @@
 
 Shared Host management policy, cloud-token validation rules and Host TLS identity.
 The canonical wire types live in `core_api::host::access`. The optional `authority`
-feature owns server-side JWT verification, persistent Host identity and administrator
-ACLs. Platform adapters own runtime lifecycle and transport wiring.
+feature owns server-side JWT verification, public Host identity metadata and
+administrator ACLs. Platform adapters own the signing store, installation lifecycle
+and transport wiring.
 
 - `policy`: fixed `admin`, `spaceSelf` or `spaceDep` mode, current admin ACL or one Space,
   binding generation, permissions and effective service runtime policy.
@@ -48,7 +49,23 @@ also enforces the patched `crypto-bigint` dependency floor for downstream builds
 `tests/crypto_compatibility.rs` uses 0.13 only as a test oracle for old keys and
 signatures; it is excluded from normal runtime dependencies.
 
-## Host TLS and native files
+## Host key ownership and TLS
+
+Host Auth 2.0 requires a product-supplied `P256Signer` and explicit
+`authority::StateAccess` when opening an Authority. `Initialize` creates only a
+new public identity/ACL record; `Open` requires an existing record and checks its
+Host ID, key ID, environment and product mode. Missing, corrupt, null or old
+private-key state is an error. No key is created, exported, converted or silently
+replaced by Authority. Existing development identities require an explicit reset.
+
+The product must retain its exclusive installation lease in every supplied
+signing handle, coordinate key creation with initialization, and stop/drain its
+writers before explicit key reset. This library does not select an OS store or
+claim that these product lifecycle adapters have already migrated. Authority
+retains its handle through cancelled blocking writes/signing. Challenge, receipt
+and Preview signing use the injected handle on blocking workers; Preview proof
+creation is now asynchronous. Direct signing admits at most eight workers per
+Authority; ACL mutations remain serialized through their durable write gate.
 
 `certificate_with_signer` creates only a public Host certificate using an injected
 `P256Signer`. Certificate creation may block and belongs on the owner's blocking
@@ -56,18 +73,21 @@ worker. `server_config_with_signing_key` accepts that public certificate and eit
 the direct platform TLS key adapter or a child-service broker handle. It verifies
 their public keys match before configuring TLS 1.3. No private PEM is required by
 these entrypoints. Listener handshakes still use the bounded `tls-server` worker.
-The product Authority and child-service callers have not switched to these
-entrypoints yet; their current private-file path is described below.
+The product prepares its public certificate and provides `tls_signer()` to the
+direct TLS adapter or restricted child-service broker. Authority no longer writes
+`host-key.pem` or `host-cert.pem`. Native product adoption and publication are
+separate from this shared-library source milestone.
 
 Pinned Host LAN clients and servers use TLS 1.3 only. TLS 1.2 peers are rejected
 before application requests; public HTTPS keeps its independent transport policy.
 Android consumers require Android 10 (API 29) or later for the system provider.
 
-`tls` exports a self-signed server certificate from the existing Host P-256 identity.
-The Host prepares `identity.json`, `host-key.pem` and `host-cert.pem` under
-`<workdir>/security/host/` before starting independently listening services.
-Production uses `~/.meow/security/host/`; development and E2E retain their isolated
-workdirs. Core/Node business identity keys remain independent of Host management.
+The product keeps `identity.json` and its public certificate under its isolated
+Host security root. Child services receive only that certificate and a broker
+handle. Core/Node business identity keys remain independent of Host management.
+The low-level PEM TLS helpers still exist for consumers not yet cut over; they
+are not used by Authority and do not initialize an identity. Remove their product
+uses during the coordinated Native consumer migration.
 
 `PeerPin::trusted` verifies the authenticated Host public key and TLS handshake
 signature. It does not depend on a LAN DNS name, public CA or offline device clock.

@@ -5,6 +5,7 @@ use core_api::{
     host::auth::{SigningKey as CloudKey, SigningKeySet},
     runtime_space::SpaceIdentity,
 };
+use p256::ecdsa::SigningKey;
 use std::collections::BTreeSet;
 
 struct Fixture {
@@ -37,6 +38,8 @@ async fn reopen_with_keys(f: &Fixture, set: SigningKeySet) -> Result<Arc<Authori
         HostMode::Admin,
         RuntimeEnv::Prod,
         "https://127.0.0.1:1/api/v1",
+        f.host.tls_signer(),
+        StateAccess::Open,
     )
     .await
 }
@@ -289,6 +292,8 @@ impl Fixture {
                 RuntimeEnv::Prod,
                 "https://127.0.0.1:1/api/v1",
                 root.path().join("device-binding.json"),
+                Arc::new(new_key()),
+                StateAccess::Initialize,
             )
             .await
         } else {
@@ -298,6 +303,8 @@ impl Fixture {
                 mode,
                 RuntimeEnv::Prod,
                 "https://127.0.0.1:1/api/v1",
+                Arc::new(new_key()),
+                StateAccess::Initialize,
             )
             .await
         }
@@ -399,6 +406,8 @@ async fn first_claim_is_durable_idempotent_and_requires_the_direct_exchange_secr
         HostMode::Admin,
         RuntimeEnv::Prod,
         "https://127.0.0.1:1/api/v1",
+        f.host.tls_signer(),
+        StateAccess::Open,
     )
     .await
     .unwrap();
@@ -409,7 +418,9 @@ async fn first_claim_is_durable_idempotent_and_requires_the_direct_exchange_secr
         "host".into(),
         HostMode::SpaceSelf,
         RuntimeEnv::Prod,
-        "https://127.0.0.1:1/api/v1"
+        "https://127.0.0.1:1/api/v1",
+        f.host.tls_signer(),
+        StateAccess::Open,
     )
     .await
     .is_err());
@@ -697,6 +708,8 @@ async fn repeated_requests_keep_deadline_and_applicants_see_only_their_own_reque
         HostMode::Admin,
         RuntimeEnv::Prod,
         "https://127.0.0.1:1/api/v1",
+        f.host.tls_signer(),
+        StateAccess::Open,
     )
     .await
     .unwrap();

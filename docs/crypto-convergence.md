@@ -454,3 +454,17 @@ the identity. The broker handshake also exercises an IP address without SNI.
 Product Authority persistence, installation-owner drain/reset and Core/Node
 private-file consumer replacement remain pending. These entrypoints make that
 cutover possible; they do not claim that product private-key exports are removed.
+
+Authority custody source preparation (2026-12-03): Host Auth 2.0 removes private
+key creation, JSON persistence and PEM export from Authority. Its caller supplies
+a signing handle and explicitly selects new-state initialization or existing-state
+open. Reopen requires matching public key/Host/environment/product metadata;
+absent, corrupt or old state is not replaced. Claim, administrator and Preview
+proofs use the handle; synchronous platform work runs off the async executor.
+Cancelled signing and ACL writes retain the handle through their actual completion.
+The product must supply a handle retaining its exclusive installation lease and
+coordinate key creation, restart recovery, shutdown and reset. Native consumers
+still use the previous published API until that coordinated source cutover.
+This breaking Rust API is prepared as 2.0.0, without an old-state reader; publishing
+that major version requires its own frozen version approval. It is not part of
+the already captured Host Auth 1.21.0 publication run.
