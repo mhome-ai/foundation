@@ -28,6 +28,58 @@ pub struct LastExecution {
 
 pub const NAMES_GET_TARGET: &str = "/app/presentation/automation/names/get";
 pub const LIST_TARGET: &str = "/app/presentation/automation/list";
+pub const GROUP_CANDIDATES_LIST: &str = "/app/presentation/automation/group-candidates/list";
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GroupCandidatesInput {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupCandidate {
+    pub entity_id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GroupCandidatesOutput {
+    pub candidates: Vec<GroupCandidate>,
+}
+
+#[cfg(test)]
+mod group_candidates_tests {
+    use super::*;
+    #[test]
+    fn candidates_are_a_source_free_space_read_with_strict_input() {
+        assert!(serde_json::from_value::<GroupCandidatesInput>(serde_json::json!({})).is_ok());
+        for input in [
+            serde_json::json!({"spaceId":"other"}),
+            serde_json::json!({"mode":"full"}),
+        ] {
+            assert!(serde_json::from_value::<GroupCandidatesInput>(input).is_err());
+        }
+        assert_eq!(
+            crate::authorization::required(GROUP_CANDIDATES_LIST),
+            Some(crate::authorization::OperationPolicy::SpaceRead)
+        );
+        let data = serde_json::to_value(GroupCandidatesOutput {
+            candidates: vec![GroupCandidate {
+                entity_id: "a1".into(),
+                name: "Evening".into(),
+            }],
+        })
+        .unwrap();
+        assert_eq!(
+            data,
+            serde_json::json!({"candidates":[{"entityId":"a1","name":"Evening"}]})
+        );
+        assert_eq!(
+            crate::response::essential(GROUP_CANDIDATES_LIST, &data),
+            data
+        );
+        assert!(crate::routing::route_policy_for_target(GROUP_CANDIDATES_LIST).is_some());
+    }
+}
 pub const OVERVIEW_GET_TARGET: &str = "/app/presentation/automation/overview/get";
 pub const PLACEMENTS_GET_TARGET: &str = "/app/presentation/automation/placements/get";
 

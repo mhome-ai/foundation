@@ -430,9 +430,6 @@
           "snapshotId": "v1",
           "createdAt": 90,
           "description": "Prior behavior",
-          "script": {
-            "script": "private"
-          },
           "automationType": "TASK_FLOW"
         }
       ]

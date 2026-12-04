@@ -8,6 +8,7 @@ Full and Essential use the same business read scope; UI requests Full.
 | --- | --- | --- |
 | `/app/presentation/automation/names/get` | `{ids}`: one or more selected, trimmed/deduplicated IDs | `{automations: {id: label}}`. Missing IDs omitted. Selected definition metadata only; no source downloads, parsing, state, history or graph reads. |
 | `/app/presentation/automation/list` | `{type: "RECURRING" \| "TASK_FLOW"}` | `{automations}`: current-type regular user programs, with labels, runnable/last-execution/expiry metadata, enabled/running/blocked, last-run `timestamp`, status timestamps and tags. No temporary-program, Group, Widget, snapshot, graph or authored-source expansion. |
+| `/app/presentation/automation/group-candidates/list` | `{}` | `{candidates:[{entityId,name}]}`: runnable regular Recurring programs eligible for Automation Groups. Uses the same eligibility predicate as membership validation; excludes temporary, generated and Group IDs. Reads stored metadata only, without source, runtime state or history. UI displays the returned candidates without rebuilding eligibility. |
 | `/app/presentation/automation/overview/get` | `{automationId}`: nonblank, trimmed | `{id,name,type,enabled,runnable,lastExecution,blocked,saveIncomplete?,widgets}`. Selected metadata, status, cloud quota display state and owned Widget configuration/current values. No source, graph traversal, running history or snapshots. Missing definition is not-found. |
 | `/app/presentation/automation/placements/get` | `{automationId}`: nonblank, trimmed | `{canvases:[{id,name,containsAutomation}]}`. Matches both owned Widget-to-Card relations and dedicated Automation Cards by `meta.automationId`, against Canvas leaf IDs including composition members. Backends read current-Space Card records to resolve these business references; responses contain only Canvas labels and membership flags. Retains existing default-canvas initialization when the Space has none. |
 
@@ -40,7 +41,7 @@ The frontend loads only the active list type, caches visited types within the
 active Space, applies realtime events to loaded rows, and invalidates inactive
 caches on incomplete updates or reconnect. Unloaded tab counts are unknown,
 not zero. Overview and placements are separate on-demand reads. Snapshot panels
-continue using `/app/automation/snapshot/list` only when opened.
+continue using `/app/automation/snapshot/list` only when opened. This endpoint returns the newest 100 saved version summaries in both Full and Essential, never executable source or restore configuration. Rollback loads the selected source internally; backup/sync retain independent complete readers.
 
 Automation detail includes `runnable` from its already-loaded definition; Group
 entries omit it. Automation status exposes the current revision's `lastExecution`, when known,
@@ -124,3 +125,5 @@ internal context/condition evaluation and wait setup/cleanup may remain generic.
 unclassified fatal runtime fault must not reuse a prior handled action's reason.
 Old generated Plans can remain generic until normal regeneration; no automatic
 migration is required. The summary is independent of diagnostic-log retention.
+
+Selected definition detail parses saved YAML only when its declared metadata is required. Failed optional parsing preserves the known definition and source/hash, attaches an ID-scoped problem, and omits unknown inputVars/descriptionTemplate. Corrupt stored JSON is not an empty source or capability list; strict dependent operations fail rather than rewriting fabricated values. No derived-metadata cache or extra database fields are required.

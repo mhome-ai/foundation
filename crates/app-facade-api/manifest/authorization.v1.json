@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.187.0",
+  "contractVersion": "1.188.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -242,6 +242,7 @@
     "/app/presentation/automation/generated/enable": "spaceWrite",
     "/app/presentation/automation/generated/run": "spaceWrite",
     "/app/presentation/automation/list": "spaceRead",
+    "/app/presentation/automation/group-candidates/list": "spaceRead",
     "/app/presentation/automation/names/get": "spaceRead",
     "/app/presentation/automation/overview/cancel": "spaceWrite",
     "/app/presentation/automation/overview/config/provide": "spaceWrite",
