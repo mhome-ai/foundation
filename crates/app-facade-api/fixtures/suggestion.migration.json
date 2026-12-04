@@ -80,6 +80,9 @@
           "excerpt": "The user selected brightness 30 after brightness 80"
         }
       ],
+      "audience": {
+        "kind": "space"
+      },
       "id": "pending",
       "spaceId": "space",
       "runId": "run",
@@ -109,6 +112,12 @@
           "excerpt": "The user selected brightness 30 after brightness 80"
         }
       ],
+      "audience": {
+        "kind": "users",
+        "userIds": [
+          "fixture-user"
+        ]
+      },
       "id": "resolved",
       "spaceId": "space",
       "runId": "run",

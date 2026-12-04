@@ -768,6 +768,72 @@
           "resourceIds": {}
         }
       }
+    },
+    {
+      "name": "space audience",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "space"
+      }
+    },
+    {
+      "name": "users audience",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "users",
+        "userIds": [
+          "fixture-alice",
+          "fixture-bob"
+        ]
+      }
+    },
+    {
+      "name": "targeted user automation draft",
+      "type": "AutomationDraft",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Desk reminder",
+        "summary": "Remind Alice when the desk lamp stays on late",
+        "reasons": [
+          "Alice repeatedly turned off her study desk lamp after midnight"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-2",
+            "occurredAt": 1200,
+            "excerpt": "Alice turned off Desk Lamp at 00:15"
+          }
+        ],
+        "audience": {
+          "kind": "users",
+          "userIds": [
+            "fixture-alice"
+          ]
+        },
+        "request": "Turn off Alice's desk lamp after midnight"
+      }
+    },
+    {
+      "name": "targeted user suggestion summary",
+      "type": "SuggestionSummary",
+      "value": {
+        "id": "fixture-suggestion-2",
+        "type": "AUTOMATION",
+        "version": 1,
+        "title": "Desk reminder",
+        "summary": "Remind Alice when the desk lamp stays on late",
+        "audience": {
+          "kind": "users",
+          "userIds": [
+            "fixture-alice"
+          ]
+        },
+        "status": "PENDING",
+        "createdAt": 2000,
+        "updatedAt": 2000
+      }
     }
   ],
   "invalid": [
@@ -1543,6 +1609,105 @@
           },
           "resourceIds": {},
           "feedback": "already done"
+        }
+      }
+    },
+    {
+      "name": "users audience rejects empty userIds",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "users",
+        "userIds": []
+      }
+    },
+    {
+      "name": "users audience rejects blank userId",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "users",
+        "userIds": [
+          "   "
+        ]
+      }
+    },
+    {
+      "name": "users audience rejects duplicate userIds",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "users",
+        "userIds": [
+          "fixture-alice",
+          "fixture-alice"
+        ]
+      }
+    },
+    {
+      "name": "space audience rejects userIds",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "space",
+        "userIds": [
+          "fixture-alice"
+        ]
+      }
+    },
+    {
+      "name": "audience rejects unknown kind",
+      "type": "SuggestionAudience",
+      "value": {
+        "kind": "everyone"
+      }
+    },
+    {
+      "name": "draft rejects null audience",
+      "type": "AutomationDraft",
+      "value": {
+        "type": "AUTOMATION",
+        "operation": "CREATE",
+        "title": "Evening lighting",
+        "summary": "Suggest a lower evening brightness",
+        "reasons": [
+          "Observed manual adjustments"
+        ],
+        "evidence": [
+          {
+            "sourceType": "BEHAVIOR",
+            "sourceId": "fixture-operation-1",
+            "occurredAt": 1000,
+            "excerpt": "Brightness 30"
+          }
+        ],
+        "audience": null,
+        "request": "Use lower evening brightness"
+      }
+    },
+    {
+      "name": "summary rejects empty users audience",
+      "type": "SuggestionSummary",
+      "value": {
+        "id": "fixture-suggestion-2",
+        "type": "AUTOMATION",
+        "version": 1,
+        "title": "Desk reminder",
+        "summary": "Remind Alice when the desk lamp stays on late",
+        "audience": {
+          "kind": "users",
+          "userIds": []
+        },
+        "status": "PENDING",
+        "createdAt": 2000,
+        "updatedAt": 2000
+      }
+    },
+    {
+      "name": "generate input rejects audience field",
+      "type": "GenerateInput",
+      "value": {
+        "audience": {
+          "kind": "users",
+          "userIds": [
+            "fixture-alice"
+          ]
         }
       }
     }

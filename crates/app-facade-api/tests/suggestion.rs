@@ -9,6 +9,7 @@ fn draft_value() -> Value {
         "reasons":["The recorded manual adjustments suggest a lower setting"],
         "evidence":[{"sourceType":"BEHAVIOR","sourceId":"operation-1",
             "occurredAt":1000,"excerpt":"User adjusted brightness from 80 to 30"}],
+        "audience":{"kind":"space"},
         "request":"Dim the lights in the evening", "relatedAutomationIds":["related-1"]
     })
 }
@@ -301,7 +302,8 @@ fn typed_valid(name: &str, value: Value) -> bool {
         "SuggestionRun" => checked!(SuggestionRun),
         "SuggestionSettings" => checked!(SuggestionSettings),
         "SaveSettingsInput" => checked!(SaveSettingsInput),
-        "SuggestionSummary" => serde_json::from_value::<SuggestionSummary>(value).is_ok(),
+        "SuggestionAudience" => checked!(SuggestionAudience),
+        "SuggestionSummary" => checked!(SuggestionSummary),
         _ => panic!("unhandled fixture {name}"),
     }
 }
@@ -388,6 +390,7 @@ fn extension_content_cannot_shadow_common_fields_or_misdeclare_its_type() {
     for value in [
         json!({"type":"TEST","title":"shadow"}),
         json!({"type":"TEST","version":5}),
+        json!({"type":"TEST","audience":{"kind":"space"}}),
         json!({"type":"OTHER"}),
         json!([]),
     ] {
@@ -396,6 +399,7 @@ fn extension_content_cannot_shadow_common_fields_or_misdeclare_its_type() {
             summary: draft.summary.clone(),
             reasons: draft.reasons.clone(),
             evidence: draft.evidence.clone(),
+            audience: SuggestionAudience::space(),
             expires_at: None,
             content: Extension(value),
         };
@@ -478,4 +482,83 @@ fn automatic_schedule_waits_a_full_interval_and_has_no_calendar_semantics() {
     }
     .validate()
     .is_err());
+}
+
+#[test]
+fn audience_defaults_to_space_enforces_principal_matrix_and_validates_resolution_actor() {
+    use conversation_api::ClientPrincipal;
+
+    // Omitted audience defaults to Space and serializes explicitly as Space.
+    let mut omitted = suggestion_value();
+    omitted.as_object_mut().unwrap().remove("audience");
+    let parsed: AutomationSuggestion = serde_json::from_value(omitted).unwrap();
+    parsed.validate().unwrap();
+    assert_eq!(parsed.draft.audience, SuggestionAudience::space());
+    assert_eq!(parsed.summary().audience, SuggestionAudience::space());
+    assert_eq!(
+        serde_json::to_value(&parsed).unwrap()["audience"],
+        json!({"kind": "space"})
+    );
+
+    let alice = ClientPrincipal::User {
+        user_id: "alice".into(),
+    };
+    let bob = ClientPrincipal::User {
+        user_id: "bob".into(),
+    };
+    let space_panel = ClientPrincipal::Space {
+        tenant_id: "tenant-1".into(),
+        space_id: "space-1".into(),
+    };
+    let other_space_panel = ClientPrincipal::Space {
+        tenant_id: "tenant-1".into(),
+        space_id: "space-2".into(),
+    };
+
+    let space_aud = SuggestionAudience::space();
+    assert!(space_aud.allows(&alice, "tenant-1", "space-1"));
+    assert!(space_aud.allows(&bob, "tenant-1", "space-1"));
+    assert!(space_aud.allows(&space_panel, "tenant-1", "space-1"));
+    assert!(!space_aud.allows(&other_space_panel, "tenant-1", "space-1"));
+
+    let alice_only = SuggestionAudience::users(["alice"]);
+    alice_only.validate().unwrap();
+    assert!(alice_only.allows(&alice, "tenant-1", "space-1"));
+    assert!(!alice_only.allows(&bob, "tenant-1", "space-1"));
+    assert!(!alice_only.allows(&space_panel, "tenant-1", "space-1"));
+
+    // Resolution actor on a targeted Users Suggestion must belong to its audience.
+    let mut targeted = suggestion_value();
+    targeted["audience"] = json!({"kind": "users", "userIds": ["alice"]});
+    targeted["status"] = json!("DISMISSED");
+    targeted["resolution"] = json!({
+        "action": "DISMISS",
+        "operationId": "op-1",
+        "handledAt": 2000,
+        "actor": {"kind": "user", "userId": "bob"}
+    });
+    assert!(
+        serde_json::from_value::<AutomationSuggestion>(targeted.clone())
+            .unwrap()
+            .validate()
+            .is_err()
+    );
+
+    targeted["resolution"]["actor"] = json!({
+        "kind": "space",
+        "tenantId": "tenant-1",
+        "spaceId": "space-1"
+    });
+    assert!(
+        serde_json::from_value::<AutomationSuggestion>(targeted.clone())
+            .unwrap()
+            .validate()
+            .is_err()
+    );
+
+    targeted["resolution"]["actor"] = json!({"kind": "user", "userId": "alice"});
+    serde_json::from_value::<AutomationSuggestion>(targeted)
+        .unwrap()
+        .validate()
+        .unwrap();
 }

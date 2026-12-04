@@ -3,6 +3,44 @@
   "$id": "https://mhome.ai/schema/suggestion.v1.schema.json",
   "$comment": "Generic envelopes validate common fields only. Writers must also validate a registered type; AUTOMATION is the first production type. Timestamps and version are safe JSON integers. Cross-field time and authorization checks remain required.",
   "$defs": {
+    "SuggestionAudience": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "space"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "users"
+            },
+            "userIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "userIds"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "Evidence": {
       "type": "object",
       "properties": {
@@ -213,6 +251,12 @@
           },
           "minItems": 1
         },
+        "audience": {
+          "$ref": "#/$defs/SuggestionAudience",
+          "default": {
+            "kind": "space"
+          }
+        },
         "expiresAt": {
           "anyOf": [
             {
@@ -264,6 +308,12 @@
             "$ref": "#/$defs/Evidence"
           },
           "minItems": 1
+        },
+        "audience": {
+          "$ref": "#/$defs/SuggestionAudience",
+          "default": {
+            "kind": "space"
+          }
         },
         "expiresAt": {
           "anyOf": [
@@ -434,6 +484,12 @@
           },
           "minItems": 1
         },
+        "audience": {
+          "$ref": "#/$defs/SuggestionAudience",
+          "default": {
+            "kind": "space"
+          }
+        },
         "expiresAt": {
           "anyOf": [
             {
@@ -549,6 +605,12 @@
             "$ref": "#/$defs/Evidence"
           },
           "minItems": 1
+        },
+        "audience": {
+          "$ref": "#/$defs/SuggestionAudience",
+          "default": {
+            "kind": "space"
+          }
         },
         "expiresAt": {
           "anyOf": [
@@ -908,6 +970,12 @@
         "summary": {
           "type": "string",
           "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "audience": {
+          "$ref": "#/$defs/SuggestionAudience",
+          "default": {
+            "kind": "space"
+          }
         },
         "status": {
           "enum": [

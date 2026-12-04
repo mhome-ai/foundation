@@ -7,7 +7,7 @@
 use crate::{FacadeResponse, FacadeStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const GENERATE: &str = "/app/suggestion/generate";
 pub const GENERATION_GET: &str = "/app/suggestion/generation/get";
@@ -152,6 +152,116 @@ pub struct Evidence {
     pub excerpt: String,
 }
 
+/// Stable visibility audience for a Suggestion within its owning Space.
+///
+/// Space-wide (`Space`) is the default and mainstream audience. Targeted
+/// `Users` Suggestions are rare and restricted strictly to the listed Space
+/// members (hidden from other members and from shared Space principals).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum SuggestionAudience {
+    Space {},
+    Users {
+        #[serde(rename = "userIds")]
+        user_ids: Vec<String>,
+    },
+}
+
+impl Default for SuggestionAudience {
+    fn default() -> Self {
+        Self::Space {}
+    }
+}
+
+impl SuggestionAudience {
+    pub fn space() -> Self {
+        Self::Space {}
+    }
+
+    pub fn users(user_ids: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self::Users {
+            user_ids: user_ids.into_iter().map(Into::into).collect(),
+        }
+    }
+
+    pub fn is_space(&self) -> bool {
+        matches!(self, Self::Space {})
+    }
+
+    pub fn user_ids(&self) -> &[String] {
+        match self {
+            Self::Space {} => &[],
+            Self::Users { user_ids } => user_ids,
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), &'static str> {
+        match self {
+            Self::Space {} => Ok(()),
+            Self::Users { user_ids } => {
+                if user_ids.is_empty() || user_ids.iter().any(|id| blank(id)) {
+                    return Err("Suggestion users audience requires nonblank userIds");
+                }
+                let mut seen = BTreeSet::new();
+                if user_ids.iter().any(|id| !seen.insert(id.as_str())) {
+                    return Err("Suggestion users audience must not contain duplicate userIds");
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Enforce audience visibility after ingress has verified Space access.
+    /// Shared Space principals only access Space-wide Suggestions; targeted
+    /// `Users` Suggestions remain private to listed users.
+    pub fn allows(
+        &self,
+        principal: &conversation_api::ClientPrincipal,
+        tenant_id: &str,
+        space_id: &str,
+    ) -> bool {
+        match principal {
+            conversation_api::ClientPrincipal::User { user_id } => {
+                !blank(user_id)
+                    && match self {
+                        Self::Space {} => true,
+                        Self::Users { user_ids } => user_ids.iter().any(|id| id == user_id),
+                    }
+            }
+            conversation_api::ClientPrincipal::Space {
+                tenant_id: principal_tenant,
+                space_id: principal_space,
+            } => {
+                matches!(self, Self::Space {})
+                    && !blank(tenant_id)
+                    && !blank(space_id)
+                    && principal_tenant == tenant_id
+                    && principal_space == space_id
+            }
+        }
+    }
+
+    fn allows_resolution_actor(
+        &self,
+        actor: &conversation_api::ClientPrincipal,
+        space_id: &str,
+    ) -> bool {
+        match actor {
+            conversation_api::ClientPrincipal::User { user_id } => {
+                !blank(user_id)
+                    && match self {
+                        Self::Space {} => true,
+                        Self::Users { user_ids } => user_ids.iter().any(|id| id == user_id),
+                    }
+            }
+            conversation_api::ClientPrincipal::Space {
+                tenant_id,
+                space_id: actor_space,
+            } => matches!(self, Self::Space {}) && !blank(tenant_id) && actor_space == space_id,
+        }
+    }
+}
+
 pub trait SuggestionContent: Serialize {
     fn suggestion_type(&self) -> &str;
     fn validate(&self) -> Result<(), &'static str>;
@@ -164,6 +274,8 @@ pub struct SuggestionDraft<C> {
     pub summary: String,
     pub reasons: Vec<String>,
     pub evidence: Vec<Evidence>,
+    #[serde(default)]
+    pub audience: SuggestionAudience,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<u64>,
     #[serde(flatten)]
@@ -180,6 +292,7 @@ impl<C: SuggestionContent> SuggestionDraft<C> {
         {
             return Err("A Suggestion requires a title, summary, reasons and evidence");
         }
+        self.audience.validate()?;
         if !upper_name(self.content.suggestion_type()) {
             return Err("Suggestion type must use UPPER_CASE");
         }
@@ -224,6 +337,7 @@ const RESERVED_FIELDS: &[&str] = &[
     "summary",
     "reasons",
     "evidence",
+    "audience",
     "expiresAt",
     "resolution",
 ];
@@ -303,13 +417,10 @@ impl<C: SuggestionContent> Suggestion<C> {
             }
             if blank(&resolution.action)
                 || blank(&resolution.operation_id)
-                || match &resolution.actor {
-                    conversation_api::ClientPrincipal::User { user_id } => blank(user_id),
-                    conversation_api::ClientPrincipal::Space {
-                        tenant_id,
-                        space_id,
-                    } => blank(tenant_id) || space_id != &self.space_id,
-                }
+                || !self
+                    .draft
+                    .audience
+                    .allows_resolution_actor(&resolution.actor, &self.space_id)
                 || resolution.handled_at < self.created_at
                 || resolution.handled_at > self.updated_at
                 || resolution
@@ -429,6 +540,8 @@ pub struct SuggestionSummary {
     pub version: u64,
     pub title: String,
     pub summary: String,
+    #[serde(default)]
+    pub audience: SuggestionAudience,
     pub status: SuggestionStatus,
     /// Outcome of the completed handling, independent of lifecycle status.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -439,6 +552,27 @@ pub struct SuggestionSummary {
     pub expires_at: Option<u64>,
 }
 
+impl SuggestionSummary {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if blank(&self.id)
+            || !upper_name(&self.suggestion_type)
+            || self.version == 0
+            || self.version > MAX_SAFE_INTEGER
+            || blank(&self.title)
+            || blank(&self.summary)
+            || !timestamp(self.created_at)
+            || !timestamp(self.updated_at)
+            || self.updated_at < self.created_at
+            || self
+                .expires_at
+                .is_some_and(|v| !timestamp(v) || v <= self.created_at)
+        {
+            return Err("Invalid Suggestion summary");
+        }
+        self.audience.validate()
+    }
+}
+
 impl<C: SuggestionContent> Suggestion<C> {
     pub fn summary(&self) -> SuggestionSummary {
         SuggestionSummary {
@@ -447,6 +581,7 @@ impl<C: SuggestionContent> Suggestion<C> {
             version: self.version,
             title: self.draft.title.clone(),
             summary: self.draft.summary.clone(),
+            audience: self.draft.audience.clone(),
             status: self.status,
             outcome: self
                 .resolution

@@ -71,11 +71,28 @@ second durable outbox, reasoning replay or write replay.
 
 ## Generic content and validation
 
-`SuggestionDraft<C>` contains title, summary, reasons, evidence, optional expiry,
-and flattened content selected by `type`. `Suggestion<C>` adds backend-owned
-identity, Space, run, version, lifecycle, millisecond timestamps and resolution.
-The generator cannot assign those backend fields. A suggested expiry is checked
-against admission/publication time before persistence.
+`SuggestionDraft<C>` contains title, summary, reasons, evidence, optional `audience`
+(defaulting to `{"kind":"space"}`), optional expiry, and flattened content selected
+by `type`. `Suggestion<C>` adds backend-owned identity, Space, run, version, lifecycle,
+millisecond timestamps and resolution. The generator cannot assign those backend fields.
+A suggested expiry is checked against admission/publication time before persistence.
+
+### Audience and visibility
+
+Every Suggestion belongs to its Space and carries a `SuggestionAudience`:
+
+- `{"kind":"space"}` (default and mainstream): visible to all authorized Space members
+  and enrolled shared Space principals (`ClientPrincipal::Space`, e.g. wall panels).
+- `{"kind":"users","userIds":["..."]}` (rare): visible strictly to the listed Space
+  members (`userIds` must be nonblank and unique). Hidden from all other members and
+  from shared Space principals; non-audience calls to detail, handle, or feedback
+  return `NOT_FOUND` without disclosing existence.
+
+Whenever `audience` is omitted in a draft or older record, it defaults to `{"kind":"space"}`.
+Backends validate that every `userId` in a `users` audience is a real current member of the
+Space before persisting a generated draft, and enforce that any recorded resolution actor is
+authorized by the Suggestion's `audience`. `GenerateInput` does not accept an `audience` field;
+explicit requests do not override audience modeling.
 
 Type names use `UPPER_CASE`. A registered type declares its strict content model,
 validator and supported business actions. The content must serialize to an
