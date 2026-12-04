@@ -27,7 +27,8 @@ Generated Twin and Group programs remain internal resources.
 
 Inputs are closed objects. The schema is `schema/automation.v1.schema.json`.
 
-For `/app/automation/save` and `/app/automation/snapshot/rollback`, the definition
+For `/app/automation/save`, `/app/presentation/automation/overview/save` and
+`/app/automation/snapshot/rollback`, the definition
 is committed before the optional attempt to restore the enabled state. If that
 attempt is rejected or unconfirmed, the Facade returns `partial` with the
 Automation ID and `restoreIssue` (`failed` or `unconfirmed`). Rollback also

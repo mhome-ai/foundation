@@ -43,14 +43,14 @@ not zero. Overview and placements are separate on-demand reads. Snapshot panels
 continue using `/app/automation/snapshot/list` only when opened.
 
 Automation detail includes `runnable` from its already-loaded definition; Group
-entries omit it. Automation status includes `corrupted` from the existing status
+entries omit it. Automation status exposes the current revision's `lastExecution`, when known,
 and temporary `expireAt` from creation/last-run timestamps. Ordinary configuration
 editor initialization supplies the metadata it already loaded, so subsequent
 runtime hydration only needs status.
 
 ## Selected summaries and configuration editing
 
-`/app/presentation/automation/summaries/get` accepts the same bounded selected
+`/app/presentation/automation/summaries/get` accepts the same selected
 `{ids}` as names. It returns `{items:[{requestedId,found,resource}]}` in normalized input
 order. A found resource contains ListItem fields plus `automationId`, `temp`,
 nullable `lastRunAt` and `expireAt`. Missing items omit resource. It supports
@@ -63,7 +63,7 @@ also uses metadata rather than downloading authored source.
 | `/app/presentation/automation/overview/init` | `{automationId?,inspireId?,inspireVersion?,snapshotId?,args?}` | Existing editor session, required installs, AutomationOverview and already-loaded metadata. Snapshot takes precedence over existing program, then Inspire. Uses the authenticated Client and existing staged-Inspire developer session. |
 | `/app/presentation/automation/overview/config/provide` | `{sessionId,var,input}` | Existing option query and editor revision. |
 | `/app/presentation/automation/overview/config/update` | `{sessionId,var,inputs?,widgetize?}` | Existing config evaluation, diagnostics and revision. |
-| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,runnable,enabled}`. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement; frontend creates placements separately. |
+| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,runnable,enabled?,restoreIssue?}`. Updating an existing definition preserves its previous enabled intent; restoration runs after releasing the edit lock, is fenced by the saved revision, and cannot override a newer stop. A committed save with failed/unconfirmed restoration or an unavailable post-save enabled observation returns `partial`; unknown enabled is omitted. New saves retain existing creation semantics and saving never triggers a Task Flow. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement; frontend creates placements separately. |
 | `/app/presentation/automation/overview/cancel` | `{sessionId}` | Canonical acknowledgement without data. Existing Client ownership check and session cleanup. |
 | `/app/presentation/automation/copy` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Copies the existing script/template metadata using the internal save operation. |
 | `/app/presentation/automation/enroll` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Existing enrollment behavior. |

@@ -138,6 +138,13 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             .to_owned();
         return FacadeResponse::error("OPERATION_FAILED", message).with_details(data);
     }
+    if target == crate::automation_presentation::EDITOR_SAVE
+        && data
+            .get("restoreIssue")
+            .is_some_and(|issue| !issue.is_null())
+    {
+        return FacadeResponse::partial(data);
+    }
     let incomplete = match target {
         "/app/device/enable" | "/app/device/disable" => {
             nonempty(&data, "pendingIds") || nonempty(&data, "issues")
@@ -631,6 +638,22 @@ mod tests {
             assert!(actual.get("name").is_none());
             assert_eq!(actual["options"][0]["name"], "schema-owned field");
         }
+    }
+
+    #[test]
+    fn committed_editor_save_keeps_partial_receipt_in_both_presentations() {
+        let target = crate::automation_presentation::EDITOR_SAVE;
+        for issue in ["failed", "unconfirmed"] {
+            let data = json!({"automationId":"a", "runnable":true, "restoreIssue":issue});
+            assert_eq!(
+                outcome(target, data.clone()),
+                FacadeResponse::partial(data.clone())
+            );
+            assert_eq!(essential(target, &data), data);
+            assert!(data.get("enabled").is_none());
+        }
+        let data = json!({"automationId":"a", "runnable":true, "enabled":false});
+        assert_eq!(outcome(target, data.clone()), FacadeResponse::success(data));
     }
 
     #[test]
