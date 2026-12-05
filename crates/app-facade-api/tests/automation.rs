@@ -49,7 +49,7 @@ fn closed_inputs_separate_rename_from_description_and_identity_from_display_cont
 }
 
 #[test]
-fn diagnostic_metadata_and_instance_list_have_distinct_closed_input_schemas() {
+fn diagnostics_and_instance_list_accept_only_automation_identity() {
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/automation.v1.schema.json")).unwrap();
     let compile = |name: &str| jsonschema::validator_for(&schema["$defs"][name]).unwrap();
@@ -63,7 +63,7 @@ fn diagnostic_metadata_and_instance_list_have_distinct_closed_input_schemas() {
         json!({"automationId":"a","limit":10}),
     ] {
         assert!(!list.is_valid(&value));
-        assert!(get.is_valid(&value));
+        assert!(!get.is_valid(&value));
     }
     for value in [
         json!({}),
@@ -73,7 +73,8 @@ fn diagnostic_metadata_and_instance_list_have_distinct_closed_input_schemas() {
         assert!(!list.is_valid(&value));
         assert!(!get.is_valid(&value));
     }
-    for limit in [0, 101] {
+    assert!(schema["$defs"].get("diagnosticReadInput").is_none());
+    for limit in [0, 1, 100, 101] {
         assert!(!get.is_valid(&json!({"automationId":"a","limit":limit})));
     }
 }

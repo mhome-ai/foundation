@@ -8,10 +8,14 @@ Generated Twin and Group programs remain internal resources.
   Recurring programs are enabled; Task Flows are activated and triggered.
 - `/app/automation/stop` accepts `automationId`, disables the program and cancels
   all its instances, including durable waits. Completed actions are not undone.
-- Both return Full `data: {automationId, enabled, running}` with observed state.
-  A short Task Flow may already be idle when start returns. Essential renders the
-  same fields as YAML. Failures use the canonical error envelope, never `success:false`
-  inside successful business data. State pushes may supersede a request result.
+- Both return a control receipt with `automationId`, `accepted: true` and
+  `stateStatus`. Known observation includes boolean `enabled` and `running`;
+  unknown observation omits both and carries `AUTOMATION_STATE_UNAVAILABLE`.
+  Both are Facade success. A short Task Flow may already be idle when start
+  returns. Essential preserves the same receipt and warnings as YAML. Input,
+  authority, prerequisite and control failures remain canonical errors. See
+  [control receipts](automation-control-v1.md); never replay accepted control
+  to repair an observation failure.
 - `/app/automation/rename` accepts only Standard Automations (`AutomationUtil.is_std`),
   excluding Group entity IDs. Twin, Group, Temporary and other prefixed internal
   programs cannot be renamed here. Rename a Group through its Group operation.
