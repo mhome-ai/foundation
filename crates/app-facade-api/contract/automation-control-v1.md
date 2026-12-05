@@ -1,6 +1,8 @@
 # Automation control receipts
 
-`/app/automation/start` and `/app/automation/stop` return a control receipt, not a
+`/app/automation/start`, `/app/automation/stop`, and the internal generated-program
+`/app/presentation/automation/generated/enable` and
+`/app/presentation/automation/generated/disable` return a control receipt, not a
 promise that a Task Flow is still running or that all actions completed.
 
 After the control manager explicitly accepts the control, `accepted` is true.

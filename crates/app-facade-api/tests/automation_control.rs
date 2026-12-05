@@ -3,7 +3,12 @@ use serde_json::json;
 
 #[test]
 fn receipts_preserve_acceptance_and_unknown_state_in_both_formats() {
-    for target in ["/app/automation/start", "/app/automation/stop"] {
+    for target in [
+        "/app/automation/start",
+        "/app/automation/stop",
+        "/app/presentation/automation/generated/enable",
+        "/app/presentation/automation/generated/disable",
+    ] {
         for receipt in [
             ControlOutput::known("a".into(), true, false),
             ControlOutput::unknown("a".into()),
@@ -38,9 +43,15 @@ fn inconsistent_receipts_and_unacknowledged_controls_are_not_success() {
         json!({"automationId":"a","accepted":true,"stateStatus":"invented"}),
         json!({"automationId":"a","enabled":true,"running":false}),
     ] {
-        let result =
-            serde_json::to_value(response::outcome("/app/automation/start", data)).unwrap();
-        assert_eq!(result["status"], "error");
+        for target in [
+            "/app/automation/start",
+            "/app/automation/stop",
+            "/app/presentation/automation/generated/enable",
+            "/app/presentation/automation/generated/disable",
+        ] {
+            let result = serde_json::to_value(response::outcome(target, data.clone())).unwrap();
+            assert_eq!(result["status"], "error", "{target}: {result}");
+        }
     }
 }
 

@@ -412,3 +412,18 @@ fn known_failure_reasons_survive_full_and_essential_without_a_stage() {
         }
     }
 }
+
+#[test]
+fn generated_control_reuses_the_canonical_receipt_without_widening_public_admission() {
+    let receipt = GeneratedControlOutput::unknown("P-device".into());
+    assert!(receipt.is_valid());
+    for target in [GENERATED_ENABLE, GENERATED_DISABLE] {
+        assert_eq!(required(target), Some(OperationPolicy::SpaceWrite));
+        let response =
+            app_facade_api::response::outcome(target, serde_json::to_value(&receipt).unwrap());
+        assert_eq!(
+            serde_json::to_value(response).unwrap()["warnings"][0]["code"],
+            "AUTOMATION_STATE_UNAVAILABLE"
+        );
+    }
+}

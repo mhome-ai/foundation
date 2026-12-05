@@ -209,6 +209,9 @@ pub const GENERATED_ENABLE: &str = "/app/presentation/automation/generated/enabl
 pub const GENERATED_DISABLE: &str = "/app/presentation/automation/generated/disable";
 pub const GENERATED_RUN: &str = "/app/presentation/automation/generated/run";
 
+/// Generated enable/disable share the canonical acknowledged-control receipt.
+pub type GeneratedControlOutput = crate::automation::ControlOutput;
+
 /// Selected UI state and labels. No authored source, parsing, Widget or snapshot reads.
 pub type SummariesInput = ResourceIdsInput;
 pub type SummariesOutput = crate::resource_read::ResourceReadOutput<Summary>;

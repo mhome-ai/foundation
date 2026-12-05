@@ -69,8 +69,8 @@ also uses metadata rather than downloading authored source.
 | `/app/presentation/automation/copy` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Copies the existing script/template metadata using the internal save operation. |
 | `/app/presentation/automation/enroll` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Existing enrollment behavior. |
 | `/app/presentation/automation/share` | `{automationId}` | Existing `{sharedId}` from the share service, using trusted caller identity. |
-| `/app/presentation/automation/generated/enable` | `{automationId}` | Existing AutomationStatus for the selected generated program. Enables listening; does not force execution. |
-| `/app/presentation/automation/generated/disable` | `{automationId}` | Existing AutomationStatus after disabling. |
+| `/app/presentation/automation/generated/enable` | `{automationId}` | Canonical ControlOutput receipt. Enables listening; does not force execution. |
+| `/app/presentation/automation/generated/disable` | `{automationId}` | Canonical ControlOutput receipt after disabling. |
 | `/app/presentation/automation/generated/run` | `{automationId,timezone?,locationSymbol?}` | Canonical acknowledgement without data. Forces the existing stored generated program's threads, including Recurring programs. Runtime execution remains asynchronous. |
 
 If the first Overview save fails after recording a pending creation, the Full
@@ -83,6 +83,17 @@ session. Start a fresh template session for a new creation.
 Generated control accepts only stored `P-`, `S-`, `G-` program IDs. It does not
 rename generated programs, control Group entities, or widen public user-program
 start/stop. Actor and Client come from trusted ingress, never arbitrary sideData.
+Enable/disable use the same `ControlOutput` and `AUTOMATION_STATE_UNAVAILABLE`
+warning as public start/stop (see [control receipts](automation-control-v1.md)
+and `automation.v1.schema.json#/$defs/controlOutput`). Validate input, Space
+authority and the required existing status before invoking control. Missing or
+unreadable prerequisites and a failed/rejected control remain errors. Only after
+explicit acceptance can failed status/running observation become `stateStatus:
+unknown`, with both unknown flags omitted. Full/Essential preserve the receipt
+and warning. Clients read status independently to settle unknown; they never
+replay control to obtain state. `generated/run` retains its separate asynchronous
+submission acknowledgement and does not promise completion.
+
 Activity logging is best effort and cannot turn a successful control into a
 failure. These UI targets are not automatically exposed to Agent/CLI/MCP.
 

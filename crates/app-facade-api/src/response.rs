@@ -59,7 +59,13 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
         }
         return FacadeResponse::success(data);
     }
-    if matches!(target, crate::automation::START | crate::automation::STOP) {
+    if matches!(
+        target,
+        crate::automation::START
+            | crate::automation::STOP
+            | crate::automation_presentation::GENERATED_ENABLE
+            | crate::automation_presentation::GENERATED_DISABLE
+    ) {
         return match serde_json::from_value::<crate::automation::ControlOutput>(data.clone()) {
             Ok(receipt) => receipt.into_response(),
             Err(_) => {
