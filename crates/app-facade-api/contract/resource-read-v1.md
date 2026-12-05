@@ -85,8 +85,17 @@ adapters, separate from the shared definition/state/history contracts.
   batch. No observations, history, related automations or suggestions are loaded.
 
 `twin` contains `entityId`, `entityType`, `integration`, `capabilities`,
-`blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical data capability IDs as
+`visibleCapabilities`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical data capability IDs as
 keys and preserve typed JSON values, including units, false, zero and empty arrays.
+`capabilities` retains complete callable support, including shadowed dependencies.
+`visibleCapabilities` is the authoritative presentation subset computed from schema
+shadow declarations. Use it to select visible actions and default media entrypoints;
+use complete support to validate their helper operations and input transports. An
+empty visible list is meaningful and must never fall back to the complete list.
+Both lists come from the same Twin projection. Clients do not infer replacement
+from Provider names or capability priorities. Explicit calls are not redirected by
+shadow. Projection changes use the existing entity-update refresh path below.
+
 Only immutable entity-only data is cached here; mutable or parameterized data is
 invoked explicitly when needed. These reads never fetch providers. A missing key
 means no cached value is available, not a null/empty result. Group `available` is

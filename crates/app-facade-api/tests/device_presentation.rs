@@ -35,3 +35,40 @@ fn device_ui_routes_have_one_owner_and_space_read_admission() {
         Some(OperationPolicy::SpaceRead)
     );
 }
+
+#[test]
+fn presentation_preserves_full_and_shadowed_support_in_full_and_essential_responses() {
+    use app_facade_api::{response, ResponseDetail};
+    use serde_json::{json, Value};
+    for visible in [json!(["command.enhanced"]), json!([])] {
+        let twin = json!({"entityId":"camera", "capabilities":["command.native", "command.enhanced"],
+            "visibleCapabilities":visible, "available":true});
+        for (target, data) in [
+            (
+                "/app/presentation/device/view/get",
+                json!({"deviceId":"camera", "widgets":[], "twin":twin}),
+            ),
+            (
+                "/app/dashboard/canvas/content/get",
+                json!({"cards":[{"cardId":"card", "widgets":[], "twin":twin}]}),
+            ),
+        ] {
+            for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+                let result =
+                    serde_json::to_value(response::present(target, data.clone(), detail).unwrap())
+                        .unwrap();
+                assert_eq!(result["status"], "success");
+                let body: Value = match result["data"].as_str() {
+                    Some(yaml) => serde_yaml::from_str(yaml).unwrap(),
+                    None => result["data"].clone(),
+                };
+                let actual = if target.contains("canvas") {
+                    &body["cards"][0]["twin"]
+                } else {
+                    &body["twin"]
+                };
+                assert_eq!(actual, &twin);
+            }
+        }
+    }
+}
