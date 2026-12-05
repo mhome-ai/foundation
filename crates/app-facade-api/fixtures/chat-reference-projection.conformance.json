@@ -300,6 +300,26 @@
       "id": "opaque_id_special_chars",
       "input": "Fixed [Sensor](meow://entity?type=basic.device.Device&id=p%3Aa%26b%25c+d%281%29).",
       "expected": "Fixed Sensor."
+    },
+    {
+      "id": "unicode_before_final_definition_lf",
+      "input": "# 灯\n[r]: meow://automation?id=a1",
+      "expected": "# 灯"
+    },
+    {
+      "id": "emoji_before_final_definition_lf",
+      "input": "# 😀\n[r]: meow://automation?id=a1",
+      "expected": "# 😀"
+    },
+    {
+      "id": "unicode_before_final_definition_crlf",
+      "input": "# 灯\r\n[r]: meow://automation?id=a1",
+      "expected": "# 灯"
+    },
+    {
+      "id": "unicode_definition_with_final_newline",
+      "input": "# 灯\n[r]: meow://automation?id=a1\n",
+      "expected": "# 灯\n"
     }
   ]
 }
