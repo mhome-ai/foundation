@@ -320,6 +320,51 @@
       "id": "unicode_definition_with_final_newline",
       "input": "# 灯\n[r]: meow://automation?id=a1\n",
       "expected": "# 灯\n"
+    },
+    {
+      "id": "multiline_reference_destination",
+      "input": "Review [灯][r].\n\n[r]:\n  meow://automation?id=private_id",
+      "expected": "Review 灯.\n"
+    },
+    {
+      "id": "multiline_reference_title",
+      "input": "# 灯\n[r]: meow://automation?id=a1\n  \"private title\n  continued\"",
+      "expected": "# 灯"
+    },
+    {
+      "id": "adjacent_final_definitions",
+      "input": "# 灯\n[a]: meow://automation?id=a1\n[b]: meow://automation?id=a2",
+      "expected": "# 灯\n"
+    },
+    {
+      "id": "shadowed_internal_definition",
+      "input": "[Docs][r]\n\n[r]: https://example.test\n[r]:\n  meow://automation?id=private_id",
+      "expected": "[Docs][r]\n\n[r]: https://example.test"
+    },
+    {
+      "id": "duplicate_internal_definitions",
+      "input": "Use [灯][r].\n\n[r]: meow://automation?id=a1\n[r]:\n  meow://automation?id=a2",
+      "expected": "Use 灯.\n\n"
+    },
+    {
+      "id": "indented_multiline_definition_crlf",
+      "input": "# 😀\r\n   [r]:\r\n   <meow://automation?id=a1>\r\n   \"private title\"",
+      "expected": "# 😀"
+    },
+    {
+      "id": "reference_definitions_inside_code_are_literal",
+      "input": "```md\n[r]:\n  meow://automation?id=example\n```\n\nUnresolved [灯][r].",
+      "expected": "```md\n[r]:\n  meow://automation?id=example\n```\n\nUnresolved [灯][r]."
+    },
+    {
+      "id": "internal_definition_title_is_not_inline_content",
+      "input": "# 灯\n[r]: meow://automation?id=private_id \"Use [Go](meow://shortcut?phrase=hello there)\"",
+      "expected": "# 灯"
+    },
+    {
+      "id": "external_definition_title_is_literal",
+      "input": "[Docs][r]\n\n[r]: https://example.test \"Use [Go](meow://shortcut?phrase=hello there)\"",
+      "expected": "[Docs][r]\n\n[r]: https://example.test \"Use [Go](meow://shortcut?phrase=hello there)\""
     }
   ]
 }

@@ -106,7 +106,11 @@ Outside fenced code blocks, indented code blocks, and inline code spans:
    `meow://shortcut?phrase=...`, and unknown or parameter-invalid `meow://`
    targets — projects to its inner `label` (preserving inner Markdown formatting
    such as `**bold**`; falling back to a safe generic kind word when `label` is
-   empty). Internal reference definitions targeting `meow://...` are removed.
+   empty). Internal reference definitions targeting `meow://...` are removed,
+   including multiline destinations/titles and shadowed duplicate definitions.
+   Cleanup uses Markdown parser source spans and merges overlapping removals;
+   inline shortcut fallback never scans definition destinations or titles.
+   Link resolution still follows the first definition for each label.
 2. Autolinks `<meow://...>` never expose the internal URI; they project to the
    safe generic kind fallback (`device`, `entity`, `automation`, `widget`,
    `route`, `shortcut`, `suggestion`, or `item`).
