@@ -278,8 +278,8 @@
     },
     {
       "id": "code_blocks_and_inline_code_preserved",
-      "input": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<MeowEntity id=\"x\" name=\"Y\"></MeowEntity>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<MeowShortcutSuggestion shortcut=\"s\">keep</MeowShortcutSuggestion>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal [Lamp](meow://entity?type=basic.device.Device&id=d1).",
-      "expected": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<MeowEntity id=\"x\" name=\"Y\"></MeowEntity>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<MeowShortcutSuggestion shortcut=\"s\">keep</MeowShortcutSuggestion>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal Lamp."
+      "input": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<example name=\"Y\"></example>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<example>keep</example>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal [Lamp](meow://entity?type=basic.device.Device&id=d1).",
+      "expected": "Use `[Lamp](meow://entity?type=basic.device.Device&id=d1)` or ``<example name=\"Y\"></example>``.\n\n```md\n[Lamp](meow://entity?type=basic.device.Device&id=d1)\n<example>keep</example>\n```\n\n    [Indented](meow://automation?id=a1)\n\nReal Lamp."
     },
     {
       "id": "unclosed_backtick_does_not_suppress_projection",
@@ -287,8 +287,8 @@
       "expected": "Note ` unclosed backtick then Lamp."
     },
     {
-      "id": "legacy_xml_tags_and_multiline_shortcut",
-      "input": "Checked <MeowEntity type=\"basic.device.Device\" name=\"Kitchen &amp; Bar\" id=\"secret_1\"></MeowEntity>, <MeowAutomation id=\"secret_2\" name=\"\"></MeowAutomation>, <MeowWidget type=\"basic.widget.DataWidget\" id=\"secret_3\" name=\"Temp\"/>.\n<MeowShortcutSuggestion shortcut=\"weather\">\nWant a shortcut\nfor weather?\n</MeowShortcutSuggestion>",
+      "id": "multiline_shortcut_label",
+      "input": "Checked [Kitchen & Bar](meow://entity?type=basic.device.Device&id=secret_1), [](meow://automation?id=secret_2), [Temp](meow://widget?type=basic.widget.DataWidget&id=secret_3).\n[Want a shortcut\nfor weather?](meow://shortcut?phrase=weather)",
       "expected": "Checked Kitchen & Bar, automation, Temp.\nWant a shortcut\nfor weather?"
     },
     {

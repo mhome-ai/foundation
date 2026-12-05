@@ -21,8 +21,8 @@ emit standard Markdown links using the `meow:` URI scheme:
 [label](meow://<kind>?<query>)
 ```
 
-No new producer may emit `<MeowEntity>`, `<MeowAutomation>`, `<MeowWidget>`, or
-`<MeowShortcutSuggestion>` XML tags.
+DeepLinks are the only supported chat reference syntax. XML object tags and
+shortcut tags are neither emitted nor interpreted by consumers.
 
 | `kind` | Canonical format | Required query params | Optional query params | Scope |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ No new producer may emit `<MeowEntity>`, `<MeowAutomation>`, `<MeowWidget>`, or
 | `automation` | `[label](meow://automation?id=<ID>)` | `id` | — | Regular/temporary automations and automation groups |
 | `widget` | `[label](meow://widget?type=<T>&id=<ID>)` | `type`, `id` | `automation` | Global and automation-owned widgets (aliases `data`, `button`, `circadian` normalize to `basic.widget.*`) |
 | `route` | `[label](meow://route?url=<base64url>)` | `url` | — | In-app relative path (decoded path must start with `/` and not `//`) |
-| `shortcut` | `[prompt](meow://shortcut?phrase=<P>)` | `phrase` | — | Replaces `<MeowShortcutSuggestion>`; interactive shortcut creation prompt |
+| `shortcut` | `[prompt](meow://shortcut?phrase=<P>)` | `phrase` | — | Interactive shortcut creation prompt |
 | `suggestion` | `[label](meow://suggestion?id=<ID>)` | `id` | — | Reserved for Suggestion references |
 
 ## Encoding and decoding rules
@@ -79,24 +79,6 @@ operation targets) separate syntax recognition from business decoding:
      and a bounded single-line balanced-parenthesis fallback outside code spans
      and code blocks if a model omits `%20` in `meow://shortcut?phrase=...`.
 
-## Legacy XML read-only compatibility
-
-Persisted historical messages and legacy clipboard payloads may contain:
-
-- `<MeowEntity type="..." name="..." id="..." ...></MeowEntity>`
-- `<MeowAutomation id="..." name="..."></MeowAutomation>`
-- `<MeowWidget type="..." id="..." name="..." [automation="..."]></MeowWidget>`
-- `<MeowShortcutSuggestion shortcut="...">prompt</MeowShortcutSuggestion>`
-
-Consumers retain read-only parsing compatibility for these historical forms:
-
-- Decode XML attribute values with HTML entity decoding **once**; do not
-  percent-decode legacy XML `id` values.
-- Treat legacy `name` attributes strictly as plain text (never re-interpret as
-  HTML or nested Markdown links/actions).
-- Never fall back to raw `id` when `name` is empty; use the safe generic kind
-  label.
-
 ## Per-surface capability matrix
 
 | Surface | Supported actionable kinds | Unsupported / unknown `meow://` kinds |
@@ -132,11 +114,7 @@ Outside fenced code blocks, indented code blocks, and inline code spans:
    Artifact images `![alt](meow-artifact://...)` are untouched.
 4. External links (`http://`, `https://`, `mailto:`, `tg://`) and all code
    blocks/inline code spans remain verbatim.
-5. Legacy `<MeowShortcutSuggestion ...>inner</MeowShortcutSuggestion>` projects
-   to trimmed `inner`.
-6. Legacy `<MeowEntity|MeowAutomation|MeowWidget ...>` projects to HTML-decoded
-   `name` (or safe generic kind fallback, never exposing `id`).
-7. Projection is idempotent: `project(project(text)) == project(text)`.
+5. Projection is idempotent: `project(project(text)) == project(text)`.
 
 Defense in depth: provider link formatters (such as Telegram HTML and Telegram
 MarkdownV2) only emit clickable link markup for external schemes (`http://`,
