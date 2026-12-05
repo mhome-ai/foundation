@@ -27,8 +27,13 @@ built-in Entity types; other types are Integration-defined.
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
 - `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 
-Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, data,
+Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, data,
 tags (Blueprint IDs), availabilityStatus?, issue, group and entityIds (Group members).
+`capabilities` retains the complete callable set; `visibleCapabilities` is the
+default UI/Agent discovery set after author-declared shadow rules. Both use the
+same capability-part notation. Explicit calls may still use a shadowed capability.
+An empty visible list is authoritative; an omitted list means its projection is
+unknown and must not fall back to the complete set. No caller recomputes shadow.
 It contains no current capability values. Full retains the complete metadata.
 Essential omits Blueprint tags, ordinary entityIds, absent optional values and
 redundant built-in data identity fields. It preserves arbitrary Integration data,
@@ -60,7 +65,7 @@ Source synchronization remains `/app/integration/entity/refresh`; onboarding rea
 standard Device metadata only after an explicitly successful synchronization.
 
 General Entity list/detail and reference candidates retain Group definitions when
-optional projection fails. `capabilities`, `tags`, `active` and `issue` are omitted
+optional projection fails. `capabilities`, `visibleCapabilities`, `tags`, `active` and `issue` are omitted
 when unknown, with `problem`; confirmed empty/false values remain valid. Selected
 definition failures are unavailable items. Selected reference-name reads preserve
 the same ID order and diagnostics. See [independent reads](resource-read-failures-v1.md).

@@ -61,6 +61,8 @@ pub struct GroupDetail {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub capabilities: Option<Vec<GroupCapability>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub visible_capabilities: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub member_problems: Option<Vec<GroupMemberProblem>>,
 }
 

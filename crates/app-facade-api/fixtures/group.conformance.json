@@ -317,6 +317,70 @@
           "a"
         ]
       }
+    },
+    {
+      "definition": "GroupDetail",
+      "value": {
+        "groupId": "g:11111111-1111-4111-8111-111111111111",
+        "name": "Lights",
+        "entityType": "basic.device.Device",
+        "memberCount": 2,
+        "revision": 3,
+        "applyState": "ready",
+        "createdAt": 1900000000000,
+        "updatedAt": 1900000001000,
+        "entityIds": [
+          "lamp-a",
+          "lamp-b"
+        ],
+        "capabilities": [
+          {
+            "id": "basic.device.command.onOff",
+            "memberCount": 1
+          }
+        ],
+        "memberProblems": [
+          {
+            "entityId": "lamp-b",
+            "code": "MEMBER_UNAVAILABLE",
+            "message": "Member is unavailable"
+          }
+        ],
+        "visibleCapabilities": []
+      }
+    },
+    {
+      "definition": "GroupDetail",
+      "value": {
+        "groupId": "g:11111111-1111-4111-8111-111111111111",
+        "name": "Lights",
+        "entityType": "basic.device.Device",
+        "memberCount": 2,
+        "revision": 3,
+        "applyState": "ready",
+        "createdAt": 1900000000000,
+        "updatedAt": 1900000001000,
+        "entityIds": [
+          "lamp-a",
+          "lamp-b"
+        ],
+        "capabilities": [
+          {
+            "id": "basic.device.command.onOff",
+            "memberCount": 1
+          }
+        ],
+        "memberProblems": [
+          {
+            "entityId": "lamp-b",
+            "code": "MEMBER_UNAVAILABLE",
+            "message": "Member is unavailable"
+          }
+        ],
+        "visibleCapabilities": [
+          "basic.device.command.onOff"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -421,6 +485,39 @@
           "one"
         ],
         "expectedRevision": 1
+      }
+    },
+    {
+      "definition": "GroupDetail",
+      "value": {
+        "groupId": "g:11111111-1111-4111-8111-111111111111",
+        "name": "Lights",
+        "entityType": "basic.device.Device",
+        "memberCount": 2,
+        "revision": 3,
+        "applyState": "ready",
+        "createdAt": 1900000000000,
+        "updatedAt": 1900000001000,
+        "entityIds": [
+          "lamp-a",
+          "lamp-b"
+        ],
+        "capabilities": [
+          {
+            "id": "basic.device.command.onOff",
+            "memberCount": 1
+          }
+        ],
+        "memberProblems": [
+          {
+            "entityId": "lamp-b",
+            "code": "MEMBER_UNAVAILABLE",
+            "message": "Member is unavailable"
+          }
+        ],
+        "visibleCapabilities": [
+          false
+        ]
       }
     }
   ]

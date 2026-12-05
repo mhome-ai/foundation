@@ -48,3 +48,9 @@ baseline policy. No startup conversion or automatic deletion is performed.
 Selected definition failures carry `reason: unavailable` and an ID-scoped `problem`.
 Member projection failures retain the definition, omit unknown derived fields and
 carry `problem`. Outcomes follow [independent resource reads](resource-read-failures-v1.md).
+
+Group detail keeps the complete callable `capabilities` entries with member counts.
+`visibleCapabilities` contains full capability IDs for default UI/Agent choices,
+derived from the same ready, revision-matched Twin projection and intersected with
+current callable support. Both are omitted when the projection cannot be read;
+an empty visible list is a confirmed result. Shadow changes presentation only.

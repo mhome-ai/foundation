@@ -40,7 +40,7 @@ retry is introduced. Required evidence for a dependent mutation remains required
 ## Current entrypoints
 
 - Device list and detail retain Group definitions when their member/Twin
-  projection fails; the Group's capabilities and Blueprint IDs remain unknown.
+  projection fails; the Group's capabilities, visible capabilities and Blueprint IDs remain unknown.
 - Automation detail uses `items: [{requestedId, found, reason?, automation?,
   problem?}]`, not an uncorrelated automations array. The list endpoint retains
   its automations summaries array. Automation definitions use the entire Automation
@@ -58,7 +58,7 @@ retry is introduced. Required evidence for a dependent mutation remains required
   the caller's requestedId in diagnostics.
 
 - Group detail, general Entity list/detail and reference candidates retain known
-  definitions when member/runtime projection fails; unknown capabilities, tags,
+  definitions when member/runtime projection fails; unknown capabilities, visible capabilities, tags,
   active and issue are omitted. Selected Group definition/name failures use
   unavailable items, never not_found.
 - Integration batch detail completes mandatory shared context reads before

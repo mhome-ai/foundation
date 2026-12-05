@@ -29,6 +29,11 @@ Twin lookup; `ready` confirms application, not member reachability. Group diagno
 and application errors are available through Group detail. Device enable/disable
 accepts physical IDs only. This does not add Group enablement or alter lifecycle writes.
 
+Device discovery keeps full callable `capabilities` and separate default
+`visibleCapabilities` after schema shadow. Empty visibility is authoritative;
+unknown projections omit it without falling back to full support. Both Full and
+Essential preserve this distinction. See [Entity discovery](entity-v1.md).
+
 See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and retry behavior.
 
 Observation batches accept one or more IDs, reject blanks, trim and deduplicate preserving

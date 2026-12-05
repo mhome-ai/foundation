@@ -7070,5 +7070,87 @@
       "accepted": true,
       "stateStatus": "unknown"
     }
+  },
+  {
+    "name": "device-shadow-enhanced",
+    "target": "/app/device/list",
+    "status": "success",
+    "data": {
+      "devices": [
+        {
+          "entityId": "camera",
+          "name": "Door",
+          "group": false,
+          "active": true,
+          "lifecycle": "enabled",
+          "integration": "mlinkMatter.device",
+          "capabilities": [
+            "command.captureSnapshots",
+            "command.cameraSnapshots"
+          ],
+          "visibleCapabilities": [
+            "command.cameraSnapshots"
+          ]
+        }
+      ]
+    },
+    "essential": {
+      "devices": [
+        {
+          "entityId": "camera",
+          "name": "Door",
+          "group": false,
+          "active": true,
+          "lifecycle": "enabled",
+          "integration": "mlinkMatter.device",
+          "capabilities": [
+            "command.captureSnapshots",
+            "command.cameraSnapshots"
+          ],
+          "visibleCapabilities": [
+            "command.cameraSnapshots"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "device-shadow-empty",
+    "target": "/app/device/list",
+    "status": "success",
+    "data": {
+      "devices": [
+        {
+          "entityId": "camera",
+          "name": "Door",
+          "group": false,
+          "active": true,
+          "lifecycle": "enabled",
+          "integration": "mlinkMatter.device",
+          "capabilities": [
+            "command.captureSnapshots",
+            "command.cameraSnapshots"
+          ],
+          "visibleCapabilities": []
+        }
+      ]
+    },
+    "essential": {
+      "devices": [
+        {
+          "entityId": "camera",
+          "name": "Door",
+          "group": false,
+          "active": true,
+          "lifecycle": "enabled",
+          "integration": "mlinkMatter.device",
+          "capabilities": [
+            "command.captureSnapshots",
+            "command.cameraSnapshots"
+          ],
+          "visibleCapabilities": []
+        }
+      ]
+    }
   }
 ]

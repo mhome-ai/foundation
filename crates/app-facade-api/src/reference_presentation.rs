@@ -51,6 +51,8 @@ pub struct ReferenceItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub capabilities: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visible_capabilities: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<crate::FacadeProblem>,
     pub group: bool,
 }

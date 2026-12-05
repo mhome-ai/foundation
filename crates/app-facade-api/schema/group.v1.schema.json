@@ -316,6 +316,14 @@
             "code",
             "message"
           ]
+        },
+        "visibleCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       },
       "required": [

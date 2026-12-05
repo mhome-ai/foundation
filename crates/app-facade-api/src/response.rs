@@ -340,6 +340,7 @@ fn device_briefs(data: &Value) -> Value {
                             | "roomId"
                             | "roomName"
                             | "capabilities"
+                            | "visibleCapabilities"
                             | "group"
                             | "integration"
                             | "parent"
@@ -604,6 +605,26 @@ pub use conversation_api::execution::tool_result_text as tool_text;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn default_visibility_survives_full_and_essential_with_empty_and_unknown_distinct() {
+        let rows = json!({"devices":[
+            {"entityId":"camera", "capabilities":["command.captureSnapshots","command.cameraSnapshots"], "visibleCapabilities":["command.cameraSnapshots"]},
+            {"entityId":"empty", "capabilities":["command.captureSnapshots"], "visibleCapabilities":[]},
+            {"entityId":"g:unavailable", "group":true}
+        ]});
+        for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+            let output =
+                serde_json::to_value(present("/app/device/list", rows.clone(), detail).unwrap())
+                    .unwrap();
+            let data = if detail == ResponseDetail::Full {
+                output["data"].clone()
+            } else {
+                serde_yaml::from_str::<Value>(output["data"].as_str().unwrap()).unwrap()
+            };
+            assert_eq!(data, rows);
+        }
+    }
+
     #[test]
     fn device_discovery_keeps_parent_without_exposing_private_identity() {
         let rows = device_briefs(&json!({"devices":[{

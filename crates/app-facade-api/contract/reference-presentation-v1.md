@@ -8,12 +8,16 @@ Essential represents them as YAML.
 | Target | Input | Business output |
 | --- | --- | --- |
 | `/app/presentation/reference/type/list` | `{}` | `{types:[{entityType,name,category}]}` |
-| `/app/presentation/reference/item/list` | `{entityType}` | `{items:[{id,name,entityType,category,capabilities,group}]}` |
+| `/app/presentation/reference/item/list` | `{entityType}` | `{items:[{id,name,entityType,category,capabilities?,visibleCapabilities?,group,problem?}]}` |
 
 Inputs reject unknown fields. entityType is a nonblank string, trimmed at the
 boundary. category is device, widget, automation or entity, derived by the server.
 Candidate names do not replace IDs. Empty capabilities and false group values are
-preserved. No business input selects another Space.
+preserved. `visibleCapabilities` carries the default discovery projection;
+`capabilities` retains shadowed callable support. Empty visibility is authoritative;
+omitted visibility is unknown and must not fall back to full support. Group
+projection failures retain identity and `problem` while omitting unknown lists.
+No business input selects another Space.
 
 Types come from installed and auto-installed Integration standalone declarations,
 deduplicated and sorted by entityType. Empty types are not hidden by counting their
