@@ -1573,11 +1573,6 @@
     },
     "expected": {
       "event": "suggestion.generate",
-      "accepted": true,
-      "run": {
-        "runId": "run",
-        "status": "RUNNING"
-      },
       "status": "success"
     }
   },
@@ -1599,13 +1594,7 @@
     },
     "expected": {
       "event": "suggestion.handle",
-      "suggestionId": "s",
-      "expectedVersion": 1,
-      "action": "APPLY",
-      "automationId": "a",
-      "status": "partial",
-      "previousStatus": "new",
-      "restoreIssue": "FAILED"
+      "status": "partial"
     }
   },
   {
@@ -1625,9 +1614,6 @@
     },
     "expected": {
       "event": "suggestion.dismiss",
-      "suggestionId": "s",
-      "expectedVersion": 1,
-      "id": "s",
       "status": "success"
     }
   },

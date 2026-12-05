@@ -51,7 +51,8 @@
         "trimmed_messages": 0
       }
     },
-    "contextSummary": "Previous successful review"
+    "contextSummary": "Previous successful review",
+    "contextPolicy": "space-visible-v1"
   },
   {
     "kind": "SCHEDULE",

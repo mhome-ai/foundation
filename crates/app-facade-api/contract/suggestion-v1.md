@@ -63,9 +63,11 @@ crate; the shared generator and Space host validate the registered business
 models. Nested transport facts, plans, errors and usage remain strict.
 
 Lion authorizes callback reads against the stored active invocation and dispatch.
-Explicit callbacks retain the requesting user's Facade authority; scheduled
-callbacks use the backend-only read port and the same business dispatch and
-presentation. Recognizing the wire shape alone grants no internal authority.
+Explicit callbacks recheck the requesting user's Space authority; both explicit
+and scheduled discovery callbacks use the backend-only read port with Space
+visibility and the same business dispatch and presentation. Adoption retains its
+separately authorized principal. A shared read view does not enroll the scheduler
+as a Client. Recognizing the wire shape alone grants no internal authority.
 Terminal delivery is best-effort with bounded execution deadlines, without a
 second durable outbox, reasoning replay or write replay.
 
@@ -78,6 +80,30 @@ millisecond timestamps and resolution. The generator cannot assign those backend
 A suggested expiry is checked against admission/publication time before persistence.
 
 ### Audience and visibility
+
+Discovery is one Space-owned analysis, for both scheduled and explicit runs.
+Its facts, optional read tools, pending context, recent decisions and retained
+summary use the shared Space view. An initiating User remains the authenticated
+requester/payer, not an expansion of the analysis's information access. Rare
+personal outputs may be derived from these shared facts; their audience selects
+recipients, never permission to ingest private information.
+
+Personal pending/processing Suggestions and personal resolution feedback are
+excluded before context bodies are read. Suggestion lifecycle behavior events
+are not analysis evidence: shared decisions already have an audience-filtered
+source. The shared behavior stream retains only event/status/errorCode for
+generation, adoption and dismissal, without Suggestion, run or operation
+references, request text, comments or result bodies. Read projection applies the
+same restriction to retained events; per-item private records remain available
+to their authorized recipients.
+
+Hosts stamp admitted runs and successful retained context with the input policy
+`space-visible-v1`, independently of model-authored text. Unmarked or unknown
+context is not consumed and its observation cutoff is not reused; the next normal
+run rebuilds from shared facts. In-flight results admitted without this policy
+cannot publish. Failed/partial runs preserve only previously verified context;
+a successful run without a new summary never retains an unverified old summary.
+The portable generator rejects private pending/decision inputs before model work.
 
 Every Suggestion belongs to its Space and carries a `SuggestionAudience`:
 
@@ -205,8 +231,8 @@ the persisted receipt instead of repeating the business action; an unknown outco
 does not justify write replay. A host must not claim exactly-once execution across
 an unconfirmed storage failure. The model cannot create its own handler or action.
 
-Next-run context includes current facts, pending Suggestions and recent decisions
-and actual results, plus a bounded summary. Do not append all old prompts forever
+Next-run context includes shared current facts, shared pending Suggestions and
+shared recent decisions and actual results, plus a verified shared summary. Do not append all old prompts forever
 or replace fresh facts with an old model summary. Existing history remains in its
 own business stores. Now is a presentation consumer, not a Suggestion content type;
 its deterministic Attention selection remains a separate responsibility.
@@ -270,7 +296,10 @@ The `suggestion/data` DataSync category transfers portable values, not storage k
 `SETTINGS` carries `tenantId`, `spaceId` and settings; `SCHEDULE` carries the same
 owner and `schedule` (`SuggestionScheduleState`); `STATE` carries that owner,
 `current` (run, trusted invocation, optional focus and observed usage), and optional
-`contextSummary`; `SUGGESTION` carries `tenantId` and the full typed `item`, whose
+`contextSummary`, `contextObservedUntil` and `contextPolicy`; only context stamped
+`space-visible-v1` is reusable. Missing/unknown policy discards the derived cache
+without dropping the run, settings, schedule or Suggestions. Exports omit unverified
+context. `SUGGESTION` carries `tenantId` and the full typed `item`, whose
 `spaceId` supplies its Space owner. The shared `suggestion.migration.json` fixture
 covers disabled settings, retained context, structured intents and a partial
 handling receipt. Internal dispatch bindings, object addresses and handling claims

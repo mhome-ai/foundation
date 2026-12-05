@@ -237,38 +237,19 @@
       "target": "/app/suggestion/generate",
       "event": "suggestion.generate",
       "input": [],
-      "output": [
-        "accepted",
-        "run"
-      ]
+      "output": []
     },
     {
       "target": "/app/suggestion/handle",
       "event": "suggestion.handle",
-      "input": [
-        "suggestionId",
-        "expectedVersion",
-        "action"
-      ],
-      "output": [
-        "suggestionId",
-        "status",
-        "operationId",
-        "automationId",
-        "previousStatus",
-        "restoreIssue"
-      ]
+      "input": [],
+      "output": []
     },
     {
       "target": "/app/suggestion/feedback",
       "event": "suggestion.dismiss",
-      "input": [
-        "suggestionId",
-        "expectedVersion"
-      ],
-      "output": [
-        "id"
-      ]
+      "input": [],
+      "output": []
     },
     {
       "target": "/app/suggestion/settings/save",

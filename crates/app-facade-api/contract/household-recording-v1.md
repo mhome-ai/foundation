@@ -46,6 +46,15 @@ root `$` parameter values and input-variable references; task/action bodies, com
 models, attached scripts and diagnostics are excluded. Hook failure leaves the
 business response unchanged.
 
+Suggestion lifecycle events (`suggestion.*`, except shared `suggestion.settings`)
+retain only `event`, `status` and optional `errorCode` in shared history. Suggestion,
+run and handling identities, proposal content and personal feedback belong in the
+audience-scoped Suggestion store. Hosts apply this same projection when reading
+retained records; immutable stored bytes are not converted or rewritten. Shared
+settings keep their enabled/interval projection. Suggestion analysis excludes all
+Suggestion behavior events and obtains shared decisions from its typed,
+audience-filtered source instead.
+
 Space mode determines the single storage owner: Local -> Hub SQLite, Cloud ->
 Lion's configured cloud store. Routing/forwarding creates no second record.
 The existing Space cleanup removes this partition. Hub queued deliveries retain
