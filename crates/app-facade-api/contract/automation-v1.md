@@ -31,6 +31,24 @@ Generated Twin and Group programs remain internal resources.
 
 Inputs are closed objects. The schema is `schema/automation.v1.schema.json`.
 
+## Definition save preconditions
+
+`/app/automation/save` creates when `automationId` is absent. Updating an existing
+Automation requires `expectedScriptHash`, copied from the definition originally
+read through detail/get. Creation must omit it. The source identity covers YAML,
+companion source files and SDK version, excluding diagnostics and display names.
+The Facade compares the original identity under its existing edit lock before
+snapshots, compilation, stopping, Widget changes or definition writes. A mismatch
+returns `PRECONDITION_FAIL` (`AUTOMATION_CHANGED` in the message); a deleted target
+returns `NOT_FOUND`. Neither result creates, replaces or disables an Automation.
+A definition change during lock acquisition is also a precondition failure.
+
+Callers retain their draft and stop. They must not reread a fresh hash and replay
+the old draft, retry, merge or overwrite automatically. A later save requires a
+new decision based on the current definition. CLI passes the caller's hash and
+performs no extra read. New creation needs no additional read. Full/Essential
+select response presentation and do not change the version precondition.
+
 For `/app/automation/save`, `/app/presentation/automation/overview/save` and
 `/app/automation/snapshot/rollback`, the definition
 is committed before the optional attempt to restore the enabled state. If that

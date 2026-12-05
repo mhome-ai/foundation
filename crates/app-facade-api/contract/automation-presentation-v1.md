@@ -64,7 +64,7 @@ also uses metadata rather than downloading authored source.
 | `/app/presentation/automation/overview/init` | `{automationId?,inspireId?,inspireVersion?,snapshotId?,args?}` | Existing editor session, required installs, AutomationOverview and already-loaded metadata. Snapshot takes precedence over existing program, then Inspire. Uses the authenticated Client and existing staged-Inspire developer session. |
 | `/app/presentation/automation/overview/config/provide` | `{sessionId,var,input}` | Existing option query and editor revision. |
 | `/app/presentation/automation/overview/config/update` | `{sessionId,var,inputs?,widgetize?}` | Existing config evaluation, diagnostics and revision. |
-| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,runnable,enabled?,restoreIssue?}`. Updating an existing definition preserves its previous enabled intent; restoration runs after releasing the edit lock, is fenced by the saved revision, and cannot override a newer stop. A committed save with failed/unconfirmed restoration or an unavailable post-save enabled observation returns `partial`; unknown enabled is omitted. New saves retain existing creation semantics and saving never triggers a Task Flow. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement. Adding a Dashboard Card is a separate user operation. |
+| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,expectedScriptHash?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,scriptHash,runnable,enabled?,restoreIssue?}`. Updating an existing definition preserves its previous enabled intent; restoration runs after releasing the edit lock, is fenced by the saved revision, and cannot override a newer stop. A committed save with failed/unconfirmed restoration or an unavailable post-save enabled observation returns `partial`; unknown enabled is omitted. New saves retain existing creation semantics and saving never triggers a Task Flow. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement. Adding a Dashboard Card is a separate user operation. |
 | `/app/presentation/automation/overview/cancel` | `{sessionId}` | Canonical acknowledgement without data. Existing Client ownership check and session cleanup. |
 | `/app/presentation/automation/copy` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Copies the existing script/template metadata using the internal save operation. |
 | `/app/presentation/automation/enroll` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Existing enrollment behavior. |
@@ -151,3 +151,15 @@ for editing, or nonempty `requiredInstalls` without an overview. Initial selecti
 are applied only to an available overview. Core preserves both branches through
 the Cloud bridge. Runtime observation refresh is an independent summary read and
 preserves the editor session and unsaved configuration.
+
+Overview init for an existing Automation returns its current `scriptHash` alongside
+the editor session. Snapshot-based editing returns the live definition hash,
+not the historical snapshot hash, and fails if the live target no longer exists.
+Overview save requires that original hash as `expectedScriptHash` for an update;
+creation omits it. The hash is checked by the storage-owning Facade under the same
+edit lock as persistence. Conflicts do not complete/evict the session or discard
+local edits; callers stop and retain the draft, without retry, merge or reload.
+A committed save returns its new `scriptHash`, including partial restoration
+receipts. The editor advances its baseline to that receipt even when newer edits
+remain unsaved. Existing-definition saves preserve the current display name;
+`preferredName` is a creation hint and rename remains a separate operation.

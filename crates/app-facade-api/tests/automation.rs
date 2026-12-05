@@ -78,3 +78,25 @@ fn diagnostics_and_instance_list_accept_only_automation_identity() {
         assert!(!get.is_valid(&json!({"automationId":"a","limit":limit})));
     }
 }
+
+#[test]
+fn save_version_is_caller_selected_and_required_only_for_updates() {
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/automation.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema["$defs"]["saveVersion"]).unwrap();
+    for value in [
+        json!({}),
+        json!({"automationId":null,"expectedScriptHash":null}),
+        json!({"automationId":"a","expectedScriptHash":"original"}),
+    ] {
+        assert!(validator.is_valid(&value), "{value}");
+    }
+    for value in [
+        json!({"automationId":"a"}),
+        json!({"automationId":"a","expectedScriptHash":null}),
+        json!({"automationId":"a","expectedScriptHash":" "}),
+        json!({"expectedScriptHash":"fresh"}),
+    ] {
+        assert!(!validator.is_valid(&value), "{value}");
+    }
+}

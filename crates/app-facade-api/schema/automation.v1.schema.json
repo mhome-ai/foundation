@@ -269,6 +269,52 @@
       "required": [
         "automationId"
       ]
+    },
+    "saveVersion": {
+      "type": "object",
+      "properties": {
+        "automationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "expectedScriptHash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        }
+      },
+      "if": {
+        "required": [
+          "automationId"
+        ],
+        "properties": {
+          "automationId": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "expectedScriptHash"
+        ],
+        "properties": {
+          "expectedScriptHash": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "expectedScriptHash": {
+            "type": "null"
+          }
+        }
+      }
     }
   }
 }
