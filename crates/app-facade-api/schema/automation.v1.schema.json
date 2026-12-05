@@ -43,6 +43,15 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "accepted": {
+          "const": true
+        },
+        "stateStatus": {
+          "enum": [
+            "known",
+            "unknown"
+          ]
+        },
         "enabled": {
           "type": "boolean"
         },
@@ -52,8 +61,42 @@
       },
       "required": [
         "automationId",
-        "enabled",
-        "running"
+        "accepted",
+        "stateStatus"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "stateStatus": {
+              "const": "known"
+            }
+          },
+          "required": [
+            "enabled",
+            "running"
+          ]
+        },
+        {
+          "properties": {
+            "stateStatus": {
+              "const": "unknown"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "enabled"
+                ]
+              },
+              {
+                "required": [
+                  "running"
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     "renameInput": {

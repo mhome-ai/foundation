@@ -4,7 +4,7 @@ use serde_json::json;
 #[test]
 fn controls_return_state_in_both_presentations_and_reject_old_acknowledgements() {
     for target in [START, STOP] {
-        let data = json!({"automationId":"a","enabled":false,"running":false});
+        let data = json!({"automationId":"a","accepted":true,"stateStatus":"known","enabled":false,"running":false});
         let full = response::present(target, data.clone(), ResponseDetail::Full).unwrap();
         assert_eq!(full.data(), Some(&data));
         let essential = response::present(target, data, ResponseDetail::Essential).unwrap();

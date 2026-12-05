@@ -4003,13 +4003,17 @@
     "data": {
       "automationId": "a",
       "enabled": true,
-      "running": false
+      "running": false,
+      "accepted": true,
+      "stateStatus": "known"
     },
     "status": "success",
     "essential": {
       "automationId": "a",
       "enabled": true,
-      "running": false
+      "running": false,
+      "accepted": true,
+      "stateStatus": "known"
     }
   },
   {
@@ -4027,13 +4031,17 @@
     "data": {
       "automationId": "a",
       "enabled": false,
-      "running": false
+      "running": false,
+      "accepted": true,
+      "stateStatus": "known"
     },
     "status": "success",
     "essential": {
       "automationId": "a",
       "enabled": false,
-      "running": false
+      "running": false,
+      "accepted": true,
+      "stateStatus": "known"
     }
   },
   {
@@ -7031,6 +7039,36 @@
           }
         }
       ]
+    }
+  },
+  {
+    "name": "/app/automation/start accepted with unavailable observation",
+    "target": "/app/automation/start",
+    "data": {
+      "automationId": "a",
+      "accepted": true,
+      "stateStatus": "unknown"
+    },
+    "status": "success",
+    "essential": {
+      "automationId": "a",
+      "accepted": true,
+      "stateStatus": "unknown"
+    }
+  },
+  {
+    "name": "/app/automation/stop accepted with unavailable observation",
+    "target": "/app/automation/stop",
+    "data": {
+      "automationId": "a",
+      "accepted": true,
+      "stateStatus": "unknown"
+    },
+    "status": "success",
+    "essential": {
+      "automationId": "a",
+      "accepted": true,
+      "stateStatus": "unknown"
     }
   }
 ]

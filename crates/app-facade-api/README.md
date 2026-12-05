@@ -373,3 +373,5 @@ unassignment may share one request. Both operations validate the entire batch
 and commit atomically at the Room owner; a rejected batch has no partial writes.
 There is no separate single-create or remove-membership Facade.
 See [Room batch writes](contract/room-writes-v1.md).
+
+Automation start/stop receipts follow [the control contract](contract/automation-control-v1.md).

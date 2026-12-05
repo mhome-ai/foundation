@@ -43,7 +43,12 @@ retry is introduced. Required evidence for a dependent mutation remains required
   projection fails; the Group's capabilities and Blueprint IDs remain unknown.
 - Automation detail uses `items: [{requestedId, found, reason?, automation?,
   problem?}]`, not an uncorrelated automations array. The list endpoint retains
-  its automations summaries array. Source/internal program ID rejection remains
+  its automations summaries array. Automation definitions use the entire Automation
+  as the failure boundary: unreadable source, capabilities or exposed declarations
+  make that selected item unavailable, with no partial Automation object. Other
+  selected Automations remain independent. Tags are an explicit lightweight filter
+  exception and may degrade to an empty array. Full/Essential keep the same outcome.
+  Source/internal program ID rejection remains
   request validation; known user program and Automation Group lookups are isolated.
 
 - Device and Entity state retain ordered items when a selected Group or observation

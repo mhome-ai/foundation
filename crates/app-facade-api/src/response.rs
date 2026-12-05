@@ -61,9 +61,9 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
     }
     if matches!(target, crate::automation::START | crate::automation::STOP) {
         return match serde_json::from_value::<crate::automation::ControlOutput>(data.clone()) {
-            Ok(_) => FacadeResponse::success(data),
+            Ok(receipt) => receipt.into_response(),
             Err(_) => {
-                FacadeResponse::error("INVALID_RESPONSE", "Expected Automation control state")
+                FacadeResponse::error("INVALID_RESPONSE", "Expected Automation control receipt")
             }
         };
     }
