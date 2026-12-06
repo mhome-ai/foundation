@@ -33,6 +33,13 @@ Inputs are closed objects. The schema is `schema/automation.v1.schema.json`.
 
 ## Definition save preconditions
 
+A successful definition save enables a Task Flow, whether newly created or
+replacing an enabled or disabled definition. `restoreEnabled` has no effect on
+Task Flows. Saving does not trigger their tasks. For Recurring updates,
+`restoreEnabled` defaults to `true` and preserves the previous enabled intent;
+`false` leaves the saved Recurring definition disabled. The backend owns this
+policy. A later explicit stop remains a separate, effective operation.
+
 `/app/automation/save` creates when `automationId` is absent. Updating an existing
 Automation requires `expectedScriptHash`, copied from the definition originally
 read through detail/get. Creation must omit it. The source identity covers YAML,

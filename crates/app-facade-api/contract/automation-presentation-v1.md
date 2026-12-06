@@ -64,7 +64,7 @@ also uses metadata rather than downloading authored source.
 | `/app/presentation/automation/overview/init` | `{automationId?,inspireId?,inspireVersion?,snapshotId?,args?}` | Existing editor session, required installs, AutomationOverview and already-loaded metadata. Snapshot takes precedence over existing program, then Inspire. Uses the authenticated Client and existing staged-Inspire developer session. |
 | `/app/presentation/automation/overview/config/provide` | `{sessionId,var,input}` | Existing option query and editor revision. |
 | `/app/presentation/automation/overview/config/update` | `{sessionId,var,inputs?,widgetize?}` | Existing config evaluation, diagnostics and revision. |
-| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,expectedScriptHash?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,scriptHash,runnable,enabled?,restoreIssue?}`. Updating an existing definition preserves its previous enabled intent; restoration runs after releasing the edit lock, is fenced by the saved revision, and cannot override a newer stop. A committed save with failed/unconfirmed restoration or an unavailable post-save enabled observation returns `partial`; unknown enabled is omitted. New saves retain existing creation semantics and saving never triggers a Task Flow. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement. Adding a Dashboard Card is a separate user operation. |
+| `/app/presentation/automation/overview/save` | `{sessionId,automationId?,expectedScriptHash?,inspireId?,inspireVersion?,snapshotId?,preferredName?,debug?,addCard?,canvasIds?}` | `{automationId,scriptHash,runnable,enabled?,restoreIssue?}`. Saving a Task Flow always enables it without executing its tasks. Updating a Recurring definition preserves its previous enabled intent; restoration runs after releasing the edit lock, is fenced by the saved revision, and cannot override a newer stop. A committed save with failed/unconfirmed restoration or an unavailable post-save enabled observation returns `partial`; unknown enabled is omitted. New saves retain existing creation semantics and saving never triggers a Task Flow. Existing single-save guard, Client ownership, prepare/save/complete revision checks and internal normalized-source persistence. Legacy snapshotId/addCard/canvasIds are accepted but do not perform placement. Adding a Dashboard Card is a separate user operation. |
 | `/app/presentation/automation/overview/cancel` | `{sessionId}` | Canonical acknowledgement without data. Existing Client ownership check and session cleanup. |
 | `/app/presentation/automation/copy` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Copies the existing script/template metadata using the internal save operation. |
 | `/app/presentation/automation/enroll` | `{automationId,name?}` | `{automationId,runnable,enabled}`. Existing enrollment behavior. |
@@ -72,6 +72,14 @@ also uses metadata rather than downloading authored source.
 | `/app/presentation/automation/generated/enable` | `{automationId}` | Canonical ControlOutput receipt. Enables listening; does not force execution. |
 | `/app/presentation/automation/generated/disable` | `{automationId}` | Canonical ControlOutput receipt after disabling. |
 | `/app/presentation/automation/generated/run` | `{automationId,timezone?,locationSymbol?}` | Canonical acknowledgement without data. Forces the existing stored generated program's threads, including Recurring programs. Runtime execution remains asynchronous. |
+
+An opened editor owns its source baseline and unsaved draft. Passive definition
+notifications may refresh the read-only overview but must not remount a dirty or
+saving editor, cancel its session or replace its source hash. A version conflict
+keeps the draft and reports the existing precondition error without retry or
+merge. The user's explicit cancel/reload discards it. A committed save drives
+session completion/reinitialization from its receipt; a newer unsaved edit remains
+available under the existing prepare/complete revision protocol.
 
 If the first Overview save fails after recording a pending creation, the Full
 error has code `PRECONDITION_FAIL` and details
