@@ -159,6 +159,14 @@ Overview save requires that original hash as `expectedScriptHash` for an update;
 creation omits it. The hash is checked by the storage-owning Facade under the same
 edit lock as persistence. Conflicts do not complete/evict the session or discard
 local edits; callers stop and retain the draft, without retry, merge or reload.
+An existing-definition session is bound to the ID opened at initialization,
+including snapshot editing. Save must supply that exact `automationId` and its
+original version; a different or omitted ID is `BAD_REQUEST`, even if the caller
+knows the other definition's hash. A creation session reserves its own ID at
+prepare, never accepts a caller-chosen target, and retains the reservation across
+failed attempts. After creation commits, saving newer retained edits requires the
+returned ID and version. Omitting the version cannot overwrite an existing row.
+Rejected identity/version checks retain the session and its unsaved configuration.
 A committed save returns its new `scriptHash`, including partial restoration
 receipts. The editor advances its baseline to that receipt even when newer edits
 remain unsaved. Existing-definition saves preserve the current display name;
