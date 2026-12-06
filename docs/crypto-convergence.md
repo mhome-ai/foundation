@@ -5,47 +5,47 @@ cutover has no compatibility reader, dual writes or algorithm fallback. Existing
 real credentials/backups are not deleted by a source change. Publication,
 infrastructure mutation and hardware acceptance are distinct gates.
 
-## Current status, 2026-12-03
+## Current status, 2026-12-06
 
-The tables below describe current source. The later dated evidence records
-describe their respective deliveries; an older statement that a consumer is
-pending is not the current status of every consumer.
+Current status below supersedes the historical dated implementation records.
+Source delivery, publication, exact-snapshot software checks and physical/live
+acceptance are separate; an older pending statement is not a current gate.
 
-- The shared EC profile is implemented. Core and its Wave client consume
-  Onboard 0.7.4 and Crypto 0.5.0. The device SDK's `protocol-source.json` and CI
-  retain the immutable published 0.7.1 conformance corpus, whose descriptor
-  bytes are unchanged; this is not a claim that consumers still require 0.7.1.
-- Native Client has real LAN discovery, Start, explicit Retry and Observe routes
-  in `client/src/services/onboard.rs`. It obtains Cloud authorization and carries
-  trust material. Core's `src/manager/integration/wave/onboarding.rs` admits only
-  a standalone Wave with LAN networking; the device's common engine owns its
-  operation. Pure-BLE addition and the BLE Wi-Fi trial/input adapter are still
-  missing. Neither existing BLE trust tests nor relay connections close that gap.
-- Core signing custody and Cloud EC/custody sources are integrated. Native Node
-  uses the Host TLS signing broker (Integration `447b7357`). Native Host now uses
-  the shared installation owner (Baycat `0ad01cdd`, Android `e8798278`); Android
-  Core consumes the public Host snapshot and signing broker (`a8951b7c`). Client
-  account credential storage and whole-product Core credential reset remain
-  consumer work. Host Auth
-  2.0.0 and Core 1.142.0 were tag-CI verified by run
-  `20261203T020525Z-23u1uk05`; Host Auth registry availability was also verified.
-  Host Auth 2.1.0 and Core 1.142.1 also passed tag/registry verification in run
-  `20261203T032727Z-arel9zui`. The complete workspace publication is still in
-  progress; the newer consumer commits above are local deliveries.
-- Android's minimum is API 29, and Android/iOS, ESP Pod and Matter Node have
-  TLS 1.3 source/build coverage. This does not establish physical-platform
-  acceptance or update Native consumers' older published Host Auth pins.
-- Full MTU 23/247 product addition, the PAKE selection gate, positive production
-  Keychain acceptance, real KMS/IAM deployment and mobile backup budgets remain
-  open. No overall milestone is closed solely by library test results.
+- The shared P-256/ES256 profile and purpose-separated custody ports are
+  implemented. Current source consumers select Onboard 0.7.5, Crypto 0.6.0 and
+  Host Auth 2.1.3. The unchanged descriptor conformance corpus retains its own
+  immutable publication receipt; it is not a consumer version equality gate.
+- The common device operation engine has seven-role state/recovery fixtures.
+  Actual Native Client/Core/Wave adoption remains an already-networked standalone
+  LAN Wave. Pure-BLE first addition, BLE Wi-Fi trial/handoff, Host/Pod role
+  adapters and same-machine combinations remain source work. Existing standalone
+  Host/Pod functionality is not proof of common-engine adoption.
+- Native Host and Core signing consumers are integrated. Desktop Core credential
+  generation isolation is the current local source delivery described below;
+  its changed Core/Baycat sources are not published by this document update.
+  The human explicitly excluded Native Client account/developer OAuth storage
+  migration; do not keep that item as a blocker. Core Integration OAuth remains
+  within Core credential ownership and reset isolation.
+- Android process ownership, Direct Boot storage separation and reset were
+  software-validated on the fixed 2026-12-04 source set: 418 JVM tests, 20 emulator
+  instrumentation tests and 21 retained-state checkpoints. Core AAR 1.147.2/JNI8
+  was published. These results do not qualify later complete source sets or
+  physical Android PIN-protected cold boot, Keystore, Doze/OEM endurance or reset.
+- Normal cloud EC/KMS credential cutover and both AWS/alimao deployments have
+  completed evidence for 13 Spaces. The isolated T1 trust-refresh service is a
+  separate source/deployment boundary; its actual live acceptance remains
+  unverified in the reviewed records. No live infrastructure audit is implied.
+- Production signed macOS Keychain acceptance, physical Android/ESP acceptance,
+  complete addition at actual MTU 23/247, cross-platform PAKE/coexistence resource
+  qualification and mobile backup budgets remain open. SRP is the currently
+  selected Wave backend; remaining qualification does not authorize another
+  algorithm change or a dual-backend fallback.
 
-Inspected source set: Foundation `28c00b423c9a2afbe10695677ee4ffd88226450b`,
-Onboard `633257d86defb8a90a550f602de87f6f20be23e3`, Wave
-`5ad7a5ea7b4d1e2b7a538d8930054122db28eb99`, Core
-`8d83808d4ae187b5fd2707753b105fea3ce46c0d`, Baycat
-`13b1893f8034e8c6fccd107f54c6b2bffe81bb6b`, and Integration
-`362e44c133f6ee317291c0ae442c74e2db1a459d`. These are source references,
-not a newly executed whole-product test or a deployed release set.
+Evidence: workspace task records
+`../.repo/tasks/space-es256-migration-1203/progress.json`,
+`../.repo/tasks/android-aar-release-20261204/software-acceptance.json`, and
+`../.repo/tasks/onboard-followup-review-20261206/synthesis.json` (paths relative
+from the Foundation repository root). Their dated source sets remain distinct.
 
 ## Owners and active paths
 
@@ -89,10 +89,10 @@ not an inventory of secret values or a claim about deployed infrastructure.
 | Milestone | Exit evidence | Current state |
 | --- | --- | --- |
 | M0 | Caller/key-purpose ledger, exact source set and platform budgets | Source ledger recorded; deployment/credential metadata and hardware qualification remain separate |
-| M1 | Shared profile, language vectors, qualified SRP/SPAKE choice | ES256 leaf and Host adapter implemented here; PAKE comparison gate open |
+| M1 | Shared profile, language vectors, qualified PAKE | ES256 leaf/consumers implemented; selected SRP retained, cross-platform qualification remains open |
 | M2 | Parser/encoding, RNG and durable-state regressions | Shared parser/encoding and EC consumers implemented; Node exact-proof retry, first-Hub proof, iOS RNG and Protocomm fixed-width SRP/fallible RNG regression-tested; remaining lifecycle/platform qualification is recorded below |
 | M3A | Complete Onboard/Wave operation, including trust refresh, MTU 23/247 | LAN consumer path integrated; pure-BLE/BLE Wi-Fi adapters and full physical addition at both MTUs remain open |
-| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | EC consumer sources and Core/Cloud custody integrated; Native Host/Client custody, independent Node credential custody, final pin alignment and real platform/deployment acceptance remain open |
+| M3B/C | Host/Pod/Node/mobile identities, custody, rotation and offline availability | Native Host/Core consumers and Android software milestone delivered; desktop credential generation isolation is recorded below. OS/physical qualification and remaining platform adoption stay open; Native Client OAuth storage is excluded by the human |
 | M4 | Full scheduling/coexistence/resource budgets | Pending; TLS 1.3 PSA is not made cooperative just by enabling restartable ECC |
 | M5 | Argon2id resource and archive tamper tests | Core source locally delivered: 51 Person tests passed, 1 benchmark ignored in routine run; explicit M4 Max Argon2id benchmark 71–73 ms (64 MiB, t=3, p=4). Mobile resource gate pending |
 | M6 | Full source/hardware/KMS/product acceptance and residual-path cleanup | Pending |
@@ -552,3 +552,54 @@ production Keychain qualification. Desktop/Android native consumer deliveries
 above passed 260 Host, 19 Host-auth, 69 Core-service, 12 mobile Rust, 71 JVM and
 31 Android Core tests plus their platform checks; full reset attachment remains
 next. No live credentials, database or firmware were erased.
+
+## Desktop credential generation policy, 2026-12-06
+
+The approved reset boundary permits orphaned OS credential records. It does not
+promise secure erasure or third-party token revocation. No dedicated cleanup
+executable is added and Host receives no Core Keychain entitlement.
+
+- Core owns a private `security/core-owner/generation.json` record and stable
+  `core-writer.lock` outside deleted business data. The record is not in cloud
+  synchronization or business backup imports. It contains only format version,
+  environment and a random local generation, never credentials.
+- Both desktop Core startup variants use the same Core-owned backend selection.
+  macOS production's Keychain installation namespace includes canonical workdir,
+  environment and generation. Explicit service-account storage uses a generation
+  subdirectory. Routine startup/upgrade and uninstall preserving local data retain
+  the generation; a business-database-only rebuild retains it too.
+- Host records one target generation in its existing durable factory-reset
+  request. After service containment has stopped, reset holds Core's stable lease
+  across exact default/custom database cleanup and generation commit. Failures
+  retain the reset marker and target for retry. Core refuses normal startup while
+  that marker exists and validates its prepared generation after acquiring its
+  runtime lease, before database initialization. Restored Connection references
+  cannot select an older batch, even if its OS records still exist.
+- Full uninstall with local-data purge fences the previous generation before
+  destructive deletion and retains the same lease through cleanup. This path has
+  no durable Host reset worker: interruption requires retrying purge, rather than
+  reusing old credentials. Uninstall preserving data does not rotate the batch.
+- Only an empty first installation may initialize missing metadata. An existing
+  installation with missing/corrupt metadata requires explicit local reset or
+  recovery; there is no old-layout reader, silent conversion, database deletion
+  or automatic replacement of an existing identity. Existing development data
+  must be handled explicitly before adopting this source cutover.
+- Android retains its existing process/Keystore cleanup boundary. This desktop
+  policy does not introduce another onboarding state machine or change Cloud
+  authorization, product roles, algorithms or user-facing permission prompts.
+
+Software evidence uses Core `2d204a281edfcfe38c74ff811674e7dbd6596908`,
+Baycat `de4b6cdd088e16a67681c9be159d87d9e47f818e`, and the Core-declared Agent
+`462ad32fa3028c775cec16df1dbacdd87d22209d`. The task's
+`../.repo/tasks/credential-generation-20261206/merged-test-inputs.json` and test
+logs retain the source set and results: 37 custody tests (plus isolated child
+fixtures), strict custody Clippy, 3 actual Core runtime lifecycle tests, 263 Host,
+140 runtime-manager and 91 external Core-service tests, 16 component source/graph
+tests and 20 database-rebuild fixture checks. Post-rebase checks also cover the
+preserved Room creation batch scenario and 3 Room CLI tests. Embedded/external compilation is
+checked separately in the task results. Core Integration OAuth namespace
+isolation is covered with real persistent local backing and restored references;
+this is not positive production Keychain acceptance. No actual user's database,
+OS credentials, device or cloud authorization was modified. The source versions
+are Core 1.155.0, Host 1.9.8, Client 1.52.1 and Core Service 1.11.8; publication
+and formal downstream source-pin/fingerprint alignment remain a separate run.
