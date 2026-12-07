@@ -100,3 +100,60 @@ fn save_version_is_caller_selected_and_required_only_for_updates() {
         assert!(!validator.is_valid(&value), "{value}");
     }
 }
+
+#[test]
+fn committed_mutation_partials_precede_legacy_failure_flags() {
+    for (target, data) in [
+        (
+            "/app/automation/save",
+            json!({"automationId":"a","restoreIssue":"failed"}),
+        ),
+        (
+            "/app/automation/snapshot/rollback",
+            json!({"automationId":"a","snapshotId":"v","success":false,"restoreIssue":"unconfirmed"}),
+        ),
+        (
+            "/app/presentation/automation/overview/save",
+            json!({"automationId":"a","restoreIssue":"failed"}),
+        ),
+        (
+            "/app/automation/delete",
+            json!({"success":false,"deletedIds":["a"],"failedIds":["b"]}),
+        ),
+    ] {
+        let response = serde_json::to_value(response::outcome(target, data.clone())).unwrap();
+        assert_eq!(response["status"], "partial", "{target}: {response}");
+        assert_eq!(response["data"], data);
+        for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+            let shown =
+                serde_json::to_value(response::present(target, data.clone(), detail).unwrap())
+                    .unwrap();
+            assert_eq!(shown["status"], "partial", "{target}: {shown}");
+            assert!(shown.get("data").is_some());
+        }
+    }
+    for (data, expected) in [
+        (
+            json!({"success":true,"deletedIds":["a"],"failedIds":[]}),
+            "success",
+        ),
+        (
+            json!({"success":false,"deletedIds":[],"failedIds":["a"]}),
+            "error",
+        ),
+    ] {
+        assert_eq!(
+            serde_json::to_value(response::outcome("/app/automation/delete", data)).unwrap()
+                ["status"],
+            expected
+        );
+    }
+    assert_eq!(
+        serde_json::to_value(response::outcome(
+            "/app/automation/save",
+            json!({"automationId":"a","restoreIssue":null})
+        ))
+        .unwrap()["status"],
+        "success"
+    );
+}

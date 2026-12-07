@@ -529,7 +529,33 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "snapshotId"
+            ],
+            "properties": {
+              "snapshotId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "automationId"
+            ],
+            "properties": {
+              "automationId": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      ]
     },
     "editorCancelInput": {
       "type": "object",
@@ -645,6 +671,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "expectedScriptHash": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

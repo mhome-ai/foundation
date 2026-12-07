@@ -116,6 +116,20 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             }
         }
     }
+    // A committed definition or mixed deletion remains partial even when the
+    // legacy operation boolean is false. Settle this before generic failures.
+    let automation_partial = match target {
+        "/app/automation/save"
+        | "/app/automation/snapshot/rollback"
+        | crate::automation_presentation::EDITOR_SAVE => data
+            .get("restoreIssue")
+            .is_some_and(|issue| !issue.is_null()),
+        "/app/automation/delete" => nonempty(&data, "deletedIds") && nonempty(&data, "failedIds"),
+        _ => false,
+    };
+    if automation_partial {
+        return FacadeResponse::partial(data);
+    }
     // These mutation contracts use `success` as the operation outcome. Queries
     // (including execution-status reads) never use this test.
     let mutation = matches!(
@@ -143,13 +157,6 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             .unwrap_or("The requested operation did not succeed")
             .to_owned();
         return FacadeResponse::error("OPERATION_FAILED", message).with_details(data);
-    }
-    if target == crate::automation_presentation::EDITOR_SAVE
-        && data
-            .get("restoreIssue")
-            .is_some_and(|issue| !issue.is_null())
-    {
-        return FacadeResponse::partial(data);
     }
     let incomplete = match target {
         "/app/device/enable" | "/app/device/disable" => {

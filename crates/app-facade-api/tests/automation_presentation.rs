@@ -427,3 +427,21 @@ fn generated_control_reuses_the_canonical_receipt_without_widening_public_admiss
         );
     }
 }
+
+#[test]
+fn snapshot_initialization_requires_its_original_program_and_preserves_debug_support() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/automation-presentation.v1.schema.json"
+    ))
+    .unwrap();
+    let init = jsonschema::validator_for(&schema["$defs"]["editorInitInput"]).unwrap();
+    assert!(init.is_valid(&serde_json::json!({"automationId":"a","snapshotId":"v1"})));
+    for invalid in [
+        serde_json::json!({"snapshotId":"v1"}),
+        serde_json::json!({"snapshotId":"v1","automationId":" "}),
+    ] {
+        assert!(!init.is_valid(&invalid));
+    }
+    let save = jsonschema::validator_for(&schema["$defs"]["editorSaveInput"]).unwrap();
+    assert!(save.is_valid(&serde_json::json!({"sessionId":"s","automationId":"a","expectedScriptHash":"h","debug":true})));
+}
