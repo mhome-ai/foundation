@@ -9,7 +9,8 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         "/app/presentation/automation/overview/get" | "/app/presentation/device/view/get" => {
             "widgets"
         }
-        "/app/device/detail/get"
+        "/app/space/invitation/list"
+        | "/app/device/detail/get"
         | "/app/automation/detail/get"
         | "/app/dashboard/card/detail/get"
         | "/app/device/state/get"

@@ -8,6 +8,52 @@ fn failure(id: &str) -> Value {
     json!({"requestedId":id,"found":false,"reason":"unavailable",
         "problem":{"code":"RESOURCE_UNAVAILABLE","message":"Read failed","details":{"requestedId":id}}})
 }
+
+#[test]
+fn invitation_reads_keep_known_spaces_and_identical_diagnostics_in_both_presentations() {
+    let target = "/app/space/invitation/list";
+    let invitation = json!({"spaceId":"home","spaceName":"Home"});
+    let sender_problem = json!({"code":"INVITER_UNAVAILABLE","message":"Inviter unavailable","details":{"spaceId":"home"}});
+    let absent = json!({"requestedId":"gone","found":false,"reason":"not_found"});
+    for data in [
+        json!({"count":1,"invitations":[invitation.clone()],"items":[{"requestedId":"home","found":true,"invitation":invitation.clone()},failure("failed"),absent.clone()]}),
+        json!({"count":1,"invitations":[invitation.clone()],"items":[{"requestedId":"home","found":true,"invitation":invitation.clone(),"problem":sender_problem}]}),
+    ] {
+        let full = present(target, data.clone(), ResponseDetail::Full);
+        let essential = present(target, data.clone(), ResponseDetail::Essential);
+        assert_eq!(full["status"], "partial");
+        assert_eq!(essential["status"], full["status"]);
+        assert_eq!(essential["warnings"], full["warnings"]);
+        assert_eq!(full["data"], data);
+        let display: Value = serde_yaml::from_str(essential["data"].as_str().unwrap()).unwrap();
+        assert_eq!(display, data);
+        assert!(display["invitations"][0].get("inviterEmail").is_none());
+    }
+    for data in [
+        json!({"count":0,"invitations":[],"items":[]}),
+        json!({"count":0,"invitations":[],"items":[absent]}),
+    ] {
+        assert_eq!(
+            present(target, data, ResponseDetail::Full)["status"],
+            "success"
+        );
+    }
+    for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+        let result = present(
+            target,
+            json!({"count":0,"invitations":[],"items":[failure("a"),failure("b")]}),
+            detail,
+        );
+        assert_eq!(result["status"], "error");
+        assert_eq!(result["error"]["code"], "RESOURCE_UNAVAILABLE");
+        let visible = if result["data"].is_string() {
+            serde_yaml::from_str::<Value>(result["data"].as_str().unwrap()).unwrap()
+        } else {
+            result.clone()
+        };
+        assert_eq!(visible["error"]["details"]["items"][1]["requestedId"], "b");
+    }
+}
 #[test]
 fn missing_is_a_completed_lookup_while_failed_reads_retain_other_items() {
     let absent = json!({"requestedId":"missing","found":false,"reason":"not_found"});

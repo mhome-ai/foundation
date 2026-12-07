@@ -12,7 +12,8 @@ the Location reader follows Space mode.
 - `/app/presentation/space/get` accepts `{includeMembers?: boolean}` (default
   false) and returns `{space, members?}`. `space` has the same summary shape.
   Only `includeMembers:true` reads the Space membership list and member profiles.
-  Each member has `userId`, `email`, `name`, `pending` and `role`. Active members
+  Each member retains `userId`, `pending` and `role`; optional profile fields
+  `email` and `name` are omitted when unavailable. Active members
   may read this presentation; management mutations still require their own grants.
 - `/app/presentation/space/location/list` accepts `{}` and returns `{locations}`. Each Location
   has `spaceId`, `locationId`, `name`, `address`, `timezone`, `countryCode`,
@@ -21,6 +22,22 @@ the Location reader follows Space mode.
   details, members or preferences and has no cloud fallback in local mode.
 
 ## Shared Space management
+
+- `/app/space/invitation/list` accepts `{}` and reads the authenticated user's
+  pending memberships from authoritative storage. It returns `invitations`,
+  `count` (the number of usable invitations), and `items`. Each lookup retains
+  `requestedId` (Space ID), `found`, optional `reason` (`not_found` or
+  `unavailable`), `invitation`, and an ID-scoped structured `problem`.
+  `invitations` is the backend's usable projection for existing consumers. A
+  failed Space read never means no invitation. A known Space remains usable when
+  its inviter profile cannot be read; `inviterEmail` is omitted and the lookup
+  carries `INVITER_UNAVAILABLE`. Mixed results return `partial`; all unavailable
+  lookups return `error` with `error.details.items`. Confirmed absence and an
+  empty authoritative enumeration complete successfully. Authentication and
+  mandatory membership-enumeration failures remain request errors. Full and
+  Essential retain the same identities, outcome and diagnostics. App callers
+  show usable invitations alongside scoped failures and suppress the empty-inbox
+  message while the inbox is unavailable.
 
 - `/app/space/delete/status` accepts `{operationId}` and returns `accepted`,
   `operationId`, `spaceId`, `state`, `message`, and `deleted`. It queries the

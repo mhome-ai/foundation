@@ -39,6 +39,13 @@ retry is introduced. Required evidence for a dependent mutation remains required
 
 ## Current entrypoints
 
+- Space invitation list uses authoritative pending memberships, then isolates
+  each Space lookup in `items`. Known Spaces survive missing inviter profiles
+  with a scoped problem and omitted inviter fields. Its backend-owned
+  `invitations` projection contains usable invitations. All unavailable lookups
+  fail with `error.details.items`; mandatory enumeration and authentication
+  failures remain request errors. See `space-presentation-v1.md`.
+
 - Device list and detail retain Group definitions when their member/Twin
   projection fails; the Group's capabilities, visible capabilities and Blueprint IDs remain unknown.
 - Automation detail uses `items: [{requestedId, found, reason?, automation?,
