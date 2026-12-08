@@ -433,6 +433,127 @@ pub fn normalize_instance(mut instance: DeviceInstance) -> Result<DeviceInstance
 }
 
 pub fn capabilities(model_id: &str) -> Result<Vec<String>> {
+    model_capabilities(model_id).map(with_attribute_capabilities)
+}
+
+/// Complete the Playground catalog from the same metadata relations used by its Core adapter.
+pub fn with_attribute_capabilities(mut capabilities: Vec<String>) -> Vec<String> {
+    for (data, consumers) in ATTRIBUTE_CAPABILITIES {
+        if consumers
+            .iter()
+            .any(|id| capabilities.iter().any(|c| c.as_str() == *id))
+            && !capabilities.iter().any(|c| c.as_str() == *data)
+        {
+            capabilities.push((*data).into());
+        }
+    }
+    capabilities
+}
+
+const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
+    ("data.colorAttributes", &["state.color", "command.setColor"]),
+    ("data.brightnessAttributes", &["command.setBrightness"]),
+    (
+        "data.colorTemperatureAttributes",
+        &["state.colorTemperature", "command.setColorTemperature"],
+    ),
+    (
+        "data.humidistatAttributes",
+        &[
+            "state.humidistat",
+            "state.humidistatSetting",
+            "command.humidistatSetting",
+        ],
+    ),
+    (
+        "data.laundryAttributes",
+        &[
+            "state.laundry",
+            "state.laundrySetting",
+            "command.laundryControl",
+            "command.laundrySetting",
+        ],
+    ),
+    ("data.fanAttributes", &["state.fan", "command.setFan"]),
+    (
+        "data.thermostatAttributes",
+        &[
+            "state.thermostat",
+            "command.setThermostatMode",
+            "command.setThermostatTemperature",
+        ],
+    ),
+    ("data.coverAttributes", &["state.cover"]),
+    (
+        "data.doorLockAttributes",
+        &["state.doorLock", "command.doorLock"],
+    ),
+    (
+        "data.airCompositionSensorAttributes",
+        &["state.airCompositionSensor"],
+    ),
+    (
+        "data.airQualitySensorAttributes",
+        &["state.airQualitySensor"],
+    ),
+    (
+        "data.smokeDetectorAttributes",
+        &[
+            "state.smokeDetector",
+            "state.smokeDetectorSetting",
+            "command.setSmokeDetectorSensitivity",
+            "command.setSmokeDetectorMute",
+        ],
+    ),
+    (
+        "data.carbonMonoxideDetectorAttributes",
+        &[
+            "state.carbonMonoxideDetector",
+            "command.setCarbonMonoxideDetectorMute",
+        ],
+    ),
+    ("data.batteryAttributes", &["state.battery"]),
+    ("data.powerAttributes", &["state.power"]),
+    ("data.energyAttributes", &["state.energy"]),
+    (
+        "data.alarmAttributes",
+        &[
+            "state.alarm",
+            "state.alarmSetting",
+            "command.alarmControl",
+            "command.alarmSetting",
+        ],
+    ),
+    ("data.alarmControlAttributes", &["command.alarmControl"]),
+    (
+        "data.sirenAttributes",
+        &["state.siren", "command.sirenControl"],
+    ),
+    (
+        "data.securitySystemAttributes",
+        &["state.securitySystem", "command.securitySystemControl"],
+    ),
+    (
+        "data.securitySystemCommandAttributes",
+        &["command.securitySystemControl"],
+    ),
+    ("data.buttonAttributes", &["event.buttonPress"]),
+    (
+        "data.chimeAttributes",
+        &[
+            "event.chime",
+            "state.chimeSetting",
+            "command.chimeControl",
+            "command.chimeSetting",
+        ],
+    ),
+    (
+        "data.mediaAttributes",
+        &["command.playMedia", "command.controlMediaPlayback"],
+    ),
+];
+
+fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
     if model_id == CAMERA_V1 {
         return Ok(camera_model::capabilities());
     }
@@ -815,6 +936,13 @@ pub fn project_state(
         return value;
     }
 
+    if let Some((_, consumers)) = ATTRIBUTE_CAPABILITIES
+        .iter()
+        .find(|(data, _)| *data == capability)
+    {
+        return project_discovery(model_id, attrs, consumers[0], "$f1");
+    }
+
     match capability {
         "state.onOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
@@ -826,11 +954,6 @@ pub fn project_state(
             "colorTemperature": number_attr(attrs, "colorTemperature")?
         }))?),
         "state.color" => Ok(object_map(color_snapshot(attrs)?)?),
-        "data.colorAttributes" => Ok(object_map(light_color::attributes(false, None))?),
-        "data.brightnessAttributes" => Ok(object_map(json!({"supportedSettings":[]}))?),
-        "data.colorTemperatureAttributes" => {
-            project_discovery(model_id, attrs, "command.setColorTemperature", "")
-        }
         "state.power" => Ok(object_map(json!({
             "power": nullable_meter(attrs, "power", false)?
         }))?),
@@ -838,15 +961,12 @@ pub fn project_state(
             "importedEnergy": nullable_meter(attrs, "importedEnergy", true)?
         }))?),
         "state.cover" => cover_snapshot(attrs),
-        "data.coverAttributes" => cover_discovery(attrs),
         "state.contactSensor" => Ok(object_map(json!({
             "state": string_attr(attrs, "contactState")?
         }))?),
-        "data.doorLockAttributes" => project_discovery(model_id, attrs, "state.doorLock", "$f1"),
         "state.doorLock" => Ok(object_map(json!({
             "lockState": string_attr(attrs, "lockState")?
         }))?),
-        "data.batteryAttributes" => battery_discovery(model_id),
         "state.battery" => battery_state(model_id, attrs),
         "state.tamper" => Ok(object_map(json!({
             "state": string_attr(attrs, "tamperState")?
@@ -869,12 +989,6 @@ pub fn project_state(
         "state.humidity" => Ok(object_map(json!({
             "humidity": number_attr(attrs, "humidity")?
         }))?),
-        "data.airCompositionSensorAttributes" => {
-            project_discovery(model_id, attrs, "state.airCompositionSensor", "$f1")
-        }
-        "data.airQualitySensorAttributes" => {
-            project_discovery(model_id, attrs, "state.airQualitySensor", "$f1")
-        }
         "state.airCompositionSensor" | "state.airQualitySensor" => {
             Ok(air_sensor_fields(model_id, capability)
                 .iter()
@@ -900,12 +1014,6 @@ pub fn project_state(
         "state.smokeDetectorSetting" => Ok(object_map(
             json!({"sensitivity":attrs.get("smokeSensitivity").filter(|v|v.as_str().is_some_and(|s|["low","standard","high"].contains(&s))).cloned().unwrap_or(Value::Null)}),
         )?),
-        "data.smokeDetectorAttributes" => {
-            project_discovery(model_id, attrs, "state.smokeDetector", "$f1")
-        }
-        "data.carbonMonoxideDetectorAttributes" => {
-            project_discovery(model_id, attrs, "state.carbonMonoxideDetector", "$f1")
-        }
         "state.fan" => fan_state(attrs),
         "state.thermostat" => Ok(object_map(json!({
             "temperature": value_attr(attrs, "temperature")?,
@@ -3157,7 +3265,14 @@ pub fn project_state_request(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<Map<String, Value>> {
-    if energy_models::supported(model_id) {
+    if alarm_models::parameterized_data(capability) {
+        let command = request
+            .get("command")
+            .and_then(Value::as_str)
+            .ok_or_else(|| anyhow!("Missing alarm command selection"))?;
+        alarm_models::discovery(model_id, attrs, capability, command)
+            .ok_or_else(|| anyhow!("This model has no alarm command attributes"))?
+    } else if energy_models::supported(model_id) {
         energy_models::read(model_id, attrs, capability, request)
     } else if robot_models::supported(model_id) {
         robot_models::read(attrs, capability, request)
@@ -3193,3 +3308,6 @@ pub fn advance_simulated_time(
     );
     energy_models::advance(attrs, seconds)
 }
+
+#[cfg(test)]
+mod management_tests;
