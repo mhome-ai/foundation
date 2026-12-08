@@ -95,9 +95,8 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
         _ => "viewport",
     };
     ensure!(
-        result
-            .keys()
-            .eq(expected[group].as_object().unwrap().keys()),
+        result.len() == expected[group].as_object().unwrap().len()
+            && result.keys().all(|key| expected[group].get(key).is_some()),
         "Unexpected or missing media setting"
     );
     ensure!(
