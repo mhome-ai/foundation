@@ -169,9 +169,7 @@
                   }
                 }
               },
-              "continuation": {
-                "type": "null"
-              }
+              "continuation": false
             }
           }
         }

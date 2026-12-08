@@ -248,6 +248,11 @@ owns the typed data and validation. JSON Schema and a shared Rust/AJV corpus are
 exported through the npm protocol descriptor. The legacy execution envelope
 remains readable; new consumers must explicitly adopt the new command, optional
 fields, validation and persistence semantics together.
+Storage receipt validation takes the independently authenticated Thread owner;
+private Messaging receipts cannot be validated from a ThreadKey alone. The shared
+continuation corpus checks both canonical schema entrypoints and Rust's tolerant
+null input: absent continuations serialize by omission, never as null. Context
+and user ingress continue to reject non-null continuations.
 
 These are contracts only: this release does not enable Inbox persistence,
 subscriptions, deferred Skills, model projection or zero-per-step reads. Agent,

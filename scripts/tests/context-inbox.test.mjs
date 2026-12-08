@@ -39,3 +39,19 @@ test("runtime model context has a text-only canonical role distinct from user in
     {...message, continuation:{format:"private", compatibility_key:"key", payload:{}}},
   ]) assert.equal(validate(value), false);
 });
+
+test("shared continuation corpus agrees with strict AJV at both schema entrypoints", () => {
+  const canonical = JSON.parse(fs.readFileSync(new URL("../../crates/llm-api/schema/message.v1.schema.json", import.meta.url)));
+  const execution = read("schema/execution/envelope.v1.schema.json");
+  const corpus = read("fixtures/llm-continuation/conformance.json");
+  for (const schema of [canonical, execution]) {
+    const ajv = new Ajv({strict:true, allErrors:true});
+    ajv.addSchema(schema);
+    const validate = ajv.getSchema(`${schema.$id}#/$defs/message`);
+    for (const [group, expected] of [["valid", true], ["invalid", false]]) {
+      for (const item of corpus[group]) {
+        assert.equal(validate(item.value), item.schemaValid ?? expected, `${item.name}: ${JSON.stringify(validate.errors)}`);
+      }
+    }
+  }
+});

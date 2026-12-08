@@ -1,0 +1,240 @@
+{
+  "description": "Valid/invalid classify Rust input acceptance; schemaValid overrides canonical raw-message validity. Tolerated null input must serialize by omission.",
+  "valid": [
+    {
+      "name": "system-omitted-continuation",
+      "value": {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "system-null-continuation",
+      "value": {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ],
+        "continuation": null
+      },
+      "schemaValid": false
+    },
+    {
+      "name": "user-omitted-continuation",
+      "value": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "user-null-continuation",
+      "value": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ],
+        "continuation": null
+      },
+      "schemaValid": false
+    },
+    {
+      "name": "assistant-omitted-continuation",
+      "value": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant-null-continuation",
+      "value": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ],
+        "continuation": null
+      },
+      "schemaValid": false
+    },
+    {
+      "name": "tool-omitted-continuation",
+      "value": {
+        "role": "tool",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tool-null-continuation",
+      "value": {
+        "role": "tool",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ],
+        "continuation": null
+      },
+      "schemaValid": false
+    },
+    {
+      "name": "context-omitted-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "context-null-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "message text"
+          }
+        ],
+        "continuation": null
+      },
+      "schemaValid": false
+    },
+    {
+      "name": "assistant-object-continuation",
+      "value": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "reply"
+          }
+        ],
+        "continuation": {
+          "format": "private",
+          "compatibility_key": "route",
+          "payload": {
+            "signature": "opaque"
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "context-object-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": {
+          "format": "private",
+          "compatibility_key": "route",
+          "payload": {
+            "signature": "opaque"
+          }
+        }
+      }
+    },
+    {
+      "name": "context-boolean-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": false
+      }
+    },
+    {
+      "name": "context-number-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": 0
+      }
+    },
+    {
+      "name": "context-string-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": "opaque"
+      }
+    },
+    {
+      "name": "context-array-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": []
+      }
+    },
+    {
+      "name": "context-incomplete-object-continuation",
+      "value": {
+        "role": "context",
+        "content": [
+          {
+            "type": "text",
+            "text": "facts"
+          }
+        ],
+        "continuation": {}
+      }
+    }
+  ]
+}

@@ -129,20 +129,36 @@ impl ContextAuthority {
         Ok(())
     }
 
-    /// Bind consumption to its storage key even when a local commit has no outgoing event.
-    pub fn validate_for_thread(&self, key: &super::ThreadKey) -> Result<(), ContextContractError> {
+    /// Bind consumption to the storage key and its independently authenticated owner.
+    /// Messaging personal surfaces do not encode a user ID, so private receipts require
+    /// `owner_user_id` from the stored Thread binding. Never derive it from the receipt,
+    /// outgoing event or recovery context being validated. Client/Node surfaces can prove
+    /// their owner through the key; a supplied owner must still agree with that key.
+    /// This binding check does not replace current membership or ACL checks.
+    pub fn validate_for_thread(
+        &self,
+        key: &super::ThreadKey,
+        owner_user_id: Option<&UserId>,
+    ) -> Result<(), ContextContractError> {
         self.validate()?;
         if self.space != key.scope {
             return Err(ContextContractError(
                 "context authority does not match thread",
             ));
         }
-        if let ContextAudience::User { user_id } = &self.audience
-            && (!key.surface_id.is_personal()
+        let owner = owner_user_id.map(UserId::as_str);
+        if owner.is_some_and(|id| {
+            !identifier(id)
                 || key
                     .surface_id
                     .user_id()
-                    .is_some_and(|owner| owner != user_id.as_str()))
+                    .is_some_and(|encoded| encoded != id)
+        }) {
+            return Err(ContextContractError("invalid thread owner binding"));
+        }
+        if let ContextAudience::User { user_id } = &self.audience
+            && (!key.surface_id.is_personal()
+                || key.surface_id.user_id().or(owner) != Some(user_id.as_str()))
         {
             return Err(ContextContractError(
                 "private context does not match thread audience",

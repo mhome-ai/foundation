@@ -106,8 +106,15 @@ pub struct ThreadCommit {
 
 impl ThreadCommit {
     /// Adapters call this before committing history/control and any Inbox acknowledgement.
+    /// Supply the owner from the authenticated stored Thread binding, independently of
+    /// this commit. A private Messaging receipt without that evidence is invalid, even
+    /// if an outgoing event or recovery context claims the same user as the receipt.
     /// Runtime additionally binds the receipt to its opaque checkpoint's applied snapshot.
-    pub fn validate_context_receipt(&self, key: &ThreadKey) -> Result<(), StoreError> {
+    pub fn validate_context_receipt(
+        &self,
+        key: &ThreadKey,
+        owner_user_id: Option<&super::UserId>,
+    ) -> Result<(), StoreError> {
         let invalid = |message: &str| StoreError::InvalidInput {
             message: message.to_owned(),
         };
@@ -124,7 +131,7 @@ impl ThreadCommit {
                 .map_err(|error| invalid(&error.to_string()))?;
             receipt
                 .authority
-                .validate_for_thread(key)
+                .validate_for_thread(key, owner_user_id)
                 .map_err(|error| invalid(&error.to_string()))?;
             for context in self
                 .event

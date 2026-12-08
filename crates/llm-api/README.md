@@ -46,6 +46,10 @@ must agree; adapters must not downgrade undeclared modalities to text.
 `MessageRole::Context` identifies runtime-origin, text-only operational updates
 at their original history position. It is not a provider wire role or a user
 turn. It cannot carry private continuation or forged tool results.
+Canonical output omits absent `continuation`, and JSON Schema rejects an explicit
+null. Rust decoding tolerates null as absent for input compatibility; serialization
+then omits it. Context messages must omit the field in canonical output and may
+never carry a non-null continuation.
 `CompletionRequest.static_prefix_messages` explicitly counts immutable leading
 System messages; the Core/Node service carries `staticPrefixMessages`. Validate
 with `validate_prompt_layout()` before provider lowering. Context messages require

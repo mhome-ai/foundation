@@ -410,9 +410,7 @@
                   }
                 }
               },
-              "continuation": {
-                "type": "null"
-              }
+              "continuation": false
             }
           }
         }
@@ -3282,9 +3280,7 @@
             "role": {
               "const": "user"
             },
-            "continuation": {
-              "type": "null"
-            },
+            "continuation": false,
             "content": {
               "type": "array",
               "items": {

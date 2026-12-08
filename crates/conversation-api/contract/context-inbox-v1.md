@@ -112,7 +112,14 @@ Thread history remains the prompt journal; UI transcripts remain separate.
 `ThreadCommit.context_receipt` must match a supplied durable event's receipt and
 be committed atomically with local control/history. Adapters validate this before
 commit using the actual ThreadKey; both event and recovery routing must match
-that key. Runtime verifies the opaque checkpoint describes the same applied state.
+that key. Private Messaging surfaces do not encode a product user ID. Their
+storage adapter supplies the owner from the independently authenticated, stored
+Thread binding to `validate_context_receipt`; missing or mismatched ownership
+is an error, including on idle commits with no event or recovery context. Do not
+derive this owner from the receipt or the commit's claimed invocation. Client and
+Node surfaces can bind the owner from the actual key; an independently supplied
+owner must agree with it. These checks do not replace live membership/ACL checks.
+Runtime verifies the opaque checkpoint describes the same applied state.
 `ContextReceipt::validate_after` permits exact retries and coalesced sequence gaps,
 but rejects regression, changed authority and implicit epoch replacement.
 

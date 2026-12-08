@@ -282,22 +282,180 @@ fn event_and_commit_receipts_must_agree_and_survive_private_storage() {
         recovery_context: Some(invocation()),
         context_receipt: Some(boundary().receipt()),
     };
-    assert!(commit.validate_context_receipt(&key).is_ok());
+    assert!(commit.validate_context_receipt(&key, None).is_ok());
     let mut wrong_key = key.clone();
     wrong_key.scope.space_id = "different-home".into();
-    assert!(commit.validate_context_receipt(&wrong_key).is_err());
+    assert!(commit.validate_context_receipt(&wrong_key, None).is_err());
     let mut wrong_route = commit.clone();
     wrong_route.recovery_context.as_mut().unwrap().thread_id = "different-thread".into();
-    assert!(wrong_route.validate_context_receipt(&key).is_err());
+    assert!(wrong_route.validate_context_receipt(&key, None).is_err());
     let mut local = commit.clone();
     local.event = None;
     local.recovery_context = None;
-    assert!(local.validate_context_receipt(&key).is_ok());
-    assert!(local.validate_context_receipt(&wrong_key).is_err());
+    assert!(local.validate_context_receipt(&key, None).is_ok());
+    assert!(local.validate_context_receipt(&wrong_key, None).is_err());
     commit.context_receipt.as_mut().unwrap().sequence += 1;
-    assert!(commit.validate_context_receipt(&key).is_err());
+    assert!(commit.validate_context_receipt(&key, None).is_err());
     commit.context_receipt = None;
-    assert!(commit.validate_context_receipt(&key).is_err());
+    assert!(commit.validate_context_receipt(&key, None).is_err());
+}
+
+fn private_receipt_commit() -> ThreadCommit {
+    ThreadCommit {
+        fencing_token: Some(1),
+        checkpoint: Checkpoint {
+            format_version: 8,
+            bytes: vec![],
+        },
+        history: HistoryMutation::Append(vec![]),
+        acknowledge_event: None,
+        event: None,
+        recovery_context: None,
+        context_receipt: Some(boundary().receipt()),
+    }
+}
+
+#[test]
+fn idle_messaging_receipt_requires_an_independent_matching_owner() {
+    let mut commit = private_receipt_commit();
+    let owner = UserId::new("alice");
+    let key = ThreadKey {
+        scope: invocation().space,
+        surface_id: ConversationSurface::messaging_personal(
+            "telegram",
+            "account",
+            "alice-chat",
+            None,
+        )
+        .unwrap(),
+        thread_id: invocation().thread_id,
+    };
+    let receipt = commit.context_receipt.as_mut().unwrap();
+    receipt.authority.audience = ContextAudience::User {
+        user_id: "bob".into(),
+    };
+    assert!(commit.validate_context_receipt(&key, None).is_err());
+    assert!(commit.validate_context_receipt(&key, Some(&owner)).is_err());
+    commit.context_receipt.as_mut().unwrap().authority.audience = ContextAudience::User {
+        user_id: owner.clone(),
+    };
+    assert!(commit.validate_context_receipt(&key, None).is_err());
+    assert!(commit.validate_context_receipt(&key, Some(&owner)).is_ok());
+    for invalid in ["", " ", "alice\n"] {
+        assert!(
+            commit
+                .validate_context_receipt(&key, Some(&UserId::new(invalid)))
+                .is_err()
+        );
+    }
+    let mut wrong_space = key.clone();
+    wrong_space.scope.space_id = "other-space".into();
+    assert!(
+        commit
+            .validate_context_receipt(&wrong_space, Some(&owner))
+            .is_err()
+    );
+    let mut wrong_tenant = key;
+    wrong_tenant.scope.tenant_id = Some("other-tenant".into());
+    assert!(
+        commit
+            .validate_context_receipt(&wrong_tenant, Some(&owner))
+            .is_err()
+    );
+}
+
+#[test]
+fn messaging_event_and_recovery_claims_cannot_supply_the_thread_owner() {
+    let owner = UserId::new("alice");
+    let mut context = invocation();
+    context.surface_id =
+        ConversationSurface::messaging_personal("telegram", "account", "alice-chat", None).unwrap();
+    let key = ThreadKey {
+        scope: context.space.clone(),
+        surface_id: context.surface_id.clone(),
+        thread_id: context.thread_id.clone(),
+    };
+    for claimed_user in ["alice", "bob"] {
+        context.actor = Actor::user(claimed_user, None);
+        for (has_event, has_recovery) in [(true, false), (false, true), (true, true)] {
+            let mut commit = private_receipt_commit();
+            commit.context_receipt.as_mut().unwrap().authority.audience = ContextAudience::User {
+                user_id: claimed_user.into(),
+            };
+            commit.event = has_event.then(|| DurableEvent {
+                id: "event".into(),
+                sequence: 1,
+                context: context.clone(),
+                event: AgentEvent::Started,
+                context_receipt: commit.context_receipt.clone(),
+            });
+            commit.recovery_context = has_recovery.then(|| context.clone());
+            assert!(commit.validate_context_receipt(&key, None).is_err());
+            assert_eq!(
+                commit.validate_context_receipt(&key, Some(&owner)).is_ok(),
+                claimed_user == "alice",
+            );
+            // Correct owner evidence must not mask a conflicting event/recovery actor.
+            if claimed_user == "alice" {
+                if let Some(event) = &mut commit.event {
+                    event.context.actor = Actor::user("bob", None);
+                }
+                if let Some(recovery) = &mut commit.recovery_context {
+                    recovery.actor = Actor::user("bob", None);
+                }
+                assert!(commit.validate_context_receipt(&key, Some(&owner)).is_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn encoded_personal_owners_and_group_privacy_remain_enforced() {
+    let mut commit = private_receipt_commit();
+    let ContextAudience::User { user_id: owner } = commit
+        .context_receipt
+        .as_ref()
+        .unwrap()
+        .authority
+        .audience
+        .clone()
+    else {
+        panic!("expected personal fixture")
+    };
+    let mut key = ThreadKey {
+        scope: invocation().space,
+        surface_id: ConversationSurface::client_personal(owner.as_str()).unwrap(),
+        thread_id: invocation().thread_id,
+    };
+    for surface in [
+        key.surface_id.clone(),
+        ConversationSurface::node("pod", "pod-id", "endpoint", owner.as_str()).unwrap(),
+    ] {
+        key.surface_id = surface;
+        assert!(commit.validate_context_receipt(&key, None).is_ok());
+        assert!(commit.validate_context_receipt(&key, Some(&owner)).is_ok());
+        assert!(
+            commit
+                .validate_context_receipt(&key, Some(&UserId::new("other-user")))
+                .is_err()
+        );
+    }
+    for surface in [
+        ConversationSurface::client_group("family").unwrap(),
+        ConversationSurface::messaging_group("telegram", "account", "family-chat", None).unwrap(),
+    ] {
+        key.surface_id = surface;
+        assert!(commit.validate_context_receipt(&key, None).is_err());
+        assert!(commit.validate_context_receipt(&key, Some(&owner)).is_err());
+    }
+    commit.context_receipt.as_mut().unwrap().authority.audience = ContextAudience::Space;
+    assert!(commit.validate_context_receipt(&key, None).is_ok());
+    key.surface_id =
+        ConversationSurface::messaging_personal("telegram", "account", "personal-chat", None)
+            .unwrap();
+    assert!(commit.validate_context_receipt(&key, None).is_ok());
+    commit.context_receipt = None;
+    assert!(commit.validate_context_receipt(&key, None).is_ok());
 }
 
 #[test]
