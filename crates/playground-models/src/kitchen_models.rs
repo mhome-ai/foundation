@@ -169,7 +169,7 @@ fn celsius(v: &Value) -> Result<f64> {
     );
     Ok(c)
 }
-fn catalog<'a>(meta: &'a Value, key: &str, value: &Value) -> Result<()> {
+fn catalog(meta: &Value, key: &str, value: &Value) -> Result<()> {
     ensure!(
         value.is_string() && meta[key].as_array().is_some_and(|a| a.contains(value)),
         "Unsupported appliance selection: {key}"

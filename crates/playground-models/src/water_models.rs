@@ -117,7 +117,7 @@ fn celsius(v: &Value) -> Result<f64> {
 fn target(v: &Value) -> Result<()> {
     let c = celsius(v)?;
     ensure!(
-        c >= 10.0 - 0.0001 && c <= 80.0 + 0.0001,
+        (10.0 - 0.0001..=80.0 + 0.0001).contains(&c),
         "Target temperature is outside the supported range"
     );
     Ok(())
