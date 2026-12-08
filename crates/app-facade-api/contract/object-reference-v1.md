@@ -8,8 +8,11 @@ Entity: `{"_type":"EntityRef","type":"package.Type","id":"provider-id","source":
 Twin: `{"_type":"TwinRef","type":"package.Type","uid":"core-uid"}`.
 
 The marker is explicit. Ordinary objects containing id, uid or name remain Values.
-Source records the concrete Provider Integration and optional connectionId/associationId. It
-never records a version, snapshot, endpoint, executable Plan or credentials. The
+Source has exactly one owner: `integrationId` for a concrete Provider Integration,
+or `packageId` for a rootless Composite's own Entity operation. Only Integration
+sources may carry `connectionId`; either source can carry an authorized
+`associationId` when required. A package source does not create a fake Provider
+root. Source never records a version, snapshot, endpoint, executable Plan or credentials. The
 authenticated Space is supplied by the invocation, never granted by a reference.
 Twin Provider ID is read from Core; it is not duplicated in a UID-only reference.
 

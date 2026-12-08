@@ -5,7 +5,18 @@ use serde_json::{Map, Value};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReferenceSource {
-    pub integration_id: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_text"
+    )]
+    pub integration_id: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_text"
+    )]
+    pub package_id: Option<String>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -71,7 +82,11 @@ impl ObjectReference {
             } => {
                 text(object_type)?;
                 text(id)?;
-                text(&source.integration_id)?;
+                match (&source.integration_id, &source.package_id) {
+                    (Some(id), None) => text(id)?,
+                    (None, Some(id)) if source.connection_id.is_none() => text(id)?,
+                    _ => return Err("Reference requires exactly one logical source owner"),
+                }
                 if let Some(id) = &source.connection_id {
                     text(id)?;
                 }

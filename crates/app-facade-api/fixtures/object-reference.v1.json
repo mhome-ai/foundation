@@ -46,6 +46,15 @@
           null
         ]
       }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "common.media.Collection",
+      "id": "playlist-7",
+      "source": {
+        "packageId": "common.media"
+      },
+      "context": {}
     }
   ],
   "invalid": [
@@ -180,6 +189,42 @@
         "type": "Mac",
         "uid": "one"
       }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "common.media.Collection",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "a",
+        "packageId": "b"
+      },
+      "context": {}
+    },
+    {
+      "_type": "EntityRef",
+      "type": "common.media.Collection",
+      "id": "playlist-7",
+      "source": {},
+      "context": {}
+    },
+    {
+      "_type": "EntityRef",
+      "type": "common.media.Collection",
+      "id": "playlist-7",
+      "source": {
+        "packageId": "common.media",
+        "connectionId": "c"
+      },
+      "context": {}
+    },
+    {
+      "_type": "EntityRef",
+      "type": "common.media.Collection",
+      "id": "playlist-7",
+      "source": {
+        "packageId": null
+      },
+      "context": {}
     }
   ],
   "identity": [
@@ -322,6 +367,28 @@
       },
       "equal": true,
       "sameBinding": true
+    },
+    {
+      "left": {
+        "_type": "EntityRef",
+        "type": "common.media.Collection",
+        "id": "playlist-7",
+        "source": {
+          "packageId": "common.media"
+        },
+        "context": {}
+      },
+      "right": {
+        "_type": "EntityRef",
+        "type": "common.media.Collection",
+        "id": "playlist-7",
+        "source": {
+          "integrationId": "common.media"
+        },
+        "context": {}
+      },
+      "equal": false,
+      "sameBinding": false
     }
   ],
   "wire": [
@@ -382,7 +449,19 @@
           ]
         }
       },
-      "hex": "1005055f747970650109456e7469747952656607636f6e7465787410020766696c74657273110301056c6f63616c0200076c6962726172791003055f74797065010e4c6962726172794c6f6361746f7205696e646578040000000000000040047a6f6e650102636e026964010a706c61796c6973742d3706736f7572636510020c636f6e6e656374696f6e4964010c636f6e6e656374696f6e2d610d696e746567726174696f6e496401096d6c696e6b2e6d6163047479706501126d6c696e6b2e6d61632e506c61796c697374"
+      "hex": "1005055f747970650109456e7469747952656607636f6e7465787410020766696c74657273130301056c6f63616c0200076c6962726172791003055f74797065010e4c6962726172794c6f6361746f7205696e646578040000000000000040047a6f6e650102636e026964010a706c61796c6973742d3706736f7572636510020c636f6e6e656374696f6e4964010c636f6e6e656374696f6e2d610d696e746567726174696f6e496401096d6c696e6b2e6d6163047479706501126d6c696e6b2e6d61632e506c61796c697374"
+    },
+    {
+      "value": {
+        "_type": "EntityRef",
+        "type": "common.media.Collection",
+        "id": "playlist-7",
+        "source": {
+          "packageId": "common.media"
+        },
+        "context": {}
+      },
+      "hex": "1005055f747970650109456e7469747952656607636f6e746578741000026964010a706c61796c6973742d3706736f757263651001097061636b6167654964010c636f6d6d6f6e2e6d6564696104747970650117636f6d6d6f6e2e6d656469612e436f6c6c656374696f6e"
     }
   ]
 }
