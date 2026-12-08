@@ -65,3 +65,5 @@ pub mod billing;
 pub mod wave;
 
 pub mod playground;
+
+pub mod object_reference;

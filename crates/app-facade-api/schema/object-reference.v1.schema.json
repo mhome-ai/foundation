@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meowlink.dev/schema/object-reference.v1.schema.json",
+  "$defs": {
+    "value": {
+      "anyOf": [
+        {
+          "type": [
+            "null",
+            "boolean",
+            "number",
+            "string"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          },
+          "not": {
+            "required": [
+              "_type"
+            ],
+            "properties": {
+              "_type": {
+                "enum": [
+                  "EntityRef",
+                  "TwinRef"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_type",
+        "type",
+        "id",
+        "source",
+        "context"
+      ],
+      "properties": {
+        "_type": {
+          "const": "EntityRef"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "integrationId"
+          ],
+          "properties": {
+            "integrationId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "connectionId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "associationId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          },
+          "not": {
+            "required": [
+              "_type"
+            ],
+            "properties": {
+              "_type": {
+                "enum": [
+                  "EntityRef",
+                  "TwinRef"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_type",
+        "type",
+        "uid"
+      ],
+      "properties": {
+        "_type": {
+          "const": "TwinRef"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    }
+  ]
+}

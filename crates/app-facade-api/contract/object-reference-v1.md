@@ -1,0 +1,40 @@
+# Closed object references v1
+
+This contract defines the shared transport value for Entity/Twin references. It
+adds no Facade endpoint or authorization grant. The Integration object-model
+contract owns authoring and lifecycle semantics.
+
+Entity: `{"_type":"EntityRef","type":"package.Type","id":"provider-id","source":{"integrationId":"provider.integration"},"context":{}}`.
+Twin: `{"_type":"TwinRef","type":"package.Type","uid":"core-uid"}`.
+
+The marker is explicit. Ordinary objects containing id, uid or name remain Values.
+Source records the concrete Provider Integration and optional connectionId/associationId. It
+never records a version, snapshot, endpoint, executable Plan or credentials. The
+authenticated Space is supplied by the invocation, never granted by a reference.
+Twin Provider ID is read from Core; it is not duplicated in a UID-only reference.
+
+Context is a closed, finite pure Value object. Nested references are forbidden,
+including through arrays. Binding code evaluates declared locator projections
+before constructing it; the runtime never interprets strings as expressions or
+replays Discovery. Providers must not declare credentials, mutable parent data,
+or captured environments as locator parameters. Wire validation checks this
+small reference envelope, not the complete business result object.
+
+Entity equality uses type, id and full logical source. Context is not identity:
+a provider must make IDs unique within the declared type/source namespace.
+Binding comparison and read reuse additionally compare context using the existing
+binary64 Number encoding: integer/floating spelling does not split a binding;
+signed zero retains its wire representation. Use `same_binding`, not DTO structural
+equality, for this comparison. A retained child
+selection cannot silently adopt a different binding when its parent changes.
+Twin equality uses type and uid. Neither operation loads object data or names.
+
+References use the existing object constant wire encoding, with lexicographically
+ordered keys and the explicit marker. JSON and binary round trips preserve the
+whole binding. Entity.id and Twin.uid are available without hydration. Other
+business fields require the subsequent demand-loading implementation.
+
+The JSON schema and fixtures in this crate are canonical. Java and Rust consume
+the same conformance cases. This step establishes the value/binding primitives;
+compiler demand emission, operation dispatch and full runtime cutover have their
+own later acceptance gates.
