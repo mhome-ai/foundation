@@ -153,15 +153,13 @@ pub fn command(
                 let action = required_string(r, "command")?;
                 choice(&json!(action), &meta["supportedCommands"])?;
                 let state = match action.as_str() {
-                    "open" => "opening",
-                    "close" => "closing",
-                    _ => {
-                        if a["position"].as_f64() == Some(0.0) {
-                            "closed"
-                        } else {
-                            "open"
-                        }
-                    }
+                    "open" => json!("opening"),
+                    "close" => json!("closing"),
+                    _ => match a["position"].as_f64() {
+                        Some(0.0) => json!("closed"),
+                        Some(_) => json!("open"),
+                        None => Value::Null,
+                    },
                 };
                 next.insert("state".into(), json!(state));
             }

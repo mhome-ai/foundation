@@ -139,3 +139,43 @@ fn fixture_validation_and_read_only_laundry_choices_match_the_current_contract()
     .is_err());
     assert_eq!(attrs, before);
 }
+
+#[test]
+fn stopping_unknown_valve_feedback_and_restarting_jobs_do_not_reuse_false_observations() {
+    let mut valve = default_attributes(VALVE_V1).unwrap();
+    apply_observed_payload(
+        VALVE_V1,
+        &mut valve,
+        "state.valve",
+        json!({"position":null,"state":null}).as_object().unwrap(),
+    )
+    .unwrap();
+    let stopped = handle_command(
+        VALVE_V1,
+        &mut valve,
+        "command.setValve",
+        json!({"command":"stop"}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert!(stopped.events[0].payload["state"].is_null());
+    let mut washer = default_attributes(DISHWASHER_V1).unwrap();
+    apply_observed_payload(
+        DISHWASHER_V1,
+        &mut washer,
+        "state.dishwasher",
+        json!({"state":"completed","progress":100})
+            .as_object()
+            .unwrap(),
+    )
+    .unwrap();
+    handle_command(
+        DISHWASHER_V1,
+        &mut washer,
+        "command.dishwasherControl",
+        json!({"command":"start"}).as_object().unwrap(),
+    )
+    .unwrap();
+    let reading = project_state(DISHWASHER_V1, &washer, "state.dishwasher").unwrap();
+    assert_eq!(reading["progress"], 0);
+    assert!(reading["remainingTime"].is_null());
+}

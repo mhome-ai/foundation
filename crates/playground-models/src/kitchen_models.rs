@@ -283,6 +283,17 @@ pub fn command(
             "Unsupported start parameters"
         );
         if action == "start" {
+            // The previous task's progress and remaining time do not describe the new task.
+            if let Some(reading) = next.get_mut("reading").and_then(Value::as_object_mut) {
+                for field in ["phase", "remainingTime"] {
+                    if reading.contains_key(field) {
+                        reading.insert(field.into(), Value::Null);
+                    }
+                }
+                if reading.contains_key("progress") {
+                    reading.insert("progress".into(), json!(0));
+                }
+            }
             for (k, v) in r.iter().filter(|(k, _)| k.as_str() != "command") {
                 setting(meta, &a["settings"], k, v)?;
                 next.get_mut("settings").unwrap()[k] = v.clone();
