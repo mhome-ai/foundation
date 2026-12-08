@@ -45,6 +45,23 @@ fn consumable<'a>(
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("Unknown consumable"))
 }
+pub fn discovery(
+    a: &Map<String, Value>,
+    cap: &str,
+    r: &Map<String, Value>,
+) -> Result<Map<String, Value>> {
+    match cap {
+        "state.vacuum"
+        | "state.vacuumSetting"
+        | "command.vacuumControl"
+        | "command.vacuumSetting"
+        | "data.vacuumAttributes" => object_map(catalog()),
+        "state.consumable" | "command.resetConsumable" if r.contains_key("consumable") => {
+            read(a, "data.consumableAttributes", r)
+        }
+        _ => Ok(Map::new()),
+    }
+}
 pub fn read(
     attrs: &Map<String, Value>,
     cap: &str,
@@ -254,23 +271,24 @@ pub fn observe(
             );
             if let Some(v) = input.get("state") {
                 ensure!(
-                    v.as_str().is_some_and(|s| [
-                        "idle",
-                        "cleaning",
-                        "paused",
-                        "returning",
-                        "docked",
-                        "mapping",
-                        "updatingMap",
-                        "emptyingDustbin",
-                        "washingMop",
-                        "dryingMop",
-                        "fillingWater",
-                        "off",
-                        "error",
-                        "unknown"
-                    ]
-                    .contains(&s)),
+                    v.is_null()
+                        || v.as_str().is_some_and(|s| [
+                            "idle",
+                            "cleaning",
+                            "paused",
+                            "returning",
+                            "docked",
+                            "mapping",
+                            "updatingMap",
+                            "emptyingDustbin",
+                            "washingMop",
+                            "dryingMop",
+                            "fillingWater",
+                            "off",
+                            "error",
+                            "unknown"
+                        ]
+                        .contains(&s)),
                     "Invalid vacuum activity"
                 );
                 next.insert("vacuumState".into(), v.clone());
@@ -335,6 +353,12 @@ pub fn observe(
             }
         }
         _ => bail!("Observation requires a supported robot state"),
+    }
+    if cap == "state.consumable" {
+        let q = object_map(json!({"consumable":input["consumable"]}))?;
+        read(&next, cap, &q)?;
+    } else {
+        read(&next, cap, &Map::new())?;
     }
     *attrs = next;
     Ok(())
@@ -417,6 +441,15 @@ fn validate_pose(input: &Map<String, Value>) -> Result<()> {
                 && !input.contains_key("yM")
                 && !input.contains_key("headingRad"),
             "Unlocalized observation cannot carry position"
+        );
+    }
+    if let Some(time) = input.get("observedAt") {
+        ensure!(
+            time["_type"] == "Timestamp"
+                && time["value"]
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n >= 0.),
+            "Invalid source observation time"
         );
     }
     if let Some(heading) = input.get("headingRad") {

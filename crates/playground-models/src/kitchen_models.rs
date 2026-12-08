@@ -117,11 +117,62 @@ pub fn defaults(m: &str) -> Map<String, Value> {
     object_map(json!({"online":true,"reading":reading,"settings":settings,"metadata":metadata}))
         .unwrap()
 }
+pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
+    let actual = object_attr(a, "metadata")?;
+    let expected = defaults(m);
+    let expected = expected["metadata"].as_object().unwrap();
+    ensure!(
+        actual.keys().eq(expected.keys()),
+        "Incomplete or unknown appliance metadata"
+    );
+    for (key, sample) in expected {
+        let value = &actual[key];
+        ensure!(
+            match sample {
+                Value::Bool(_) => value.is_boolean(),
+                Value::Array(_) => value.as_array().is_some_and(|items| items.iter().all(|v| {
+                    if key == "availablePortions" {
+                        v.as_f64()
+                            .is_some_and(|n| n.is_finite() && n > 0. && n.fract() == 0.)
+                    } else if key == "availableWeights" {
+                        weight_grams(v).is_ok()
+                    } else {
+                        v.as_str().is_some_and(|s| !s.is_empty())
+                    }
+                })),
+                Value::Object(_) =>
+                    if sample["_type"] == "Temperature" {
+                        celsius(value).is_ok()
+                    } else {
+                        duration_seconds(Some(value)).is_some_and(|n| n.is_finite() && n >= 0.)
+                    },
+                Value::String(_) => value.as_str().is_some_and(|s| !s.is_empty()),
+                _ => false,
+            },
+            "Invalid appliance metadata: {key}"
+        );
+    }
+    Ok(())
+}
+fn weight_grams(v: &Value) -> Result<f64> {
+    ensure!(v["_type"] == "Weight", "Expected Weight");
+    let raw = v["value"]
+        .as_f64()
+        .ok_or_else(|| anyhow!("Invalid food weight"))?;
+    let n = match v["unit"].as_str() {
+        Some("g") => raw,
+        Some("kg") => raw * 1000.,
+        _ => bail!("Unsupported weight unit"),
+    };
+    ensure!(n.is_finite() && n > 0., "Invalid food weight");
+    Ok(n)
+}
 pub fn discovery(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
     ensure!(
         capabilities(m).iter().any(|c| c == cap),
         "Unsupported appliance capability"
     );
+    validate_metadata(m, a)?;
     object_attr(a, "metadata")
 }
 pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
@@ -220,6 +271,7 @@ pub fn command(
         capabilities(m).iter().any(|c| c == cap) && cap.starts_with("command."),
         "Unsupported appliance command"
     );
+    validate_metadata(m, a)?;
     let mut next = a.clone();
     let meta = &a["metadata"];
     let t = topic(m);
@@ -231,25 +283,24 @@ pub fn command(
         );
         if let Some(p) = r.get("portions") {
             ensure!(
-                meta["availablePortions"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|v| v.as_f64() == p.as_f64())
+                meta["supportPortions"] == true
+                    && meta["availablePortions"]
+                        .as_array()
+                        .ok_or_else(|| anyhow!("Missing portion catalog"))?
+                        .iter()
+                        .any(|v| v.as_f64() == p.as_f64())
                     && p.as_f64().is_some_and(|n| n.fract() == 0.0),
                 "Unsupported portion count"
             );
         } else if let Some(w) = r.get("weight") {
-            let raw = w["value"]
-                .as_f64()
-                .ok_or_else(|| anyhow!("Invalid food weight"))?;
-            let grams = match w["unit"].as_str() {
-                Some("g") => raw,
-                Some("kg") => raw * 1000.0,
-                _ => bail!("Unsupported food weight unit"),
-            };
+            let grams = weight_grams(w)?;
             ensure!(
-                w["_type"] == "Weight" && grams.is_finite() && (grams == 20.0 || grams == 40.0),
+                meta["supportWeight"] == true
+                    && meta["availableWeights"]
+                        .as_array()
+                        .is_some_and(|items| items
+                            .iter()
+                            .any(|v| weight_grams(v).is_ok_and(|n| (n - grams).abs() <= 0.0001))),
                 "Unsupported food weight"
             );
         } else {

@@ -1,0 +1,271 @@
+use super::*;
+fn m(v: Value) -> Map<String, Value> {
+    v.as_object().unwrap().clone()
+}
+fn device(model: &str, attributes: Value) -> DeviceInstance {
+    DeviceInstance {
+        id: "a".into(),
+        display_name: "A".into(),
+        model_id: model.into(),
+        attributes: m(attributes),
+    }
+}
+#[test]
+fn all_profiles_have_valid_defaults_and_reject_unknown_observations_without_mutation() {
+    for model in known_model_ids() {
+        let d =
+            normalize_instance(device(model, json!({}))).unwrap_or_else(|e| panic!("{model}: {e}"));
+        snapshot_device(&d, vec![]).unwrap_or_else(|e| panic!("{model}: {e}"));
+        for cap in capabilities(model)
+            .unwrap()
+            .iter()
+            .filter(|c| c.starts_with("state.") || c.starts_with("event."))
+        {
+            let mut a = d.attributes.clone();
+            let old = a.clone();
+            assert!(
+                apply_observed_payload(model, &mut a, cap, &m(json!({"notAField":true}))).is_err(),
+                "{model} {cap}"
+            );
+            assert_eq!(a, old, "{model} {cap}");
+        }
+    }
+}
+#[test]
+fn invalid_types_options_and_ranges_never_commit_and_valid_partial_updates_round_trip() {
+    for (model, cap, bad, valid) in [
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "state.brightness",
+            json!({"brightness":"bad"}),
+            json!({"brightness":50.5}),
+        ),
+        (
+            CONTACT_SENSOR_V1,
+            "state.contactSensor",
+            json!({"state":"garbage"}),
+            json!({"state":"open"}),
+        ),
+        (
+            AIR_MONITOR_V1,
+            "state.airCompositionSensor",
+            json!({"pm25":-1}),
+            json!({"pm25":null}),
+        ),
+        (
+            VACUUM_V1,
+            "state.vacuum",
+            json!({"errors":[""]}),
+            json!({"state":null,"errors":[]}),
+        ),
+        (
+            BUTTON_SCENE_V1,
+            "event.buttonPress",
+            json!({"occurred":true,"pressedType":"bad"}),
+            json!({"occurred":true,"pressedType":"double"}),
+        ),
+        (
+            THERMOSTAT_FAN_V1,
+            "state.thermostat",
+            json!({"hvacMode":"heat","runningState":"cooling"}),
+            json!({"hvacMode":"heat","runningState":"heat"}),
+        ),
+    ] {
+        let mut a = default_attributes(model).unwrap();
+        let old = a.clone();
+        assert!(
+            apply_observed_payload(model, &mut a, cap, &m(bad)).is_err(),
+            "{cap}"
+        );
+        assert_eq!(a, old);
+        apply_observed_payload(model, &mut a, cap, &m(valid)).unwrap();
+        project_state(model, &a, cap).unwrap();
+        validate_attributes(model, &a).unwrap();
+    }
+}
+#[test]
+fn failed_compound_commands_are_atomic_and_native_constraints_are_enforced() {
+    for (model, cap, request) in [
+        (
+            THERMOSTAT_FAN_V1,
+            "command.setThermostatMode",
+            json!({"hvacMode":"heat","presetMode":"bad"}),
+        ),
+        (
+            THERMOSTAT_FAN_V1,
+            "command.setThermostatMode",
+            json!({"hvacMode":"heat","presetMode":"home"}),
+        ),
+        (
+            THERMOSTAT_FAN_V1,
+            "command.setThermostatTemperature",
+            json!({"coolingSetpoint":temperature(100.,"C")}),
+        ),
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "command.setBrightness",
+            json!({"brightness":999}),
+        ),
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "command.setBrightness",
+            json!({"brightness":0}),
+        ),
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "command.setColorTemperature",
+            json!({"colorTemperature":100}),
+        ),
+        (
+            SPEAKER_MEDIA_BROADCAST_V1,
+            "command.broadcastAudio",
+            json!({"audio":{"uri":"meow-artifact://a"},"volume":101}),
+        ),
+    ] {
+        let mut a = default_attributes(model).unwrap();
+        let old = a.clone();
+        assert!(
+            handle_command(model, &mut a, cap, &m(request)).is_err(),
+            "{cap}"
+        );
+        assert_eq!(a, old);
+    }
+    let mut a = default_attributes(THERMOSTAT_FAN_V1).unwrap();
+    handle_command(
+        THERMOSTAT_FAN_V1,
+        &mut a,
+        "command.setThermostatTemperature",
+        &m(json!({"coolingSetpoint":temperature(86.,"F")})),
+    )
+    .unwrap();
+}
+#[test]
+fn malformed_initial_metadata_is_rejected_and_raw_feeder_commands_do_not_panic() {
+    for metadata in [json!({}), json!({"availablePortions":null}), json!("bad")] {
+        assert!(normalize_instance(device(PET_FEEDER_V1, json!({"metadata":metadata}))).is_err());
+        let mut a = default_attributes(PET_FEEDER_V1).unwrap();
+        a.insert("metadata".into(), metadata);
+        let old = a.clone();
+        assert!(handle_command(
+            PET_FEEDER_V1,
+            &mut a,
+            "command.dispensePetFood",
+            &m(json!({"portions":1}))
+        )
+        .is_err());
+        assert_eq!(a, old);
+    }
+    assert!(normalize_instance(device(LIGHT_RGB_DIMMER_V1, json!({"oldBrightness":10}))).is_err());
+}
+#[test]
+fn boost_completion_releases_saved_target_and_cancellation_preserves_later_setting() {
+    let mut a = default_attributes(WATER_HEATER_V1).unwrap();
+    handle_command(
+        WATER_HEATER_V1,
+        &mut a,
+        "command.waterHeaterControl",
+        &m(json!({"command":"startBoost","temporaryTargetTemperature":temperature(65.,"C")})),
+    )
+    .unwrap();
+    apply_observed_payload(
+        WATER_HEATER_V1,
+        &mut a,
+        "state.waterHeater",
+        &m(json!({"boostState":"inactive"})),
+    )
+    .unwrap();
+    handle_command(
+        WATER_HEATER_V1,
+        &mut a,
+        "command.waterHeaterSetting",
+        &m(json!({"targetTemperature":temperature(60.,"C")})),
+    )
+    .unwrap();
+    handle_command(
+        WATER_HEATER_V1,
+        &mut a,
+        "command.waterHeaterControl",
+        &m(json!({"command":"cancelBoost"})),
+    )
+    .unwrap();
+    assert_eq!(a["targetTemperature"], temperature(60., "C"));
+    assert!(!a.contains_key("savedTargetTemperature"));
+}
+#[test]
+fn catalogs_are_metadata_and_audio_identity_is_identical_on_both_call_paths() {
+    for model in [SPEAKER_MEDIA_BROADCAST_V1, TV_V1] {
+        let a = default_attributes(model).unwrap();
+        assert!(!project_state(model, &a, "data.mediaAttributes")
+            .unwrap()
+            .is_empty());
+    }
+    let a = default_attributes(VACUUM_V1).unwrap();
+    assert_eq!(
+        project_discovery(VACUUM_V1, &a, "state.vacuum", "$f1").unwrap(),
+        project_state(VACUUM_V1, &a, "data.vacuumAttributes").unwrap()
+    );
+    let a = default_attributes(ENERGY_MANAGER_V1).unwrap();
+    assert!(
+        project_discovery(ENERGY_MANAGER_V1, &a, "state.energyPlan", "$f1")
+            .unwrap()
+            .is_empty()
+    );
+    let a = default_attributes(HUMIDISTAT_V1).unwrap();
+    assert!(
+        project_discovery(HUMIDISTAT_V1, &a, "state.humidity", "$f1")
+            .unwrap()
+            .is_empty()
+    );
+    let mut a = default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap();
+    handle_command(
+        SPEAKER_MEDIA_BROADCAST_V1,
+        &mut a,
+        "command.broadcastAudio",
+        &m(json!({"audio":{"uri":"meow-artifact://test"},"volume":50.5})),
+    )
+    .unwrap();
+    assert_eq!(a["lastAudio"], json!({"uri":"meow-artifact://test"}));
+    assert_eq!(a["track"]["title"], "Audio announcement");
+    assert_eq!(
+        duration_seconds(Some(
+            &json!({"_type":"Duration","value":0.001,"unit":"day"})
+        )),
+        Some(86.4)
+    );
+}
+#[test]
+fn changed_related_states_have_reports_without_duplicate_or_fabricated_transitions() {
+    for (model, cap, input, related) in [
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "command.onOff",
+            json!({"command":"on"}),
+            "state.power",
+        ),
+        (
+            COVER_GARAGE_DOOR_V1,
+            "command.coverControl",
+            json!({"command":"open"}),
+            "state.contactSensor",
+        ),
+        (
+            SPEAKER_MEDIA_BROADCAST_V1,
+            "command.playMedia",
+            json!({"providerMediaContentId":"playlist:dinner"}),
+            "state.mediaTrack",
+        ),
+    ] {
+        let mut a = default_attributes(model).unwrap();
+        let result = handle_command(model, &mut a, cap, &m(input)).unwrap();
+        let reports = result
+            .events
+            .iter()
+            .filter(|e| e.capability == related)
+            .collect::<Vec<_>>();
+        assert_eq!(reports.len(), 1);
+        assert_eq!(
+            reports[0].payload,
+            json!(project_state(model, &a, related).unwrap())
+        );
+    }
+}

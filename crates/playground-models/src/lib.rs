@@ -18,6 +18,7 @@ mod media_controls;
 mod media_targets;
 pub use media_targets::{APP_OBSERVER_V1, CHANNEL_REMOTE_V1, TV_V1};
 mod laundry_models;
+mod legacy_validation;
 mod light_color;
 pub use laundry_models::{DRYER_V1, WASHER_DRYER_V1, WASHER_V1};
 mod humidistat_model;
@@ -398,7 +399,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
                     "canExpand": false
                 }
             ],
-            "supportedAudioInputs": ["url", "base64"],
+            "supportedAudioInputs": ["uri"],
             "supportedMimeTypes": ["audio/mpeg", "audio/wav", "audio/mp4"],
             "broadcastDuration": "7s",
             "restorePreviousPlayback": true,
@@ -432,6 +433,14 @@ pub fn normalize_instance(mut instance: DeviceInstance) -> Result<DeviceInstance
     }
     ensure_known_model(&instance.model_id)?;
     let mut attributes = default_attributes(&instance.model_id)?;
+    ensure!(
+        instance
+            .attributes
+            .keys()
+            .all(|key| attributes.contains_key(key)),
+        "Unknown initial attribute for {}",
+        instance.model_id
+    );
     merge_object(&mut attributes, instance.attributes);
     validate_attributes(&instance.model_id, &attributes)?;
     instance.attributes = attributes;
@@ -955,7 +964,7 @@ pub fn project_state(
         return project_discovery(model_id, attrs, consumers[0], "$f1");
     }
 
-    match capability {
+    let report = match capability {
         "state.onOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
         }))?),
@@ -1059,7 +1068,9 @@ pub fn project_state(
             model_id,
             capability
         )),
-    }
+    }?;
+    legacy_validation::reading(model_id, attrs, capability, &report)?;
+    Ok(report)
 }
 
 pub fn project_discovery(
@@ -1084,7 +1095,7 @@ pub fn project_discovery(
         return water_models::discovery(model_id, attrs, capability);
     }
     if robot_models::supported(model_id) {
-        return robot_models::read(attrs, capability, &Map::new());
+        return robot_models::discovery(attrs, capability, &Map::new());
     }
     if basic_models::supported(model_id) {
         return basic_models::discovery(model_id, attrs, capability);
@@ -1112,6 +1123,9 @@ pub fn project_discovery(
     }
 
     match capability {
+        "data.mediaAttributes" => object_map(
+            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+        ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
         | "command.setSmokeDetectorSensitivity"
@@ -1140,6 +1154,9 @@ pub fn project_discovery(
             Ok(out)
         }
 
+        "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
+            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+        ),
         "state.color" | "command.setColor" | "data.colorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
         }
@@ -1232,6 +1249,27 @@ pub fn apply_observed_payload(
     capability: &str,
     payload: &Map<String, Value>,
 ) -> Result<()> {
+    ensure!(
+        capability.starts_with("state.") || capability.starts_with("event."),
+        "Expected a state or event observation"
+    );
+    ensure!(
+        exposes_capability(model_id, capability),
+        "Unsupported model observation"
+    );
+    let mut next = attrs.clone();
+    apply_observed_payload_inner(model_id, &mut next, capability, payload)?;
+    validate_attributes(model_id, &next)?;
+    *attrs = next;
+    Ok(())
+}
+
+fn apply_observed_payload_inner(
+    model_id: &str,
+    attrs: &mut Map<String, Value>,
+    capability: &str,
+    payload: &Map<String, Value>,
+) -> Result<()> {
     if model_id == CAMERA_MEDIA_V1 {
         return camera_media::observe(attrs, capability, payload);
     }
@@ -1280,10 +1318,33 @@ pub fn apply_observed_payload(
             capability
         ));
     }
+    let fields = project_state(model_id, attrs, capability)?;
+    ensure!(
+        !payload.is_empty() && payload.keys().all(|key| fields.contains_key(key)),
+        "Unknown or empty observation fields"
+    );
+    if capability == "event.buttonPress" {
+        ensure!(
+            payload.get("occurred") == Some(&Value::Bool(true)),
+            "A button event requires occurred: true"
+        );
+    }
+    if capability == "state.color" {
+        ensure!(
+            payload
+                .keys()
+                .all(|k| ["hue", "saturation"].contains(&k.as_str())),
+            "This fixture accepts hue/saturation feedback"
+        );
+    }
     match capability {
         "state.audioVolume" => copy_payload_field(attrs, payload, "volume", "volume")?,
         "state.audioMute" => {
             let value = required_string(payload, "state")?;
+            ensure!(
+                ["mute", "unmute"].contains(&value.as_str()),
+                "Invalid audio mute state"
+            );
             attrs.insert("muted".to_string(), Value::Bool(value == "mute"));
         }
         "state.mediaPlayback" => {
@@ -1307,6 +1368,10 @@ pub fn apply_observed_payload(
         }
         "state.onOff" => {
             let value = required_string(payload, "state")?;
+            ensure!(
+                ["on", "off"].contains(&value.as_str()),
+                "Invalid on/off state"
+            );
             attrs.insert("on".to_string(), Value::Bool(value == "on"));
         }
         "state.brightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
@@ -1458,6 +1523,43 @@ pub fn handle_command(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    ensure!(
+        capability.starts_with("command.") && exposes_capability(model_id, capability),
+        "Unsupported model command"
+    );
+    let mut next = attrs.clone();
+    let mut outcome = handle_command_inner(model_id, &mut next, capability, request)?;
+    validate_attributes(model_id, &next)?;
+    // Commands may also change related observations (power, contact, track).
+    // Publish those actual changes without duplicating explicit transition events.
+    for cap in capabilities(model_id)?
+        .iter()
+        .filter(|c| c.starts_with("state."))
+    {
+        if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(cap))
+            || robot_models::parameterized(cap)
+            || outcome.events.iter().any(|e| e.capability == *cap)
+        {
+            continue;
+        }
+        let after = project_state(model_id, &next, cap)?;
+        if project_state(model_id, attrs, cap).is_ok_and(|before| before != after) {
+            outcome.events.push(CommandEvent {
+                capability: cap.clone(),
+                payload: json!(after),
+            });
+        }
+    }
+    *attrs = next;
+    Ok(outcome)
+}
+
+fn handle_command_inner(
+    model_id: &str,
+    attrs: &mut Map<String, Value>,
+    capability: &str,
+    request: &Map<String, Value>,
+) -> Result<CommandOutcome> {
     if model_id == CAMERA_MEDIA_V1 {
         return camera_media::command(attrs, capability, request);
     }
@@ -1506,6 +1608,7 @@ pub fn handle_command(
             capability
         ));
     }
+    legacy_validation::command(capability, request)?;
     if matches!(
         capability,
         "command.setColor" | "command.setBrightness" | "command.setColorTemperature"
@@ -1554,7 +1657,8 @@ fn speaker_set_audio_volume(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
-    let volume = required_number(request, "volume")?.clamp(0.0, 100.0);
+    let volume = required_number(request, "volume")?;
+    legacy_validation::number(&json!(volume), 0., 100.)?;
     attrs.insert("volume".to_string(), json!(volume));
     let payload = project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, "state.audioVolume")?;
     Ok(CommandOutcome::with_event(
@@ -1584,7 +1688,8 @@ fn set_brightness(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
-    let brightness = required_number(request, "brightness")?.clamp(0.0, 100.0);
+    let brightness = required_number(request, "brightness")?;
+    legacy_validation::number(&json!(brightness), 1., 100.)?;
     attrs.insert("brightness".to_string(), json!(brightness));
     projected_event(attrs, "state.brightness")
 }
@@ -1601,7 +1706,8 @@ fn set_color_temperature(
         .get("maxColorTemperature")
         .and_then(Value::as_f64)
         .unwrap_or(10000.0);
-    let value = required_number(request, "colorTemperature")?.clamp(min, max);
+    let value = required_number(request, "colorTemperature")?;
+    legacy_validation::number(&json!(value), min, max)?;
     attrs.insert("colorTemperature".to_string(), json!(value));
     projected_event(attrs, "state.colorTemperature")
 }
@@ -1881,6 +1987,15 @@ fn set_thermostat_mode(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    ensure!(
+        request.contains_key("hvacMode") != request.contains_key("presetMode"),
+        "Select exactly one thermostat mode"
+    );
+    for field in ["hvacMode", "presetMode"] {
+        if let Some(v) = request.get(field) {
+            ensure!(v.is_string(), "Invalid thermostat mode");
+        }
+    }
     if let Some(mode) = request.get("hvacMode").and_then(Value::as_str) {
         ensure_in_string_list(attrs, "selectableHvacModes", mode)?;
         attrs.insert("hvacMode".to_string(), Value::String(mode.to_string()));
@@ -1900,6 +2015,26 @@ fn set_thermostat_temperature(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    ensure!(
+        request.contains_key("coolingSetpoint") || request.contains_key("heatingSetpoint"),
+        "Specify a thermostat target"
+    );
+    for (field, min, max) in [
+        (
+            "coolingSetpoint",
+            "minCoolingSetpoint",
+            "maxCoolingSetpoint",
+        ),
+        (
+            "heatingSetpoint",
+            "minHeatingSetpoint",
+            "maxHeatingSetpoint",
+        ),
+    ] {
+        if let Some(v) = request.get(field) {
+            legacy_validation::temperature_range(v, &attrs[min], &attrs[max])?;
+        }
+    }
     // The simulator's automatic thermostat requires a non-overlapping target pair.
     // Validate the complete resulting pair before changing either stored target.
     let cooling = request
@@ -2055,10 +2190,23 @@ fn speaker_broadcast_audio(
         .get("audio")
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("Missing audio object in broadcastAudio request"))?;
-    let volume = request
-        .get("volume")
-        .and_then(Value::as_f64)
-        .map(|value| value.clamp(0.0, 100.0));
+    let uri = required_string(audio, "uri")?;
+    ensure!(
+        audio.len() == 1
+            && uri.starts_with("meow-artifact://")
+            && uri.len() > "meow-artifact://".len(),
+        "Audio requires only a Space artifact uri"
+    );
+    if let Some(value) = request.get("volume") {
+        legacy_validation::number(value, 0., 100.)?;
+    }
+    if let Some(value) = request.get("priority") {
+        ensure!(
+            matches!(value.as_str(), Some("low" | "high")),
+            "Invalid announcement priority"
+        );
+    }
+    let volume = request.get("volume").and_then(Value::as_f64);
     attrs.insert(
         "lastAudio".to_string(),
         Value::Object(normalized_audio(audio)),
@@ -2100,6 +2248,13 @@ fn speaker_broadcast_audio(
 
 fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()> {
     ensure_known_model(model_id)?;
+    ensure!(
+        attrs.get("online").is_some_and(Value::is_boolean),
+        "online must be boolean"
+    );
+    if kitchen_models::supported(model_id) {
+        kitchen_models::validate_metadata(model_id, attrs)?;
+    }
     for capability in capabilities(model_id)? {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
             || alarm_models::parameterized_data(&capability)
@@ -2232,9 +2387,16 @@ fn projected_event(attrs: &Map<String, Value>, capability: &'static str) -> Resu
 }
 
 fn ensure_in_string_list(attrs: &Map<String, Value>, key: &str, value: &str) -> Result<()> {
-    let Some(values) = attrs.get(key).and_then(Value::as_array) else {
-        return Ok(());
-    };
+    let values = attrs
+        .get(key)
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("Missing options: {key}"))?;
+    ensure!(
+        values
+            .iter()
+            .all(|v| v.as_str().is_some_and(|s| !s.is_empty())),
+        "Invalid options: {key}"
+    );
     if values.iter().any(|item| item.as_str() == Some(value)) {
         return Ok(());
     }
@@ -2250,33 +2412,11 @@ fn temperature(value: f64, unit: &str) -> Value {
 }
 
 fn normalized_audio(audio: &Map<String, Value>) -> Map<String, Value> {
-    let mut normalized = Map::new();
-    for key in ["url", "base64", "mimeType", "createdAt"] {
-        if let Some(value) = audio.get(key) {
-            normalized.insert(key.to_string(), value.clone());
-        }
-    }
-    normalized
+    Map::from_iter([("uri".into(), audio["uri"].clone())])
 }
 
-fn audio_title(audio: &Map<String, Value>) -> String {
-    if let Some(url) = audio
-        .get("url")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        return format!("Audio announcement ({})", url);
-    }
-    if audio
-        .get("base64")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .is_some_and(|value| !value.is_empty())
-    {
-        return "Audio announcement (base64)".to_string();
-    }
-    "Audio announcement".to_string()
+fn audio_title(_audio: &Map<String, Value>) -> String {
+    "Audio announcement".into()
 }
 
 fn duration_seconds(value: Option<&Value>) -> Option<f64> {
@@ -2308,6 +2448,7 @@ fn duration_unit_multiplier(unit: &str) -> Option<f64> {
         "s" | "sec" | "second" | "seconds" => Some(1.0),
         "min" | "minute" | "minutes" => Some(60.0),
         "h" | "hr" | "hour" | "hours" => Some(3600.0),
+        "day" => Some(86400.0),
         _ => None,
     }
 }
@@ -2896,7 +3037,7 @@ mod tests {
             (
                 AIR_MONITOR_V1,
                 "state.airCompositionSensor",
-                json!({"pm25": 90, "qualityState": "poor"}),
+                json!({"pm25": 90}),
             ),
             (
                 SECURITY_SYSTEM_V1,
@@ -2980,9 +3121,7 @@ mod tests {
             "command.broadcastAudio",
             &object_map(json!({
                 "audio": {
-                    "url": "playground://audio/dinner.mp3",
-                    "mimeType": "audio/mpeg",
-                    "createdAt": "2099-01-01T00:00:00Z"
+                    "uri": "meow-artifact://audio/dinner"
                 },
                 "volume": 64
             }))
@@ -2990,7 +3129,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(outcome.events.len(), 1);
+        assert_eq!(outcome.events.len(), 2);
         assert_eq!(
             attrs.get("broadcastCount").and_then(Value::as_f64),
             Some(1.0)
@@ -3000,9 +3139,9 @@ mod tests {
             attrs
                 .get("lastAudio")
                 .and_then(Value::as_object)
-                .and_then(|audio| audio.get("url"))
+                .and_then(|audio| audio.get("uri"))
                 .and_then(Value::as_str),
-            Some("playground://audio/dinner.mp3")
+            Some("meow-artifact://audio/dinner")
         );
         assert_eq!(
             project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "state.mediaPlayback")
@@ -3065,7 +3204,7 @@ mod tests {
                 model,
                 &mut attrs,
                 "state.airCompositionSensor",
-                &object_map(json!({"pm25":null,"qualityState":"poor"})).unwrap(),
+                &object_map(json!({"pm25":null})).unwrap(),
             )
             .unwrap();
             let state = project_state(model, &attrs, "state.airCompositionSensor").unwrap();
@@ -3080,7 +3219,7 @@ mod tests {
                 model,
                 &mut attrs,
                 "state.airQualitySensor",
-                &object_map(json!({"qualityState":"poor","index":null,"co2":999})).unwrap(),
+                &object_map(json!({"qualityState":"poor","index":null})).unwrap(),
             )
             .unwrap();
             let quality = project_state(model, &attrs, "state.airQualitySensor").unwrap();
@@ -3313,7 +3452,7 @@ pub fn project_discovery_request(
     if energy_models::supported(model_id) {
         energy_models::discovery(model_id, attrs, capability, request)
     } else if robot_models::supported(model_id) {
-        robot_models::read(attrs, capability, request)
+        robot_models::discovery(attrs, capability, request)
     } else {
         project_discovery(model_id, attrs, capability, alias)
     }
@@ -3334,3 +3473,6 @@ pub fn advance_simulated_time(
 
 #[cfg(test)]
 mod management_tests;
+
+#[cfg(test)]
+mod regression_tests;

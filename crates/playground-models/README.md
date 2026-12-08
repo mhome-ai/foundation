@@ -9,7 +9,9 @@ systems, energy management, media controls and camera controls/detections.
 `known_model_ids` lists the models and `capabilities` declares each model's native
 capabilities. Settings and operating feedback remain separate. Reportable choices
 can include values that cannot be selected by commands. Invalid compound updates
-leave the fixture unchanged.
+leave the fixture unchanged. State writes reject unknown fields and invalid values
+before committing; numeric commands reject out-of-range inputs rather than silently
+clamping them. Related state changes are reported alongside the commanded state.
 
 Use `project_state_request` and `project_discovery_request` for parameterized
 queries, including consumables and power-adjustment checks. Subscriptions must

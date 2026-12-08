@@ -135,6 +135,12 @@ pub fn discovery(
     cap: &str,
     r: &Map<String, Value>,
 ) -> Result<Map<String, Value>> {
+    if matches!(
+        cap,
+        "state.energyPlan" | "data.meterInfo" | "command.cancelPowerAdjustment"
+    ) {
+        return Ok(Map::new());
+    }
     let target = match cap {
         "state.evCharger"
         | "state.evChargerSetting"

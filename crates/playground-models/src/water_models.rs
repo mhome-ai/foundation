@@ -257,6 +257,12 @@ pub fn observe(
     for (k, v) in r {
         next.insert(k.clone(), v.clone());
     }
+    // An externally observed boost completion also ends the saved-target lifetime.
+    if m == WATER_HEATER_V1 && r.get("boostState").is_some_and(|v| v == "inactive") {
+        if let Some(saved) = next.remove("savedTargetTemperature") {
+            next.insert("targetTemperature".into(), saved);
+        }
+    }
     state(m, &next, cap)?;
     *a = next;
     Ok(())

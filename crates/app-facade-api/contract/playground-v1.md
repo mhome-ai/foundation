@@ -33,8 +33,14 @@ model before mutation. A failed compound update has no partial state effects.
 Device inventory changes use the existing Playground Integration inventory polling.
 Management does not create or remove Twin rows directly. Simulation commands use the
 same model implementation as ordinary Integration calls, but do not claim to verify
-schema compilation or an end-to-end Automation run. Media sources and sessions are
-outside this management contract.
+schema compilation or an end-to-end Automation run. Media-capable models also expose
+sources and bounded WebRTC signaling through these management routes, before or
+after Integration onboarding. Provider-owned session limits and explicit close
+remain in effect; management does not create a Twin or delegate these sessions to
+the standard device-session registry. Snapshots, audio recordings and vacuum maps
+are materialized by Core as Space-owned Artifacts. Management map contents identify
+the simulator by its Provider-local device ID; standard capability calls use the
+selected Twin uid.
 
 For example, a transient brightness report uses:
 
@@ -45,4 +51,4 @@ For example, a transient brightness report uses:
 The response is an ordinary Facade success acknowledgement. The stored brightness
 remains unchanged. Provider failures and unprepared/unavailable environments remain
 errors; callers must not replace them with an empty device list or retry mutations
-automatically. Credentials and Provider transport addresses are never returned.
+automatically. Environment credentials and Provider HTTP control addresses are never returned.

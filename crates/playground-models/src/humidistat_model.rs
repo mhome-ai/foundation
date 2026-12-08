@@ -19,6 +19,9 @@ pub fn discovery(attrs: &Map<String, Value>, cap: &str) -> Result<Map<String, Va
         CAPS.contains(&cap),
         "Unsupported humidity controller capability"
     );
+    if cap == "state.humidity" {
+        return Ok(Map::new());
+    }
     object_map(
         json!({"supportedStates":["mode","targetHumidity"],"supportedSettings":["mode","targetHumidity"],"operatingStates":value_attr(attrs,"humidityOperatingStates")?,"reportableModes":value_attr(attrs,"reportableHumidityModes")?,"selectableModes":value_attr(attrs,"selectableHumidityModes")?,"minTargetHumidity":number_attr(attrs,"minTargetHumidity")?,"maxTargetHumidity":number_attr(attrs,"maxTargetHumidity")?}),
     )
