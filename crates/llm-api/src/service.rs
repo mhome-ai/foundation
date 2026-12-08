@@ -20,6 +20,9 @@ pub struct LlmCompleteRequest {
     #[serde(default)]
     pub use_case: Option<String>,
     pub messages: Vec<crate::Message>,
+    /// Preserved through the Core/Node boundary; never inferred from the last system role.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub static_prefix_messages: Option<usize>,
     #[serde(default)]
     pub tools: Option<Vec<crate::ToolDefinition>>,
     #[serde(default)]
@@ -99,4 +102,11 @@ pub struct AsrRequest {
     pub audio: artifact_api::MediaReference,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+}
+
+impl LlmCompleteRequest {
+    /// Validate the same canonical boundary used by direct Agent model requests.
+    pub fn validate_prompt_layout(&self) -> Result<(), crate::PromptLayoutError> {
+        crate::prompt::validate_prompt_layout(&self.messages, self.static_prefix_messages)
+    }
 }

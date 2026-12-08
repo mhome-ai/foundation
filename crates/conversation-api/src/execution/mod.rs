@@ -5,6 +5,11 @@
 
 pub mod agent;
 pub mod context;
+pub mod context_inbox;
+pub use context_inbox::{
+    ContextAudience, ContextAuthority, ContextBoundary, ContextContractError, ContextCursor,
+    ContextReceipt, ContextSnapshot, ContextUpdate, MAX_CONTEXT_SEQUENCE,
+};
 pub mod error;
 pub mod event;
 pub mod facade;

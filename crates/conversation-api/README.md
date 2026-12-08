@@ -238,3 +238,17 @@ removing null or other business values. Domain projections own optional field om
 the serializer preserves explicit null, array positions, empty collections, false, zero
 and string content. Late warnings and errors use the same lossless rule. Full business
 values and persisted execution state are unchanged.
+
+## Agent context delivery contracts
+
+Version 5.11.0 adds the [Agent Context Inbox contract](contract/context-inbox-v1.md),
+immutable context boundaries on ordered inputs, a passive `context_update`
+command and checkpoint-coupled consumption receipts. `execution::context_inbox`
+owns the typed data and validation. JSON Schema and a shared Rust/AJV corpus are
+exported through the npm protocol descriptor. The legacy execution envelope
+remains readable; new consumers must explicitly adopt the new command, optional
+fields, validation and persistence semantics together.
+
+These are contracts only: this release does not enable Inbox persistence,
+subscriptions, deferred Skills, model projection or zero-per-step reads. Agent,
+Core and Lion/Tiger implement those after adopting the published dependency.

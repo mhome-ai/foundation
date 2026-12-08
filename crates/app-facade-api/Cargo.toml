@@ -1,6 +1,6 @@
 [package]
 name = "mhome-app-facade-api"
-version = "1.201.0"
+version = "1.201.1"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -16,11 +16,11 @@ name = "app_facade_api"
 [dependencies]
 pulldown-cmark = { version = "0.13.4", default-features = false }
 storage-api = { package = "mhome-storage-api", version = "=0.4.2", path = "../storage-api" }
-llm-api = { package = "mhome-llm-api", version = "=3.5.2", path = "../llm-api" }
+llm-api = { package = "mhome-llm-api", version = "=3.6.0", path = "../llm-api" }
 person-api = { package = "mhome-person-api", version = "=1.2.1", path = "../person-api" }
-core-api = { package = "mhome-core-api", version = "=1.86.1", path = "../core-api" }
+core-api = { package = "mhome-core-api", version = "=1.86.2", path = "../core-api" }
 artifact-api = { package = "mhome-artifact-api", version = "=1.17.0", path = "../artifact" }
-conversation-api = { package = "mhome-conversation-api", version = "=5.10.0", path = "../conversation-api" }
+conversation-api = { package = "mhome-conversation-api", version = "=5.11.0", path = "../conversation-api" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_yaml = "0.9"

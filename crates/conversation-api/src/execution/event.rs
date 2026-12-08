@@ -119,6 +119,10 @@ pub struct DurableEvent {
     pub context: InvocationContext,
     /// Event payload.
     pub event: AgentEvent,
+    /// Highest Inbox boundary consumed by this exact checkpoint. The deployment commits it
+    /// with its selected checkpoint head; transport admission and S3 upload are not receipts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_receipt: Option<super::ContextReceipt>,
 }
 
 /// Delivery boundary for events that have already been durably committed.

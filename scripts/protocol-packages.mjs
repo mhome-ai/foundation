@@ -50,6 +50,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
   conversation: Object.freeze({
     crateDir: "crates/conversation-api",
     npmName: "@mhome/conversation-protocol",
+    additionalFiles: Object.freeze(["contract"]),
     protocol: "mhome.conversation",
     manifest: "manifest/targets.v1.json",
     schemas: Object.freeze({
@@ -57,6 +58,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       execution: "schema/execution/envelope.v1.schema.json",
       suggestionExecution: "schema/execution/suggestion.v1.schema.json",
       lifecycle: "schema/execution/lifecycle.v1.schema.json",
+      contextInbox: "schema/execution/context-inbox.v1.schema.json",
       podTalk: "schema/pod-talk.v1.schema.json",
     }),
     fixtures: Object.freeze({
@@ -64,6 +66,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       facadeResponse: "fixtures/response/conformance.json",
       suggestionExecution: "fixtures/suggestion/conformance.json",
       lifecycle: "fixtures/lifecycle/conformance.json",
+      contextInbox: "fixtures/context-inbox/conformance.json",
     }),
   }),
   appFacade: Object.freeze({

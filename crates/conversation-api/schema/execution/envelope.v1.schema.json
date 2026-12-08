@@ -361,7 +361,8 @@
             "system",
             "user",
             "assistant",
-            "tool"
+            "tool",
+            "context"
           ]
         },
         "content": {
@@ -373,7 +374,49 @@
         "continuation": {
           "$ref": "#/$defs/continuation"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "context"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  }
+                }
+              },
+              "continuation": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     },
     "run_options": {
       "type": "object",
@@ -462,10 +505,20 @@
               "$ref": "#/$defs/context"
             },
             "message": {
-              "$ref": "#/$defs/message"
+              "$ref": "#/$defs/user_input_message"
             },
             "options": {
               "$ref": "#/$defs/run_options"
+            },
+            "context_boundary": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/context_boundary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         },
@@ -502,6 +555,16 @@
             },
             "interaction": {
               "$ref": "#/$defs/interaction"
+            },
+            "context_boundary": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/context_boundary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         },
@@ -526,6 +589,26 @@
               "items": {
                 "$ref": "#/$defs/steering_input"
               }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "boundary"
+          ],
+          "properties": {
+            "type": {
+              "const": "context_update"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "boundary": {
+              "$ref": "#/$defs/context_boundary"
             }
           }
         }
@@ -942,6 +1025,16 @@
         },
         "event": {
           "$ref": "#/$defs/agent_event"
+        },
+        "context_receipt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/context_receipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -1338,7 +1431,8 @@
                 "queued",
                 "interaction_ready",
                 "cancel_requested",
-                "steering_queued"
+                "steering_queued",
+                "context_queued"
               ]
             },
             "queue_revision": {
@@ -2283,7 +2377,17 @@
           "$ref": "#/$defs/actor"
         },
         "message": {
-          "$ref": "#/$defs/message"
+          "$ref": "#/$defs/user_input_message"
+        },
+        "context_boundary": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/context_boundary"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -2754,6 +2858,450 @@
           ]
         }
       }
+    },
+    "context_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space",
+        "audience"
+      ],
+      "properties": {
+        "space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space_id"
+          ],
+          "properties": {
+            "tenant_id": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "space_id": {
+              "type": "string",
+              "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+            }
+          }
+        },
+        "audience": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "space"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "user_id"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "user"
+                },
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "context_cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epoch",
+        "sequence"
+      ],
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "context_snapshot_generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "user_space": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "identity": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "memory": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "integration_guide": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "installed_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "space_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "operational_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "home_timezone",
+        "display_units",
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "home_timezone": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "display_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "user_space": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "integration_guide": {
+          "type": "string"
+        },
+        "installed_integrations": {
+          "type": "string"
+        },
+        "space_integrations": {
+          "type": "string"
+        }
+      }
+    },
+    "context_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "cursor",
+        "generation",
+        "context"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "cursor": {
+          "$ref": "#/$defs/context_cursor"
+        },
+        "generation": {
+          "$ref": "#/$defs/context_snapshot_generation"
+        },
+        "context": {
+          "$ref": "#/$defs/operational_context"
+        }
+      }
+    },
+    "operational_context_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation"
+      ],
+      "properties": {
+        "generation": {
+          "$ref": "#/$defs/context_snapshot_generation"
+        },
+        "home_timezone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "display_units": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "user_space": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "identity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "memory": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "integration_guide": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installed_integrations": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "space_integrations": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "user_space"
+            ],
+            "properties": {
+              "user_space": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "user_space",
+              "home_timezone",
+              "display_units"
+            ],
+            "properties": {
+              "user_space": {
+                "type": "string"
+              },
+              "home_timezone": {
+                "type": "string"
+              },
+              "display_units": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "home_timezone"
+            ],
+            "properties": {
+              "home_timezone": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "user_space",
+              "home_timezone",
+              "display_units"
+            ],
+            "properties": {
+              "user_space": {
+                "type": "string"
+              },
+              "home_timezone": {
+                "type": "string"
+              },
+              "display_units": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "display_units"
+            ],
+            "properties": {
+              "display_units": {
+                "type": "object"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "user_space",
+              "home_timezone",
+              "display_units"
+            ],
+            "properties": {
+              "user_space": {
+                "type": "string"
+              },
+              "home_timezone": {
+                "type": "string"
+              },
+              "display_units": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "context_update": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "from",
+        "to",
+        "delta"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "from": {
+          "$ref": "#/$defs/context_cursor"
+        },
+        "to": {
+          "$ref": "#/$defs/context_cursor"
+        },
+        "delta": {
+          "$ref": "#/$defs/operational_context_delta"
+        }
+      }
+    },
+    "context_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "snapshot"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot": {
+          "$ref": "#/$defs/context_snapshot"
+        }
+      }
+    },
+    "context_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "authority",
+        "cursor"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "cursor": {
+          "$ref": "#/$defs/context_cursor"
+        }
+      }
+    },
+    "user_input_message": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/message"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "const": "user"
+            },
+            "continuation": {
+              "type": "null"
+            },
+            "content": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text",
+                      "artifact"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

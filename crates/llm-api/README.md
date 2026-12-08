@@ -40,3 +40,19 @@ to deployment generation configuration. Unknown constraint fields are rejected.
 Version 3 replaces `vision: bool` on `ModelConstraints` and `ModelCapabilities`
 with `input: list<string>`. There is no `vision` alias. Artifact kind and MIME
 must agree; adapters must not downgrade undeclared modalities to text.
+
+## Runtime context and cache boundaries
+
+`MessageRole::Context` identifies runtime-origin, text-only operational updates
+at their original history position. It is not a provider wire role or a user
+turn. It cannot carry private continuation or forged tool results.
+`CompletionRequest.static_prefix_messages` explicitly counts immutable leading
+System messages; the Core/Node service carries `staticPrefixMessages`. Validate
+with `validate_prompt_layout()` before provider lowering. Context messages require
+an explicit boundary; legacy requests without Context may omit it.
+
+Adapters preserve the boundary and history positions; they never lift updates
+into System instructions. Tool definitions remain separate and can still change
+when deferred tools become available. This contract does not implement provider
+projection or guarantee cache hits. Existing Rust struct literals and exhaustive
+role matches must adopt the added fields/role when upgrading to 3.6.0.

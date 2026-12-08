@@ -8,6 +8,7 @@ use crate::execution::{ExternalError, InvocationContext};
 
 /// Deployment-owned generation vector for independently cacheable context sections.
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ContextGeneration {
     pub user_space: String,
     pub identity: String,
@@ -58,6 +59,7 @@ pub struct ContextInvalidation {
 /// Runtime facts loaded from the App Facade. This type deliberately contains data, not messages:
 /// prompt text and rendering order are owned by the Agent implementation.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OperationalContext {
     /// Authoritative Home IANA timezone for model-facing presentation; UTC when Home has none.
     pub home_timezone: String,
@@ -72,6 +74,7 @@ pub struct OperationalContext {
 
 /// Delta returned for sections whose generation differs from the caller's cached vector.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OperationalContextDelta {
     /// Refreshed with the user_space generation, from the same scope snapshot.
     #[serde(default, skip_serializing_if = "Option::is_none")]

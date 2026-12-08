@@ -129,6 +129,8 @@ pub enum CommandResponse {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AdmissionDisposition {
+    /// Passive context was admitted in memory. This does not acknowledge durable consumption.
+    ContextQueued,
     /// User input is queued for the current run's next complete step boundary.
     SteeringQueued,
     /// A Lion-dispatched request entered the Agent process's execution queue.
@@ -418,7 +420,15 @@ impl Envelope {
                     ));
                 }
             }
-            Payload::Event(message) => validate_checkpoint_reference(&message.checkpoint)?,
+            Payload::Event(message) => {
+                validate_checkpoint_reference(&message.checkpoint)?;
+                if let Some(receipt) = &message.event.context_receipt {
+                    receipt
+                        .validate()
+                        .and_then(|()| receipt.authority.validate_for(&message.event.context))
+                        .map_err(|error| ProtocolError::InvalidBinding(error.to_string()))?;
+                }
+            }
             _ => {}
         }
         Ok(())
@@ -430,6 +440,7 @@ impl Envelope {
                 AgentCommand::Enqueue { context, .. }
                 | AgentCommand::Steer { context, .. }
                 | AgentCommand::SubmitInteraction { context, .. }
+                | AgentCommand::ContextUpdate { context, .. }
                 | AgentCommand::Cancel { context } => Some(context),
             },
             Payload::Event(message) => Some(&message.event.context),
@@ -531,6 +542,37 @@ fn validate_checkpoint_reference(reference: &CheckpointReference) -> Result<(), 
 }
 
 fn validate_command_binding(request: &CommandRequest) -> Result<(), ProtocolError> {
+    request
+        .command
+        .validate_context_inputs()
+        .map_err(|error| ProtocolError::InvalidBinding(error.to_string()))?;
+    if matches!(request.command, AgentCommand::ContextUpdate { .. }) {
+        if request.context_generation.is_some()
+            || request.llm_plan.is_some()
+            || request.base_checkpoint.is_some()
+            || request.abandoned_run_id.is_some()
+        {
+            return Err(ProtocolError::InvalidBinding(
+                "context updates are passive live inputs, not execution or recovery requests"
+                    .into(),
+            ));
+        }
+        return Ok(());
+    }
+    if let AgentCommand::Enqueue {
+        context_boundary: Some(boundary),
+        ..
+    }
+    | AgentCommand::SubmitInteraction {
+        context_boundary: Some(boundary),
+        ..
+    } = &request.command
+        && request.context_generation.as_ref() != Some(&boundary.snapshot.generation)
+    {
+        return Err(ProtocolError::InvalidBinding(
+            "context generation does not match the frozen boundary".into(),
+        ));
+    }
     if matches!(request.command, AgentCommand::Steer { .. }) {
         let live = request.llm_plan.is_none()
             && request.context_generation.is_none()
@@ -552,7 +594,7 @@ fn validate_command_binding(request: &CommandRequest) -> Result<(), ProtocolErro
                 "enqueue and submit_interaction require a context generation".to_owned(),
             ));
         }
-        (AgentCommand::Cancel { .. }, None) => {}
+        (AgentCommand::Cancel { .. } | AgentCommand::ContextUpdate { .. }, None) => {}
         (AgentCommand::Steer { .. }, None) => {}
         (AgentCommand::Steer { .. }, Some(value)) if value.is_complete() => {}
         (AgentCommand::Steer { .. }, Some(_)) => {
@@ -560,7 +602,7 @@ fn validate_command_binding(request: &CommandRequest) -> Result<(), ProtocolErro
                 "steer context generation is incomplete".into(),
             ));
         }
-        (AgentCommand::Cancel { .. }, Some(_)) => {
+        (AgentCommand::Cancel { .. } | AgentCommand::ContextUpdate { .. }, Some(_)) => {
             return Err(ProtocolError::InvalidBinding(
                 "cancel must not carry a context generation".to_owned(),
             ));
@@ -734,6 +776,7 @@ mod tests {
                         traceparent: None,
                     },
                     event: AgentEvent::Started,
+                    context_receipt: None,
                 },
                 checkpoint: checkpoint(),
             }),
@@ -763,6 +806,7 @@ mod tests {
             },
             payload: Payload::Command(Box::new(CommandRequest {
                 command: AgentCommand::Enqueue {
+                    context_boundary: None,
                     context: InvocationContext {
                         space: SpaceContext {
                             tenant_id: Some(TenantId::from("tenant-1")),
@@ -999,8 +1043,17 @@ mod tests {
             serde_json::json!({"type": "tool_result", "call_id": "call-1", "result": {"arbitrary": true}, "is_error": false}),
         ] {
             let mut input = golden.clone();
-            input["payload"]["payload"]["command"]["message"]["content"][0] = part;
-            Envelope::decode_json(&input.to_string()).expect("valid content and opaque JSON");
+            serde_json::from_value::<ContentPart>(part.clone())
+                .expect("valid content and opaque JSON");
+            let user_content = matches!(part["type"].as_str(), Some("text" | "artifact"));
+            input["payload"]["payload"]["command"]["message"]["content"][0] = part.clone();
+            assert_eq!(
+                Envelope::decode_json(&input.to_string()).is_ok(),
+                user_content
+            );
+            let mut invalid_part = part;
+            invalid_part["unexpected"] = serde_json::Value::Bool(true);
+            assert!(serde_json::from_value::<ContentPart>(invalid_part).is_err());
             input["payload"]["payload"]["command"]["message"]["content"][0]["unexpected"] =
                 serde_json::Value::Bool(true);
             assert!(Envelope::decode_json(&input.to_string()).is_err());

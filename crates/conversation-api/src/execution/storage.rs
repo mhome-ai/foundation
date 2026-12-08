@@ -97,6 +97,56 @@ pub struct ThreadCommit {
     /// Context indexed by distributed deployments while this checkpoint or its outbox needs recovery.
     /// `None` removes the thread from the runnable recovery index.
     pub recovery_context: Option<InvocationContext>,
+    /// Consumed context boundary committed with history/control in local storage. When an
+    /// event is present, its receipt must equal this value. Cloud owners acknowledge only
+    /// the receipt belonging to the selected checkpoint, never an unselected upload.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_receipt: Option<super::ContextReceipt>,
+}
+
+impl ThreadCommit {
+    /// Adapters call this before committing history/control and any Inbox acknowledgement.
+    /// Runtime additionally binds the receipt to its opaque checkpoint's applied snapshot.
+    pub fn validate_context_receipt(&self, key: &ThreadKey) -> Result<(), StoreError> {
+        let invalid = |message: &str| StoreError::InvalidInput {
+            message: message.to_owned(),
+        };
+        if self
+            .event
+            .as_ref()
+            .is_some_and(|event| event.context_receipt != self.context_receipt)
+        {
+            return Err(invalid("event and checkpoint context receipts differ"));
+        }
+        if let Some(receipt) = &self.context_receipt {
+            receipt
+                .validate()
+                .map_err(|error| invalid(&error.to_string()))?;
+            receipt
+                .authority
+                .validate_for_thread(key)
+                .map_err(|error| invalid(&error.to_string()))?;
+            for context in self
+                .event
+                .as_ref()
+                .map(|event| &event.context)
+                .into_iter()
+                .chain(self.recovery_context.as_ref())
+            {
+                if context.space != key.scope
+                    || context.surface_id != key.surface_id
+                    || context.thread_id != key.thread_id
+                {
+                    return Err(invalid("context receipt routing does not match thread"));
+                }
+                receipt
+                    .authority
+                    .validate_for(context)
+                    .map_err(|error| invalid(&error.to_string()))?;
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Outcome of an optimistic thread commit.

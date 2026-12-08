@@ -11,6 +11,9 @@ pub struct SteeringInput {
     pub request_id: String,
     pub actor: crate::execution::Actor,
     pub message: Message,
+    /// Immutable boundary captured at Runtime input admission, never at a later model step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_boundary: Option<super::ContextBoundary>,
 }
 
 /// Mutation policy for tools that can change application state.
@@ -65,6 +68,8 @@ pub struct QueuedRun {
     pub message: Message,
     /// Runtime policy frozen when the request is accepted.
     pub options: RunOptions,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_boundary: Option<super::ContextBoundary>,
 }
 
 impl QueuedRun {
@@ -80,6 +85,12 @@ impl QueuedRun {
 #[serde(tag = "type", rename_all = "snake_case")]
 #[serde(deny_unknown_fields)]
 pub enum AgentCommand {
+    /// Passive runtime input. Never starts a run, cancels an approval, or extends a final reply.
+    /// The owner retains it durably until checkpoint-coupled consumption is acknowledged.
+    ContextUpdate {
+        context: InvocationContext,
+        boundary: super::ContextBoundary,
+    },
     /// Adds input at the next complete model/tool boundary of the named run.
     Steer {
         context: InvocationContext,
@@ -93,6 +104,8 @@ pub enum AgentCommand {
         message: Message,
         /// Runtime policy for this run.
         options: RunOptions,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        context_boundary: Option<super::ContextBoundary>,
     },
     /// Supplies a response to a pending interaction.
     SubmitInteraction {
@@ -100,10 +113,96 @@ pub enum AgentCommand {
         context: InvocationContext,
         /// Submitted interaction.
         interaction: Interaction,
+        /// Applied after the saved tool batch completes, without changing approved arguments.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        context_boundary: Option<super::ContextBoundary>,
     },
     /// Requests cancellation of the current run.
     Cancel {
         /// Invocation identity and ownership.
         context: InvocationContext,
     },
+}
+
+impl AgentCommand {
+    /// Validate private execution inputs after ingress authentication. User text cannot create
+    /// Context-role messages or private context boundaries for another audience.
+    pub fn validate_context_inputs(&self) -> Result<(), super::ContextContractError> {
+        use super::{ContextContractError, MessageRole};
+        let user_message = |message: &Message| {
+            if message.role != MessageRole::User
+                || message.continuation.is_some()
+                || message.content.iter().any(|part| {
+                    !matches!(
+                        part,
+                        super::ContentPart::Text { .. } | super::ContentPart::Artifact { .. }
+                    )
+                })
+            {
+                Err(ContextContractError(
+                    "user ingress cannot supply runtime or model messages",
+                ))
+            } else {
+                Ok(())
+            }
+        };
+        match self {
+            Self::ContextUpdate { context, boundary } => boundary.validate_for(context),
+            Self::Enqueue {
+                context,
+                message,
+                context_boundary,
+                ..
+            } => {
+                user_message(message)?;
+                if let Some(boundary) = context_boundary {
+                    boundary.validate_for(context)?;
+                }
+                Ok(())
+            }
+            Self::SubmitInteraction {
+                context,
+                context_boundary,
+                ..
+            } => {
+                if let Some(boundary) = context_boundary {
+                    boundary.validate_for(context)?;
+                }
+                Ok(())
+            }
+            Self::Steer { context, inputs } => {
+                if inputs.is_empty() {
+                    return Err(ContextContractError("empty steering batch"));
+                }
+                let bounded = inputs[0].context_boundary.is_some();
+                let mut previous = 0;
+                for input in inputs {
+                    user_message(&input.message)?;
+                    if input.context_boundary.is_some() != bounded {
+                        return Err(ContextContractError(
+                            "mixed context boundary modes in steering batch",
+                        ));
+                    }
+                    let mut invocation = context.clone();
+                    invocation.actor = input.actor.clone();
+                    if !input.actor.valid_for(&context.space, &context.surface_id) {
+                        return Err(ContextContractError(
+                            "steering actor does not match invocation",
+                        ));
+                    }
+                    if let Some(boundary) = &input.context_boundary {
+                        boundary.validate_for(&invocation)?;
+                        if boundary.sequence <= previous {
+                            return Err(ContextContractError(
+                                "steering boundaries must retain ingress order",
+                            ));
+                        }
+                        previous = boundary.sequence;
+                    }
+                }
+                Ok(())
+            }
+            Self::Cancel { .. } => Ok(()),
+        }
+    }
 }

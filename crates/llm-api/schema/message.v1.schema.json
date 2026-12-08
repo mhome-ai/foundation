@@ -120,7 +120,8 @@
             "system",
             "user",
             "assistant",
-            "tool"
+            "tool",
+            "context"
           ]
         },
         "content": {
@@ -132,7 +133,49 @@
         "continuation": {
           "$ref": "#/$defs/continuation"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "context"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  }
+                }
+              },
+              "continuation": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     },
     "continuation": {
       "type": "object",

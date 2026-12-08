@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 mod continuation;
 mod policy;
+mod prompt;
 pub use artifact_api::ArtifactUri;
 pub use continuation::Continuation;
 pub use policy::{
@@ -12,6 +13,7 @@ pub use policy::{
     GenerationSupport, ModelCapabilities, DEFAULT_MAX_OUTPUT_TOKENS, INPUT_AUDIO, INPUT_FILE,
     INPUT_IMAGE, INPUT_VIDEO, REASONING_EFFORT_LADDER,
 };
+pub use prompt::PromptLayoutError;
 
 /// Logical model use case resolved by the deployment's LLM implementation.
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
@@ -40,6 +42,9 @@ pub struct ModelConstraints {
 pub enum MessageRole {
     /// Runtime-supplied instruction.
     System,
+    /// Runtime-origin operational facts at this exact history position. This is not a
+    /// provider wire role, a user turn, or permission to override static instructions.
+    Context,
     /// User-supplied input.
     #[default]
     User,
@@ -117,6 +122,11 @@ pub struct CompletionRequest {
 
     /// Conversation input.
     pub messages: Vec<Message>,
+    /// Number of immutable leading System messages. Adapters must preserve this boundary
+    /// and must not move Context messages into it. None preserves legacy caller behavior;
+    /// requests containing Context messages must declare the boundary explicitly.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub static_prefix_messages: Option<usize>,
     /// Tools available to the model.
     pub tools: Vec<ToolDefinition>,
     /// Required model capabilities.
@@ -189,6 +199,7 @@ impl MessageRole {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::System => "system",
+            Self::Context => "context",
             Self::User => "user",
             Self::Assistant => "assistant",
             Self::Tool => "tool",
