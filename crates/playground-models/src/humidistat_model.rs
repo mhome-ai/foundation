@@ -9,7 +9,7 @@ const CAPS: &[&str] = &[
     "state.humidity",
 ];
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"humidity":45,"humidityState":"idle","humidityMode":"auto","targetHumidity":50,"availableHumidityModes":["off","humidify","dehumidify","auto"],"humidityOperatingStates":["off","idle","humidifying","dehumidifying"],"minTargetHumidity":30,"maxTargetHumidity":80})).unwrap()
+    object_map(json!({"online":true,"humidity":45,"humidityState":"idle","humidityMode":"auto","targetHumidity":50,"reportableHumidityModes":["off","humidify","dehumidify","auto"],"selectableHumidityModes":["off","humidify","dehumidify","auto"],"humidityOperatingStates":["off","idle","humidifying","dehumidifying"],"minTargetHumidity":30,"maxTargetHumidity":80})).unwrap()
 }
 pub fn capabilities() -> Vec<String> {
     CAPS.iter().map(|s| s.to_string()).collect()
@@ -20,7 +20,7 @@ pub fn discovery(attrs: &Map<String, Value>, cap: &str) -> Result<Map<String, Va
         "Unsupported humidity controller capability"
     );
     object_map(
-        json!({"supportedStates":["mode","targetHumidity"],"supportedSettings":["mode","targetHumidity"],"operatingStates":value_attr(attrs,"humidityOperatingStates")?,"availableModes":value_attr(attrs,"availableHumidityModes")?,"minTargetHumidity":number_attr(attrs,"minTargetHumidity")?,"maxTargetHumidity":number_attr(attrs,"maxTargetHumidity")?}),
+        json!({"supportedStates":["mode","targetHumidity"],"supportedSettings":["mode","targetHumidity"],"operatingStates":value_attr(attrs,"humidityOperatingStates")?,"reportableModes":value_attr(attrs,"reportableHumidityModes")?,"selectableModes":value_attr(attrs,"selectableHumidityModes")?,"minTargetHumidity":number_attr(attrs,"minTargetHumidity")?,"maxTargetHumidity":number_attr(attrs,"maxTargetHumidity")?}),
     )
 }
 fn reading(attrs: &Map<String, Value>, key: &str, choices: &str) -> Result<Value> {
@@ -47,7 +47,7 @@ pub fn state(attrs: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>
                 "Invalid target humidity feedback"
             );
             object_map(
-                json!({"mode":reading(attrs,"humidityMode","availableHumidityModes")?,"targetHumidity":target}),
+                json!({"mode":reading(attrs,"humidityMode","reportableHumidityModes")?,"targetHumidity":target}),
             )
         }
         "state.humidity" => object_map(json!({"humidity":number_attr(attrs,"humidity")?})),
@@ -103,7 +103,7 @@ pub fn command(
         let mode = mode
             .as_str()
             .ok_or_else(|| anyhow!("mode requires a string"))?;
-        ensure_in_string_list(attrs, "availableHumidityModes", mode)?;
+        ensure_in_string_list(attrs, "selectableHumidityModes", mode)?;
         next.insert("humidityMode".into(), json!(mode));
     }
     if let Some(target) = req.get("targetHumidity") {

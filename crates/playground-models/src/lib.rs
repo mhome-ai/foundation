@@ -322,8 +322,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             },
             "mediaItems": [
                 {
-                    "mediaContentId": "playlist:dinner",
+                    "providerMediaContentId": "playlist:dinner",
                     "mediaContentType": "playlist",
+                    "mediaClass": "playlist",
                     "title": "Dinner Playlist",
                     "subtitle": "Warm evening music",
                     "source": "favorites",
@@ -331,8 +332,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
                     "canExpand": false
                 },
                 {
-                    "mediaContentId": "station:news",
+                    "providerMediaContentId": "station:news",
                     "mediaContentType": "station",
+                    "mediaClass": "station",
                     "title": "Daily News",
                     "subtitle": "Live radio",
                     "source": "favorites",
@@ -1689,7 +1691,40 @@ fn speaker_play_media(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
-    let media_content_id = required_string(request, "mediaContentId")?;
+    ensure!(
+        request
+            .keys()
+            .all(|key| ["providerMediaContentId", "mediaContent"].contains(&key.as_str())),
+        "Unknown playback field"
+    );
+    ensure!(
+        request.contains_key("providerMediaContentId") != request.contains_key("mediaContent"),
+        "Select exactly one media source"
+    );
+    let media_content_id = if request.contains_key("providerMediaContentId") {
+        let id = required_string(request, "providerMediaContentId")?;
+        ensure!(
+            attrs
+                .get("mediaItems")
+                .and_then(Value::as_array)
+                .is_some_and(|items| items
+                    .iter()
+                    .any(|item| item["providerMediaContentId"] == id && item["canPlay"] == true)),
+            "Media item is not playable"
+        );
+        id
+    } else {
+        let audio = request
+            .get("mediaContent")
+            .and_then(Value::as_object)
+            .ok_or_else(|| anyhow!("mediaContent must be an Audio value"))?;
+        let uri = required_string(audio, "uri")?;
+        ensure!(
+            uri.starts_with("meow-artifact://"),
+            "mediaContent requires a Space artifact"
+        );
+        uri
+    };
     attrs.insert(
         "playbackState".to_string(),
         Value::String("playing".to_string()),
@@ -2643,7 +2678,7 @@ mod tests {
             SPEAKER_MEDIA_BROADCAST_V1,
             &mut attrs,
             "command.playMedia",
-            &object_map(json!({ "mediaContentId": "playlist:dinner" })).unwrap(),
+            &object_map(json!({ "providerMediaContentId": "playlist:dinner" })).unwrap(),
         )
         .unwrap();
 
