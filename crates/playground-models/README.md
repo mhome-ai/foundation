@@ -23,7 +23,11 @@ The HTTP Provider exposes this as the authenticated `advanceTime` operation with
 Commands that initiate work do not fabricate successful job completion or measured
 feedback. Tests can supply observations or advance the fixture clock.
 
-Camera fixtures implement controls and detection reports. They do not advertise
-RTSP sources, WebRTC sessions, snapshots or microphone recording without a real
-media backend. The Integration Playground schema test accounts for the remaining
-media capabilities explicitly; adding an override alone is not an implementation.
+`playground.camera.controls.v1` remains a controls/detection simulator.
+`playground.camera.media.v1` declares real RTSP, native WebRTC, snapshots and
+microphone recording. Its backend-dependent observations and commands deliberately
+fail in this pure library; the Playground HTTP runtime supplies them. Runtime-only
+values are omitted from static `capabilityData`, rather than inventing a URL,
+session, recording state or artifact. The media model exposes software privacy,
+mirror/flip, viewport and microphone controls; it does not claim mechanical PTZ,
+night vision or two-way audio.

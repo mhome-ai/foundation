@@ -1,4 +1,6 @@
+mod camera_media;
 mod camera_model;
+pub use camera_media::{is_runtime_media_capability, CAMERA_MEDIA_V1};
 pub use camera_model::CAMERA_V1;
 mod energy_models;
 pub use energy_models::{ENERGY_MANAGER_V1, ENERGY_TARIFF_V1, EV_CHARGER_V1};
@@ -119,6 +121,7 @@ impl CommandOutcome {
 pub fn known_model_ids() -> &'static [&'static str] {
     &[
         CAMERA_V1,
+        CAMERA_MEDIA_V1,
         EV_CHARGER_V1,
         ENERGY_MANAGER_V1,
         ENERGY_TARIFF_V1,
@@ -174,6 +177,9 @@ pub fn ensure_known_model(model_id: &str) -> Result<()> {
 }
 
 pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return Ok(camera_media::defaults());
+    }
     if model_id == CAMERA_V1 {
         return Ok(camera_model::defaults());
     }
@@ -554,6 +560,9 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
 ];
 
 fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return Ok(camera_media::capabilities());
+    }
     if model_id == CAMERA_V1 {
         return Ok(camera_model::capabilities());
     }
@@ -902,6 +911,9 @@ pub fn project_state(
     attrs: &Map<String, Value>,
     capability: &str,
 ) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return camera_media::state(attrs, capability);
+    }
     if model_id == CAMERA_V1 {
         return camera_model::state(attrs, capability);
     }
@@ -1056,6 +1068,9 @@ pub fn project_discovery(
     capability: &str,
     _alias: &str,
 ) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return camera_media::discovery(capability);
+    }
     if model_id == CAMERA_V1 {
         return camera_model::discovery(capability);
     }
@@ -1183,7 +1198,8 @@ pub fn project_capability_data(
 ) -> Result<Map<String, Value>> {
     let mut data = Map::new();
     for capability in capabilities(model_id)? {
-        if alarm_models::parameterized_data(&capability)
+        if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
+            || alarm_models::parameterized_data(&capability)
             || robot_models::parameterized(&capability)
             || capability == "data.powerAdjustmentCheck"
         {
@@ -1216,6 +1232,9 @@ pub fn apply_observed_payload(
     capability: &str,
     payload: &Map<String, Value>,
 ) -> Result<()> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return camera_media::observe(attrs, capability, payload);
+    }
     if model_id == CAMERA_V1 {
         return camera_model::observe(attrs, capability, payload);
     }
@@ -1439,6 +1458,9 @@ pub fn handle_command(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    if model_id == CAMERA_MEDIA_V1 {
+        return camera_media::command(attrs, capability, request);
+    }
     if model_id == CAMERA_V1 {
         return camera_model::command(attrs, capability, request);
     }
@@ -2079,7 +2101,8 @@ fn speaker_broadcast_audio(
 fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()> {
     ensure_known_model(model_id)?;
     for capability in capabilities(model_id)? {
-        if alarm_models::parameterized_data(&capability)
+        if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
+            || alarm_models::parameterized_data(&capability)
             || robot_models::parameterized(&capability)
             || capability == "data.powerAdjustmentCheck"
         {

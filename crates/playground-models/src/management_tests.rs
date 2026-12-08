@@ -14,6 +14,11 @@ fn every_catalog_data_capability_has_a_business_read_projection() {
         assert_eq!(with_attribute_capabilities(caps.clone()), caps, "{model}");
         let catalog = project_capability_data(model, &attrs).unwrap();
         for cap in caps.iter().filter(|c| c.starts_with("data.")) {
+            if *model == CAMERA_MEDIA_V1 && is_runtime_media_capability(cap) {
+                assert!(project_state_request(model, &attrs, cap, &Map::new()).is_err());
+                assert!(!catalog.contains_key(cap));
+                continue;
+            }
             let request = match cap.as_str() {
                 "data.alarmControlAttributes" => json!({"command":"reset"}),
                 "data.securitySystemCommandAttributes" => json!({"command":"disarm"}),
