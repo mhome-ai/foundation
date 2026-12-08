@@ -1,5 +1,18 @@
+mod camera_model;
+pub use camera_model::CAMERA_V1;
+mod energy_models;
+pub use energy_models::{ENERGY_MANAGER_V1, ENERGY_TARIFF_V1, EV_CHARGER_V1};
+mod kitchen_models;
+pub use kitchen_models::{
+    COOKTOP_V1, DISHWASHER_V1, MICROWAVE_V1, OVEN_V1, PET_FEEDER_V1, REFRIGERATOR_V1,
+};
+mod water_models;
+pub use water_models::{PUMP_V1, VALVE_V1, WATER_HEATER_V1, WATER_TANK_V1};
+mod robot_models;
+pub use robot_models::VACUUM_V1;
 mod basic_models;
 pub use basic_models::{CONTROL_PANEL_V1, SENSOR_STATION_V1};
+mod media_controls;
 mod media_targets;
 pub use media_targets::{APP_OBSERVER_V1, CHANNEL_REMOTE_V1, TV_V1};
 mod laundry_models;
@@ -105,6 +118,21 @@ impl CommandOutcome {
 
 pub fn known_model_ids() -> &'static [&'static str] {
     &[
+        CAMERA_V1,
+        EV_CHARGER_V1,
+        ENERGY_MANAGER_V1,
+        ENERGY_TARIFF_V1,
+        DISHWASHER_V1,
+        REFRIGERATOR_V1,
+        OVEN_V1,
+        MICROWAVE_V1,
+        COOKTOP_V1,
+        PET_FEEDER_V1,
+        VALVE_V1,
+        PUMP_V1,
+        WATER_TANK_V1,
+        WATER_HEATER_V1,
+        VACUUM_V1,
         SENSOR_STATION_V1,
         CONTROL_PANEL_V1,
         TV_V1,
@@ -146,6 +174,21 @@ pub fn ensure_known_model(model_id: &str) -> Result<()> {
 }
 
 pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_V1 {
+        return Ok(camera_model::defaults());
+    }
+    if energy_models::supported(model_id) {
+        return Ok(energy_models::defaults(model_id));
+    }
+    if kitchen_models::supported(model_id) {
+        return Ok(kitchen_models::defaults(model_id));
+    }
+    if water_models::supported(model_id) {
+        return Ok(water_models::defaults(model_id));
+    }
+    if robot_models::supported(model_id) {
+        return Ok(robot_models::defaults());
+    }
     if basic_models::supported(model_id) {
         return Ok(basic_models::defaults(model_id));
     }
@@ -390,6 +433,21 @@ pub fn normalize_instance(mut instance: DeviceInstance) -> Result<DeviceInstance
 }
 
 pub fn capabilities(model_id: &str) -> Result<Vec<String>> {
+    if model_id == CAMERA_V1 {
+        return Ok(camera_model::capabilities());
+    }
+    if energy_models::supported(model_id) {
+        return Ok(energy_models::capabilities(model_id));
+    }
+    if kitchen_models::supported(model_id) {
+        return Ok(kitchen_models::capabilities(model_id));
+    }
+    if water_models::supported(model_id) {
+        return Ok(water_models::capabilities(model_id));
+    }
+    if robot_models::supported(model_id) {
+        return Ok(robot_models::capabilities());
+    }
     if basic_models::supported(model_id) {
         return Ok(basic_models::capabilities(model_id));
     }
@@ -723,6 +781,21 @@ pub fn project_state(
     attrs: &Map<String, Value>,
     capability: &str,
 ) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_V1 {
+        return camera_model::state(attrs, capability);
+    }
+    if energy_models::supported(model_id) {
+        return energy_models::read(model_id, attrs, capability, &Map::new());
+    }
+    if kitchen_models::supported(model_id) {
+        return kitchen_models::state(model_id, attrs, capability);
+    }
+    if water_models::supported(model_id) {
+        return water_models::state(model_id, attrs, capability);
+    }
+    if robot_models::supported(model_id) {
+        return robot_models::read(attrs, capability, &Map::new());
+    }
     if basic_models::supported(model_id) {
         return basic_models::state(model_id, attrs, capability);
     }
@@ -875,6 +948,21 @@ pub fn project_discovery(
     capability: &str,
     _alias: &str,
 ) -> Result<Map<String, Value>> {
+    if model_id == CAMERA_V1 {
+        return camera_model::discovery(capability);
+    }
+    if energy_models::supported(model_id) {
+        return energy_models::discovery(model_id, attrs, capability, &Map::new());
+    }
+    if kitchen_models::supported(model_id) {
+        return kitchen_models::discovery(model_id, attrs, capability);
+    }
+    if water_models::supported(model_id) {
+        return water_models::discovery(model_id, attrs, capability);
+    }
+    if robot_models::supported(model_id) {
+        return robot_models::read(attrs, capability, &Map::new());
+    }
     if basic_models::supported(model_id) {
         return basic_models::discovery(model_id, attrs, capability);
     }
@@ -987,7 +1075,10 @@ pub fn project_capability_data(
 ) -> Result<Map<String, Value>> {
     let mut data = Map::new();
     for capability in capabilities(model_id)? {
-        if alarm_models::parameterized_data(&capability) {
+        if alarm_models::parameterized_data(&capability)
+            || robot_models::parameterized(&capability)
+            || capability == "data.powerAdjustmentCheck"
+        {
             continue;
         }
         let mut entry = Map::new();
@@ -1017,6 +1108,21 @@ pub fn apply_observed_payload(
     capability: &str,
     payload: &Map<String, Value>,
 ) -> Result<()> {
+    if model_id == CAMERA_V1 {
+        return camera_model::observe(attrs, capability, payload);
+    }
+    if energy_models::supported(model_id) {
+        return energy_models::observe(model_id, attrs, capability, payload);
+    }
+    if kitchen_models::supported(model_id) {
+        return kitchen_models::observe(model_id, attrs, capability, payload);
+    }
+    if water_models::supported(model_id) {
+        return water_models::observe(model_id, attrs, capability, payload);
+    }
+    if robot_models::supported(model_id) {
+        return robot_models::observe(attrs, capability, payload);
+    }
     if basic_models::supported(model_id) {
         return basic_models::observe(model_id, attrs, capability, payload);
     }
@@ -1225,6 +1331,21 @@ pub fn handle_command(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    if model_id == CAMERA_V1 {
+        return camera_model::command(attrs, capability, request);
+    }
+    if energy_models::supported(model_id) {
+        return energy_models::command(model_id, attrs, capability, request);
+    }
+    if kitchen_models::supported(model_id) {
+        return kitchen_models::command(model_id, attrs, capability, request);
+    }
+    if water_models::supported(model_id) {
+        return water_models::command(model_id, attrs, capability, request);
+    }
+    if robot_models::supported(model_id) {
+        return robot_models::command(attrs, capability, request);
+    }
     if basic_models::supported(model_id) {
         return basic_models::command(model_id, attrs, capability, request);
     }
@@ -1850,7 +1971,10 @@ fn speaker_broadcast_audio(
 fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()> {
     ensure_known_model(model_id)?;
     for capability in capabilities(model_id)? {
-        if alarm_models::parameterized_data(&capability) {
+        if alarm_models::parameterized_data(&capability)
+            || robot_models::parameterized(&capability)
+            || capability == "data.powerAdjustmentCheck"
+        {
             continue;
         }
         if capability.starts_with("state.")
@@ -3024,4 +3148,48 @@ mod battery_contract_tests {
             assert_eq!(attrs, before);
         }
     }
+}
+
+/// Project a parameterized Playground read with its original business request.
+pub fn project_state_request(
+    model_id: &str,
+    attrs: &Map<String, Value>,
+    capability: &str,
+    request: &Map<String, Value>,
+) -> Result<Map<String, Value>> {
+    if energy_models::supported(model_id) {
+        energy_models::read(model_id, attrs, capability, request)
+    } else if robot_models::supported(model_id) {
+        robot_models::read(attrs, capability, request)
+    } else {
+        project_state(model_id, attrs, capability)
+    }
+}
+pub fn project_discovery_request(
+    model_id: &str,
+    attrs: &Map<String, Value>,
+    capability: &str,
+    request: &Map<String, Value>,
+    alias: &str,
+) -> Result<Map<String, Value>> {
+    if energy_models::supported(model_id) {
+        energy_models::discovery(model_id, attrs, capability, request)
+    } else if robot_models::supported(model_id) {
+        robot_models::read(attrs, capability, request)
+    } else {
+        project_discovery(model_id, attrs, capability, alias)
+    }
+}
+
+/// Advance a Playground fixture clock without changing wall-clock time.
+pub fn advance_simulated_time(
+    model: &str,
+    attrs: &mut Map<String, Value>,
+    seconds: f64,
+) -> Result<CommandOutcome> {
+    ensure!(
+        model == ENERGY_MANAGER_V1,
+        "This fixture has no simulation clock"
+    );
+    energy_models::advance(attrs, seconds)
 }

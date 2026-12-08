@@ -2,6 +2,26 @@ use playground_models::*;
 use serde_json::{json, Value};
 
 #[test]
+fn every_registered_model_has_a_complete_nonparameterized_snapshot() {
+    for model in known_model_ids() {
+        let device = normalize_instance(DeviceInstance {
+            id: "fixture".into(),
+            display_name: "Fixture".into(),
+            model_id: (*model).into(),
+            attributes: Default::default(),
+        })
+        .unwrap();
+        let snapshot = snapshot_device(&device, vec![]).unwrap_or_else(|e| panic!("{model}: {e}"));
+        let unique = snapshot
+            .capabilities
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(unique.len(), snapshot.capabilities.len(), "{model}");
+        assert!(!snapshot.capability_data.is_empty(), "{model}");
+    }
+}
+
+#[test]
 fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomically() {
     let model = SPEAKER_MEDIA_BROADCAST_V1;
     let mut attrs = default_attributes(model).unwrap();
@@ -69,4 +89,53 @@ fn humidity_reported_modes_and_selectable_modes_are_independent() {
     .is_err());
     assert_eq!(attrs, before);
     assert_ne!(data["selectableModes"], Value::Null);
+}
+
+#[test]
+fn fixture_validation_and_read_only_laundry_choices_match_the_current_contract() {
+    for (model, attributes) in [
+        (WATER_TANK_V1, json!({"purpose":"unknown"})),
+        (
+            WATER_HEATER_V1,
+            json!({"temperature":{"_type":"Temperature","value":20,"unit":"K"}}),
+        ),
+        (DISHWASHER_V1, json!({"reading":{"progress":101}})),
+        (
+            CAMERA_V1,
+            json!({"viewport":{"x":90,"y":0,"width":50,"height":100}}),
+        ),
+    ] {
+        assert!(
+            normalize_instance(DeviceInstance {
+                id: "invalid".into(),
+                display_name: "Invalid".into(),
+                model_id: model.into(),
+                attributes: attributes.as_object().unwrap().clone()
+            })
+            .is_err(),
+            "{model}"
+        );
+    }
+    let mut attrs = default_attributes(WASHER_V1).unwrap();
+    attrs.insert(
+        "reportablePrograms".into(),
+        json!(["Cottons", "Quick", "Local only"]),
+    );
+    attrs.insert("program".into(), json!("Local only"));
+    let data = project_discovery(WASHER_V1, &attrs, "state.laundrySetting", "$f1").unwrap();
+    assert!(data.get("availablePrograms").is_none());
+    assert_eq!(data["selectablePrograms"], json!(["Cottons", "Quick"]));
+    assert_eq!(
+        project_state(WASHER_V1, &attrs, "state.laundrySetting").unwrap()["program"],
+        "Local only"
+    );
+    let before = attrs.clone();
+    assert!(handle_command(
+        WASHER_V1,
+        &mut attrs,
+        "command.laundrySetting",
+        json!({"program":"Local only"}).as_object().unwrap()
+    )
+    .is_err());
+    assert_eq!(attrs, before);
 }

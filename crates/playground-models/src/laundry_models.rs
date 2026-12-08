@@ -15,30 +15,33 @@ pub fn supported(id: &str) -> bool {
     matches!(id, WASHER_V1 | DRYER_V1 | WASHER_DRYER_V1)
 }
 fn fields(id: &str) -> Vec<(&'static str, &'static str)> {
-    let mut f = vec![("program", "availablePrograms")];
+    let mut f = vec![("program", "selectablePrograms")];
     if id != DRYER_V1 {
         f.extend([
-            ("spinSpeed", "availableSpinSpeeds"),
-            ("rinse", "availableRinses"),
+            ("spinSpeed", "selectableSpinSpeeds"),
+            ("rinse", "selectableRinses"),
         ]);
     }
     if id != WASHER_V1 {
-        f.push(("dryness", "availableDrynessLevels"));
+        f.push(("dryness", "selectableDrynessLevels"));
     }
     f
 }
 pub fn defaults(id: &str) -> Map<String, Value> {
-    let mut a=object_map(json!({"online":true,"laundryState":"idle","laundryPhase":null,"laundryRemainingTime":null,"laundryErrors":[],"program":"Cottons","availablePrograms":["Cottons","Quick"]})).unwrap();
+    let mut a=object_map(json!({"online":true,"laundryState":"idle","laundryPhase":null,"laundryRemainingTime":null,"laundryErrors":[],"program":"Cottons","selectablePrograms":["Cottons","Quick"]})).unwrap();
     if id != DRYER_V1 {
-        a.extend(object_map(json!({"spinSpeed":"800 rpm","rinse":"normal","availableSpinSpeeds":["no spin","800 rpm"],"availableRinses":["normal","extra"]})).unwrap());
+        a.extend(object_map(json!({"spinSpeed":"800 rpm","rinse":"normal","selectableSpinSpeeds":["no spin","800 rpm"],"selectableRinses":["normal","extra"]})).unwrap());
     }
     if id != WASHER_V1 {
         a.extend(
             object_map(
-                json!({"dryness":"normal","availableDrynessLevels":["low","normal","extra"]}),
+                json!({"dryness":"normal","selectableDrynessLevels":["low","normal","extra"]}),
             )
             .unwrap(),
         );
+    }
+    for (_, key) in fields(id) {
+        a.insert(key.replacen("selectable", "reportable", 1), a[key].clone());
     }
     a
 }
@@ -51,22 +54,27 @@ pub fn discovery(id: &str, a: &Map<String, Value>) -> Result<Map<String, Value>>
     readable.extend(f.iter().map(|(name, _)| *name));
     let mut out=object_map(json!({"deviceType":match id {WASHER_V1=>"washer",DRYER_V1=>"dryer",_=>"washerDryer"},"supportedStates":readable,"supportedSettings":f.iter().map(|(n,_)|n).collect::<Vec<_>>(),"supportedCommands":["start","pause","resume","stop"],"operatingStates":STATES})).unwrap();
     for (_, catalog) in f {
-        let v = value_attr(a, catalog)?;
-        let values = v
-            .as_array()
-            .ok_or_else(|| anyhow!("Invalid laundry catalog"))?;
-        ensure!(
-            !values.is_empty()
-                && values
-                    .iter()
-                    .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
-                && values
-                    .iter()
-                    .enumerate()
-                    .all(|(i, v)| !values[..i].contains(v)),
-            "Invalid laundry catalog"
-        );
-        out.insert(catalog.into(), v);
+        for catalog in [
+            catalog.to_string(),
+            catalog.replacen("selectable", "reportable", 1),
+        ] {
+            let v = value_attr(a, &catalog)?;
+            let values = v
+                .as_array()
+                .ok_or_else(|| anyhow!("Invalid laundry catalog"))?;
+            ensure!(
+                !values.is_empty()
+                    && values
+                        .iter()
+                        .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+                    && values
+                        .iter()
+                        .enumerate()
+                        .all(|(i, v)| !values[..i].contains(v)),
+                "Invalid laundry catalog"
+            );
+            out.insert(catalog, v);
+        }
     }
     Ok(out)
 }
@@ -80,8 +88,12 @@ pub fn state(id: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, 
             let v = value_attr(a, name)?;
             ensure!(
                 v.is_null()
-                    || v.as_str()
-                        .is_some_and(|s| ensure_in_string_list(a, catalog, s).is_ok()),
+                    || v.as_str().is_some_and(|s| ensure_in_string_list(
+                        a,
+                        &catalog.replacen("selectable", "reportable", 1),
+                        s
+                    )
+                    .is_ok()),
                 "Invalid laundry setting feedback"
             );
             out.insert(name.into(), v);

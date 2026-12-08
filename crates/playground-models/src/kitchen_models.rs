@@ -1,0 +1,496 @@
+//! Explicit appliance settings and jobs, with separately supplied measurements.
+use super::*;
+use anyhow::bail;
+pub const DISHWASHER_V1: &str = "playground.kitchen.dishwasher.v1";
+pub const REFRIGERATOR_V1: &str = "playground.kitchen.refrigerator.v1";
+pub const OVEN_V1: &str = "playground.kitchen.oven.v1";
+pub const MICROWAVE_V1: &str = "playground.kitchen.microwave.v1";
+pub const COOKTOP_V1: &str = "playground.kitchen.cooktop.v1";
+pub const PET_FEEDER_V1: &str = "playground.pet.feeder.v1";
+pub fn supported(m: &str) -> bool {
+    [
+        DISHWASHER_V1,
+        REFRIGERATOR_V1,
+        OVEN_V1,
+        MICROWAVE_V1,
+        COOKTOP_V1,
+        PET_FEEDER_V1,
+    ]
+    .contains(&m)
+}
+fn topic(m: &str) -> &str {
+    match m {
+        DISHWASHER_V1 => "dishwasher",
+        REFRIGERATOR_V1 => "refrigerator",
+        OVEN_V1 => "oven",
+        MICROWAVE_V1 => "microwave",
+        COOKTOP_V1 => "cooktop",
+        _ => "petFeeder",
+    }
+}
+fn duration(n: f64) -> Value {
+    json!({"_type":"Duration","value":n,"unit":"sec"})
+}
+pub fn capabilities(m: &str) -> Vec<String> {
+    let t = topic(m);
+    let mut out = vec![format!("data.{t}Attributes"), format!("state.{t}")];
+    if m == PET_FEEDER_V1 {
+        out.push("command.dispensePetFood".into());
+    } else {
+        out.extend([format!("state.{t}Setting"), format!("command.{t}Setting")]);
+        if m != REFRIGERATOR_V1 {
+            out.push(format!("command.{t}Control"));
+        }
+    }
+    out
+}
+pub fn defaults(m: &str) -> Map<String, Value> {
+    let (reading, settings, mut metadata) = match m {
+        DISHWASHER_V1 => (
+            json!({"state":"idle","activeProgram":null,"phase":null,"remainingTime":duration(0.0),"progress":0}),
+            json!({"program":"eco"}),
+            json!({"supportedStates":["activeProgram","phase","remainingTime","progress"],"supportedCommands":["start","pause","resume","stop"],"operatingStates":["idle","running","paused","stopped","completed","error"],"phaseStates":["prewash","wash","rinse","dry"],"reportablePrograms":["eco","normal","quick"],"selectablePrograms":["eco","normal"],"startablePrograms":["eco","normal"]}),
+        ),
+        REFRIGERATOR_V1 => (
+            json!({"temperature":temperature(4.0,"C")}),
+            json!({"mode":"auto","targetTemperature":temperature(4.0,"C"),"temperatureLevel":"normal","rapidCooling":"disabled","rapidFreezing":"disabled"}),
+            json!({"supportedStates":["mode","targetTemperature","temperatureLevel","rapidCooling","rapidFreezing"],"supportedSettings":["mode","targetTemperature","temperatureLevel","rapidCooling","rapidFreezing"],"reportableModes":["auto","eco","holiday"],"selectableModes":["auto","eco"],"reportableTemperatureLevels":["low","normal","high"],"selectableTemperatureLevels":["low","normal","high"],"reportableRapidCoolingStates":["enabled","disabled"],"selectableRapidCoolingStates":["enabled","disabled"],"reportableRapidFreezingStates":["enabled","disabled"],"selectableRapidFreezingStates":["enabled","disabled"],"minTargetTemperature":temperature(0.0,"C"),"maxTargetTemperature":temperature(10.0,"C")}),
+        ),
+        PET_FEEDER_V1 => (
+            json!({"feedingState":"idle","foodLevel":"normal"}),
+            json!({}),
+            json!({"supportPortions":true,"availablePortions":[1,2,3,4,5],"supportWeight":true,"availableWeights":[{"_type":"Weight","value":20,"unit":"g"},{"_type":"Weight","value":40,"unit":"g"}],"canGetFeedingState":true,"canGetFoodLevel":true}),
+        ),
+        _ => {
+            let microwave = m == MICROWAVE_V1;
+            let cooktop = m == COOKTOP_V1;
+            let mut r = json!({"state":if cooktop{"off"}else{"idle"},"temperature":temperature(22.0,"C"),"errors":[]});
+            if !cooktop {
+                r["phase"] = Value::Null;
+                r["remainingTime"] = duration(0.0);
+            }
+            let mut setting =
+                json!({"mode":if microwave{"heat"}else if cooktop{"manual"}else{"bake"}});
+            if microwave || cooktop {
+                setting["powerLevel"] = json!("medium");
+            }
+            if !microwave {
+                setting["targetTemperature"] = temperature(180.0, "C");
+                setting["temperatureLevel"] = json!("medium");
+            }
+            if !cooktop {
+                setting["cookTime"] = duration(60.0);
+            }
+            let mut meta = json!({"supportedStates":[],"supportedSettings":[],"supportedCommands":if cooktop{vec!["on","off"]}else{vec!["start","pause","resume","stop"]},"operatingStates":if cooktop{vec!["off","heating","error"]}else{vec!["idle","running","paused","stopped","completed","error"]},"reportableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]},"selectableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]}});
+            if !cooktop {
+                meta["phaseStates"] = json!(["preheat", "cook"]);
+                meta["startModeRequirement"] = json!("optional");
+                meta["startableModes"] = meta["selectableModes"].clone();
+                meta["startCookTimeRequirement"] = json!("optional");
+                meta["minCookTime"] = duration(1.0);
+                meta["maxCookTime"] = duration(86400.0);
+            }
+            if microwave || cooktop {
+                meta["reportablePowerLevels"] = json!(["low", "medium", "high"]);
+                meta["selectablePowerLevels"] = json!(["low", "medium", "high"]);
+            }
+            if !microwave {
+                meta["reportableTemperatureLevels"] = json!(["low", "medium", "high"]);
+                meta["selectableTemperatureLevels"] = json!(["low", "medium", "high"]);
+                meta["minTargetTemperature"] = temperature(30.0, "C");
+                meta["maxTargetTemperature"] = temperature(300.0, "C");
+            }
+            meta["supportedStates"] = json!(r
+                .as_object()
+                .unwrap()
+                .keys()
+                .chain(setting.as_object().unwrap().keys())
+                .collect::<Vec<_>>());
+            meta["supportedSettings"] =
+                json!(setting.as_object().unwrap().keys().collect::<Vec<_>>());
+            (r, setting, meta)
+        }
+    };
+    if m == DISHWASHER_V1 {
+        metadata["startablePrograms"] = metadata["selectablePrograms"].clone();
+    }
+    object_map(json!({"online":true,"reading":reading,"settings":settings,"metadata":metadata}))
+        .unwrap()
+}
+pub fn discovery(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
+    ensure!(
+        capabilities(m).iter().any(|c| c == cap),
+        "Unsupported appliance capability"
+    );
+    object_attr(a, "metadata")
+}
+pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
+    ensure!(
+        capabilities(m).iter().any(|c| c == cap),
+        "Unsupported appliance state"
+    );
+    if cap.starts_with("data.") {
+        return discovery(m, a, cap);
+    }
+    ensure!(cap.starts_with("state."), "Not appliance feedback");
+    let out = object_attr(
+        a,
+        if cap.ends_with("Setting") {
+            "settings"
+        } else {
+            "reading"
+        },
+    )?;
+    let expected = defaults(m);
+    let group = if cap.ends_with("Setting") {
+        "settings"
+    } else {
+        "reading"
+    };
+    ensure!(
+        out.keys().eq(expected[group].as_object().unwrap().keys()),
+        "Incomplete or unknown appliance feedback fields"
+    );
+    validate_feedback(&a["metadata"], &out)?;
+    Ok(out)
+}
+fn celsius(v: &Value) -> Result<f64> {
+    let n = v["value"]
+        .as_f64()
+        .ok_or_else(|| anyhow!("Invalid temperature"))?;
+    let c = match v["unit"].as_str() {
+        Some("C") => n,
+        Some("F") => (n - 32.0) * 5.0 / 9.0,
+        _ => bail!("Invalid temperature unit"),
+    };
+    ensure!(
+        v["_type"] == "Temperature" && c.is_finite(),
+        "Invalid temperature"
+    );
+    Ok(c)
+}
+fn catalog<'a>(meta: &'a Value, key: &str, value: &Value) -> Result<()> {
+    ensure!(
+        value.is_string() && meta[key].as_array().is_some_and(|a| a.contains(value)),
+        "Unsupported appliance selection: {key}"
+    );
+    Ok(())
+}
+fn setting(meta: &Value, current: &Value, key: &str, value: &Value) -> Result<()> {
+    ensure!(
+        current.get(key).is_some(),
+        "Unsupported appliance setting: {key}"
+    );
+    match key {
+        "mode" => catalog(meta, "selectableModes", value),
+        "program" => catalog(meta, "selectablePrograms", value),
+        "powerLevel" => catalog(meta, "selectablePowerLevels", value),
+        "temperatureLevel" => catalog(meta, "selectableTemperatureLevels", value),
+        "rapidCooling" => catalog(meta, "selectableRapidCoolingStates", value),
+        "rapidFreezing" => catalog(meta, "selectableRapidFreezingStates", value),
+        "targetTemperature" => {
+            let n = celsius(value)?;
+            ensure!(
+                n >= celsius(&meta["minTargetTemperature"])? - 0.0001
+                    && n <= celsius(&meta["maxTargetTemperature"])? + 0.0001,
+                "Target temperature is outside range"
+            );
+            Ok(())
+        }
+        "cookTime" => {
+            let seconds = duration_seconds(Some(value))
+                .filter(|n| n.is_finite())
+                .ok_or_else(|| anyhow!("Invalid cooking time"))?;
+            ensure!(
+                (1.0..=86400.0).contains(&seconds),
+                "Cooking time is outside range"
+            );
+            Ok(())
+        }
+        _ => bail!("Unsupported appliance setting"),
+    }
+}
+pub fn command(
+    m: &str,
+    a: &mut Map<String, Value>,
+    cap: &str,
+    r: &Map<String, Value>,
+) -> Result<CommandOutcome> {
+    ensure!(
+        capabilities(m).iter().any(|c| c == cap) && cap.starts_with("command."),
+        "Unsupported appliance command"
+    );
+    let mut next = a.clone();
+    let meta = &a["metadata"];
+    let t = topic(m);
+    let report = if m == PET_FEEDER_V1 {
+        ensure!(r.len() == 1, "Select one feed quantity");
+        ensure!(
+            a["reading"]["feedingState"] == "idle" && a["reading"]["foodLevel"] != "empty",
+            "Feeder is not ready"
+        );
+        if let Some(p) = r.get("portions") {
+            ensure!(
+                meta["availablePortions"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|v| v.as_f64() == p.as_f64())
+                    && p.as_f64().is_some_and(|n| n.fract() == 0.0),
+                "Unsupported portion count"
+            );
+        } else if let Some(w) = r.get("weight") {
+            let raw = w["value"]
+                .as_f64()
+                .ok_or_else(|| anyhow!("Invalid food weight"))?;
+            let grams = match w["unit"].as_str() {
+                Some("g") => raw,
+                Some("kg") => raw * 1000.0,
+                _ => bail!("Unsupported food weight unit"),
+            };
+            ensure!(
+                w["_type"] == "Weight" && grams.is_finite() && (grams == 20.0 || grams == 40.0),
+                "Unsupported food weight"
+            );
+        } else {
+            bail!("Specify a feed quantity")
+        };
+        next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
+        next.insert("lastDispense".into(), json!(r));
+        format!("state.{t}")
+    } else if cap.ends_with("Setting") {
+        ensure!(!r.is_empty(), "Specify appliance settings");
+        ensure!(
+            !(r.contains_key("targetTemperature") && r.contains_key("temperatureLevel")),
+            "Select one temperature setting"
+        );
+        for (k, v) in r {
+            setting(meta, &a["settings"], k, v)?;
+            next.get_mut("settings").unwrap()[k] = v.clone();
+        }
+        format!("state.{t}Setting")
+    } else {
+        let action = required_string(r, "command")?;
+        catalog(meta, "supportedCommands", &json!(action))?;
+        ensure!(
+            r.keys().all(|k| k == "command"
+                || (action == "start"
+                    && if m == DISHWASHER_V1 {
+                        k == "program"
+                    } else {
+                        k == "mode" || k == "cookTime"
+                    })),
+            "Unsupported start parameters"
+        );
+        if action == "start" {
+            for (k, v) in r.iter().filter(|(k, _)| k.as_str() != "command") {
+                setting(meta, &a["settings"], k, v)?;
+                next.get_mut("settings").unwrap()[k] = v.clone();
+            }
+            if m == DISHWASHER_V1 {
+                catalog(
+                    meta,
+                    "startablePrograms",
+                    &next.get_mut("settings").unwrap()["program"],
+                )?;
+                let program = next["settings"]["program"].clone();
+                next.get_mut("reading").unwrap()["activeProgram"] = program;
+            } else {
+                catalog(
+                    meta,
+                    "startableModes",
+                    &next.get_mut("settings").unwrap()["mode"],
+                )?;
+            }
+        }
+        let state = match action.as_str() {
+            "start" => "running",
+            "on" => "heating",
+            "off" => "off",
+            "pause" => {
+                ensure!(
+                    a["reading"]["state"] == "running",
+                    "Appliance is not running"
+                );
+                "paused"
+            }
+            "resume" => {
+                ensure!(a["reading"]["state"] == "paused", "Appliance is not paused");
+                "running"
+            }
+            _ => "stopped",
+        };
+        next.get_mut("reading").unwrap()["state"] = json!(state);
+        format!("state.{t}")
+    };
+    let settings_changed = next["settings"] != a["settings"];
+    let mut out = CommandOutcome::with_event(&report, json!(state(m, &next, &report)?));
+    if settings_changed && !report.ends_with("Setting") {
+        out.events.push(CommandEvent {
+            capability: format!("state.{t}Setting"),
+            payload: next["settings"].clone(),
+        });
+    }
+    *a = next;
+    Ok(out)
+}
+pub fn observe(
+    m: &str,
+    a: &mut Map<String, Value>,
+    cap: &str,
+    r: &Map<String, Value>,
+) -> Result<()> {
+    let old = state(m, a, cap)?;
+    ensure!(
+        cap.starts_with("state.") && !r.is_empty() && r.keys().all(|k| old.contains_key(k)),
+        "Invalid appliance observation fields"
+    );
+    let mut next = a.clone();
+    for (k, v) in r {
+        next.get_mut(if cap.ends_with("Setting") {
+            "settings"
+        } else {
+            "reading"
+        })
+        .unwrap()[k] = v.clone();
+    }
+    state(m, &next, cap)?;
+    *a = next;
+    Ok(())
+}
+fn validate_feedback(meta: &Value, r: &Map<String, Value>) -> Result<()> {
+    for (k, v) in r {
+        if !v.is_null() {
+            match k.as_str() {
+                "temperature" | "targetTemperature" => {
+                    celsius(v)?;
+                }
+                "cookTime" | "remainingTime" => ensure!(
+                    duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.0),
+                    "Invalid time observation"
+                ),
+                "progress" => ensure!(
+                    v.as_f64()
+                        .is_some_and(|n| n.is_finite() && (0.0..=100.0).contains(&n)),
+                    "Invalid progress"
+                ),
+                "state" => catalog(meta, "operatingStates", v)?,
+                "phase" => catalog(meta, "phaseStates", v)?,
+                "program" | "activeProgram" => catalog(meta, "reportablePrograms", v)?,
+                "mode" => catalog(meta, "reportableModes", v)?,
+                "powerLevel" => catalog(meta, "reportablePowerLevels", v)?,
+                "temperatureLevel" => catalog(meta, "reportableTemperatureLevels", v)?,
+                "rapidCooling" => catalog(meta, "reportableRapidCoolingStates", v)?,
+                "rapidFreezing" => catalog(meta, "reportableRapidFreezingStates", v)?,
+                "errors" => ensure!(
+                    v.as_array().is_some_and(|a| a.iter().all(Value::is_string)),
+                    "Invalid faults"
+                ),
+                "feedingState" => ensure!(
+                    v.as_str()
+                        .is_some_and(|s| ["idle", "dispensing"].contains(&s)),
+                    "Invalid feeding state"
+                ),
+                "foodLevel" => ensure!(
+                    v.as_str()
+                        .is_some_and(|s| ["normal", "low", "empty"].contains(&s)),
+                    "Invalid food level"
+                ),
+                _ => bail!("Unsupported observation"),
+            }
+        } else {
+            ensure!(
+                k != "errors",
+                "Unknown faults must not be reported as an array value"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn settings_do_not_start_jobs_and_failed_combinations_have_no_effect() {
+        for m in [
+            DISHWASHER_V1,
+            OVEN_V1,
+            MICROWAVE_V1,
+            COOKTOP_V1,
+            REFRIGERATOR_V1,
+        ] {
+            let mut a = defaults(m);
+            let t = topic(m);
+            let input = if m == DISHWASHER_V1 {
+                json!({"program":"normal"})
+            } else if m == COOKTOP_V1 {
+                json!({"powerLevel":"high"})
+            } else {
+                json!({"mode":if m==OVEN_V1{"grill"}else if m==MICROWAVE_V1{"defrost"}else{"eco"}})
+            };
+            let reading = a["reading"].clone();
+            command(
+                m,
+                &mut a,
+                &format!("command.{t}Setting"),
+                input.as_object().unwrap(),
+            )
+            .unwrap();
+            assert_eq!(a["reading"], reading);
+            let before = a.clone();
+            assert!(command(
+                m,
+                &mut a,
+                &format!("command.{t}Setting"),
+                json!({"mode":"invalid","targetTemperature":temperature(500.0,"C")})
+                    .as_object()
+                    .unwrap()
+            )
+            .is_err());
+            assert_eq!(a, before);
+        }
+    }
+    #[test]
+    fn completion_is_an_observation_and_feeding_does_not_silently_complete() {
+        let mut a = defaults(DISHWASHER_V1);
+        command(
+            DISHWASHER_V1,
+            &mut a,
+            "command.dishwasherControl",
+            json!({"command":"start","program":"normal"})
+                .as_object()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(a["reading"]["state"], "running");
+        observe(
+            DISHWASHER_V1,
+            &mut a,
+            "state.dishwasher",
+            json!({"state":"completed","progress":100})
+                .as_object()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(a["reading"]["state"], "completed");
+        let mut f = defaults(PET_FEEDER_V1);
+        command(
+            PET_FEEDER_V1,
+            &mut f,
+            "command.dispensePetFood",
+            json!({"portions":2}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(f["reading"]["feedingState"], "dispensing");
+        let before = f.clone();
+        assert!(command(
+            PET_FEEDER_V1,
+            &mut f,
+            "command.dispensePetFood",
+            json!({"portions":1}).as_object().unwrap()
+        )
+        .is_err());
+        assert_eq!(f, before);
+    }
+}

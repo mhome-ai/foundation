@@ -19,10 +19,35 @@ pub fn capabilities(model: &str) -> Vec<String> {
     if model != CHANNEL_REMOTE_V1 {
         out.extend(["state.mediaApplication", "data.mediaApplicationAttributes"]);
     }
-    out.into_iter().map(String::from).collect()
+    let mut out: Vec<String> = out.into_iter().map(String::from).collect();
+    if model == TV_V1 {
+        out.extend(media_controls::capabilities());
+        out.extend(
+            [
+                "state.mediaPlayback",
+                "command.playMedia",
+                "command.controlMediaPlayback",
+                "data.mediaAttributes",
+            ]
+            .map(String::from),
+        );
+    }
+    out
 }
 pub fn defaults(model: &str) -> Map<String, Value> {
     let mut out = object_map(json!({"online":true})).unwrap();
+    if model == TV_V1 {
+        out.extend(default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap());
+        out.extend(media_controls::defaults());
+        out.insert(
+            "stoppableApplicationIds".into(),
+            json!(["app.video", "app.music"]),
+        );
+        out.insert(
+            "hideableApplicationIds".into(),
+            json!(["app.video", "app.music"]),
+        );
+    }
     if model != APP_OBSERVER_V1 {
         out.extend(object_map(json!({"selectableNumbers":["7.1","7.10"]})).unwrap());
     }
@@ -60,6 +85,25 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
         capabilities(model).iter().any(|c| c == cap),
         "Unsupported media capability"
     );
+    if model == TV_V1 && media_controls::handles(cap) {
+        return media_controls::discovery(attrs, cap);
+    }
+    if [
+        "state.mediaPlayback",
+        "command.playMedia",
+        "command.controlMediaPlayback",
+        "data.mediaAttributes",
+    ]
+    .contains(&cap)
+    {
+        return Ok(if cap == "data.mediaAttributes" {
+            object_map(
+                json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            )?
+        } else {
+            Map::new()
+        });
+    }
     let app = application(cap);
     let mut out = if app {
         object_map(
@@ -71,7 +115,12 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
         )?
     };
     let keys = if app {
-        vec!["reportableApplicationIds", "selectableApplicationIds"]
+        vec![
+            "reportableApplicationIds",
+            "selectableApplicationIds",
+            "stoppableApplicationIds",
+            "hideableApplicationIds",
+        ]
     } else {
         vec![
             "reportableNumbers",
@@ -83,7 +132,13 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
     for key in keys {
         if (model == CHANNEL_REMOTE_V1
             && (key.starts_with("reportable") || key == "selectableNames"))
-            || (key.starts_with("selectable") && model == APP_OBSERVER_V1)
+            || ([
+                "selectableApplicationIds",
+                "stoppableApplicationIds",
+                "hideableApplicationIds",
+            ]
+            .contains(&key)
+                && model == APP_OBSERVER_V1)
         {
             continue;
         }
@@ -94,6 +149,12 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
     Ok(out)
 }
 pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
+    if model == TV_V1 && media_controls::handles(cap) {
+        return media_controls::state(attrs, cap);
+    }
+    if model == TV_V1 && cap == "state.mediaPlayback" {
+        return project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap);
+    }
     if cap.starts_with("data.") {
         return discovery(model, attrs, cap);
     }
@@ -163,6 +224,12 @@ pub fn observe(
         cap.starts_with("state.") && capabilities(model).iter().any(|c| c == cap),
         "Unsupported media feedback"
     );
+    if model == TV_V1 && media_controls::handles(cap) {
+        return media_controls::observe(attrs, cap, payload);
+    }
+    if model == TV_V1 && cap == "state.mediaPlayback" {
+        return apply_observed_payload(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap, payload);
+    }
     let allowed = if application(cap) {
         vec!["applicationId", "name", "activity"]
     } else {
@@ -208,6 +275,15 @@ pub fn command(
         cap.starts_with("command.") && capabilities(model).iter().any(|c| c == cap),
         "Unsupported media command"
     );
+    if model == TV_V1 && media_controls::handles(cap) {
+        return media_controls::command(attrs, cap, req);
+    }
+    if model == TV_V1 && cap == "command.playMedia" {
+        return speaker_play_media(attrs, req);
+    }
+    if model == TV_V1 && cap == "command.controlMediaPlayback" {
+        return speaker_control_media_playback(attrs, req);
+    }
     let mut next = attrs.clone();
     if cap == "command.launchMediaApplication" {
         ensure!(
