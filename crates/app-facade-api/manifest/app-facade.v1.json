@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.198.0",
+  "contractVersion": "1.199.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -566,6 +566,21 @@
         "/app/entity/extension/list",
         "/app/entity/extension/associate",
         "/app/entity/extension/change"
+      ]
+    },
+    "playground": {
+      "contract": "contract/playground-v1.md",
+      "requestTargets": [
+        "/app/playground/get",
+        "/app/playground/model/list",
+        "/app/playground/device/create",
+        "/app/playground/device/rename",
+        "/app/playground/device/delete",
+        "/app/playground/state/update",
+        "/app/playground/event/trigger",
+        "/app/playground/command/invoke",
+        "/app/playground/clock/advance",
+        "/app/playground/capability/get"
       ]
     }
   },

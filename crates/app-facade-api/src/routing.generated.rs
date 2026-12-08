@@ -85,6 +85,7 @@ const HUB_PREFIXES: &[&str] = &[
     "/app/system/hosts/",
     "/app/person/",
     "/app/wave/",
+    "/app/playground/",
 ];
 
 const REQUEST_PLACEMENT_PREFIXES: &[&str] = &["/app/messaging/"];

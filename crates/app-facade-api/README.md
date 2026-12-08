@@ -375,3 +375,7 @@ There is no separate single-create or remove-membership Facade.
 See [Room batch writes](contract/room-writes-v1.md).
 
 Automation start/stop receipts follow [the control contract](contract/automation-control-v1.md).
+
+Playground management uses the selected Hub and a prepared simulator environment.
+The [Playground contract](contract/playground-v1.md) separates reads, simulated
+commands and observation injection, without exposing Provider transport credentials.

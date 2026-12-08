@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.198.0",
+  "contractVersion": "1.199.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -86,7 +86,8 @@
       "/app/runtime/",
       "/app/system/hosts/",
       "/app/person/",
-      "/app/wave/"
+      "/app/wave/",
+      "/app/playground/"
     ],
     "requestPlacementPrefixes": [
       "/app/messaging/"

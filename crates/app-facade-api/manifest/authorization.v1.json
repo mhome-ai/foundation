@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.198.0",
+  "contractVersion": "1.199.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -396,7 +396,17 @@
     "/pod/talk/request/get": "spaceRead",
     "/pod/talk/speech/prepare": "spaceWrite",
     "/pod/talk/turn/submit": "spaceWrite",
-    "/pod/talk/view/get": "spaceRead"
+    "/pod/talk/view/get": "spaceRead",
+    "/app/playground/get": "spaceRead",
+    "/app/playground/model/list": "spaceRead",
+    "/app/playground/device/create": "spaceManage",
+    "/app/playground/device/rename": "spaceManage",
+    "/app/playground/device/delete": "spaceManage",
+    "/app/playground/state/update": "spaceManage",
+    "/app/playground/event/trigger": "spaceManage",
+    "/app/playground/command/invoke": "spaceManage",
+    "/app/playground/clock/advance": "spaceManage",
+    "/app/playground/capability/get": "spaceRead"
   },
   "nodePrefix": "/app/plugin/",
   "serviceOperations": [
