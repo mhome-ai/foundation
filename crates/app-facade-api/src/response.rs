@@ -159,6 +159,9 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
         return FacadeResponse::error("OPERATION_FAILED", message).with_details(data);
     }
     let incomplete = match target {
+        "/app/dashboard/card/widget/create" => {
+            data.get("issue").is_some_and(|issue| !issue.is_null())
+        }
         "/app/device/enable" | "/app/device/disable" => {
             nonempty(&data, "pendingIds") || nonempty(&data, "issues")
         }
@@ -755,6 +758,42 @@ mod tests {
         );
         assert!(list["cards"][0].get("layouts").is_none());
         assert_eq!(full["items"][0]["card"]["widgets"][0]["value"], 100);
+    }
+
+    #[test]
+    fn widget_card_creation_issue_sets_partial_before_full_or_essential_rendering() {
+        for issue in [
+            None,
+            Some(Value::Null),
+            Some(json!({"stage":"card","outcome":"unconfirmed"})),
+        ] {
+            let mut data = json!({"spaceId":"s","canvasId":"c","createdWidgetIds":["w"]});
+            if let Some(issue) = issue {
+                data["issue"] = issue;
+            }
+            let expected = if data.get("issue").is_some_and(|value| !value.is_null()) {
+                "partial"
+            } else {
+                "success"
+            };
+            for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+                let result = render(
+                    "/app/dashboard/card/widget/create",
+                    outcome("/app/dashboard/card/widget/create", data.clone()),
+                    detail,
+                )
+                .unwrap();
+                let wire = serde_json::to_value(result).unwrap();
+                assert_eq!(wire["status"], expected);
+                let visible = if let Some(text) = wire["data"].as_str() {
+                    serde_yaml::from_str::<Value>(text).unwrap()
+                } else {
+                    wire["data"].clone()
+                };
+                assert_eq!(visible["createdWidgetIds"], json!(["w"]));
+                assert_eq!(visible.get("issue"), data.get("issue"));
+            }
+        }
     }
     #[test]
     fn partial_preserves_failed_ids_and_query_state_does_not_change_outcome() {
