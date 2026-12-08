@@ -1,3 +1,5 @@
+mod basic_models;
+pub use basic_models::{CONTROL_PANEL_V1, SENSOR_STATION_V1};
 mod media_targets;
 pub use media_targets::{APP_OBSERVER_V1, CHANNEL_REMOTE_V1, TV_V1};
 mod laundry_models;
@@ -103,6 +105,8 @@ impl CommandOutcome {
 
 pub fn known_model_ids() -> &'static [&'static str] {
     &[
+        SENSOR_STATION_V1,
+        CONTROL_PANEL_V1,
         TV_V1,
         CHANNEL_REMOTE_V1,
         APP_OBSERVER_V1,
@@ -142,6 +146,9 @@ pub fn ensure_known_model(model_id: &str) -> Result<()> {
 }
 
 pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
+    if basic_models::supported(model_id) {
+        return Ok(basic_models::defaults(model_id));
+    }
     if media_targets::supported(model_id) {
         return Ok(media_targets::defaults(model_id));
     }
@@ -383,6 +390,9 @@ pub fn normalize_instance(mut instance: DeviceInstance) -> Result<DeviceInstance
 }
 
 pub fn capabilities(model_id: &str) -> Result<Vec<String>> {
+    if basic_models::supported(model_id) {
+        return Ok(basic_models::capabilities(model_id));
+    }
     if media_targets::supported(model_id) {
         return Ok(media_targets::capabilities(model_id));
     }
@@ -713,6 +723,9 @@ pub fn project_state(
     attrs: &Map<String, Value>,
     capability: &str,
 ) -> Result<Map<String, Value>> {
+    if basic_models::supported(model_id) {
+        return basic_models::state(model_id, attrs, capability);
+    }
     if media_targets::supported(model_id) {
         return media_targets::state(model_id, attrs, capability);
     }
@@ -862,6 +875,9 @@ pub fn project_discovery(
     capability: &str,
     _alias: &str,
 ) -> Result<Map<String, Value>> {
+    if basic_models::supported(model_id) {
+        return basic_models::discovery(model_id, attrs, capability);
+    }
     if media_targets::supported(model_id) {
         return media_targets::discovery(model_id, attrs, capability);
     }
@@ -1001,6 +1017,9 @@ pub fn apply_observed_payload(
     capability: &str,
     payload: &Map<String, Value>,
 ) -> Result<()> {
+    if basic_models::supported(model_id) {
+        return basic_models::observe(model_id, attrs, capability, payload);
+    }
     if media_targets::supported(model_id) {
         return media_targets::observe(model_id, attrs, capability, payload);
     }
@@ -1206,6 +1225,9 @@ pub fn handle_command(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    if basic_models::supported(model_id) {
+        return basic_models::command(model_id, attrs, capability, request);
+    }
     if media_targets::supported(model_id) {
         return media_targets::command(model_id, attrs, capability, request);
     }
