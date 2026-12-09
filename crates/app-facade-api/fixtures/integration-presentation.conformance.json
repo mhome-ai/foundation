@@ -33,9 +33,6 @@
       "basic.device.Device": "Device",
       "basic.device.Component": "Component"
     },
-    "standaloneEntityTypes": [
-      "basic.device.Device"
-    ],
     "entityGroupEnabled": {
       "basic.device.Device": true
     },
@@ -57,6 +54,20 @@
         "description": "Switch power.",
         "visibility": "full",
         "tag": "on/off"
+      }
+    },
+    "entityFields": {
+      "basic.device.Device": "device",
+      "basic.device.Component": "component"
+    },
+    "dataTypes": {
+      "basic.device.Device": {
+        "kind": "twin",
+        "fields": {}
+      },
+      "basic.device.Component": {
+        "kind": "entity",
+        "fields": {}
       }
     }
   },
@@ -80,10 +91,6 @@
         "twinNames": {
           "basic.device.Light": "Light"
         },
-        "entityStandalone": {
-          "basic.device.Device": true,
-          "basic.device.Component": false
-        },
         "groupSupported": {
           "basic.device.Device": true
         },
@@ -96,7 +103,11 @@
             "visibility": "full",
             "tag": "on/off"
           }
-        ]
+        ],
+        "typeKinds": {
+          "basic.device.Device": "twin",
+          "basic.device.Component": "entity"
+        }
       }
     ],
     "invalid": [
@@ -118,12 +129,12 @@
         "twinNames": {
           "basic.device.Light": "Light"
         },
-        "entityStandalone": {
-          "basic.device.Device": true,
-          "basic.device.Component": false
-        },
         "groupSupported": {
           "basic.device.Device": true
+        },
+        "typeKinds": {
+          "basic.device.Device": "twin",
+          "basic.device.Component": "entity"
         }
       },
       {
@@ -143,10 +154,6 @@
         },
         "twinNames": {
           "basic.device.Light": "Light"
-        },
-        "entityStandalone": {
-          "basic.device.Device": true,
-          "basic.device.Component": false
         },
         "groupSupported": {
           "basic.device.Device": true
@@ -163,6 +170,10 @@
         ],
         "entityEnabled": {
           "basic.device.Device": true
+        },
+        "typeKinds": {
+          "basic.device.Device": "twin",
+          "basic.device.Component": "entity"
         }
       },
       {
@@ -183,10 +194,6 @@
         "twinNames": {
           "basic.device.Light": "Light"
         },
-        "entityStandalone": {
-          "basic.device.Device": true,
-          "basic.device.Component": false
-        },
         "groupSupported": {
           "basic.device.Device": "yes"
         },
@@ -199,7 +206,11 @@
             "visibility": "full",
             "tag": "on/off"
           }
-        ]
+        ],
+        "typeKinds": {
+          "basic.device.Device": "twin",
+          "basic.device.Component": "entity"
+        }
       }
     ]
   }

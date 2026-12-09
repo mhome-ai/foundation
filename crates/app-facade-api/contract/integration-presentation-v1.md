@@ -8,9 +8,9 @@ This operation is not registered in Agent, MCP or CLI catalogs.
 
 The Space execution authority performs the complete read. Integration names and
 icons include the root and every Provider in its visible catalog, regardless of
-installation. `typeNames` labels entity types; `entityStandalone` indicates
-independent entity presentation; `groupSupported` indicates type-level group
-support. Neither boolean map describes an instance's active state. `twinNames`
+installation. `typeNames` labels object types; `typeKinds` declares each type as `value`,
+`entity`, or `twin`; `groupSupported` indicates type-level group support.
+These maps describe the schema, never an instance's active state. `twinNames`
 labels the root's applicable production Twin templates, not entity instances.
 Developer draft overrides belong to developer tooling, not ordinary App display.
 `capabilities` uses the shared CapabilityDescriptor, including full IDs and

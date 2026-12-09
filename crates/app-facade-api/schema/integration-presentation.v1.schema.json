@@ -24,7 +24,7 @@
         "integrationIconUrls",
         "typeNames",
         "twinNames",
-        "entityStandalone",
+        "typeKinds",
         "groupSupported",
         "capabilities"
       ],
@@ -57,10 +57,14 @@
             "type": "string"
           }
         },
-        "entityStandalone": {
+        "typeKinds": {
           "type": "object",
           "additionalProperties": {
-            "type": "boolean"
+            "enum": [
+              "value",
+              "entity",
+              "twin"
+            ]
           }
         },
         "groupSupported": {

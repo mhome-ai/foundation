@@ -27,7 +27,7 @@ pub struct IntegrationPresentation {
     pub integration_icon_urls: BTreeMap<String, String>,
     pub type_names: BTreeMap<String, String>,
     pub twin_names: BTreeMap<String, String>,
-    pub entity_standalone: BTreeMap<String, bool>,
+    pub type_kinds: BTreeMap<String, String>,
     pub group_supported: BTreeMap<String, bool>,
     pub capabilities: Vec<CapabilityDescriptor>,
 }
