@@ -33,6 +33,8 @@ pub const MAX_LISTENER_ID_LEN: usize = 128;
 
 pub const ERROR_RELAY_UNAVAILABLE: &str = "BLE_RELAY_UNAVAILABLE";
 pub const ERROR_RELAY_BUSY: &str = "BLE_RELAY_BUSY";
+pub const ERROR_BUSY: &str = "BLE_BUSY";
+pub const ERROR_SCAN_LIMIT: &str = "BLE_SCAN_LIMIT";
 pub const ERROR_CANDIDATE_EXPIRED: &str = "BLE_CANDIDATE_EXPIRED";
 pub const ERROR_SESSION_NOT_FOUND: &str = "BLE_SESSION_NOT_FOUND";
 pub const ERROR_LIMIT: &str = "BLE_LIMIT";
@@ -90,6 +92,7 @@ impl BleScanRequest {
         for filter in &self.filters {
             filter.validate()?;
         }
+        require_positive_timeout(self.timeout_ms)?;
         Ok(())
     }
 
@@ -204,6 +207,7 @@ impl BleOpenRequest {
     pub fn validate(&self) -> Result<(), &'static str> {
         require_uuid(&self.candidate_ref, "Invalid BLE candidateRef")?;
         require_listener_id(&self.listener_id)?;
+        require_positive_timeout(self.timeout_ms)?;
         Ok(())
     }
 
@@ -307,6 +311,7 @@ pub struct BleOpRequest {
 impl BleOpRequest {
     pub fn validate(&self) -> Result<(), &'static str> {
         require_uuid(&self.session_id, "Invalid BLE sessionId")?;
+        require_positive_timeout(self.timeout_ms)?;
         self.operation.validate()
     }
 
@@ -333,7 +338,8 @@ pub struct BleCloseRequest {
 
 impl BleCloseRequest {
     pub fn validate(&self) -> Result<(), &'static str> {
-        require_uuid(&self.session_id, "Invalid BLE sessionId")
+        require_uuid(&self.session_id, "Invalid BLE sessionId")?;
+        require_positive_timeout(self.timeout_ms)
     }
 
     pub fn effective_timeout_ms(&self) -> u64 {
@@ -369,6 +375,18 @@ pub enum BleEvent {
 }
 
 impl BleEvent {
+    pub fn listener_id(&self) -> &str {
+        match self {
+            Self::Value { listener_id, .. } | Self::Closed { listener_id, .. } => listener_id,
+        }
+    }
+
+    pub fn session_id(&self) -> &str {
+        match self {
+            Self::Value { session_id, .. } | Self::Closed { session_id, .. } => session_id,
+        }
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         match self {
             Self::Value {
@@ -397,6 +415,13 @@ impl BleEvent {
             }
         }
     }
+}
+
+fn require_positive_timeout(value: Option<u64>) -> Result<(), &'static str> {
+    if value == Some(0) {
+        return Err("BLE timeoutMs must be >= 1 when provided");
+    }
+    Ok(())
 }
 
 fn require_listener_id(value: &str) -> Result<(), &'static str> {
@@ -577,5 +602,43 @@ mod tests {
         }
         .validate()
         .is_err());
+        assert!(BleScanRequest {
+            filters: vec![BleDiscoveryFilter {
+                service: None,
+                manufacturer_id: None,
+                service_data_uuid: Some("0000fff6-0000-1000-8000-00805f9b34fb".into()),
+            }],
+            timeout_ms: Some(0),
+        }
+        .validate()
+        .is_err());
+        assert!(BleOpenRequest {
+            candidate_ref: "11111111-1111-4111-8111-111111111111".into(),
+            listener_id: "l1".into(),
+            timeout_ms: Some(0),
+        }
+        .validate()
+        .is_err());
+        assert!(BleOpRequest {
+            session_id: "11111111-1111-4111-8111-111111111111".into(),
+            operation: BleOperation::Discover,
+            timeout_ms: Some(0),
+        }
+        .validate()
+        .is_err());
+        assert!(BleCloseRequest {
+            session_id: "11111111-1111-4111-8111-111111111111".into(),
+            timeout_ms: Some(0),
+        }
+        .validate()
+        .is_err());
+        let ev = BleEvent::Closed {
+            session_id: "11111111-1111-4111-8111-111111111111".into(),
+            listener_id: "l1".into(),
+            code: ERROR_BUSY.into(),
+            message: "busy".into(),
+        };
+        assert_eq!(ev.listener_id(), "l1");
+        assert_eq!(ev.session_id(), "11111111-1111-4111-8111-111111111111");
     }
 }

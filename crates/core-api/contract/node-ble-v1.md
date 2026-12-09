@@ -36,3 +36,8 @@ All RPC payloads use `RuntimeRequest<T>` (`version: "v1"`) and
 4. Relay scan errors preserve structured classification (`BLE_RELAY_BUSY` vs
    `BLE_RELAY_UNAVAILABLE` vs `BLE_TIMEOUT`) and never silently degrade
    authentication or binding failures into empty scan results.
+5. Standardized error codes: `BLE_RELAY_UNAVAILABLE`, `BLE_RELAY_BUSY`,
+   `BLE_BUSY`, `BLE_SCAN_LIMIT`, `BLE_CANDIDATE_EXPIRED`,
+   `BLE_SESSION_NOT_FOUND`, `BLE_LIMIT`, `BLE_TIMEOUT`, `BLE_LINK_LOST`,
+   `BLE_BUFFER_OVERFLOW`, `BLE_UNSUPPORTED`, `BLE_VALUE_TOO_LONG`,
+   `BLE_OPERATION_FAILED`, `BLE_PROTOCOL_ERROR`, `INVALID_INPUT`.
