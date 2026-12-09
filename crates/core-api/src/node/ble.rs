@@ -31,6 +31,7 @@ pub const MAX_VALUE_HEX_LEN: usize = 1024;
 pub const MAX_ADVERTISEMENT_HEX_LEN: usize = 510;
 pub const MAX_LISTENER_ID_LEN: usize = 128;
 
+pub const ERROR_RELAY_NOT_CONFIGURED: &str = "BLE_RELAY_NOT_CONFIGURED";
 pub const ERROR_RELAY_UNAVAILABLE: &str = "BLE_RELAY_UNAVAILABLE";
 pub const ERROR_RELAY_BUSY: &str = "BLE_RELAY_BUSY";
 pub const ERROR_BUSY: &str = "BLE_BUSY";
