@@ -42,6 +42,19 @@ may include all edited profiles before arranging its selected profile.
   and all `members` replace that profile's local layout. Alternatively `reset:true`
   repacks within current outer width and height. Omit `members` when resetting.
 
+`/app/dashboard/canvas/layout/update` requires the originally read, nonnegative
+`expectedRevision` for a manual replacement or any nonempty root draft. Omitting
+it is `BAD_REQUEST`; a stale value is `PRECONDITION_FAIL` and changes nothing.
+Pure `organize:true` without drafts may omit it to arrange the latest saved layout;
+a supplied revision is still checked. Clients retain drafts on a failed save and
+do not silently replace the original revision, merge, or retry a conflicting write.
+
+A composition layout update applies its root drafts and member changes to a
+private document, then validates the complete final geometry before saving once.
+For example, a smaller outer rectangle and smaller members may be committed
+together even when either intermediate geometry would be invalid. Other individual
+layout operations remain strict; invalid final geometry never persists.
+
 Ordinary drag, resize and organize also save Canvas layout and advance revision.
 Organize treats a composition as one root, keeping its internal layout intact.
 Group copy creates fresh container and Card IDs while retaining business refs;
