@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.202.0",
+  "contractVersion": "1.203.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -581,6 +581,12 @@
         "/app/playground/command/invoke",
         "/app/playground/clock/advance",
         "/app/playground/capability/get"
+      ]
+    },
+    "referenceResolution": {
+      "contract": "contract/reference-resolution-v1.md",
+      "requestTargets": [
+        "/app/reference/resolve"
       ]
     }
   },

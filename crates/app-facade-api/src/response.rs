@@ -407,6 +407,8 @@ fn automation(target: &str, data: &Value) -> Value {
                 "usedCapabilities",
                 "group",
                 "entityIds",
+                "inputBindings",
+                "referenceData",
                 "inputVars",
                 "scriptHash",
                 "descriptionTemplate",
@@ -583,6 +585,7 @@ pub fn render_with_units(
         let mut projected = essential(target, response.data().expect("outcome has data"));
         units::localize(&mut projected, preferences);
         time::localize(target, &mut projected, timezone);
+        crate::reference_resolution::preserve_bindings(response.data().unwrap(), &mut projected);
         let text = essential_yaml(&projected)?;
         Ok(response.with_essential_data(text))
     } else {

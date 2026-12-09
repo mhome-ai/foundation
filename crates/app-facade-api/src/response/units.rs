@@ -3,6 +3,12 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub fn localize(value: &mut Value, preferences: &BTreeMap<String, String>) {
+    if matches!(
+        value.get("_type").and_then(Value::as_str),
+        Some("EntityRef" | "TwinRef")
+    ) {
+        return;
+    }
     if let (Some(kind), Some(unit), Some(number)) = (
         value["_type"].as_str(),
         value["unit"].as_str(),
@@ -35,8 +41,10 @@ pub fn localize(value: &mut Value, preferences: &BTreeMap<String, String>) {
             }
         }
         Value::Object(fields) => {
-            for item in fields.values_mut() {
-                localize(item, preferences);
+            for (key, item) in fields.iter_mut() {
+                if key != "inputBindings" {
+                    localize(item, preferences);
+                }
             }
         }
         _ => {}

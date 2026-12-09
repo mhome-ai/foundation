@@ -315,6 +315,27 @@
           }
         }
       }
+    },
+    "detailInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ids"
+      ],
+      "properties": {
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "expandReferences": {
+          "type": "boolean",
+          "default": false
+        }
+      }
     }
   }
 }

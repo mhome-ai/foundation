@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meowlink.dev/schema/reference-resolution.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "references"
+  ],
+  "properties": {
+    "references": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "object-reference.v1.schema.json"
+      }
+    }
+  }
+}

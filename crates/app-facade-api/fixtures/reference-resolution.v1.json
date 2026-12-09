@@ -1,0 +1,54 @@
+{
+  "input": {
+    "references": [
+      {
+        "_type": "TwinRef",
+        "type": "basic.device.Device",
+        "uid": "device-1"
+      },
+      {
+        "_type": "EntityRef",
+        "type": "mlink.mac.Playlist",
+        "id": "playlist-7",
+        "source": {
+          "integrationId": "mlink.mac"
+        },
+        "context": {
+          "macId": "mac-1"
+        }
+      }
+    ]
+  },
+  "output": {
+    "items": [
+      {
+        "reference": {
+          "_type": "TwinRef",
+          "type": "basic.device.Device",
+          "uid": "device-1"
+        },
+        "found": true,
+        "data": {
+          "uid": "device-1",
+          "id": "native-1",
+          "name": "Current name"
+        }
+      },
+      {
+        "reference": {
+          "_type": "EntityRef",
+          "type": "mlink.mac.Playlist",
+          "id": "playlist-7",
+          "source": {
+            "integrationId": "mlink.mac"
+          },
+          "context": {
+            "macId": "mac-1"
+          }
+        },
+        "found": false,
+        "reason": "not_found"
+      }
+    ]
+  }
+}

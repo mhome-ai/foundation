@@ -187,6 +187,12 @@ mod tests {
 // Only tagged runtime primitives are rendered. Never infer a date from a field
 // name, numeric magnitude, business string, or an arbitrary object with `value`.
 pub fn localize_typed(value: &mut Value, zone: &str) {
+    if matches!(
+        value.get("_type").and_then(Value::as_str),
+        Some("EntityRef" | "TwinRef")
+    ) {
+        return;
+    }
     let rendered = match value.get("_type").and_then(Value::as_str) {
         Some("Timestamp") => value["value"]
             .as_i64()
@@ -216,8 +222,10 @@ pub fn localize_typed(value: &mut Value, zone: &str) {
             }
         }
         Value::Object(fields) => {
-            for item in fields.values_mut() {
-                localize_typed(item, zone);
+            for (key, item) in fields.iter_mut() {
+                if key != "inputBindings" {
+                    localize_typed(item, zone);
+                }
             }
         }
         _ => {}
