@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "contract": "mhome.messaging.gateway-behavior.v1",
+  "inboundCommandCases": [
+    {
+      "id": "INB-01",
+      "audience": "shared",
+      "parts": ["/switch 2"],
+      "expectedHandled": true,
+      "expectedReplyContains": "cannot switch",
+      "expectedReplyExcludes": "/switch N",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-02",
+      "audience": "shared",
+      "parts": ["/switch abc"],
+      "expectedHandled": true,
+      "expectedReplyContains": "cannot switch",
+      "expectedReplyExcludes": "/switch N",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-03",
+      "audience": "shared",
+      "parts": ["/switch"],
+      "expectedHandled": true,
+      "expectedReplyContains": "cannot switch",
+      "expectedReplyExcludes": "/switch N",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-04",
+      "audience": "personal",
+      "parts": ["/switch abc"],
+      "expectedHandled": true,
+      "expectedReplyContains": "/switch N",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-05",
+      "scenario": "multipart_plain_text",
+      "examples": [
+        {
+          "audience": "personal",
+          "parts": ["/link", "CODE123"],
+          "expectedKind": "identity_link",
+          "expectedCode": "CODE123"
+        },
+        {
+          "audience": "shared",
+          "parts": ["/bind", "CODE456"],
+          "expectedKind": "identity_bind",
+          "expectedCode": "CODE456"
+        },
+        {
+          "audience": "personal",
+          "parts": ["/info", " "],
+          "expectedKind": "personal_space_info"
+        },
+        {
+          "audience": "shared",
+          "parts": ["/help", " "],
+          "expectedKind": "system_help"
+        }
+      ]
+    },
+    {
+      "id": "INB-06",
+      "audience": "personal",
+      "parts": ["/bind CODE123"],
+      "expectedHandled": true,
+      "expectRedemptionCalled": false,
+      "expectedReplyContains": "/bind"
+    },
+    {
+      "id": "INB-07",
+      "audience": "shared",
+      "invalidInputs": [["/link"], ["/bind"], ["/link", "CODE1", "EXTRA"]],
+      "expectedHandled": true,
+      "expectRedemptionCalled": false
+    }
+  ],
+  "inboundMediaCases": [
+    {
+      "id": "INB-08",
+      "scenario": "missing_media_adapter",
+      "mediaKind": "image",
+      "expectError": false,
+      "expectedReply": "Sorry, that attachment could not be processed.",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-09",
+      "scenario": "unsupported_media_kind",
+      "adapterKinds": ["image"],
+      "mediaKind": "video",
+      "expectError": false,
+      "expectedReply": "Sorry, that attachment could not be processed.",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-10",
+      "scenario": "terminal_adapter_error",
+      "adapterKinds": ["image"],
+      "mediaKind": "image",
+      "expectError": false,
+      "expectedReply": "Sorry, that attachment could not be processed.",
+      "expectTurnSubmitted": false
+    },
+    {
+      "id": "INB-11",
+      "scenario": "retryable_adapter_error",
+      "adapterKinds": ["image"],
+      "mediaKind": "image",
+      "expectError": true,
+      "expectNoReply": true,
+      "expectTurnSubmitted": false
+    }
+  ],
+  "inboundTurnAndActionCases": [
+    {
+      "id": "INB-12",
+      "scenario": "canonical_turn_and_rotate_ids",
+      "surfaceId": "cs1:mp:telegram:Ym90MQ:Y2hhdDk",
+      "turnWithProviderMessageId": {
+        "providerMessageId": "42",
+        "eventId": "evt-7",
+        "expectedRequestId": "messaging-message:cs1:mp:telegram:Ym90MQ:Y2hhdDk:42"
+      },
+      "turnWithoutProviderMessageId": {
+        "providerMessageId": null,
+        "eventId": "evt-7",
+        "expectedRequestId": "messaging-message:cs1:mp:telegram:Ym90MQ:Y2hhdDk:evt-7"
+      },
+      "rotateCommand": {
+        "eventId": "evt-8",
+        "expectedOperationId": "messaging-rotate:cs1:mp:telegram:Ym90MQ:Y2hhdDk:evt-8"
+      }
+    },
+    {
+      "id": "INB-13",
+      "scenario": "turn_blocked_pending_interaction",
+      "expectedReply": "An approval is still waiting. Use the available action before sending another message."
+    },
+    {
+      "id": "INB-14",
+      "scenario": "turn_rotated_idle_timeout",
+      "expectedReply": "The previous session expired. I started a new conversation."
+    },
+    {
+      "id": "INB-15",
+      "scenario": "turn_submit_error_notifies_user_and_propagates",
+      "expectError": true,
+      "expectedReply": "Unexpected agent error. Try again later."
+    },
+    {
+      "id": "INB-16",
+      "scenario": "action_selected_unknown_token_notifies_user",
+      "expectError": false,
+      "expectNonEmptyReply": true,
+      "expectInteractionSubmitted": false
+    },
+    {
+      "id": "INB-17",
+      "scenario": "action_selected_unauthorized_releases_claim_and_notifies_user",
+      "expectError": false,
+      "expectClaimReleased": true,
+      "expectNonEmptyReply": true,
+      "expectInteractionSubmitted": false
+    }
+  ],
+  "outboundProjectionCases": {
+    "notificationPolicy": [
+      {
+        "id": "OUT-01a",
+        "providerSupported": true,
+        "routeEnabled": true,
+        "routeLevels": ["alert", "notify"],
+        "eventLevel": "alert",
+        "routeAudience": "personal",
+        "routeOwnerUserId": "user-a",
+        "recipientScopeWide": false,
+        "recipientUserIds": ["user-a"],
+        "expectedAllowed": true
+      },
+      {
+        "id": "OUT-01b",
+        "providerSupported": true,
+        "routeEnabled": true,
+        "routeLevels": ["alert"],
+        "eventLevel": "notify",
+        "routeAudience": "personal",
+        "routeOwnerUserId": "user-a",
+        "recipientScopeWide": true,
+        "recipientUserIds": [],
+        "expectedAllowed": false
+      },
+      {
+        "id": "OUT-01c",
+        "providerSupported": false,
+        "routeEnabled": true,
+        "routeLevels": ["alert"],
+        "eventLevel": "alert",
+        "routeAudience": "personal",
+        "routeOwnerUserId": "user-a",
+        "recipientScopeWide": true,
+        "recipientUserIds": [],
+        "expectedAllowed": false
+      },
+      {
+        "id": "OUT-01d",
+        "providerSupported": true,
+        "routeEnabled": false,
+        "routeLevels": ["alert"],
+        "eventLevel": "alert",
+        "routeAudience": "shared",
+        "recipientScopeWide": true,
+        "recipientUserIds": [],
+        "expectedAllowed": false
+      },
+      {
+        "id": "OUT-01e",
+        "providerSupported": true,
+        "routeEnabled": true,
+        "routeLevels": ["alert"],
+        "eventLevel": "alert",
+        "routeAudience": "shared",
+        "recipientScopeWide": false,
+        "recipientUserIds": ["user-a"],
+        "expectedAllowed": false
+      },
+      {
+        "id": "OUT-01f",
+        "providerSupported": true,
+        "routeEnabled": true,
+        "routeLevels": ["alert"],
+        "eventLevel": "alert",
+        "routeAudience": "personal",
+        "routeOwnerUserId": "user-a",
+        "recipientScopeWide": false,
+        "recipientUserIds": ["user-b"],
+        "expectedAllowed": false
+      }
+    ],
+    "dialogPolicy": [
+      {
+        "id": "OUT-02a",
+        "providerSupported": true,
+        "routeEnabled": true,
+        "expectedAllowed": true
+      },
+      {
+        "id": "OUT-02b",
+        "providerSupported": true,
+        "routeEnabled": false,
+        "expectedAllowed": false
+      },
+      {
+        "id": "OUT-02c",
+        "providerSupported": false,
+        "routeEnabled": true,
+        "expectedAllowed": false
+      }
+    ],
+    "markdownProjection": [
+      {
+        "id": "OUT-03a",
+        "input": "Check [Kitchen Light](meow://space/s1/device/d1) now.",
+        "expected": "Check Kitchen Light now."
+      },
+      {
+        "id": "OUT-03b",
+        "input": "Keep `meow://space/s1/device/d1` and [Docs](https://example.com/docs).",
+        "expected": "Keep `meow://space/s1/device/d1` and [Docs](https://example.com/docs)."
+      },
+      {
+        "id": "OUT-03c",
+        "input": "```\n[Raw](meow://space/s1/device/d1)\n```\nSee [Living Room](meow://space/s1/room/r1).",
+        "expected": "```\n[Raw](meow://space/s1/device/d1)\n```\nSee Living Room."
+      }
+    ]
+  }
+}

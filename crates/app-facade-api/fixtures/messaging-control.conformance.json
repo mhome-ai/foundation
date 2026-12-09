@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "contract": "mhome.messaging.control-behavior.v1",
+  "errorTaxonomy": {
+    "invalidInputOrUnsupportedCapability": "BAD_REQUEST",
+    "spacePermissionDenied": "UNAUTHORIZED",
+    "missingOrForeignPrivateResource": "NOT_FOUND"
+  },
+  "admissionCases": [
+    {
+      "id": "CTRL-ADMIT-01",
+      "caller": "space_principal",
+      "targets": "all_management_targets",
+      "expectedCode": "UNAUTHORIZED",
+      "expectedMessageContains": "personal Client"
+    },
+    {
+      "id": "CTRL-ADMIT-02",
+      "caller": "blank_user_principal",
+      "targets": "all_management_targets",
+      "expectedCode": "UNAUTHORIZED"
+    },
+    {
+      "id": "CTRL-ADMIT-03",
+      "caller": "internal_read",
+      "targets": "space_read_management_targets",
+      "expectedCode": "UNAUTHORIZED"
+    }
+  ],
+  "controlCases": [
+    {
+      "id": "CTRL-01",
+      "scenario": "wrong_placement",
+      "target": "/app/messaging/provider/list",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-02",
+      "scenario": "unknown_provider",
+      "targets": [
+        "/app/messaging/provider-account/list",
+        "/app/messaging/route/list",
+        "/app/messaging/setup/start"
+      ],
+      "provider": "unknown_provider",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-03",
+      "scenario": "unsupported_setup_input",
+      "targets": [
+        "/app/messaging/setup/submit",
+        "/app/messaging/setup/cancel"
+      ],
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-04",
+      "scenario": "blank_optional_account_id",
+      "targets": [
+        "/app/messaging/shared-account-grant/list",
+        "/app/messaging/route/list"
+      ],
+      "accountId": "   ",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-05",
+      "scenario": "non_object_setup_data",
+      "targets": [
+        "/app/messaging/setup/start",
+        "/app/messaging/setup/submit"
+      ],
+      "invalidDataValues": [null, [], "text", 42],
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-06",
+      "scenario": "blank_frontend_provider",
+      "target": "/app/messaging/provider/list",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-07",
+      "scenario": "unsupported_notification_projection",
+      "target": "/app/messaging/route/update",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-08",
+      "scenario": "unsupported_dialog_projection",
+      "target": "/app/messaging/route/update",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-09",
+      "scenario": "disable_unsupported_projections_allowed",
+      "target": "/app/messaging/route/update",
+      "expectedCode": "SUCCESS"
+    },
+    {
+      "id": "CTRL-10",
+      "scenario": "route_update_audience_mismatch",
+      "target": "/app/messaging/route/update",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-11",
+      "scenario": "route_delete_personal_rejected",
+      "target": "/app/messaging/route/delete",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-12",
+      "scenario": "route_delete_unsupported_audience",
+      "target": "/app/messaging/route/delete",
+      "expectedCode": "BAD_REQUEST"
+    },
+    {
+      "id": "CTRL-13",
+      "scenario": "shared_grant_and_shared_route_require_owner",
+      "targets": [
+        "/app/messaging/shared-account-grant/create",
+        "/app/messaging/shared-account-grant/delete",
+        "/app/messaging/route/update",
+        "/app/messaging/route/delete"
+      ],
+      "expectedCode": "UNAUTHORIZED"
+    },
+    {
+      "id": "CTRL-14",
+      "scenario": "space_management_requires_member",
+      "targets": [
+        "/app/messaging/shared-account-grant/list",
+        "/app/messaging/route/update"
+      ],
+      "expectedCode": "UNAUTHORIZED"
+    },
+    {
+      "id": "CTRL-15",
+      "scenario": "missing_or_foreign_private_resource",
+      "targets": [
+        "/app/messaging/route/update",
+        "/app/messaging/route/delete",
+        "/app/messaging/shared-account-grant/create"
+      ],
+      "expectedCode": "NOT_FOUND"
+    }
+  ]
+}

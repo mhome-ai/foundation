@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 pub use targets::*;
 
+pub const CONTROL_CONFORMANCE_JSON: &str =
+    include_str!("../fixtures/messaging-control.conformance.json");
+
 // App Facade owns its public messaging identity types. Their wire shapes intentionally overlap
 // Core's internal messaging model, but neither package depends on the other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

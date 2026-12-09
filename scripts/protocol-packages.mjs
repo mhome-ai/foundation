@@ -157,6 +157,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       hostAccess: "schema/host-access.v1.schema.json",
       capabilityDescriptor: "fixtures/capability-descriptor.conformance.json",
       interactionFlow: "fixtures/interaction-flow.conformance.json",
+      messagingControl: "fixtures/messaging-control.conformance.json",
     }),
   }),
   core: Object.freeze({
@@ -191,6 +192,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       normalizedInbound: "fixtures/normalized-inbound.conformance.json",
       messagingCommands: "fixtures/messaging-commands.conformance.json",
       messagingRedemption: "fixtures/messaging-redemption.json",
+      messagingGatewayBehavior: "fixtures/messaging-gateway-behavior.conformance.json",
       interactionFlowNode: "fixtures/interaction-flow-node.conformance.json",
       recipientId: "fixtures/recipient-id.conformance.json",
       vacuumMapRaster: "fixtures/vacuum-map-raster.json",

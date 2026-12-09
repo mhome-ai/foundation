@@ -65,7 +65,8 @@
     },
     "messaging": {
       "normalizedInboundSchema": "schema/normalized-inbound.v4.schema.json",
-      "commandsSchema": "schema/messaging-commands.v1.schema.json"
+      "commandsSchema": "schema/messaging-commands.v1.schema.json",
+      "gatewayBehaviorFixtures": "fixtures/messaging-gateway-behavior.conformance.json"
     },
     "storage": {
       "version": "storage.v1",

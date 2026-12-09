@@ -24,7 +24,8 @@
       "nativeCompositeTarget": "/local/hub/get"
     },
     "messaging": {
-      "targets": "manifest/targets.v1.json"
+      "targets": "manifest/targets.v1.json",
+      "controlConformance": "fixtures/messaging-control.conformance.json"
     },
     "pod": {
       "targets": "manifest/pod-targets.v1.json",
