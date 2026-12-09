@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.86.2",
+  "contractVersion": "1.87.0",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
@@ -117,6 +117,16 @@
       "renewTarget": "/plugin/capability/renew",
       "unsubscribeTarget": "/plugin/capability/unsubscribe",
       "reportTarget": "/plugin/capability/report"
+    },
+    "nodeBle": {
+      "contract": "contract/node-ble-v1.md",
+      "schema": "schema/node-ble.v1.schema.json",
+      "fixtures": "fixtures/node-ble.conformance.json",
+      "scanTarget": "/node/ble/v1/scan",
+      "openTarget": "/node/ble/v1/open",
+      "opTarget": "/node/ble/v1/op",
+      "closeTarget": "/node/ble/v1/close",
+      "eventTarget": "/node/ble/v1/event"
     }
   },
   "hostManagement": {

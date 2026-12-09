@@ -5,6 +5,7 @@ pub use conversation_api::execution::{
     FacadeProblem as OperationProblem, FacadeResponse as OperationResult,
 };
 
+pub mod ble;
 pub mod contracts;
 pub mod control;
 pub mod extension;

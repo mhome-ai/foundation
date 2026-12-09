@@ -1,0 +1,38 @@
+# Node BLE Transport Contract (`v1`)
+
+MeowCore owns the unified local BLE transport framework and mediates all BLE
+access through Space-bound `ble-relay` Nodes (co-located Host or edge firmware).
+Native Plugins consume BLE exclusively through `/node/ble/v1/*` over their
+authenticated Node-to-Core WebSocket connection and never connect directly to
+`ble-relay` data sockets.
+
+## Targets & Envelopes
+
+- RPC requests (`NODE_REQ` -> `NODE_RESP`, `control` must be absent):
+  - `/node/ble/v1/scan`
+  - `/node/ble/v1/open`
+  - `/node/ble/v1/op`
+  - `/node/ble/v1/close`
+- Async events (`HUB_DATA`, `control` must be absent, pinned to the caller's exact connection revision):
+  - `/node/ble/v1/event`
+
+All RPC payloads use `RuntimeRequest<T>` (`version: "v1"`) and
+`RuntimeResponse` (`version: "v1"`, `OperationResult`). Async events use
+`RuntimeRequest<BleEvent>` (`version: "v1"`).
+
+## Security & Lifecycle Invariants
+
+1. MeowCore derives `(tenantId, spaceId, nodeType, nodeId)` and source
+   `connectionKey` exclusively from the authenticated Node WebSocket transport.
+   Requests lacking an authenticated `connectionKey` fail closed.
+2. Candidates and open BLE sessions belong strictly to the exact source
+   `NodeSession` lease. Connection close or replacement irrevocably invalidates
+   that lease, tearing down active BLE links and preventing in-flight requests
+   from registering resources on a replacement connection.
+3. GATT operations execute full-duplex alongside pushed GATT notifications and
+   indications (`kind: "value"`). Loss of the underlying BLE link, Relay,
+   buffer capacity (`BLE_BUFFER_OVERFLOW`), or idle/hard lifetime cap terminates
+   the session and emits `kind: "closed"`.
+4. Relay scan errors preserve structured classification (`BLE_RELAY_BUSY` vs
+   `BLE_RELAY_UNAVAILABLE` vs `BLE_TIMEOUT`) and never silently degrade
+   authentication or binding failures into empty scan results.

@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.ai/schemas/core/node-ble.v1.schema.json",
+  "title": "Node BLE v1 Conformance Bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scanRequest",
+    "scanResponse",
+    "openRequest",
+    "openResponse",
+    "opRequests",
+    "opResponse",
+    "closeRequest",
+    "closeResponse",
+    "events"
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "hexString": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{2})*$"
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "characteristic"],
+      "properties": {
+        "service": { "$ref": "#/$defs/uuid" },
+        "characteristic": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "service": { "$ref": "#/$defs/uuid" },
+        "manufacturerId": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "serviceDataUuid": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op"],
+          "properties": { "op": { "const": "discover" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "attribute"],
+          "properties": {
+            "op": { "enum": ["read", "subscribe", "unsubscribe"] },
+            "attribute": { "$ref": "#/$defs/attribute" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "attribute", "value", "mode"],
+          "properties": {
+            "op": { "const": "write" },
+            "attribute": { "$ref": "#/$defs/attribute" },
+            "value": { "$ref": "#/$defs/hexString", "maxLength": 1024 },
+            "mode": { "enum": ["withResponse", "withoutResponse"] }
+          }
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "sessionId", "listenerId", "attribute", "value"],
+          "properties": {
+            "kind": { "const": "value" },
+            "sessionId": { "$ref": "#/$defs/uuid" },
+            "listenerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "attribute": { "$ref": "#/$defs/attribute" },
+            "value": { "$ref": "#/$defs/hexString", "maxLength": 1024 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "sessionId", "listenerId", "code", "message"],
+          "properties": {
+            "kind": { "const": "closed" },
+            "sessionId": { "$ref": "#/$defs/uuid" },
+            "listenerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "code": { "type": "string", "minLength": 1 },
+            "message": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "scanRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "payload"],
+      "properties": {
+        "version": { "const": "v1" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["filters"],
+          "properties": {
+            "filters": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": { "$ref": "#/$defs/filter" }
+            },
+            "timeoutMs": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "scanResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "result"],
+      "properties": {
+        "version": { "const": "v1" },
+        "result": {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": { "const": "success" },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["candidates", "problems", "expiresInMs"],
+              "properties": {
+                "candidates": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "candidateRef",
+                      "relayNodeId",
+                      "rssi",
+                      "services",
+                      "serviceData",
+                      "manufacturerData"
+                    ],
+                    "properties": {
+                      "candidateRef": { "$ref": "#/$defs/uuid" },
+                      "relayNodeId": { "type": "string", "minLength": 1, "maxLength": 256 },
+                      "rssi": { "type": "integer", "minimum": -127, "maximum": 20 },
+                      "services": {
+                        "type": "array",
+                        "maxItems": 16,
+                        "items": { "$ref": "#/$defs/uuid" }
+                      },
+                      "serviceData": {
+                        "type": "object",
+                        "additionalProperties": { "$ref": "#/$defs/hexString", "maxLength": 510 }
+                      },
+                      "manufacturerData": {
+                        "type": "object",
+                        "additionalProperties": { "$ref": "#/$defs/hexString", "maxLength": 510 }
+                      }
+                    }
+                  }
+                },
+                "problems": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["relayId", "code", "message"],
+                    "properties": {
+                      "relayId": { "type": "string" },
+                      "code": { "type": "string", "minLength": 1 },
+                      "message": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                },
+                "expiresInMs": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "openRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "payload"],
+      "properties": {
+        "version": { "const": "v1" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["candidateRef", "listenerId"],
+          "properties": {
+            "candidateRef": { "$ref": "#/$defs/uuid" },
+            "listenerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "timeoutMs": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "openResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "result"],
+      "properties": {
+        "version": { "const": "v1" },
+        "result": {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": { "const": "success" },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sessionId", "listenerId", "maxWriteBytes"],
+              "properties": {
+                "sessionId": { "$ref": "#/$defs/uuid" },
+                "listenerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                "maxWriteBytes": { "type": "integer", "minimum": 20, "maximum": 512 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "opRequests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "payload"],
+        "properties": {
+          "version": { "const": "v1" },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "operation"],
+            "properties": {
+              "sessionId": { "$ref": "#/$defs/uuid" },
+              "operation": { "$ref": "#/$defs/operation" },
+              "timeoutMs": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "opResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "result"],
+      "properties": {
+        "version": { "const": "v1" },
+        "result": {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": { "const": "success" },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["result"],
+              "properties": {
+                "result": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "closeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "payload"],
+      "properties": {
+        "version": { "const": "v1" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sessionId"],
+          "properties": {
+            "sessionId": { "$ref": "#/$defs/uuid" },
+            "timeoutMs": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "closeResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "result"],
+      "properties": {
+        "version": { "const": "v1" },
+        "result": {
+          "type": "object",
+          "required": ["status", "data"],
+          "properties": {
+            "status": { "const": "success" },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["released"],
+              "properties": {
+                "released": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "payload"],
+        "properties": {
+          "version": { "const": "v1" },
+          "payload": { "$ref": "#/$defs/event" }
+        }
+      }
+    }
+  }
+}

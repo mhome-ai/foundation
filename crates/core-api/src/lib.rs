@@ -1092,6 +1092,9 @@ pub enum ServiceCoreInput {
         /// of the integration payload and is validated by the Core target.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         control: Option<String>,
+        /// Authenticated source WebSocket connection key provided by ingress.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        connection_key: Option<String>,
         tenant_id: String,
         space_id: String,
         node_type: String,

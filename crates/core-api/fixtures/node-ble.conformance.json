@@ -1,0 +1,172 @@
+{
+  "scanRequest": {
+    "version": "v1",
+    "payload": {
+      "filters": [
+        {
+          "serviceDataUuid": "0000fff6-0000-1000-8000-00805f9b34fb"
+        }
+      ],
+      "timeoutMs": 5000
+    }
+  },
+  "scanResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "candidates": [
+          {
+            "candidateRef": "11111111-1111-4111-8111-111111111111",
+            "relayNodeId": "ble-relay-esp-1",
+            "rssi": -54,
+            "services": [
+              "0000fff6-0000-1000-8000-00805f9b34fb"
+            ],
+            "serviceData": {
+              "0000fff6-0000-1000-8000-00805f9b34fb": "00000f01f1ff0180"
+            },
+            "manufacturerData": {}
+          }
+        ],
+        "problems": [],
+        "expiresInMs": 90000
+      }
+    }
+  },
+  "openRequest": {
+    "version": "v1",
+    "payload": {
+      "candidateRef": "11111111-1111-4111-8111-111111111111",
+      "listenerId": "listener-01",
+      "timeoutMs": 10000
+    }
+  },
+  "openResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "listenerId": "listener-01",
+        "maxWriteBytes": 244
+      }
+    }
+  },
+  "opRequests": [
+    {
+      "version": "v1",
+      "payload": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "operation": {
+          "op": "discover"
+        },
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "version": "v1",
+      "payload": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "operation": {
+          "op": "write",
+          "attribute": {
+            "service": "0000fff6-0000-1000-8000-00805f9b34fb",
+            "characteristic": "18ee2ef5-263d-4559-959f-4f9c429f9d11"
+          },
+          "value": "656c04000000f40010",
+          "mode": "withResponse"
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "payload": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "operation": {
+          "op": "subscribe",
+          "attribute": {
+            "service": "0000fff6-0000-1000-8000-00805f9b34fb",
+            "characteristic": "18ee2ef5-263d-4559-959f-4f9c429f9d12"
+          }
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "payload": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "operation": {
+          "op": "read",
+          "attribute": {
+            "service": "0000fff6-0000-1000-8000-00805f9b34fb",
+            "characteristic": "64630238-8772-45f2-b87d-748a83218f04"
+          }
+        }
+      }
+    },
+    {
+      "version": "v1",
+      "payload": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "operation": {
+          "op": "unsubscribe",
+          "attribute": {
+            "service": "0000fff6-0000-1000-8000-00805f9b34fb",
+            "characteristic": "18ee2ef5-263d-4559-959f-4f9c429f9d12"
+          }
+        }
+      }
+    }
+  ],
+  "opResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "result": null
+      }
+    }
+  },
+  "closeRequest": {
+    "version": "v1",
+    "payload": {
+      "sessionId": "22222222-2222-4222-8222-222222222222",
+      "timeoutMs": 5000
+    }
+  },
+  "closeResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "released": true
+      }
+    }
+  },
+  "events": [
+    {
+      "version": "v1",
+      "payload": {
+        "kind": "value",
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "listenerId": "listener-01",
+        "attribute": {
+          "service": "0000fff6-0000-1000-8000-00805f9b34fb",
+          "characteristic": "18ee2ef5-263d-4559-959f-4f9c429f9d12"
+        },
+        "value": "656c04f40010"
+      }
+    },
+    {
+      "version": "v1",
+      "payload": {
+        "kind": "closed",
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "listenerId": "listener-01",
+        "code": "BLE_LINK_LOST",
+        "message": "Peripheral disconnected"
+      }
+    }
+  ]
+}

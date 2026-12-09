@@ -75,6 +75,7 @@ pub fn node_input(
         target: target.into(),
         payload: payload.into(),
         control: request.control.clone(),
+        connection_key: Some(session.connection_key.into()),
         tenant_id: session.tenant_id.into(),
         space_id: session.space_id.into(),
         node_type: session.node_type.into(),
@@ -185,6 +186,7 @@ mod tests {
             target: "/app/automation/verify".into(),
             payload: call.to_string(),
             control: None,
+            connection_key: Some("connection".into()),
             tenant_id: "tenant".into(),
             space_id: "scope".into(),
             node_type: "test".into(),
@@ -246,12 +248,14 @@ mod tests {
     fn regular_node_input_uses_authenticated_identity() {
         match node_input(&request("/x", MwsMessageType::NODE_REQ, ""), session()).unwrap() {
             ServiceCoreInput::NodeRequest {
+                connection_key,
                 tenant_id,
                 space_id,
                 node_id,
                 payload,
                 ..
             } => {
+                assert_eq!(connection_key.as_deref(), Some("connection"));
                 assert_eq!(
                     (
                         tenant_id.as_str(),

@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.86.2"
+version = "1.87.0"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1591,7 +1591,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.1.4"
+version = "2.1.5"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1664,7 +1664,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.20"
+version = "1.5.21"
 dependencies = [
  "cc",
  "mhome-core-api",
