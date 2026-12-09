@@ -225,6 +225,22 @@
         "packageId": null
       },
       "context": {}
+    },
+    {
+      "_type": "EntityRef",
+      "type": "fixture.catalog.Item",
+      "id": "one",
+      "source": {
+        "integrationId": "fixture.catalog"
+      },
+      "context": {
+        "nested": {
+          "_type": "GroupTarget",
+          "type": "basic.device.Device",
+          "id": "g:x",
+          "uid": "g:x"
+        }
+      }
     }
   ],
   "identity": [

@@ -31,7 +31,8 @@
               "_type": {
                 "enum": [
                   "EntityRef",
-                  "TwinRef"
+                  "TwinRef",
+                  "GroupTarget"
                 ]
               }
             }
@@ -135,7 +136,8 @@
               "_type": {
                 "enum": [
                   "EntityRef",
-                  "TwinRef"
+                  "TwinRef",
+                  "GroupTarget"
                 ]
               }
             }

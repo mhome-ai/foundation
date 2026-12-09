@@ -64,7 +64,7 @@ impl ObjectReference {
                 Value::Object(items) => {
                     if matches!(
                         items.get("_type").and_then(Value::as_str),
-                        Some("EntityRef" | "TwinRef")
+                        Some("EntityRef" | "TwinRef" | "GroupTarget")
                     ) {
                         return Err("Reference context must contain only Value data");
                     }
