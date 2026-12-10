@@ -187,6 +187,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       messagingCommands: "schema/messaging-commands.v1.schema.json",
       interactionFlowNode: "schema/interaction-flow-node.v1.schema.json",
       pluginManagement: "schema/plugin-management.v1.schema.json",
+      nodeBle: "schema/node-ble.v1.schema.json",
     }),
     fixtures: Object.freeze({
       normalizedInbound: "fixtures/normalized-inbound.conformance.json",
@@ -198,6 +199,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       vacuumMapRaster: "fixtures/vacuum-map-raster.json",
       vacuumMapVector: "fixtures/vacuum-map-vector.json",
       extensionSources: "fixtures/extension-sources.conformance.json",
+      nodeBle: "fixtures/node-ble.conformance.json",
     }),
   }),
 });

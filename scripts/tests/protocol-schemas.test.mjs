@@ -233,3 +233,27 @@ test("Node metadata v2 requires explicit source and rejects firmware Preview", (
   assert.equal(validate({...value,source:published}),true);
   assert.equal(validate({...value,source:{kind:"published",manifest:"{}",hostProof:"wrong fallback"}}),false);
 });
+
+test("Node BLE v1 conformance fixture passes strict AJV and enforces u16 manufacturerData keys", () => {
+  const config = PROTOCOL_PACKAGES.core;
+  const schema = readJson(path.join(root, config.crateDir, config.schemas.nodeBle));
+  const fixture = readJson(path.join(root, config.crateDir, config.fixtures.nodeBle));
+  const validate = compiler().compile(schema);
+  assert.equal(validate(fixture), true, JSON.stringify(validate.errors));
+
+  const validBoundary = structuredClone(fixture);
+  validBoundary.scanResponse.result.data.candidates[0].manufacturerData = { "0": "00", "65535": "ff" };
+  assert.equal(validate(validBoundary), true, JSON.stringify(validate.errors));
+
+  const overflowKey = structuredClone(fixture);
+  overflowKey.scanResponse.result.data.candidates[0].manufacturerData = { "65536": "00" };
+  assert.equal(validate(overflowKey), false, "u16 overflow key 65536 must be rejected");
+
+  const leadingZeroKey = structuredClone(fixture);
+  leadingZeroKey.scanResponse.result.data.candidates[0].manufacturerData = { "01": "00" };
+  assert.equal(validate(leadingZeroKey), false, "non-canonical key 01 must be rejected");
+
+  const oversizeHex = structuredClone(fixture);
+  oversizeHex.opRequests[1].payload.operation.value = "ab".repeat(513);
+  assert.equal(validate(oversizeHex), false, "write value > 1024 hex chars must be rejected");
+});
