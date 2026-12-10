@@ -138,7 +138,11 @@ impl BleScanCandidate {
         }
         for (uuid, value) in &self.service_data {
             require_uuid(uuid, "Invalid BLE serviceData UUID")?;
-            require_hex(value, MAX_ADVERTISEMENT_HEX_LEN, "Invalid BLE serviceData hex")?;
+            require_hex(
+                value,
+                MAX_ADVERTISEMENT_HEX_LEN,
+                "Invalid BLE serviceData hex",
+            )?;
         }
         for value in self.manufacturer_data.values() {
             require_hex(
@@ -446,7 +450,7 @@ fn require_uuid(value: &str, message: &'static str) -> Result<(), &'static str> 
             if *b != b'-' {
                 return Err(message);
             }
-        } else if !matches!(b, b'0'..=b'9' | b'a'..=b'f' | b'A'..=b'F') {
+        } else if !b.is_ascii_hexdigit() {
             return Err(message);
         }
     }
@@ -454,13 +458,10 @@ fn require_uuid(value: &str, message: &'static str) -> Result<(), &'static str> 
 }
 
 fn require_hex(value: &str, max_len: usize, message: &'static str) -> Result<(), &'static str> {
-    if value.len() > max_len || value.len() % 2 != 0 {
+    if value.len() > max_len || !value.len().is_multiple_of(2) {
         return Err(message);
     }
-    if !value
-        .bytes()
-        .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f' | b'A'..=b'F'))
-    {
+    if !value.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(message);
     }
     Ok(())
