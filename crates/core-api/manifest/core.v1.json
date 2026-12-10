@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.87.0",
+  "contractVersion": "1.88.0",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
@@ -128,6 +128,22 @@
       "opTarget": "/node/ble/v1/op",
       "closeTarget": "/node/ble/v1/close",
       "eventTarget": "/node/ble/v1/event"
+    },
+    "nodeThread": {
+      "contract": "contract/node-thread-v1.md",
+      "schema": "schema/node-thread.v1.schema.json",
+      "fixtures": "fixtures/node-thread.conformance.json",
+      "statusTarget": "/node/thread/v1/status",
+      "datasetTarget": "/node/thread/v1/dataset"
+    },
+    "threadPlugin": {
+      "nodeType": "thread",
+      "coreProtocol": 1,
+      "capabilitiesTarget": "/thread/v1/capabilities",
+      "statusTarget": "/thread/v1/status",
+      "datasetApplyTarget": "/thread/v1/dataset/apply",
+      "diagnosticsTarget": "/thread/v1/diagnostics",
+      "stateChangedTarget": "/thread/v1/state-changed"
     }
   },
   "hostManagement": {

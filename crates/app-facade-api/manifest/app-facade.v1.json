@@ -589,6 +589,18 @@
       "requestTargets": [
         "/app/reference/resolve"
       ]
+    },
+    "thread": {
+      "contract": "contract/thread-v1.md",
+      "schema": "schema/thread.v1.schema.json",
+      "requestTargets": [
+        "/app/thread/status",
+        "/app/thread/diagnostics",
+        "/app/thread/init",
+        "/app/thread/import",
+        "/app/thread/reconcile",
+        "/app/thread/export"
+      ]
     }
   },
   "authorization": "manifest/authorization.v1.json",

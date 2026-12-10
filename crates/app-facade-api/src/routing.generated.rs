@@ -84,6 +84,7 @@ const HUB_PREFIXES: &[&str] = &[
     "/app/runtime/",
     "/app/system/hosts/",
     "/app/person/",
+    "/app/thread/",
     "/app/wave/",
     "/app/playground/",
 ];

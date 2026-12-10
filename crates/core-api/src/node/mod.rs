@@ -12,6 +12,8 @@ pub mod extension;
 pub mod plugin;
 pub mod settings;
 pub mod status;
+pub mod thread;
+pub mod thread_tlv;
 
 pub const V1: &str = "v1";
 pub const STATUS_CONTRACT: &str = "mhome.node.status.v1";

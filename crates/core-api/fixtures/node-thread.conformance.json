@@ -1,0 +1,262 @@
+{
+  "statusRequest": {
+    "version": "v1",
+    "payload": {}
+  },
+  "statusResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "readyForCommissioning": true,
+        "meshOnline": true,
+        "hasDataset": true,
+        "custodyAvailable": true,
+        "source": "managed",
+        "ownershipEpoch": 1,
+        "revision": 1,
+        "network": {
+          "networkName": "MeowThread-1234",
+          "extendedPanId": "1122334455667788",
+          "panId": 4660,
+          "channel": 15,
+          "meshLocalPrefix": "fdde:ad00:beef::/64",
+          "activeTimestamp": {
+            "seconds": 1,
+            "ticks": 0,
+            "authoritative": false
+          },
+          "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+          "completeForBorderRouter": true
+        },
+        "boundRouterCount": 1,
+        "onlineRouterCount": 1,
+        "attachedRouterCount": 1,
+        "omrPrefixes": [
+          "fd11:2233:4455:1::/64"
+        ],
+        "routers": [
+          {
+            "nodeId": "node-thread-esp-1",
+            "hostId": "esp32s3-aabbccddeeff",
+            "hostName": "Living Room Thread BR",
+            "online": true,
+            "attached": true,
+            "role": "leader",
+            "convergence": "aligned",
+            "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+            "omrPrefixes": [
+              "fd11:2233:4455:1::/64"
+            ],
+            "srpServiceCount": 2,
+            "rcpHealthy": true,
+            "routerAdvertising": true
+          }
+        ],
+        "problems": []
+      }
+    }
+  },
+  "datasetRequest": {
+    "version": "v1",
+    "payload": {}
+  },
+  "datasetResponse": {
+    "version": "v1",
+    "result": {
+      "status": "success",
+      "data": {
+        "operationalDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fff00",
+        "summary": {
+          "networkName": "MeowThread-1234",
+          "extendedPanId": "1122334455667788",
+          "panId": 4660,
+          "channel": 15,
+          "meshLocalPrefix": "fdde:ad00:beef::/64",
+          "activeTimestamp": {
+            "seconds": 1,
+            "ticks": 0,
+            "authoritative": false
+          },
+          "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+          "completeForBorderRouter": true
+        },
+        "source": "managed",
+        "ownershipEpoch": 1,
+        "revision": 1,
+        "attachedRouterCount": 1
+      }
+    }
+  },
+  "routerCapabilities": {
+    "radioBackend": "esp32s3H2Rcp",
+    "threadVersion": "1.4",
+    "supportsNat64": true,
+    "supportsSrpProxy": true,
+    "supportsPendingDataset": false,
+    "rcp": {
+      "transport": "uart",
+      "version": "OPENTHREAD/g123456; ESP32H2",
+      "healthy": true,
+      "resetCount": 0
+    }
+  },
+  "routerStatus": {
+    "attached": true,
+    "role": "leader",
+    "hasActiveDataset": true,
+    "activeDatasetSummary": {
+      "networkName": "MeowThread-1234",
+      "extendedPanId": "1122334455667788",
+      "panId": 4660,
+      "channel": 15,
+      "meshLocalPrefix": "fdde:ad00:beef::/64",
+      "activeTimestamp": {
+        "seconds": 1,
+        "ticks": 0,
+        "authoritative": false
+      },
+      "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+      "completeForBorderRouter": true
+    },
+    "ownershipEpoch": 1,
+    "appliedRevision": 1,
+    "backbone": {
+      "interfaceUp": true,
+      "ipv4": "192.168.1.42",
+      "ipv6LinkLocal": "fe80::a8bb:ccff:fedd:eeff",
+      "ipv6Addresses": [
+        "fe80::a8bb:ccff:fedd:eeff",
+        "fd11:2233:4455:1::1"
+      ],
+      "omrPrefixes": [
+        "fd11:2233:4455:1::/64"
+      ],
+      "onLinkPrefixes": [
+        "fd11:2233:4455:2::/64"
+      ],
+      "routerAdvertising": true
+    },
+    "discovery": {
+      "srpServerState": "running",
+      "registeredServiceCount": 2,
+      "mdnsProxyActive": true
+    },
+    "mesh": {
+      "rloc16": 1024,
+      "partitionId": 305419896,
+      "routerCount": 1,
+      "childCount": 2,
+      "neighborCount": 2
+    },
+    "rcp": {
+      "transport": "uart",
+      "version": "OPENTHREAD/g123456; ESP32H2",
+      "healthy": true,
+      "resetCount": 0
+    }
+  },
+  "routerDatasetApplyRequest": {
+    "ownershipEpoch": 1,
+    "revision": 1,
+    "mode": "joinOrForm",
+    "activeDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fff00"
+  },
+  "routerDatasetApplyResponse": {
+    "applied": true,
+    "ownershipEpoch": 1,
+    "revision": 1,
+    "activeDatasetSummary": {
+      "networkName": "MeowThread-1234",
+      "extendedPanId": "1122334455667788",
+      "panId": 4660,
+      "channel": 15,
+      "meshLocalPrefix": "fdde:ad00:beef::/64",
+      "activeTimestamp": {
+        "seconds": 1,
+        "ticks": 0,
+        "authoritative": false
+      },
+      "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+      "completeForBorderRouter": true
+    }
+  },
+  "routerStateChangedEvent": {
+    "reason": "roleChanged",
+    "status": {
+      "attached": true,
+      "role": "leader",
+      "hasActiveDataset": true,
+      "activeDatasetSummary": {
+        "networkName": "MeowThread-1234",
+        "extendedPanId": "1122334455667788",
+        "panId": 4660,
+        "channel": 15,
+        "meshLocalPrefix": "fdde:ad00:beef::/64",
+        "activeTimestamp": {
+          "seconds": 1,
+          "ticks": 0,
+          "authoritative": false
+        },
+        "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+        "completeForBorderRouter": true
+      },
+      "ownershipEpoch": 1,
+      "appliedRevision": 1,
+      "backbone": {
+        "interfaceUp": true,
+        "ipv4": "192.168.1.42",
+        "ipv6LinkLocal": "fe80::a8bb:ccff:fedd:eeff",
+        "ipv6Addresses": [
+          "fe80::a8bb:ccff:fedd:eeff",
+          "fd11:2233:4455:1::1"
+        ],
+        "omrPrefixes": [
+          "fd11:2233:4455:1::/64"
+        ],
+        "onLinkPrefixes": [
+          "fd11:2233:4455:2::/64"
+        ],
+        "routerAdvertising": true
+      },
+      "discovery": {
+        "srpServerState": "running",
+        "registeredServiceCount": 2,
+        "mdnsProxyActive": true
+      },
+      "mesh": {
+        "rloc16": 1024,
+        "partitionId": 305419896,
+        "routerCount": 1,
+        "childCount": 2,
+        "neighborCount": 2
+      },
+      "rcp": {
+        "transport": "uart",
+        "version": "OPENTHREAD/g123456; ESP32H2",
+        "healthy": true,
+        "resetCount": 0
+      }
+    }
+  },
+  "routerDiagnostics": {
+    "omrPrefixes": [
+      "fd11:2233:4455:1::/64"
+    ],
+    "onLinkPrefixes": [
+      "fd11:2233:4455:2::/64"
+    ],
+    "srpServices": [
+      "456789ABCDEF0123-0000000000000001._matter._tcp.default.service.arpa."
+    ],
+    "neighbors": [
+      {
+        "rloc16": 1025,
+        "isChild": true,
+        "linkQualityIn": 3,
+        "averageRssi": -54,
+        "lastRssi": -52
+      }
+    ]
+  }
+}

@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.mhome.ai/app-facade/thread.v1.schema.json",
+  "title": "App Facade Thread v1 Conformance Bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statusInput",
+    "statusResult",
+    "diagnosticsInput",
+    "diagnosticsResult",
+    "initInput",
+    "importInput",
+    "reconcileInput",
+    "exportInput",
+    "exportResult",
+    "mutationResult"
+  ],
+  "$defs": {
+    "hex16": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "hex64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inputDatasetHex": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{2}){1,254}$"
+    },
+    "canonicalDatasetHex": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2}){1,254}$"
+    },
+    "activeTimestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "ticks", "authoritative"],
+      "properties": {
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 281474976710655 },
+        "ticks": { "type": "integer", "minimum": 0, "maximum": 32767 },
+        "authoritative": { "type": "boolean" }
+      }
+    },
+    "datasetSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "networkName",
+        "extendedPanId",
+        "panId",
+        "channel",
+        "meshLocalPrefix",
+        "activeTimestamp",
+        "datasetDigest",
+        "completeForBorderRouter"
+      ],
+      "properties": {
+        "networkName": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "extendedPanId": { "$ref": "#/$defs/hex16" },
+        "panId": { "type": "integer", "minimum": 0, "maximum": 65534 },
+        "channel": { "type": "integer", "minimum": 11, "maximum": 26 },
+        "meshLocalPrefix": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "activeTimestamp": { "$ref": "#/$defs/activeTimestamp" },
+        "datasetDigest": { "$ref": "#/$defs/hex64" },
+        "completeForBorderRouter": { "type": "boolean" }
+      }
+    },
+    "routerRole": {
+      "type": "string",
+      "enum": ["disabled", "detached", "child", "router", "leader"]
+    },
+    "networkSource": {
+      "type": "string",
+      "enum": ["managed", "imported"]
+    },
+    "convergenceState": {
+      "type": "string",
+      "enum": ["aligned", "pending", "mismatch", "offline", "error"]
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "routerNodeId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "routerSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "hostId",
+        "online",
+        "attached",
+        "role",
+        "convergence",
+        "omrPrefixes",
+        "srpServiceCount",
+        "routerAdvertising"
+      ],
+      "properties": {
+        "nodeId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "hostId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "online": { "type": "boolean" },
+        "attached": { "type": "boolean" },
+        "role": { "$ref": "#/$defs/routerRole" },
+        "convergence": { "$ref": "#/$defs/convergenceState" },
+        "datasetDigest": { "$ref": "#/$defs/hex64" },
+        "omrPrefixes": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 4, "maxLength": 64 }
+        },
+        "srpServiceCount": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "rcpHealthy": { "type": "boolean" },
+        "routerAdvertising": { "type": "boolean" }
+      }
+    },
+    "neighborDiagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rloc16", "isChild", "linkQualityIn"],
+      "properties": {
+        "rloc16": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "isChild": { "type": "boolean" },
+        "linkQualityIn": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "averageRssi": { "type": "integer", "minimum": -128, "maximum": 127 },
+        "lastRssi": { "type": "integer", "minimum": -128, "maximum": 127 }
+      }
+    },
+    "routerDiagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["omrPrefixes", "onLinkPrefixes", "srpServices", "neighbors"],
+      "properties": {
+        "omrPrefixes": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 4, "maxLength": 64 }
+        },
+        "onLinkPrefixes": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 4, "maxLength": 64 }
+        },
+        "srpServices": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        },
+        "neighbors": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/neighborDiagnostic" }
+        }
+      }
+    },
+    "StatusInput": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "StatusResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readyForCommissioning",
+        "meshOnline",
+        "hasDataset",
+        "custodyAvailable",
+        "boundRouterCount",
+        "onlineRouterCount",
+        "attachedRouterCount",
+        "omrPrefixes",
+        "routers",
+        "problems"
+      ],
+      "properties": {
+        "readyForCommissioning": { "type": "boolean" },
+        "meshOnline": { "type": "boolean" },
+        "hasDataset": { "type": "boolean" },
+        "custodyAvailable": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/networkSource" },
+        "ownershipEpoch": { "type": "integer", "minimum": 1 },
+        "revision": { "type": "integer", "minimum": 1 },
+        "network": { "$ref": "#/$defs/datasetSummary" },
+        "boundRouterCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "onlineRouterCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "attachedRouterCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "omrPrefixes": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 4, "maxLength": 64 }
+        },
+        "routers": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/routerSnapshot" }
+        },
+        "problems": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/problem" }
+        }
+      }
+    },
+    "DiagnosticsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "routerNodeId": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S" }
+      }
+    },
+    "RouterDiagnosticEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId", "hostId", "online"],
+      "properties": {
+        "nodeId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "hostId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "online": { "type": "boolean" },
+        "diagnostics": { "$ref": "#/$defs/routerDiagnostics" },
+        "error": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "DiagnosticsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["routers"],
+      "properties": {
+        "routers": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/RouterDiagnosticEntry" }
+        }
+      }
+    },
+    "InitInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "networkName": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "channel": { "type": "integer", "minimum": 11, "maximum": 26 }
+      }
+    },
+    "ImportInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operationalDatasetHex"],
+      "properties": {
+        "operationalDatasetHex": { "$ref": "#/$defs/inputDatasetHex" },
+        "replaceExisting": { "type": "boolean" },
+        "applyToMismatchedRouters": { "type": "boolean" }
+      }
+    },
+    "ReconcileInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "routerNodeId": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S" },
+        "action": { "type": "string", "enum": ["applySpaceDataset"] }
+      }
+    },
+    "ExportInput": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ExportResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationalDatasetHex",
+        "summary",
+        "source",
+        "ownershipEpoch",
+        "revision"
+      ],
+      "properties": {
+        "operationalDatasetHex": { "$ref": "#/$defs/canonicalDatasetHex" },
+        "summary": { "$ref": "#/$defs/datasetSummary" },
+        "source": { "$ref": "#/$defs/networkSource" },
+        "ownershipEpoch": { "type": "integer", "minimum": 1 },
+        "revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "MutationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "convergedRouterIds", "failedRouterIds"],
+      "properties": {
+        "status": { "$ref": "#/$defs/StatusResult" },
+        "convergedRouterIds": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        },
+        "failedRouterIds": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    }
+  },
+  "properties": {
+    "statusInput": { "$ref": "#/$defs/StatusInput" },
+    "statusResult": { "$ref": "#/$defs/StatusResult" },
+    "diagnosticsInput": { "$ref": "#/$defs/DiagnosticsInput" },
+    "diagnosticsResult": { "$ref": "#/$defs/DiagnosticsResult" },
+    "initInput": { "$ref": "#/$defs/InitInput" },
+    "importInput": { "$ref": "#/$defs/ImportInput" },
+    "reconcileInput": { "$ref": "#/$defs/ReconcileInput" },
+    "exportInput": { "$ref": "#/$defs/ExportInput" },
+    "exportResult": { "$ref": "#/$defs/ExportResult" },
+    "mutationResult": { "$ref": "#/$defs/MutationResult" }
+  }
+}

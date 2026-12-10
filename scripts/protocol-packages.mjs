@@ -142,6 +142,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       systemHosts: "schema/system-hosts.v1.schema.json",
       systemHostsRuntime: "schema/system-hosts-runtime.v1.schema.json",
       systemInstances: "schema/system-instances.v1.schema.json",
+      thread: "schema/thread.v1.schema.json",
       topology: "schema/topology.v1.schema.json",
       person: "schema/person.v1.schema.json",
     }),
@@ -160,6 +161,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       capabilityDescriptor: "fixtures/capability-descriptor.conformance.json",
       interactionFlow: "fixtures/interaction-flow.conformance.json",
       messagingControl: "fixtures/messaging-control.conformance.json",
+      thread: "fixtures/thread.conformance.json",
     }),
   }),
   core: Object.freeze({
@@ -190,6 +192,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       interactionFlowNode: "schema/interaction-flow-node.v1.schema.json",
       pluginManagement: "schema/plugin-management.v1.schema.json",
       nodeBle: "schema/node-ble.v1.schema.json",
+      nodeThread: "schema/node-thread.v1.schema.json",
     }),
     fixtures: Object.freeze({
       normalizedInbound: "fixtures/normalized-inbound.conformance.json",
@@ -202,6 +205,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       vacuumMapVector: "fixtures/vacuum-map-vector.json",
       extensionSources: "fixtures/extension-sources.conformance.json",
       nodeBle: "fixtures/node-ble.conformance.json",
+      nodeThread: "fixtures/node-thread.conformance.json",
     }),
   }),
 });

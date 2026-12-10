@@ -273,3 +273,67 @@ test("Node BLE v1 conformance fixture passes strict AJV and enforces u16 manufac
   overMaxAsciiListenerId.openRequest.payload.listenerId = "a".repeat(129);
   assert.equal(validate(overMaxAsciiListenerId), false, "listenerId > 128 ASCII bytes must be rejected");
 });
+
+test("Node Thread v1 conformance fixture passes strict AJV and enforces dataset/secret boundaries", () => {
+  const config = PROTOCOL_PACKAGES.core;
+  const schema = readJson(path.join(root, config.crateDir, config.schemas.nodeThread));
+  const fixture = readJson(path.join(root, config.crateDir, config.fixtures.nodeThread));
+  const validate = compiler().compile(schema);
+  assert.equal(validate(fixture), true, JSON.stringify(validate.errors));
+
+  const leakedStatus = structuredClone(fixture);
+  leakedStatus.statusResponse.result.data.operationalDatasetHex = "000300000f";
+  assert.equal(validate(leakedStatus), false, "statusResponse must never allow operationalDatasetHex");
+
+  const leakedRouterStatus = structuredClone(fixture);
+  leakedRouterStatus.routerStatus.activeDatasetSummary.networkKey = "00112233445566778899aabbccddeeff";
+  assert.equal(validate(leakedRouterStatus), false, "datasetSummary must never allow networkKey");
+
+  const uppercaseDatasetResponse = structuredClone(fixture);
+  uppercaseDatasetResponse.datasetResponse.result.data.operationalDatasetHex =
+    uppercaseDatasetResponse.datasetResponse.result.data.operationalDatasetHex.toUpperCase();
+  assert.equal(validate(uppercaseDatasetResponse), false, "datasetResponse must enforce canonical lowercase hex");
+
+  const oversizeDataset = structuredClone(fixture);
+  oversizeDataset.routerDatasetApplyRequest.activeDatasetHex = "aa".repeat(255);
+  assert.equal(validate(oversizeDataset), false, "dataset > 254 bytes must be rejected");
+
+  const invalidChannel = structuredClone(fixture);
+  invalidChannel.statusResponse.result.data.network.channel = 27;
+  assert.equal(validate(invalidChannel), false, "channel outside 11..=26 must be rejected");
+
+  const zeroEpoch = structuredClone(fixture);
+  zeroEpoch.routerDatasetApplyRequest.ownershipEpoch = 0;
+  assert.equal(validate(zeroEpoch), false, "ownershipEpoch must be >= 1");
+});
+
+test("App Facade Thread v1 conformance fixture passes strict AJV and rejects secret leakage", () => {
+  const config = PROTOCOL_PACKAGES.appFacade;
+  const schema = readJson(path.join(root, config.crateDir, config.schemas.thread));
+  const fixture = readJson(path.join(root, config.crateDir, config.fixtures.thread));
+  const validate = compiler().compile(schema);
+  assert.equal(validate(fixture), true, JSON.stringify(validate.errors));
+
+  // Import accepts uppercase hex from external tools; export requires canonical lowercase hex.
+  const uppercaseImport = structuredClone(fixture);
+  uppercaseImport.importInput.operationalDatasetHex =
+    uppercaseImport.importInput.operationalDatasetHex.toUpperCase();
+  assert.equal(validate(uppercaseImport), true, JSON.stringify(validate.errors));
+
+  const uppercaseExport = structuredClone(fixture);
+  uppercaseExport.exportResult.operationalDatasetHex =
+    uppercaseExport.exportResult.operationalDatasetHex.toUpperCase();
+  assert.equal(validate(uppercaseExport), false, "exportResult must require canonical lowercase hex");
+
+  const leakedStatus = structuredClone(fixture);
+  leakedStatus.statusResult.network.pskc = "aabbccddeeff00112233445566778899";
+  assert.equal(validate(leakedStatus), false, "statusResult must reject pskc");
+
+  const unknownReconcileAction = structuredClone(fixture);
+  unknownReconcileAction.reconcileInput.action = "wipeRouter";
+  assert.equal(validate(unknownReconcileAction), false, "unknown reconcile action must be rejected");
+
+  const blankRouterFilter = structuredClone(fixture);
+  blankRouterFilter.diagnosticsInput.routerNodeId = "   ";
+  assert.equal(validate(blankRouterFilter), false, "blank routerNodeId must be rejected");
+});

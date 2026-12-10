@@ -29,6 +29,7 @@ pub mod pod_call;
 pub mod recording;
 pub mod routing;
 pub mod runtime;
+pub mod thread;
 pub mod topology;
 pub mod trace;
 
