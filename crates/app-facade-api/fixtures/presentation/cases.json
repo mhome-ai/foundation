@@ -458,8 +458,8 @@
           "roomId": "r1",
           "roomName": "Living room",
           "capabilities": [
-            "state.onOff",
-            "command.onOff"
+            "state.powerOnOff",
+            "command.powerOnOff"
           ],
           "group": false,
           "integration": "demo.device",
@@ -478,7 +478,7 @@
           "roomId": "",
           "roomName": "",
           "capabilities": [
-            "command.onOff"
+            "command.powerOnOff"
           ],
           "group": true,
           "integration": "demo.device",
@@ -496,8 +496,8 @@
           "roomId": "r1",
           "roomName": "Living room",
           "capabilities": [
-            "state.onOff",
-            "command.onOff"
+            "state.powerOnOff",
+            "command.powerOnOff"
           ],
           "group": false,
           "integration": "demo.device",
@@ -513,7 +513,7 @@
           "roomId": "",
           "roomName": "",
           "capabilities": [
-            "command.onOff"
+            "command.powerOnOff"
           ],
           "group": true,
           "integration": "demo.device",
@@ -548,8 +548,8 @@
             "roomId": "r1",
             "roomName": "Living room",
             "capabilities": [
-              "state.onOff",
-              "command.onOff"
+              "state.powerOnOff",
+              "command.powerOnOff"
             ],
             "group": false,
             "integration": "demo.device",
@@ -572,7 +572,7 @@
             "roomId": "",
             "roomName": "",
             "capabilities": [
-              "command.onOff"
+              "command.powerOnOff"
             ],
             "group": true,
             "integration": "demo.device",
@@ -602,8 +602,8 @@
             "roomId": "r1",
             "roomName": "Living room",
             "capabilities": [
-              "state.onOff",
-              "command.onOff"
+              "state.powerOnOff",
+              "command.powerOnOff"
             ],
             "group": false,
             "integration": "demo.device",
@@ -626,7 +626,7 @@
             "roomId": "",
             "roomName": "",
             "capabilities": [
-              "command.onOff"
+              "command.powerOnOff"
             ],
             "group": true,
             "integration": "demo.device",
@@ -654,7 +654,7 @@
           "time": "2026-10-27 10:00:00",
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -677,7 +677,7 @@
           "time": "2026-10-27 10:00:00",
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -702,7 +702,7 @@
         {
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -721,7 +721,7 @@
         {
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -742,7 +742,7 @@
         {
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -764,7 +764,7 @@
         {
           "type": "command",
           "entityId": "d1",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "data": {
             "value": false,
             "level": 0,
@@ -841,7 +841,7 @@
         {
           "deviceId": "d1",
           "deviceName": "Lamp",
-          "capabilityId": "state.onOff",
+          "capabilityId": "state.powerOnOff",
           "changedAt": 1793066400000,
           "state": false
         },
@@ -864,7 +864,7 @@
         {
           "deviceId": "d4",
           "deviceName": "Lamp",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "changedAt": 1793066397000,
           "log": {
             "source": "Automation",
@@ -884,7 +884,7 @@
         {
           "deviceId": "d1",
           "deviceName": "Lamp",
-          "capabilityId": "state.onOff",
+          "capabilityId": "state.powerOnOff",
           "changedAt": "2026-10-27 02:00:00 +00:00 (UTC)",
           "state": false
         },
@@ -907,7 +907,7 @@
         {
           "deviceId": "d4",
           "deviceName": "Lamp",
-          "capabilityId": "command.onOff",
+          "capabilityId": "command.powerOnOff",
           "changedAt": "2026-10-27 01:59:57 +00:00 (UTC)",
           "log": {
             "source": "Automation",
@@ -3496,7 +3496,7 @@
             ],
             "capabilities": [
               {
-                "id": "basic.device.command.onOff",
+                "id": "basic.device.command.powerOnOff",
                 "memberCount": 1
               }
             ],
@@ -3538,7 +3538,7 @@
             ],
             "capabilities": [
               {
-                "id": "basic.device.command.onOff",
+                "id": "basic.device.command.powerOnOff",
                 "memberCount": 1
               }
             ],
@@ -3688,7 +3688,7 @@
             "id": "d"
           },
           "capabilityIds": [
-            "state.onOff"
+            "state.powerOnOff"
           ]
         }
       ]
@@ -3711,7 +3711,7 @@
             "id": "d"
           },
           "capabilityIds": [
-            "state.onOff"
+            "state.powerOnOff"
           ]
         }
       ]
@@ -4065,7 +4065,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "id": "source-local-7",
@@ -4088,7 +4088,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {},
           "tags": [],
@@ -4106,7 +4106,7 @@
           "integration": null,
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "id": "home",
@@ -4131,7 +4131,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "uid": "a:phone",
@@ -4159,7 +4159,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "id": "source-local-7",
@@ -4178,7 +4178,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {},
           "availabilityStatus": "Unavailable",
@@ -4194,7 +4194,7 @@
           "entityType": "Location",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "latitude": 0,
@@ -4213,7 +4213,7 @@
           "integration": "demo.light",
           "active": false,
           "capabilities": [
-            "state.onOff"
+            "state.powerOnOff"
           ],
           "data": {
             "clientType": "iosPhone"
@@ -4240,7 +4240,7 @@
             "integration": "demo.light",
             "active": false,
             "capabilities": [
-              "state.onOff"
+              "state.powerOnOff"
             ],
             "data": {
               "id": "source-local-7",
@@ -4277,7 +4277,7 @@
             "integration": "demo.light",
             "active": false,
             "capabilities": [
-              "state.onOff"
+              "state.powerOnOff"
             ],
             "data": {
               "id": "source-local-7",
@@ -4310,7 +4310,7 @@
             "entityId": "lamp-1",
             "latest": [
               {
-                "capabilityId": "state.onOff",
+                "capabilityId": "state.powerOnOff",
                 "state": {
                   "timestamp": 1700000000,
                   "state": {
@@ -4347,7 +4347,7 @@
             "entityId": "lamp-1",
             "latest": [
               {
-                "capabilityId": "state.onOff",
+                "capabilityId": "state.powerOnOff",
                 "state": {
                   "timestamp": "2023-11-14 22:13:20 +00:00 (UTC)",
                   "state": {

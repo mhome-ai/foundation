@@ -153,7 +153,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "hue.device.command.onOff",
+      "capabilityId": "hue.device.command.lightOnOff",
       "request": {
         "device": "device1",
         "command": "off",
@@ -166,7 +166,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "hue.device.command.onOff",
+      "capabilityId": "hue.device.command.lightOnOff",
       "parameters": {
         "device": "device1",
         "command": "off"
@@ -177,17 +177,36 @@
   {
     "target": "/app/capability/invoke",
     "input": {
-      "capabilityId": "basic.device.command.onOff",
-      "request": "device: lamp\ncommand: 'off'"
+      "capabilityId": "basic.device.command.lightOnOff",
+      "request": "device: lamp\ncommand: 'on'"
     },
     "outcome": {
       "status": "success"
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.onOff",
+      "capabilityId": "basic.device.command.lightOnOff",
       "parameters": {
         "device": "lamp",
+        "command": "on"
+      },
+      "status": "success"
+    }
+  },
+  {
+    "target": "/app/capability/invoke",
+    "input": {
+      "capabilityId": "basic.device.command.powerOnOff",
+      "request": "device: plug\ncommand: 'off'"
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": {
+      "event": "device.command",
+      "capabilityId": "basic.device.command.powerOnOff",
+      "parameters": {
+        "device": "plug",
         "command": "off"
       },
       "status": "success"
@@ -269,7 +288,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.onOff",
+      "capabilityId": "basic.device.command.powerOnOff",
       "request": {
         "device": {
           "uid": "lamp",
@@ -286,7 +305,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.onOff",
+      "capabilityId": "basic.device.command.powerOnOff",
       "parameters": {
         "device": {
           "uid": "lamp",
@@ -320,7 +339,7 @@
   {
     "target": "/app/capability/invoke",
     "input": {
-      "capabilityId": "basic.device.command.onOff",
+      "capabilityId": "basic.device.command.powerOnOff",
       "request": "device: lamp\ncommand: on"
     },
     "outcome": {
@@ -328,7 +347,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.onOff",
+      "capabilityId": "basic.device.command.powerOnOff",
       "parameters": {
         "device": "lamp",
         "command": "on"
@@ -339,7 +358,7 @@
   {
     "target": "/app/capability/invoke",
     "input": {
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "request": "device: lamp\nbrightness: 08"
     },
     "outcome": {
@@ -347,7 +366,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "parameters": {
         "device": "lamp",
         "brightness": "08"
@@ -358,7 +377,7 @@
   {
     "target": "/app/capability/invoke",
     "input": {
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "request": "device: lamp\nbrightness: 010"
     },
     "outcome": {
@@ -366,7 +385,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "parameters": {
         "device": "lamp",
         "brightness": "010"
@@ -644,7 +663,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "request": {
         "device": "lamp",
         "brightness": 0,
@@ -660,7 +679,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setBrightness",
+      "capabilityId": "basic.device.command.setLightBrightness",
       "parameters": {
         "device": "lamp",
         "brightness": 0,
@@ -672,7 +691,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.setColorTemperature",
+      "capabilityId": "basic.device.command.setLightColorTemperature",
       "request": {
         "device": "lamp",
         "colorTemperature": 2700,
@@ -688,7 +707,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setColorTemperature",
+      "capabilityId": "basic.device.command.setLightColorTemperature",
       "parameters": {
         "device": "lamp",
         "colorTemperature": 2700,
@@ -700,7 +719,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "request": {
         "device": "lamp",
         "hue": 0,
@@ -717,7 +736,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "parameters": {
         "device": "lamp",
         "hue": 0,
@@ -1501,7 +1520,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "request": {
         "device": "lamp",
         "red": 128,
@@ -1518,7 +1537,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "parameters": {
         "device": "lamp",
         "red": 128,
@@ -1531,7 +1550,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "request": {
         "device": "lamp",
         "x": 0.3,
@@ -1547,7 +1566,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.setColor",
+      "capabilityId": "basic.device.command.setLightColor",
       "parameters": {
         "device": "lamp",
         "x": 0.3,

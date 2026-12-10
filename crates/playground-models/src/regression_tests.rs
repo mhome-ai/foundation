@@ -36,7 +36,7 @@ fn invalid_types_options_and_ranges_never_commit_and_valid_partial_updates_round
     for (model, cap, bad, valid) in [
         (
             LIGHT_RGB_DIMMER_V1,
-            "state.brightness",
+            "state.lightBrightness",
             json!({"brightness":"bad"}),
             json!({"brightness":50.5}),
         ),
@@ -103,17 +103,17 @@ fn failed_compound_commands_are_atomic_and_native_constraints_are_enforced() {
         ),
         (
             LIGHT_RGB_DIMMER_V1,
-            "command.setBrightness",
+            "command.setLightBrightness",
             json!({"brightness":999}),
         ),
         (
             LIGHT_RGB_DIMMER_V1,
-            "command.setBrightness",
+            "command.setLightBrightness",
             json!({"brightness":0}),
         ),
         (
             LIGHT_RGB_DIMMER_V1,
-            "command.setColorTemperature",
+            "command.setLightColorTemperature",
             json!({"colorTemperature":100}),
         ),
         (
@@ -238,7 +238,13 @@ fn changed_related_states_have_reports_without_duplicate_or_fabricated_transitio
     for (model, cap, input, related) in [
         (
             LIGHT_RGB_DIMMER_V1,
-            "command.onOff",
+            "command.lightOnOff",
+            json!({"command":"on"}),
+            "state.power",
+        ),
+        (
+            PLUG_ENERGY_V1,
+            "command.powerOnOff",
             json!({"command":"on"}),
             "state.power",
         ),

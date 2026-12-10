@@ -32,7 +32,7 @@ test("Space edits require an explicit revision and cannot supply release data", 
   assert.equal(valid("install", { ...input, expectedRevision: false }), false);
   const { baseUi, ...withoutBaseUi } = input;
   assert.equal(valid("install", withoutBaseUi), false);
-  assert.ok(valid("overrideSet", { expectedRevision: "r1", patternId: "basic.device.onoff_brightness_color", installationId: "install", rendererId: "evening-light", config: {}, baseUi }));
+  assert.ok(valid("overrideSet", { expectedRevision: "r1", patternId: "basic.device.light", installationId: "install", rendererId: "evening-light", config: {}, baseUi }));
 });
 test("card skin routes share one policy and schema inventory", () => {
   const requests = read("manifest/app-facade.v1.json").domains.cardSkins.requests;
@@ -57,8 +57,8 @@ test("renderer API 2 bounds binary uploads", () => {
 test("every base-scoped edit rejects an omitted UI base without inferring Default", () => {
   for (const [definition, input] of [
     ["install", { expectedRevision: null, baseUi: "default", packageId: "example.evening", version: "1.0.0" }],
-    ["overrideSet", { expectedRevision: "r1", baseUi: "default", patternId: "basic.device.onOff", installationId: "install", rendererId: "evening-light", config: {} }],
-    ["overrideReset", { expectedRevision: "r1", baseUi: "default", patternId: "basic.device.onOff" }],
+    ["overrideSet", { expectedRevision: "r1", baseUi: "default", patternId: "basic.device.powerOnOff", installationId: "install", rendererId: "evening-light", config: {} }],
+    ["overrideReset", { expectedRevision: "r1", baseUi: "default", patternId: "basic.device.powerOnOff" }],
   ]) {
     assert.ok(valid(definition, input), definition);
     for (const field of ["baseUi", "expectedRevision"]) {

@@ -25,7 +25,7 @@ software or create a second environment. No runtime or cloud database is added.
 | `/app/playground/clock/advance` | deviceId, nonnegative finite seconds | success acknowledgement; advances only fixtures with an explicit simulation clock |
 
 Simulator IDs are Provider-local IDs, not Twin IDs. Capability names are relative
-standard names such as `state.brightness` and `command.vacuumControl`. Payloads contain
+standard names such as `state.lightBrightness` and `command.vacuumControl`. Payloads contain
 business arguments only. Parameterized observations preserve their selection, such
 as `consumable: hepaFilter`. Names, fields, ranges and commands are checked by the
 model before mutation. A failed compound update has no partial state effects.
@@ -45,7 +45,7 @@ selected Twin uid.
 For example, a transient brightness report uses:
 
 ```json
-{"control":{"mode":"direct","responseDetail":"full"},"input":{"deviceId":"lamp","capability":"state.brightness","payload":{"brightness":42},"updateState":false}}
+{"control":{"mode":"direct","responseDetail":"full"},"input":{"deviceId":"lamp","capability":"state.lightBrightness","payload":{"brightness":42},"updateState":false}}
 ```
 
 The response is an ordinary Facade success acknowledgement. The stored brightness

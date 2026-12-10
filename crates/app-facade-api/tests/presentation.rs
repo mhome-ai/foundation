@@ -174,11 +174,11 @@ fn card_skin_edits_require_an_explicit_ui_base() {
         ),
         (
             "overrideSet",
-            serde_json::json!({"baseUi":"default-pod","patternId":"basic.device.onOff","installationId":"installed","rendererId":"switch","config":{},"expectedRevision":"revision"}),
+            serde_json::json!({"baseUi":"default-pod","patternId":"basic.device.powerOnOff","installationId":"installed","rendererId":"switch","config":{},"expectedRevision":"revision"}),
         ),
         (
             "overrideReset",
-            serde_json::json!({"baseUi":"default-pod","patternId":"basic.device.onOff","expectedRevision":"revision"}),
+            serde_json::json!({"baseUi":"default-pod","patternId":"basic.device.powerOnOff","expectedRevision":"revision"}),
         ),
     ] {
         let entry = serde_json::json!({"$ref":format!("{}#/definitions/{definition}",schema["$id"].as_str().unwrap())});

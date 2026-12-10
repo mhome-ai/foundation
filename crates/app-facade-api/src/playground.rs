@@ -162,18 +162,18 @@ mod tests {
             "callbackUrl",
         ] {
             assert!(serde_json::from_value::<CapabilityInput>(
-                json!({"deviceId":"lamp","capability":"state.brightness",key:"foreign"})
+                json!({"deviceId":"lamp","capability":"state.lightBrightness",key:"foreign"})
             )
             .is_err());
             assert!(serde_json::from_value::<EmptyInput>(json!({key:"foreign"})).is_err());
         }
         assert!(serde_json::from_value::<CapabilityInput>(
-            json!({"deviceId":"lamp","capability":"state.brightness","payload":null})
+            json!({"deviceId":"lamp","capability":"state.lightBrightness","payload":null})
         )
         .is_err());
         assert!(
             !serde_json::from_value::<TriggerEventInput>(
-                json!({"deviceId":"lamp","capability":"state.brightness"})
+                json!({"deviceId":"lamp","capability":"state.lightBrightness"})
             )
             .unwrap()
             .update_state

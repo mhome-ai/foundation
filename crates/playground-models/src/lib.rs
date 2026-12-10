@@ -466,11 +466,20 @@ pub fn with_attribute_capabilities(mut capabilities: Vec<String>) -> Vec<String>
 }
 
 const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
-    ("data.colorAttributes", &["state.color", "command.setColor"]),
-    ("data.brightnessAttributes", &["command.setBrightness"]),
     (
-        "data.colorTemperatureAttributes",
-        &["state.colorTemperature", "command.setColorTemperature"],
+        "data.lightColorAttributes",
+        &["state.lightColor", "command.setLightColor"],
+    ),
+    (
+        "data.lightBrightnessAttributes",
+        &["command.setLightBrightness"],
+    ),
+    (
+        "data.lightColorTemperatureAttributes",
+        &[
+            "state.lightColorTemperature",
+            "command.setLightColorTemperature",
+        ],
     ),
     (
         "data.humidistatAttributes",
@@ -607,23 +616,23 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
     }
     let values = match model_id {
         LIGHT_RGB_DIMMER_V1 => &[
-            "state.onOff",
-            "command.onOff",
-            "state.brightness",
-            "command.setBrightness",
-            "state.colorTemperature",
-            "command.setColorTemperature",
-            "state.color",
-            "command.setColor",
-            "data.colorAttributes",
-            "data.brightnessAttributes",
-            "data.colorTemperatureAttributes",
+            "state.lightOnOff",
+            "command.lightOnOff",
+            "state.lightBrightness",
+            "command.setLightBrightness",
+            "state.lightColorTemperature",
+            "command.setLightColorTemperature",
+            "state.lightColor",
+            "command.setLightColor",
+            "data.lightColorAttributes",
+            "data.lightBrightnessAttributes",
+            "data.lightColorTemperatureAttributes",
             "state.power",
             "state.energy",
         ][..],
         PLUG_ENERGY_V1 => &[
-            "state.onOff",
-            "command.onOff",
+            "state.powerOnOff",
+            "command.powerOnOff",
             "state.power",
             "state.energy",
         ][..],
@@ -680,8 +689,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "command.setFan",
         ][..],
         FAN_PURIFIER_V1 => &[
-            "state.onOff",
-            "command.onOff",
+            "state.powerOnOff",
+            "command.powerOnOff",
             "state.fan",
             "command.setFan",
             "state.airCompositionSensor",
@@ -965,16 +974,16 @@ pub fn project_state(
     }
 
     let report = match capability {
-        "state.onOff" => Ok(object_map(json!({
+        "state.lightOnOff" | "state.powerOnOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
         }))?),
-        "state.brightness" => Ok(object_map(json!({
+        "state.lightBrightness" => Ok(object_map(json!({
             "brightness": number_attr(attrs, "brightness")?
         }))?),
-        "state.colorTemperature" => Ok(object_map(json!({
+        "state.lightColorTemperature" => Ok(object_map(json!({
             "colorTemperature": number_attr(attrs, "colorTemperature")?
         }))?),
-        "state.color" => Ok(object_map(color_snapshot(attrs)?)?),
+        "state.lightColor" => Ok(object_map(color_snapshot(attrs)?)?),
         "state.power" => Ok(object_map(json!({
             "power": nullable_meter(attrs, "power", false)?
         }))?),
@@ -1157,13 +1166,13 @@ pub fn project_discovery(
         "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
             json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
         ),
-        "state.color" | "command.setColor" | "data.colorAttributes" => {
+        "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
         }
-        "command.setBrightness" | "data.brightnessAttributes" => {
+        "command.setLightBrightness" | "data.lightBrightnessAttributes" => {
             Ok(object_map(json!({"supportedSettings":[]}))?)
         }
-        "state.colorTemperature" | "command.setColorTemperature" => Ok(object_map(json!({
+        "state.lightColorTemperature" | "command.setLightColorTemperature" => Ok(object_map(json!({
             "supportedSettings": [],
             "min": number_attr(attrs, "minColorTemperature")?,
             "max": number_attr(attrs, "maxColorTemperature")?
@@ -1329,7 +1338,7 @@ fn apply_observed_payload_inner(
             "A button event requires occurred: true"
         );
     }
-    if capability == "state.color" {
+    if capability == "state.lightColor" {
         ensure!(
             payload
                 .keys()
@@ -1366,7 +1375,7 @@ fn apply_observed_payload_inner(
                 attrs.insert("mediaItems".to_string(), value.clone());
             }
         }
-        "state.onOff" => {
+        "state.lightOnOff" | "state.powerOnOff" => {
             let value = required_string(payload, "state")?;
             ensure!(
                 ["on", "off"].contains(&value.as_str()),
@@ -1374,11 +1383,11 @@ fn apply_observed_payload_inner(
             );
             attrs.insert("on".to_string(), Value::Bool(value == "on"));
         }
-        "state.brightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
-        "state.colorTemperature" => {
+        "state.lightBrightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
+        "state.lightColorTemperature" => {
             copy_payload_field(attrs, payload, "colorTemperature", "colorTemperature")?
         }
-        "state.color" => {
+        "state.lightColor" => {
             let color = light_color::from_hs(
                 required_number(payload, "hue")?,
                 required_number(payload, "saturation")?,
@@ -1611,7 +1620,9 @@ fn handle_command_inner(
     legacy_validation::command(capability, request)?;
     if matches!(
         capability,
-        "command.setColor" | "command.setBrightness" | "command.setColorTemperature"
+        "command.setLightColor"
+            | "command.setLightBrightness"
+            | "command.setLightColorTemperature"
     ) {
         if let Some(duration) = request.get("transitionDuration").filter(|v| !v.is_null()) {
             ensure!(
@@ -1631,10 +1642,11 @@ fn handle_command_inner(
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute"
         | "command.setCarbonMonoxideDetectorMute" => detector_command(attrs, capability, request),
-        "command.onOff" => set_on_off(attrs, request),
-        "command.setBrightness" => set_brightness(attrs, request),
-        "command.setColorTemperature" => set_color_temperature(attrs, request),
-        "command.setColor" => set_color(attrs, request),
+        "command.lightOnOff" => set_on_off(attrs, request, "state.lightOnOff"),
+        "command.powerOnOff" => set_on_off(attrs, request, "state.powerOnOff"),
+        "command.setLightBrightness" => set_brightness(attrs, request),
+        "command.setLightColorTemperature" => set_color_temperature(attrs, request),
+        "command.setLightColor" => set_color(attrs, request),
         "command.coverControl" => control_cover(attrs, request),
         "command.doorLock" => door_lock(attrs, request),
         "command.setFan" => set_fan(attrs, request),
@@ -1670,6 +1682,7 @@ fn speaker_set_audio_volume(
 fn set_on_off(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
+    state_capability: &'static str,
 ) -> Result<CommandOutcome> {
     let command = required_string(request, "command")?;
     let on = match command.as_str() {
@@ -1681,7 +1694,7 @@ fn set_on_off(
     if attrs.contains_key("power") {
         attrs.insert("power".to_string(), json!(if on { 8.0 } else { 0.0 }));
     }
-    projected_event(attrs, "state.onOff")
+    projected_event(attrs, state_capability)
 }
 
 fn set_brightness(
@@ -1691,7 +1704,7 @@ fn set_brightness(
     let brightness = required_number(request, "brightness")?;
     legacy_validation::number(&json!(brightness), 1., 100.)?;
     attrs.insert("brightness".to_string(), json!(brightness));
-    projected_event(attrs, "state.brightness")
+    projected_event(attrs, "state.lightBrightness")
 }
 
 fn set_color_temperature(
@@ -1709,7 +1722,7 @@ fn set_color_temperature(
     let value = required_number(request, "colorTemperature")?;
     legacy_validation::number(&json!(value), min, max)?;
     attrs.insert("colorTemperature".to_string(), json!(value));
-    projected_event(attrs, "state.colorTemperature")
+    projected_event(attrs, "state.lightColorTemperature")
 }
 
 fn color_snapshot(attrs: &Map<String, Value>) -> Result<Value> {
@@ -1752,7 +1765,7 @@ fn set_color(
     attrs.insert("colorHue".into(), json!(color.hue));
     attrs.insert("colorSaturation".into(), json!(color.saturation));
     attrs.insert("colorSnapshot".into(), color.snapshot());
-    projected_event(attrs, "state.color")
+    projected_event(attrs, "state.lightColor")
 }
 
 fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
@@ -2463,13 +2476,13 @@ mod tests {
         let mut attrs = default_attributes(model).unwrap();
         attrs.insert("colorHue".into(), Value::Null);
         assert_eq!(
-            project_state(model, &attrs, "state.color").unwrap(),
+            project_state(model, &attrs, "state.lightColor").unwrap(),
             light_color::unknown().as_object().unwrap().clone()
         );
         assert!(handle_command(
             model,
             &mut attrs,
-            "command.setColor",
+            "command.setLightColor",
             json!({"saturation":50}).as_object().unwrap()
         )
         .is_err());
@@ -2482,12 +2495,12 @@ mod tests {
             handle_command(
                 model,
                 &mut attrs,
-                "command.setColor",
+                "command.setLightColor",
                 req.as_object().unwrap(),
             )
             .unwrap();
             assert_eq!(attrs.get("brightness").cloned(), brightness);
-            let report = project_state(model, &attrs, "state.color").unwrap();
+            let report = project_state(model, &attrs, "state.lightColor").unwrap();
             assert_eq!(report.len(), 7);
             if req.get("x").is_some() {
                 assert_eq!(report["x"], 0.75);
@@ -2501,7 +2514,7 @@ mod tests {
         assert!(handle_command(
             model,
             &mut attrs,
-            "command.setColor",
+            "command.setLightColor",
             json!({"hue":120,"transitionDuration":{"_type":"Duration","value":1,"unit":"ms"}})
                 .as_object()
                 .unwrap()
@@ -2509,7 +2522,7 @@ mod tests {
         .is_err());
         assert_eq!(attrs, before);
         assert_eq!(
-            project_discovery(model, &attrs, "state.color", "$f1").unwrap()["supportedStates"],
+            project_discovery(model, &attrs, "state.lightColor", "$f1").unwrap()["supportedStates"],
             json!(["hs", "rgb", "xy"])
         );
     }
@@ -2843,12 +2856,12 @@ mod tests {
             handle_command(
                 model,
                 &mut attrs,
-                "command.setColor",
+                "command.setLightColor",
                 request.as_object().unwrap(),
             )
             .unwrap();
             assert_eq!(
-                json!(project_state(model, &attrs, "state.color").unwrap()),
+                json!(project_state(model, &attrs, "state.lightColor").unwrap()),
                 light_color::from_hs(
                     expected["hue"].as_f64().unwrap(),
                     expected["saturation"].as_f64().unwrap()
@@ -2867,7 +2880,7 @@ mod tests {
             assert!(handle_command(
                 model,
                 &mut attrs,
-                "command.setColor",
+                "command.setLightColor",
                 request.as_object().unwrap()
             )
             .is_err());
@@ -2878,7 +2891,7 @@ mod tests {
         assert!(handle_command(
             model,
             &mut attrs,
-            "command.setColor",
+            "command.setLightColor",
             json!({"saturation":20}).as_object().unwrap()
         )
         .is_err());
@@ -2989,8 +3002,8 @@ mod tests {
         for (model, capability, command, request) in [
             (
                 LIGHT_RGB_DIMMER_V1,
-                "state.colorTemperature",
-                "command.setColorTemperature",
+                "state.lightColorTemperature",
+                "command.setLightColorTemperature",
                 json!({"colorTemperature": 5000}),
             ),
             (
@@ -3158,7 +3171,7 @@ mod tests {
         apply_observed_payload(
             LIGHT_RGB_DIMMER_V1,
             &mut attrs,
-            "state.color",
+            "state.lightColor",
             &object_map(json!({
                 "hue": 180,
                 "saturation": 60
@@ -3173,12 +3186,51 @@ mod tests {
             Some(60.0)
         );
         assert_eq!(
-            project_state(LIGHT_RGB_DIMMER_V1, &attrs, "state.color")
+            project_state(LIGHT_RGB_DIMMER_V1, &attrs, "state.lightColor")
                 .unwrap()
                 .get("hue")
                 .and_then(Value::as_f64),
             Some(180.0)
         );
+    }
+
+    #[test]
+    fn light_and_power_on_off_stay_isolated_by_model() {
+        let mut light = default_attributes(LIGHT_RGB_DIMMER_V1).unwrap();
+        let outcome = handle_command(
+            LIGHT_RGB_DIMMER_V1,
+            &mut light,
+            "command.lightOnOff",
+            json!({"command": "on"}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert!(outcome.events.iter().any(|e| e.capability == "state.lightOnOff"));
+        assert!(handle_command(
+            LIGHT_RGB_DIMMER_V1,
+            &mut light,
+            "command.powerOnOff",
+            json!({"command": "off"}).as_object().unwrap(),
+        )
+        .is_err());
+
+        for model in [PLUG_ENERGY_V1, FAN_PURIFIER_V1] {
+            let mut device = default_attributes(model).unwrap();
+            let outcome = handle_command(
+                model,
+                &mut device,
+                "command.powerOnOff",
+                json!({"command": "on"}).as_object().unwrap(),
+            )
+            .unwrap();
+            assert!(outcome.events.iter().any(|e| e.capability == "state.powerOnOff"));
+            assert!(handle_command(
+                model,
+                &mut device,
+                "command.lightOnOff",
+                json!({"command": "off"}).as_object().unwrap(),
+            )
+            .is_err());
+        }
     }
     #[test]
     fn both_air_sensor_contracts_keep_their_own_catalogs_states_and_updates() {

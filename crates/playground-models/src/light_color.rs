@@ -43,7 +43,7 @@ fn enc(v: f64) -> f64 {
 fn compose(rgb: [f64; 3], hs: Option<(f64, f64)>, xy: Option<(f64, f64)>) -> Result<Color, String> {
     let peak = rgb.into_iter().fold(0., f64::max);
     if peak <= 0. {
-        return Err("Black RGB has no color; use onOff to turn the light off".into());
+        return Err("Black RGB has no color; use lightOnOff to turn the light off".into());
     }
     let [r, g, b] = rgb.map(|v| (v / peak).clamp(0., 1.));
     let d = 1. - r.min(g).min(b);

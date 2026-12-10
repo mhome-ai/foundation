@@ -8,7 +8,7 @@ The Facade owns the complete response: `spaceId`, `cardId`, `canvasId`, `title`,
 `primaryViewId` and `views: [{id, name, patternId}]`. Nullable fields are explicit.
 Views preserve order and identity. `patternId` uses the same canonical identifier
 as the Card DevKit and renderer binding. Blueprint IDs remain exact and case-sensitive
-(for example `basic.device.onoff_brightness_color`); there is no UI-base prefix.
+(for example `basic.device.light`); there is no UI-base prefix.
 Weather views use `basic.weather`; automation-only Cards expose a synthetic
 `automation` pattern without a view ID. Generic Widget data types use lowercase
 intrinsic IDs (`Number` → `number`, `Button` → `button`, `Select[]` → `select[]`),

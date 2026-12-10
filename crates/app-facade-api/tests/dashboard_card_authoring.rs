@@ -40,7 +40,7 @@ fn authoring_read_is_space_scoped_and_cannot_select_other_context() {
 fn authoring_response_preserves_patterns_in_both_presentations_and_rejects_resource_data() {
     let output = validator("output");
     for pattern in [
-        Some("basic.device.onoff_brightness_color"),
+        Some("basic.device.light"),
         Some("default.basic.weather"),
         Some("automation"),
         None,

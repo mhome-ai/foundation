@@ -13,7 +13,7 @@
     "overrides": [
       {
         "spaceId": "space-a",
-        "patternId": "basic.device.onoff_brightness_color",
+        "patternId": "basic.device.light",
         "installationId": "evening",
         "rendererId": "evening-light",
         "config": {
@@ -41,12 +41,7 @@
               "description": "Example light renderer.",
               "supportedPatterns": [
                 {
-                  "patternId": "basic.device.onoff_brightness_color",
-                  "contractId": "light",
-                  "contractVersion": 1
-                },
-                {
-                  "patternId": "basic.device.onoff_brightness_colorrgb",
+                  "patternId": "basic.device.light",
                   "contractId": "light",
                   "contractVersion": 1
                 }

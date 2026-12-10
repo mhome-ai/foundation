@@ -18,7 +18,7 @@ fn contracts_require_a_hub_and_space_read_authority() {
 #[test]
 fn input_selects_only_a_defined_source_without_injecting_versions_or_preview() {
     let request: ExportRequest =
-        serde_json::from_value(json!({"selected":["basic.device.command.onOff"]})).unwrap();
+        serde_json::from_value(json!({"selected":["basic.device.command.powerOnOff"]})).unwrap();
     request.validate().unwrap();
     for field in [
         "spaceId",
@@ -33,14 +33,14 @@ fn input_selects_only_a_defined_source_without_injecting_versions_or_preview() {
     }
     for selected in [
         vec![],
-        vec!["basic.device.command.onOff", "basic.device.command.onOff"],
+        vec!["basic.device.command.powerOnOff", "basic.device.command.powerOnOff"],
         vec!["basic.device.command.bad/name"],
     ] {
         let request: ExportRequest = serde_json::from_value(json!({"selected":selected})).unwrap();
         assert!(request.validate().is_err());
     }
     assert!(serde_json::from_value::<ExportRequest>(
-        json!({"selected":["basic.device.command.onOff"],"ifNoneMatch":"latest"})
+        json!({"selected":["basic.device.command.powerOnOff"],"ifNoneMatch":"latest"})
     )
     .unwrap()
     .validate()
@@ -72,7 +72,7 @@ fn source_is_explicit_and_rejects_arbitrary_channels() {
         json!({"snapshot":"forged"}),
     ] {
         assert!(serde_json::from_value::<ExportRequest>(
-            json!({"selected":["basic.device.command.onOff"],"source":source})
+            json!({"selected":["basic.device.command.powerOnOff"],"source":source})
         )
         .is_err());
     }

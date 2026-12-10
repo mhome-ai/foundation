@@ -82,7 +82,7 @@
         ],
         "capabilities": [
           {
-            "id": "basic.device.command.onOff",
+            "id": "basic.device.command.powerOnOff",
             "memberCount": 1
           }
         ],
@@ -155,7 +155,7 @@
               ],
               "capabilities": [
                 {
-                  "id": "basic.device.command.onOff",
+                  "id": "basic.device.command.powerOnOff",
                   "memberCount": 1
                 }
               ],
@@ -335,7 +335,7 @@
         ],
         "capabilities": [
           {
-            "id": "basic.device.command.onOff",
+            "id": "basic.device.command.powerOnOff",
             "memberCount": 1
           }
         ],
@@ -366,7 +366,7 @@
         ],
         "capabilities": [
           {
-            "id": "basic.device.command.onOff",
+            "id": "basic.device.command.powerOnOff",
             "memberCount": 1
           }
         ],
@@ -378,7 +378,7 @@
           }
         ],
         "visibleCapabilities": [
-          "basic.device.command.onOff"
+          "basic.device.command.powerOnOff"
         ]
       }
     }
@@ -444,7 +444,7 @@
         ],
         "capabilities": [
           {
-            "id": "basic.device.command.onOff",
+            "id": "basic.device.command.powerOnOff",
             "memberCount": 1
           }
         ],
@@ -504,7 +504,7 @@
         ],
         "capabilities": [
           {
-            "id": "basic.device.command.onOff",
+            "id": "basic.device.command.powerOnOff",
             "memberCount": 1
           }
         ],

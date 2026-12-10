@@ -48,7 +48,7 @@ pub(super) fn reading(
 ) -> Result<()> {
     let state = &out.get("state").cloned().unwrap_or(Value::Null);
     match cap {
-        "state.onOff" => choice(state, &["on", "off"])?,
+        "state.lightOnOff" | "state.powerOnOff" => choice(state, &["on", "off"])?,
         "state.contactSensor" => choice(state, &["open", "closed"])?,
         "state.doorLock" => choice(
             &out["lockState"],
@@ -65,14 +65,14 @@ pub(super) fn reading(
         "state.presence" => choice(state, &["present", "not present"])?,
         "state.water" => choice(state, &["dry", "wet"])?,
         "state.audioMute" => choice(state, &["mute", "unmute"])?,
-        "state.brightness" => number(&out["brightness"], 0., 100.)?,
+        "state.lightBrightness" => number(&out["brightness"], 0., 100.)?,
         "state.audioVolume" => number(&out["volume"], 0., 100.)?,
         "state.humidity" => number(&out["humidity"], 0., 100.)?,
         "state.illuminance" => number(&out["illuminanceLux"], 0., f64::MAX)?,
         "state.temperature" => {
             celsius(&out["temperature"])?;
         }
-        "state.colorTemperature" => number(
+        "state.lightColorTemperature" => number(
             &out["colorTemperature"],
             required_number(a, "minColorTemperature")?,
             required_number(a, "maxColorTemperature")?,
@@ -170,13 +170,14 @@ pub(super) fn reading(
 }
 pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
     let fields: &[&str] = match cap {
-        "command.onOff"
+        "command.lightOnOff"
+        | "command.powerOnOff"
         | "command.doorLock"
         | "command.setAudioMute"
         | "command.controlMediaPlayback" => &["command"],
-        "command.setBrightness" => &["brightness", "transitionDuration"],
-        "command.setColorTemperature" => &["colorTemperature", "transitionDuration"],
-        "command.setColor" => &[
+        "command.setLightBrightness" => &["brightness", "transitionDuration"],
+        "command.setLightColorTemperature" => &["colorTemperature", "transitionDuration"],
+        "command.setLightColor" => &[
             "hue",
             "saturation",
             "red",

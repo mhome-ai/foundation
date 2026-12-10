@@ -3,7 +3,7 @@
     {
       "name": "main definition",
       "value": {
-        "capabilityId": "basic.device.command.onOff",
+        "capabilityId": "basic.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -14,19 +14,19 @@
     {
       "name": "provider implementation",
       "value": {
-        "capabilityId": "hue.device.command.onOff",
+        "capabilityId": "hue.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
         "visibility": "full",
         "tag": "on/off",
-        "parentCapabilityId": "basic.device.command.onOff"
+        "parentCapabilityId": "basic.device.command.powerOnOff"
       }
     },
     {
       "name": "no primary tag",
       "value": {
-        "capabilityId": "basic.device.command.onOff",
+        "capabilityId": "basic.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -36,12 +36,12 @@
     {
       "name": "parent without tag",
       "value": {
-        "capabilityId": "hue.device.command.onOff",
+        "capabilityId": "hue.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
         "visibility": "full",
-        "parentCapabilityId": "basic.device.command.onOff"
+        "parentCapabilityId": "basic.device.command.powerOnOff"
       }
     },
     {
@@ -60,7 +60,7 @@
     {
       "name": "null tag",
       "value": {
-        "capabilityId": "basic.device.command.onOff",
+        "capabilityId": "basic.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -71,7 +71,7 @@
     {
       "name": "empty tag",
       "value": {
-        "capabilityId": "basic.device.command.onOff",
+        "capabilityId": "basic.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -82,7 +82,7 @@
     {
       "name": "partial ID",
       "value": {
-        "capabilityId": "command.onOff",
+        "capabilityId": "command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -93,19 +93,19 @@
     {
       "name": "obsolete definitionId",
       "value": {
-        "capabilityId": "basic.device.command.onOff",
+        "capabilityId": "basic.device.command.powerOnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
         "visibility": "full",
         "tag": "on/off",
-        "definitionId": "basic.device.command.onOff"
+        "definitionId": "basic.device.command.powerOnOff"
       }
     },
     {
       "name": "whitespace in ID",
       "value": {
-        "capabilityId": "basic.device.command.on Off",
+        "capabilityId": "basic.device.command.power OnOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",

@@ -27,15 +27,15 @@ fn shared_capability_corpus_round_trips() {
 #[test]
 fn parent_is_an_actual_override_not_self_or_an_unrelated_method() {
     let mut descriptor = CapabilityDescriptor {
-        capability_id: "provider.device.command.onOff".into(),
+        capability_id: "provider.device.command.powerOnOff".into(),
         kind: "COMMAND".into(),
         visibility: "full".into(),
         ..Default::default()
     };
     descriptor.parent_capability_id = Some(descriptor.capability_id.clone());
     assert!(descriptor.validate().is_err());
-    descriptor.parent_capability_id = Some("basic.device.state.onOff".into());
+    descriptor.parent_capability_id = Some("basic.device.state.powerOnOff".into());
     assert!(descriptor.validate().is_err());
-    descriptor.parent_capability_id = Some("basic.device.command.onOff".into());
+    descriptor.parent_capability_id = Some("basic.device.command.powerOnOff".into());
     assert!(descriptor.validate().is_ok());
 }
