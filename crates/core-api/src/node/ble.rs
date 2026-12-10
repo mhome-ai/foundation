@@ -426,8 +426,11 @@ fn require_positive_timeout(value: Option<u64>) -> Result<(), &'static str> {
 }
 
 fn require_listener_id(value: &str) -> Result<(), &'static str> {
-    if value.trim().is_empty() || value.len() > MAX_LISTENER_ID_LEN {
-        return Err("BLE listenerId must be 1..=128 non-blank bytes");
+    if value.is_empty()
+        || value.len() > MAX_LISTENER_ID_LEN
+        || !value.bytes().all(|b| b.is_ascii_graphic())
+    {
+        return Err("BLE listenerId must be 1..=128 printable ASCII non-whitespace bytes");
     }
     Ok(())
 }
@@ -641,5 +644,26 @@ mod tests {
         };
         assert_eq!(ev.listener_id(), "l1");
         assert_eq!(ev.session_id(), "11111111-1111-4111-8111-111111111111");
+        assert!(BleOpenRequest {
+            candidate_ref: "11111111-1111-4111-8111-111111111111".into(),
+            listener_id: " ".into(),
+            timeout_ms: None,
+        }
+        .validate()
+        .is_err());
+        assert!(BleOpenRequest {
+            candidate_ref: "11111111-1111-4111-8111-111111111111".into(),
+            listener_id: "é".repeat(64),
+            timeout_ms: None,
+        }
+        .validate()
+        .is_err());
+        assert!(BleOpenRequest {
+            candidate_ref: "11111111-1111-4111-8111-111111111111".into(),
+            listener_id: "a".repeat(128),
+            timeout_ms: None,
+        }
+        .validate()
+        .is_ok());
     }
 }

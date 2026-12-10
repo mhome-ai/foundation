@@ -256,4 +256,20 @@ test("Node BLE v1 conformance fixture passes strict AJV and enforces u16 manufac
   const oversizeHex = structuredClone(fixture);
   oversizeHex.opRequests[1].payload.operation.value = "ab".repeat(513);
   assert.equal(validate(oversizeHex), false, "write value > 1024 hex chars must be rejected");
+
+  const blankListenerId = structuredClone(fixture);
+  blankListenerId.openRequest.payload.listenerId = " ";
+  assert.equal(validate(blankListenerId), false, "blank listenerId must be rejected");
+
+  const nonAsciiListenerId = structuredClone(fixture);
+  nonAsciiListenerId.openRequest.payload.listenerId = "é".repeat(64);
+  assert.equal(validate(nonAsciiListenerId), false, "non-ASCII multibyte listenerId must be rejected");
+
+  const maxAsciiListenerId = structuredClone(fixture);
+  maxAsciiListenerId.openRequest.payload.listenerId = "a".repeat(128);
+  assert.equal(validate(maxAsciiListenerId), true, JSON.stringify(validate.errors));
+
+  const overMaxAsciiListenerId = structuredClone(fixture);
+  overMaxAsciiListenerId.openRequest.payload.listenerId = "a".repeat(129);
+  assert.equal(validate(overMaxAsciiListenerId), false, "listenerId > 128 ASCII bytes must be rejected");
 });
