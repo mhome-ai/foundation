@@ -1,157 +1,163 @@
 # Agent Context Inbox v1
 
-This is a shared contract for the Agent runtime, Core and Lion/Tiger. It is not an
-implemented message platform. Foundation supplies DTOs, validation, schemas and
-fixtures; consumers own persistence, subscriptions, ordering and model projection.
-Publishing this contract alone does not enable any product behavior.
+Foundation defines portable context values and the passive host Inbox transport.
+Agent owns reusable Inbox policy; Core and Tiger are its local and cloud hosts.
+Lion owns business mutations, recipient selection, authenticated routing, facts
+and cloud storage adapters. Publishing these contracts alone enables no behavior.
+
+## Passive notifications and user input
+
+A notification identifies changed sections. It is not an Agent command, user
+message, model instruction or execution request. It never resolves a model, starts
+or wakes a run, changes an in-flight tool batch, or requests a model-consumption
+receipt. Genuine user requests, steering and interaction answers are the only
+consumption boundaries. Notifications between user inputs may coalesce by section.
+
+At a user-input boundary the host captures hot and cold markers, reads only the
+changed business sections, freezes a complete snapshot, and conditionally saves
+that snapshot with its Thread input sequence. It clears only captured tokens after
+that save succeeds, then submits the ordinary user command with `ContextBoundary`.
+A token received during preparation remains pending for a subsequent user input.
+The host serializes preparation for a Thread; a storage revision conflict reloads
+and repeats user preparation, not passive notification delivery.
+
+This is lazy materialization of current facts. A notification token is not a
+historical value: if several mutations commit before the business read, the read
+may return their latest state. Once a user boundary has been prepared, neither a
+later notification nor replay of that user input may refill it from current facts.
+Runtime's user-input idempotency remains separate from notification coalescing.
+
+## Ownership, routing and cold storage
+
+The shared Agent component bounds hot memory by Thread count, estimated bytes and
+user activity. Notifications do not extend activity. Local Core can retain hot
+Threads between runs and persist evictions to its SQLite adapter.
+
+Cloud execution ownership is per dispatch, not permanent Thread affinity. Lion
+routes a notification to the authenticated Tiger session that currently owns the
+Thread, or records it in cold storage when no execution owner exists. Tiger must
+close hot admission and attempt to persist its remaining markers before normal
+execution-owner release. Notifications reaching a closing/already-closed hot
+entry take the cold-storage path. User inputs routed through another Lion are
+prepared only at the executing Tiger, after routing; Lion must not freeze context
+from an unrelated instance's memory.
+
+Late spill storage uses the independently stored Thread authority, without
+requiring the old dispatch to remain active. The authenticated connection and
+current Space lifecycle still apply. The store must not recreate an archived or
+deleted Thread. An old session cannot issue new storage RPCs on another session.
+Thread absence and authority mismatch must not become successful writes.
+
+All passive delivery and spill attempts are best effort. A crash can lose
+unpersisted hot markers. Bounded notification overflow, transport errors and
+storage write failures are observable drops, without retry loops or background
+reconciliation. Cold persisted markers survive process replacement. User
+preparation and existing Runtime checkpoint reliability retain their own failure
+semantics. No generic message bus, long-lived idle-cloud owner lease or exactly-once
+notification guarantee is introduced.
+
+## Host transport
+
+`wire::InboxMessage` is an independent, closed document carried on the existing
+authenticated host connection. It is separate from `Envelope`/`AgentCommand`.
+Its version, connection session and request identity bind all storage/fact replies
+to the original immutable request. Deployments bound frame sizes and pending RPCs;
+a request ID does not create a durable outbox or a retry policy.
+
+| Message | Direction | Meaning |
+| --- | --- | --- |
+| `notify` | Lion to owning Tiger | At most six section equality tokens; no reply, execution admission or LLM |
+| `load` / `loaded` | Host to storage / reply | Read durable prepared facts, sequence, CAS revision and cold markers; complete required subscriptions |
+| `refresh` / `refreshed` | Host to facts adapter / reply | Render host-selected changed sections under authenticated Thread authority |
+| `commit` / `committed` | Host to storage / reply | Atomically save the prepared boundary and remove captured cold markers if the loaded revision still matches |
+| `spill` / `stored` | Host to storage / reply | One storage attempt for evicted or released hot markers; reply means storage completion only |
+| `failed` | Storage/facts adapter to host | Failure of an RPC; never an acknowledgement or retry request for `notify` |
+
+`load`, `refresh` and `commit` require a live dispatch and independently verified
+stored actor. `loaded.refresh_all` covers first use and changes concurrent with
+subscription installation: register recipients before reading new facts, and only
+commit the registration version with successful prepared facts. A failed read or
+commit must not mark the one-time refresh complete. Personal/shared recipient
+partitions and mutation-to-section mappings belong to business adapters.
+
+The `revision` is an opaque nonnegative JSON-safe storage CAS number. `sequence`
+is the last prepared user input, not a source or notification counter. An unprepared
+Thread has sequence zero, no snapshot and `refresh_all=true`. For a batch of newly
+prepared steering inputs the host assigns ordered positive sequences and commits
+the final boundary. The store verifies authority, the expected revision, increasing
+sequence and captured-token removal in one transaction/CAS. A false `saved` result
+consumes nothing. Already admitted Runtime inputs retain their original boundaries.
+
+A `spill` merges only named sections into an existing Thread. `commit` removes only
+tokens equal to its captured values. Neither operation clears newer markers or
+unmentioned sections. Each token is 1-128 ASCII letters, digits or `._:-`; tokens
+have equality meaning only. Snapshot replies must match the request authority.
+Shape validation never substitutes for authentication, membership or a stored
+personal owner, especially for private Messaging surfaces that do not encode one.
 
 ## Stable model input
 
-`llm-api::CompletionRequest.static_prefix_messages` explicitly counts immutable
-leading System messages. `Some(0)` is meaningful. `None` preserves legacy requests;
-new Context-role input requires an explicit value. The Core/Node service carries
-the same value as `staticPrefixMessages`. All adapters must validate the layout.
+`llm-api::CompletionRequest.static_prefix_messages` counts immutable leading
+System messages. `Some(0)` is meaningful; `None` is retained for callers without
+context boundaries. Context-role input requires an explicit count. Core/Node
+transports carry `staticPrefixMessages`; adapters validate the layout.
 
-`MessageRole::Context` is canonical runtime-origin data at its exact history
-position, not a provider wire role, user turn or extra system authority. It holds
-nonblank text only, without tool calls, artifacts or continuation. Adapters lower
-it at that position using their supported wire representation. They must never
-hoist it into the static prefix, invent a model tool call or rewrite prior signed
-reasoning. A provider-specific user block does not become a canonical user turn.
-The fixed instructions explain the update convention. Business string values are
-data and must be safely encoded; their origin does not authorize arbitrary text
-to override policy, approvals or tool access.
+`MessageRole::Context` is runtime-origin data at its exact history position. It
+is not a provider wire role, user turn or extra system authority. It holds nonblank
+text only, without tool calls, artifacts or continuation. Adapters lower it at
+that position, never hoist it into the static prefix, invent a tool exchange or
+rewrite previous signed reasoning. Business strings remain encoded data and
+cannot override policy, approvals or tool access.
 
-Cache markers use the declared prefix boundary, not the last System message.
-Native tool definitions remain a separate input: activating a deferred Skill may
-change that prefix and require cache rebuilding. These contracts do not guarantee
-provider cache residency or a specific hit rate. Skill bodies enter history as
-real loader tool results, not Context messages or fabricated tool exchanges.
+Runtime appends changed facts immediately before the corresponding genuine user
+input. Passive arrivals alone never alter the running model/tool loop. Frozen
+approval arguments remain unchanged. Revocation and cancellation use their own
+live authorization/control paths and do not wait for a model to read a notice.
 
-## Snapshot authority and revisions
+Cache markers use the declared prefix boundary. Native tool definitions remain a
+separate input; changing them may rebuild that prefix. Deferred Skill bodies enter
+history through actual loader tool results. These contracts promise no particular
+provider-cache residency or hit rate.
 
-`ContextAuthority` includes the Space (and tenant when applicable) plus the data
-audience. Personal facts are restricted to that authenticated user on a personal
-surface. Group transcripts use Space-visible facts. This binding check is not
-membership authentication or tool authorization; consumers retain their live ACLs.
-Cache and storage keys include the whole authority, never just section/revision.
+## Snapshot and checkpoint data
 
-`ContextSnapshot` holds all six sections and a complete generation vector.
-`user_space`, `home_timezone` and `display_units` come from the same committed
-source snapshot. Empty section strings and empty unit maps are legitimate values.
-A failed read must not be converted to an empty successful snapshot.
+`ContextAuthority` includes Space, tenant where applicable, and personal/shared
+audience. Cache and storage keys include the whole authority. `ContextSnapshot`
+contains all six sections and a complete generation vector. The Home text,
+timezone and display units form one snapshot. Empty section values can be valid;
+a failed read must never become an empty successful snapshot.
 
-Section generation strings are opaque equality tokens. `ContextCursor` supplies
-ordering: an epoch and a nonnegative integer no larger than 2^53-1. The authority
-owner persists the sequence; it does not restart on each process start. Epochs
-cannot be ordered. Epoch replacement or an unavailable base requires explicit
-snapshot recovery rather than guessing that a newer-looking token is acceptable.
+Generation strings are opaque equality tokens. The snapshot cursor identifies
+prepared facts and must pass its existing shape validation; it does not imply an
+active source-update stream. `ContextBoundary` adds the positive Thread input
+sequence. Runtime checkpoints retain the effective snapshot and Skill activation
+for compaction and later runs. Thread history is the prompt journal; UI transcripts
+remain separate. Saving Inbox facts does not acknowledge model use.
 
-`ContextUpdate` is cumulative from one exact cursor to a later cursor in that
-epoch. Gaps are allowed only because the delta includes every section changed
-since that exact base. Changed generations require replacement values. Unchanged
-generations cannot carry different values. The Home triple is present together
-or absent together. Omitted/null optional fields mean absent; `""` and `{}` clear
-values. `apply_to` validates the entire transition before returning a new snapshot;
-it does not partially modify the base on failure.
+The previously published `ContextUpdate`, `ContextReceipt`, `context_update`
+command and `context_queued` disposition remain decodable v1 compatibility types.
+They are retired from this design: hosts must not send them for passive delivery,
+Runtime must not use them to schedule work, and owners must not maintain the old
+sequence/receipt delivery mechanism. Their retained validation protects old wire
+readers; it is not a second supported Inbox implementation or rollout switch.
 
-## Logical Inbox and input barriers
+## Conformance and rollout
 
-The owner can store one shared immutable snapshot per authority/version and keep
-Thread references and applied progress. It need not fan out full snapshots into
-every idle Thread. This contract intentionally specifies no tables, brokers,
-topic registry, generic subscriptions or cross-product event replay.
+The host Inbox schema/corpus are exported as `schemas.hostInbox` and
+`fixtures.hostInbox` in `@mhome/conversation-protocol`. Rust and strict AJV validate
+closed fields, bounded markers, snapshot/sequence shape and message variants.
+Typed validators additionally enforce reply kind, session/request correlation,
+private visibility and snapshot/request authority. Store conformance must verify
+independent ownership, conditional writes, non-resurrection and late spills.
 
-`ContextBoundary` captures a snapshot and a positive **Thread Inbox sequence** at
-admission into the ordered Runtime Inbox. The sequence is distinct from the
-authority cursor. The existing public waiting queue remains editable/reorderable
-until its owner claims a request for Runtime. The owner assigns this boundary
-at that handoff; this does not reorder already admitted Runtime inputs or change
-frozen execution settings. Consumers
-serialize Context updates and user inputs in the owner's accepted order. They
-must never refill an existing boundary from a later current-state lookup.
+Consumer acceptance must prove no model or business reads on notification, bounded
+hot memory, cold restart recovery, coalescing, captured-token preservation,
+subscription installation, failed-read preservation, prepared-input idempotency,
+normal owner release, late notification routing, cross-instance user routing,
+compaction, deferred Skills and unchanged approval arguments. Unit fixtures do not
+prove real database, transport, provider-cache or public-interface E2E behavior.
 
-For `Shanghai -> New York -> user U1 -> Tokyo`, coalescing can produce
-`New York -> U1 -> Tokyo`, never `Tokyo -> U1`. A user boundary freezes the previous
-coalescing interval. A pending model call, completed delivery and task result are
-also barriers; task results and user inputs are not state updates to coalesce.
-There is no globally ordered clock across unrelated authorities.
-
-Enqueue, each SteeringInput, QueuedRun and interaction resumption carry optional
-`context_boundary` for coordinated adoption. Once a Thread uses this protocol,
-Runtime must require boundaries for subsequent ordered inputs; absence cannot
-silently revert it to per-step loading. Legacy callers remain decodable while
-consumers are upgraded. No legacy field is aliased to a new Context boundary.
-
-The `context_update` Agent command is passive and bound to the authenticated live
-dispatch. It cannot carry a model plan, checkpoint recovery metadata or generation
-lookup request. Its snapshot contains everything necessary for consumption.
-`context_queued` acknowledges memory admission only. The owner retains durable
-pending state until checkpoint-coupled consumption succeeds. Lost notifications
-are repaired from that state when attaching/recovering the next dispatch.
-
-Idle updates do not start an LLM run or rewrite the Thread checkpoint/history.
-Before a new user input, Runtime appends preceding updates to the history tail.
-During a run it applies updates before the next model request, after the complete
-tool batch has settled. Updates cannot split a tool call/result group. An update
-arriving during a final answer does not by itself cause another model request.
-It remains pending for the next run.
-
-Normal updates neither cancel approvals nor change saved/approved arguments.
-They take effect after the saved tool batch finishes, before future model/tool
-work. Revocation and cancellation use existing control and authorization paths;
-they are not deferred until a model reads a Context message.
-
-## Durable consumption
-
-The Runtime checkpoint holds the effective snapshot, applied Inbox sequence and
-activated Skill state. Compaction and route changes reconstruct current facts and
-required Skill instructions from this state, not by interpreting user quotations.
-Thread history remains the prompt journal; UI transcripts remain separate.
-
-`ThreadCommit.context_receipt` must match a supplied durable event's receipt and
-be committed atomically with local control/history. Adapters validate this before
-commit using the actual ThreadKey; both event and recovery routing must match
-that key. Private Messaging surfaces do not encode a product user ID. Their
-storage adapter supplies the owner from the independently authenticated, stored
-Thread binding to `validate_context_receipt`; missing or mismatched ownership
-is an error, including on idle commits with no event or recovery context. Do not
-derive this owner from the receipt or the commit's claimed invocation. Client and
-Node surfaces can bind the owner from the actual key; an independently supplied
-owner must agree with it. These checks do not replace live membership/ACL checks.
-Runtime verifies the opaque checkpoint describes the same applied state.
-`ContextReceipt::validate_after` permits exact retries and coalesced sequence gaps,
-but rejects regression, changed authority and implicit epoch replacement.
-
-Cloud delivery carries the receipt in `DurableEvent`. Tiger first uploads the
-immutable checkpoint. Lion then conditionally selects the checkpoint head and
-commits consumption with its event receipt. Only that selection acknowledges the
-Inbox boundary. Upload completion or command admission never does. If an event
-is deduplicated, use the already selected receipt/head, not a new offered receipt.
-Stale dispatches/fences cannot acknowledge consumption. Lost ACKs retry with the
-same event identity; orphaned uploads do not advance the cursor.
-
-The snapshot-plus-subscription handshake must cover changes concurrent with
-attachment. A notification can be a hint, but durable pending state cannot rely
-solely on a best-effort in-memory or Redis publish.
-
-## Acceptance and consumer rollout
-
-Foundation tests cover the shared Rust/JSON/AJV corpus, closed fields, audience
-binding, generation/base checks, Home atomicity, passive command restrictions,
-input origin, receipt order/storage and static prefix layout. The npm descriptor
-exports `schemas.contextInbox`, `fixtures.contextInbox` and this contract for Java
-and JavaScript consumers. Relational rules (equal authority, matching generation,
-cursor ordering) require typed validation in addition to JSON Schema.
-
-After publication, consumer work must additionally prove: atomic snapshot and
-subscription; zero per-step and child-workflow context reads; coalescing barriers;
-idle/no-extra-LLM behavior; actual deferred tool execution; approval preservation;
-SQLite and S3/head/ACK crash windows; compaction/model changes; cross-node live
-delivery; and real local/cloud public-interface E2E. Fake fixtures do not prove
-those runtime, persistence, provider-cache or product behaviors.
-
-Keep Foundation's own internal path dependencies. Downstream registry pins and
-source overrides are not changed by this source stage. Publish the reviewed
-contracts and then explicitly synchronize consumers before their implementation
-and integration tests. No publication is authorized by this document.
+After publishing the contract, synchronize exact consumer dependencies before
+implementation validation. Remove Lion's Java hot cache, sweep timer and pre-route
+context preparation when Tiger owns the path; keep business subscriptions, facts
+and conditional cold storage. Do not run mixed owners as a compatibility fallback.

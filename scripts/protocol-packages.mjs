@@ -59,6 +59,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       suggestionExecution: "schema/execution/suggestion.v1.schema.json",
       lifecycle: "schema/execution/lifecycle.v1.schema.json",
       contextInbox: "schema/execution/context-inbox.v1.schema.json",
+      hostInbox: "schema/execution/host-inbox.v1.schema.json",
       podTalk: "schema/pod-talk.v1.schema.json",
     }),
     fixtures: Object.freeze({
@@ -67,6 +68,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       suggestionExecution: "fixtures/suggestion/conformance.json",
       lifecycle: "fixtures/lifecycle/conformance.json",
       contextInbox: "fixtures/context-inbox/conformance.json",
+      hostInbox: "fixtures/host-inbox/conformance.json",
     }),
   }),
   appFacade: Object.freeze({

@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mhome:conversation-api:host-inbox:v1",
+  "title": "Agent host passive Inbox transport v1",
+  "$ref": "#/$defs/inbox_message",
+  "$defs": {
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space",
+        "actor",
+        "surface_id",
+        "thread_id",
+        "run_id",
+        "operation_id",
+        "deadline_unix_ms",
+        "traceparent"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/actor"
+        },
+        "surface_id": {
+          "$ref": "#/$defs/conversation_surface"
+        },
+        "thread_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "run_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "deadline_unix_ms": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "traceparent": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space": {
+          "$ref": "#/$defs/space_context"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "client_id",
+        "credential_id"
+      ],
+      "properties": {
+        "client_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "principal": {
+          "$ref": "#/$defs/client_principal"
+        },
+        "credential_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "client_principal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "userId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "user"
+            },
+            "userId": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tenantId",
+            "spaceId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "space"
+            },
+            "tenantId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "spaceId": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        }
+      ]
+    },
+    "conversation_surface": {
+      "type": "string",
+      "pattern": "^cs1:(?:(?:cp|cg):[A-Za-z0-9_-]+|(?:mp|mg):[a-z0-9_]+:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)?)$"
+    },
+    "space_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant_id",
+        "space_id"
+      ],
+      "properties": {
+        "tenant_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "context_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space",
+        "audience"
+      ],
+      "properties": {
+        "space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space_id"
+          ],
+          "properties": {
+            "tenant_id": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "space_id": {
+              "type": "string",
+              "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+            }
+          }
+        },
+        "audience": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "space"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "user_id"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "user"
+                },
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "context_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "cursor",
+        "generation",
+        "context"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "cursor": {
+          "$ref": "#/$defs/context_cursor"
+        },
+        "generation": {
+          "$ref": "#/$defs/context_snapshot_generation"
+        },
+        "context": {
+          "$ref": "#/$defs/operational_context"
+        }
+      }
+    },
+    "context_cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epoch",
+        "sequence"
+      ],
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "context_snapshot_generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "user_space": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "identity": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "memory": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "integration_guide": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "installed_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "space_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "operational_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "home_timezone",
+        "display_units",
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "home_timezone": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "display_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "user_space": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "integration_guide": {
+          "type": "string"
+        },
+        "installed_integrations": {
+          "type": "string"
+        },
+        "space_integrations": {
+          "type": "string"
+        }
+      }
+    },
+    "context_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "snapshot"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot": {
+          "$ref": "#/$defs/context_snapshot"
+        }
+      }
+    },
+    "inbox_section": {
+      "enum": [
+        "home",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ]
+    },
+    "inbox_changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "home": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "identity": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "memory": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "integration_guide": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "installed_integrations": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        },
+        "space_integrations": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+        }
+      },
+      "maxProperties": 6
+    },
+    "inbox_nonempty_changes": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/inbox_changes"
+        },
+        {
+          "type": "object",
+          "minProperties": 1
+        }
+      ]
+    },
+    "inbox_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "surface_id",
+        "thread_id"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "surface_id": {
+          "$ref": "#/$defs/conversation_surface"
+        },
+        "thread_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "inbox_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "sequence",
+        "snapshot",
+        "pending",
+        "refresh_all"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "snapshot": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/context_snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pending": {
+          "$ref": "#/$defs/inbox_changes"
+        },
+        "refresh_all": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sequence": {
+                "const": 0
+              }
+            },
+            "required": [
+              "sequence"
+            ]
+          },
+          "then": {
+            "properties": {
+              "snapshot": {
+                "type": "null"
+              },
+              "refresh_all": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "snapshot": {
+                "$ref": "#/$defs/context_snapshot"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "inbox_payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "target",
+            "dispatch_id",
+            "changes"
+          ],
+          "properties": {
+            "type": {
+              "const": "notify"
+            },
+            "target": {
+              "$ref": "#/$defs/inbox_target"
+            },
+            "dispatch_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            },
+            "changes": {
+              "$ref": "#/$defs/inbox_nonempty_changes"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "dispatch_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "load"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "dispatch_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "state"
+          ],
+          "properties": {
+            "type": {
+              "const": "loaded"
+            },
+            "state": {
+              "$ref": "#/$defs/inbox_state"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "dispatch_id",
+            "previous",
+            "sections"
+          ],
+          "properties": {
+            "type": {
+              "const": "refresh"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "dispatch_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            },
+            "previous": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/context_snapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/inbox_section"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "snapshot"
+          ],
+          "properties": {
+            "type": {
+              "const": "refreshed"
+            },
+            "snapshot": {
+              "$ref": "#/$defs/context_snapshot"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "dispatch_id",
+            "expected_revision",
+            "captured",
+            "boundary"
+          ],
+          "properties": {
+            "type": {
+              "const": "commit"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "dispatch_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "captured": {
+              "$ref": "#/$defs/inbox_changes"
+            },
+            "boundary": {
+              "$ref": "#/$defs/context_boundary"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "saved"
+          ],
+          "properties": {
+            "type": {
+              "const": "committed"
+            },
+            "saved": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "target",
+            "changes"
+          ],
+          "properties": {
+            "type": {
+              "const": "spill"
+            },
+            "target": {
+              "$ref": "#/$defs/inbox_target"
+            },
+            "changes": {
+              "$ref": "#/$defs/inbox_nonempty_changes"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "stored"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "failed"
+            },
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+              "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+            }
+          }
+        }
+      ]
+    },
+    "inbox_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "agent_session_id",
+        "request_id",
+        "payload"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "agent_session_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]",
+          "description": "Contains a character outside Unicode White_Space and the byte order mark; explicit ranges keep validators consistent."
+        },
+        "payload": {
+          "$ref": "#/$defs/inbox_payload"
+        }
+      }
+    }
+  }
+}

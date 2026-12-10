@@ -9,6 +9,11 @@ pub use lifecycle::{
     MAX_MAINTENANCE_GENERATION, SpaceMaintenance,
 };
 
+mod inbox;
+pub use inbox::{
+    INBOX_VERSION, InboxChanges, InboxMessage, InboxPayload, InboxSection, InboxState, InboxTarget,
+};
+
 mod suggestion;
 pub use suggestion::{SuggestionFailure, SuggestionMessage, SuggestionPayload};
 

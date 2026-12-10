@@ -1,0 +1,1404 @@
+{
+  "valid": [
+    {
+      "name": "notify",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "load",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "load",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1"
+        }
+      }
+    },
+    {
+      "name": "loaded",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 3,
+            "sequence": 5,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            },
+            "pending": {
+              "home": "token-cold"
+            },
+            "refresh_all": false
+          }
+        }
+      }
+    },
+    {
+      "name": "first-load",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 0,
+            "sequence": 0,
+            "snapshot": null,
+            "pending": {},
+            "refresh_all": true
+          }
+        }
+      }
+    },
+    {
+      "name": "refresh",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "sections": [
+            "home"
+          ]
+        }
+      }
+    },
+    {
+      "name": "refreshed",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refreshed",
+          "snapshot": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "commit",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "commit",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "expected_revision": 3,
+          "captured": {
+            "home": "token-cold"
+          },
+          "boundary": {
+            "sequence": 5,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "committed",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "committed",
+          "saved": true
+        }
+      }
+    },
+    {
+      "name": "conflict",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "committed",
+          "saved": false
+        }
+      }
+    },
+    {
+      "name": "spill",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "spill",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "changes": {
+            "home": "token-spill"
+          }
+        }
+      }
+    },
+    {
+      "name": "stored",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "stored"
+        }
+      }
+    },
+    {
+      "name": "failed",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "failed",
+          "code": "UNAVAILABLE",
+          "message": "Storage unavailable"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown-envelope-field",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        },
+        "extra": true
+      }
+    },
+    {
+      "name": "unknown-payload-field",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          },
+          "llm_plan": {}
+        }
+      }
+    },
+    {
+      "name": "no-model-command",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "enqueue",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "wrong-version",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-session",
+      "value": {
+        "version": 1,
+        "agent_session_id": "",
+        "request_id": "request-1",
+        "payload": {
+          "type": "load",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1"
+        }
+      }
+    },
+    {
+      "name": "empty-request",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": " ",
+        "payload": {
+          "type": "load",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1"
+        }
+      }
+    },
+    {
+      "name": "empty-dispatch",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-thread",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": ""
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-changes",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {}
+        }
+      }
+    },
+    {
+      "name": "unknown-section",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "temperature": "t"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-token",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "oversize-token",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid-token",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "line\nbreak"
+          }
+        }
+      }
+    },
+    {
+      "name": "first-load-needs-refresh",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 0,
+            "sequence": 0,
+            "snapshot": null,
+            "pending": {},
+            "refresh_all": false
+          }
+        }
+      }
+    },
+    {
+      "name": "sequence-without-snapshot",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 0,
+            "sequence": 1,
+            "snapshot": null,
+            "pending": {},
+            "refresh_all": true
+          }
+        }
+      }
+    },
+    {
+      "name": "snapshot-without-sequence",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 3,
+            "sequence": 0,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            },
+            "pending": {
+              "home": "token-cold"
+            },
+            "refresh_all": false
+          }
+        }
+      }
+    },
+    {
+      "name": "unsafe-revision",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 9007199254740992,
+            "sequence": 5,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            },
+            "pending": {
+              "home": "token-cold"
+            },
+            "refresh_all": false
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-revision",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "commit",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "expected_revision": -1,
+          "captured": {
+            "home": "token-cold"
+          },
+          "boundary": {
+            "sequence": 5,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-refresh",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "sections": []
+        }
+      }
+    },
+    {
+      "name": "unknown-refresh",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "sections": [
+            "weather"
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-diagnostic",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "failed",
+          "code": "UNAVAILABLE",
+          "message": " "
+        }
+      }
+    },
+    {
+      "name": "stored-with-fields",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "stored",
+          "extra": true
+        }
+      }
+    },
+    {
+      "name": "unknown-authority",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              },
+              "extra": true
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-captured",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "commit",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "expected_revision": 3,
+          "boundary": {
+            "sequence": 5,
+            "snapshot": {
+              "authority": {
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                },
+                "audience": {
+                  "kind": "user",
+                  "user_id": "user-1"
+                }
+              },
+              "cursor": {
+                "epoch": "context-epoch-1",
+                "sequence": 2
+              },
+              "generation": {
+                "user_space": "scope-1",
+                "identity": "identity-1",
+                "memory": "memory-1",
+                "integration_guide": "guide-1",
+                "installed_integrations": "installed-1",
+                "space_integrations": "scope-integrations-1"
+              },
+              "context": {
+                "home_timezone": "Asia/Shanghai",
+                "display_units": {
+                  "temperature": "celsius"
+                },
+                "user_space": "Home: Shanghai",
+                "identity": "Helpful home assistant",
+                "memory": "Do not change the nursery lights.",
+                "integration_guide": "Use declared capabilities.",
+                "installed_integrations": "Example integration",
+                "space_integrations": "Home connection"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-snapshot",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "loaded",
+          "state": {
+            "revision": 0,
+            "sequence": 0,
+            "pending": {},
+            "refresh_all": true
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-previous",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "sections": [
+            "home"
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-refresh-section",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "sections": [
+            "home",
+            "home"
+          ]
+        }
+      }
+    }
+  ]
+}
