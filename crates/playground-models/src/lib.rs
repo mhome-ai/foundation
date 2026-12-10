@@ -1172,11 +1172,13 @@ pub fn project_discovery(
         "command.setLightBrightness" | "data.lightBrightnessAttributes" => {
             Ok(object_map(json!({"supportedSettings":[]}))?)
         }
-        "state.lightColorTemperature" | "command.setLightColorTemperature" => Ok(object_map(json!({
-            "supportedSettings": [],
-            "min": number_attr(attrs, "minColorTemperature")?,
-            "max": number_attr(attrs, "maxColorTemperature")?
-        }))?),
+        "state.lightColorTemperature" | "command.setLightColorTemperature" => {
+            Ok(object_map(json!({
+                "supportedSettings": [],
+                "min": number_attr(attrs, "minColorTemperature")?,
+                "max": number_attr(attrs, "maxColorTemperature")?
+            }))?)
+        }
         "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
             "supportedCommands": ["lock", "unlock", "unlatch"],
             "canGetDoorState": false,
@@ -1620,9 +1622,7 @@ fn handle_command_inner(
     legacy_validation::command(capability, request)?;
     if matches!(
         capability,
-        "command.setLightColor"
-            | "command.setLightBrightness"
-            | "command.setLightColorTemperature"
+        "command.setLightColor" | "command.setLightBrightness" | "command.setLightColorTemperature"
     ) {
         if let Some(duration) = request.get("transitionDuration").filter(|v| !v.is_null()) {
             ensure!(
@@ -3204,7 +3204,10 @@ mod tests {
             json!({"command": "on"}).as_object().unwrap(),
         )
         .unwrap();
-        assert!(outcome.events.iter().any(|e| e.capability == "state.lightOnOff"));
+        assert!(outcome
+            .events
+            .iter()
+            .any(|e| e.capability == "state.lightOnOff"));
         assert!(handle_command(
             LIGHT_RGB_DIMMER_V1,
             &mut light,
@@ -3222,7 +3225,10 @@ mod tests {
                 json!({"command": "on"}).as_object().unwrap(),
             )
             .unwrap();
-            assert!(outcome.events.iter().any(|e| e.capability == "state.powerOnOff"));
+            assert!(outcome
+                .events
+                .iter()
+                .any(|e| e.capability == "state.powerOnOff"));
             assert!(handle_command(
                 model,
                 &mut device,
