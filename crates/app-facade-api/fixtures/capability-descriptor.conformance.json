@@ -14,7 +14,7 @@
     {
       "name": "provider implementation",
       "value": {
-        "capabilityId": "mlinkHue.device.command.onOff",
+        "capabilityId": "hue.device.command.onOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",
@@ -36,7 +36,7 @@
     {
       "name": "parent without tag",
       "value": {
-        "capabilityId": "mlinkHue.device.command.onOff",
+        "capabilityId": "hue.device.command.onOff",
         "type": "COMMAND",
         "displayName": "Power on / off",
         "description": "Controls the device on/off state.",

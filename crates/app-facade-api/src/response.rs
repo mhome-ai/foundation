@@ -652,7 +652,7 @@ mod tests {
     #[test]
     fn device_discovery_keeps_parent_without_exposing_private_identity() {
         let rows = device_briefs(&json!({"devices":[{
-            "entityId":"d1", "integration":"mlinkShelly.device",
+            "entityId":"d1", "integration":"shelly.device",
             "parent":"shelly://aabbccddeeff", "setupStatus":"failed", "connectId":"node1",
             "manufacturerId":"shelly", "password":"secret"
         }, {"entityId":"g:1", "group":true}]}));
