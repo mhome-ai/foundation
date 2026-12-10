@@ -72,4 +72,18 @@ fn messaging_gateway_behavior_conformance_fixture_is_valid_and_manifest_linked()
         parse_messaging_command("/switch"),
         MessagingCommandParse::InvalidSwitch
     );
+
+    let inb15 = fixture["inboundTurnAndActionCases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["id"].as_str() == Some("INB-15"))
+        .expect("INB-15 case must exist");
+    assert_eq!(
+        inb15["scenario"].as_str(),
+        Some("turn_submit_error_retries_quietly_then_notifies_once_and_terminates")
+    );
+    assert_eq!(inb15["maxAttempts"].as_u64(), Some(3));
+    assert_eq!(inb15["expectError"].as_bool(), Some(false));
+    assert_eq!(inb15["expectedReplyCount"].as_u64(), Some(1));
 }

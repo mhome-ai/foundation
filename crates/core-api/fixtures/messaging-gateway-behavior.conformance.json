@@ -150,9 +150,11 @@
     },
     {
       "id": "INB-15",
-      "scenario": "turn_submit_error_notifies_user_and_propagates",
-      "expectError": true,
-      "expectedReply": "Unexpected agent error. Try again later."
+      "scenario": "turn_submit_error_retries_quietly_then_notifies_once_and_terminates",
+      "maxAttempts": 3,
+      "expectError": false,
+      "expectedReply": "Unexpected agent error. Try again later.",
+      "expectedReplyCount": 1
     },
     {
       "id": "INB-16",
