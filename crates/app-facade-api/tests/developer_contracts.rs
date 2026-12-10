@@ -33,7 +33,10 @@ fn input_selects_only_a_defined_source_without_injecting_versions_or_preview() {
     }
     for selected in [
         vec![],
-        vec!["basic.device.command.powerOnOff", "basic.device.command.powerOnOff"],
+        vec![
+            "basic.device.command.powerOnOff",
+            "basic.device.command.powerOnOff",
+        ],
         vec!["basic.device.command.bad/name"],
     ] {
         let request: ExportRequest = serde_json::from_value(json!({"selected":selected})).unwrap();
