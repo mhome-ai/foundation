@@ -259,5 +259,61 @@
       "mode": "persistent"
     },
     "now": 9000000000000
+  },
+  {
+    "name": "persistent carbon monoxide hazard",
+    "score": 74,
+    "reasonCode": "device.carbonMonoxideDetected",
+    "eligible": true,
+    "association": {
+      "kind": "household"
+    },
+    "userId": "me",
+    "time": {
+      "mode": "persistent"
+    },
+    "now": 9000000000000
+  },
+  {
+    "name": "device maintenance required",
+    "score": 25,
+    "reasonCode": "device.maintenanceRequired",
+    "eligible": true,
+    "association": {
+      "kind": "household"
+    },
+    "userId": "me",
+    "time": {
+      "mode": "persistent"
+    },
+    "now": 1000000
+  },
+  {
+    "name": "task manual recovery",
+    "score": 59,
+    "reasonCode": "task.manualRecovery",
+    "eligible": true,
+    "association": {
+      "kind": "household"
+    },
+    "userId": "me",
+    "time": {
+      "mode": "persistent"
+    },
+    "now": 1000000
+  },
+  {
+    "name": "system manual recovery",
+    "score": 59,
+    "reasonCode": "system.manualRecovery",
+    "eligible": true,
+    "association": {
+      "kind": "household"
+    },
+    "userId": "me",
+    "time": {
+      "mode": "persistent"
+    },
+    "now": 1000000
   }
 ]

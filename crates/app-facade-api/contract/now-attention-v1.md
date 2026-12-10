@@ -40,10 +40,20 @@ Without it, pending Dialogs use household association and a 15-minute half-life.
 Task failure, notification priority and schedule trigger times are not inferred
 as user-decision facts.
 
-Standard device facts currently cover `state.water` (`wet` / `dry`) and
-`state.smokeDetector.alarmState` (`detected` / `clear`). Other readings, including unknown/testing,
-do not create an incident and do not resolve an existing incident. The small
-retained device projection preserves the episode across restarts and Space
+Standard device facts cover safety alarms (`state.water` `wet`/`dry`,
+`state.smokeDetector` `alarmState` `detected`/`clear`, and
+`state.carbonMonoxideDetector` `alarmState` `detected`/`clear`) and explicit
+device maintenance conditions (`state.waterTank` `state` `critical`/`normal`,
+`state.vacuum` `state` `error` vs healthy operating states normalized to
+`normal`, and detector diagnostics on `state.smokeDetector` and
+`state.carbonMonoxideDetector` where `faultState == "fault"`,
+`serviceState == "expired"`, or `contaminationState == "critical"` map to
+`maintenance` vs explicitly healthy diagnostics normalized to `normal`). Other
+readings, including `warning`/`unknown`/`testing`, do not create an incident and
+do not resolve an existing incident. Detector maintenance observations use a
+separate optional `condition: "maintenance"` record (`device:<entityId>:<capabilityId>:maintenance`)
+so safety alarms and maintenance issues never overwrite each other. The small
+retained device projection preserves each episode across restarts and Space
 execution-mode migration. Its CAS revision is owned by Attention, independent of rebuildable Twin cache
 counters. Source ingestion persists a bounded set of ordered facts before
 replacing the Twin cache: latest report, latest detection and latest explicit
@@ -57,10 +67,25 @@ List reconciliation only bootstraps an absent source record from canonical Twin
 state, including retained-history recovery; a live source record wins a racing
 bootstrap. Afterwards the durable source facts own lifecycle state. Device
 metadata and retained episodes cover cold/missing caches. The portable Attention
-payload contains `entityId`, `capabilityId`, and nullable `latest`, `detected`,
-`cleared` observations (`sequence`, `timestamp`, `value`). Imports preserve the
-source sequence floor as well as the separate CAS revision. This keeps source
-ordering valid after a restart, a cache rebuild and execution-mode migration.
+payload contains `entityId`, `capabilityId`, optional `condition` (omitted for
+the primary condition; `"maintenance"` for detector maintenance diagnostics),
+and nullable `latest`, `detected`, `cleared` observations (`sequence`,
+`timestamp`, `value`). Imports preserve the source sequence floor as well as the
+separate CAS revision. This keeps source ordering valid after a restart, a cache
+rebuild and execution-mode migration.
+
+Additional live Space-owned recovery adapters read directly from authoritative
+persisted stores without inventing secondary queues:
+- `task.manualRecovery` (`source.kind: "automation"`, `source.id: "<automationId>"`):
+  persisted incomplete Automation mutations (`RunLifecycle` pending `create`,
+  `update`, or `delete` markers, i.e. `saveIncomplete`), excluding internal
+  Group projection automations. Ordinary failed executions remain ineligible.
+  Completion or deletion clears the marker and immediately removes the item.
+- `system.manualRecovery` (`source.kind: "integration"`, `source.id: "<integrationId>"`):
+  persisted broken Integration connections (`ConnectInfo` statuses
+  `disconnect_remote_failed`, `disconnect_local_failed`, `cleanup_pending`, or
+  `unavailable`). Normal `active` and in-flight `disconnecting` connections
+  remain ineligible. Reconnecting or finishing cleanup clears the item.
 
 All timestamps are epoch milliseconds. `sourceUpdatedAt` is the underlying
 state-change timestamp, not a heartbeat or proof of current connectivity.

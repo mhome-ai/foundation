@@ -12,6 +12,7 @@
     "schedule.decisionRequired": { "impact": 0.4, "necessity": 1.0 },
     "device.waterDetected": { "impact": 1.0, "necessity": 0.8 },
     "device.smokeDetected": { "impact": 1.0, "necessity": 0.8 },
+    "device.carbonMonoxideDetected": { "impact": 1.0, "necessity": 0.8 },
     "device.maintenanceRequired": { "impact": 0.2, "necessity": 0.5 },
     "system.manualRecovery": { "impact": 0.7, "necessity": 0.8 }
   }

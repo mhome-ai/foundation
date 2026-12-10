@@ -134,7 +134,9 @@
         "kind": {
           "enum": [
             "dialog",
-            "device"
+            "device",
+            "automation",
+            "integration"
           ]
         },
         "id": {

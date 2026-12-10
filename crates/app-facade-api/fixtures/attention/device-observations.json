@@ -331,5 +331,296 @@
         "value": "clear"
       }
     }
+  },
+  {
+    "name": "carbon monoxide alarm survives unknown until clear",
+    "capabilityId": "basic.device.state.carbonMonoxideDetector",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "detected"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      }
+    ],
+    "active": true,
+    "reasonCode": "device.carbonMonoxideDetected",
+    "verificationRequired": true,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.carbonMonoxideDetector",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "detected"
+      },
+      "cleared": null
+    }
+  },
+  {
+    "name": "water tank warning alone does not create maintenance incident",
+    "capabilityId": "basic.device.state.waterTank",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "warning"
+      }
+    ],
+    "active": false,
+    "verificationRequired": false,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 1000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.waterTank",
+      "latest": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "warning"
+      },
+      "detected": null,
+      "cleared": null
+    }
+  },
+  {
+    "name": "water tank critical persists across warning until normal",
+    "capabilityId": "basic.device.state.waterTank",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "critical"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "warning"
+      }
+    ],
+    "active": true,
+    "reasonCode": "device.maintenanceRequired",
+    "verificationRequired": true,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.waterTank",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "warning"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "critical"
+      },
+      "cleared": null
+    }
+  },
+  {
+    "name": "water tank normal clears critical maintenance incident",
+    "capabilityId": "basic.device.state.waterTank",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "critical"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    ],
+    "active": false,
+    "verificationRequired": false,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.waterTank",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "critical"
+      },
+      "cleared": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    }
+  },
+  {
+    "name": "vacuum error persists across unknown until normal",
+    "capabilityId": "basic.device.state.vacuum",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "error"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      }
+    ],
+    "active": true,
+    "reasonCode": "device.maintenanceRequired",
+    "verificationRequired": true,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.vacuum",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "error"
+      },
+      "cleared": null
+    }
+  },
+  {
+    "name": "vacuum normal clears error maintenance incident",
+    "capabilityId": "basic.device.state.vacuum",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "error"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    ],
+    "active": false,
+    "verificationRequired": false,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.vacuum",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "error"
+      },
+      "cleared": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    }
+  },
+  {
+    "name": "smoke detector maintenance track persists across unknown",
+    "capabilityId": "basic.device.state.smokeDetector",
+    "condition": "maintenance",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "maintenance"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      }
+    ],
+    "active": true,
+    "reasonCode": "device.maintenanceRequired",
+    "verificationRequired": true,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.smokeDetector",
+      "condition": "maintenance",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "unknown"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "maintenance"
+      },
+      "cleared": null
+    }
+  },
+  {
+    "name": "carbon monoxide detector maintenance clears on normal",
+    "capabilityId": "basic.device.state.carbonMonoxideDetector",
+    "condition": "maintenance",
+    "observations": [
+      {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "maintenance"
+      },
+      {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    ],
+    "active": false,
+    "verificationRequired": false,
+    "episodeClearSequence": 0,
+    "sourceUpdatedAt": 2000,
+    "persisted": {
+      "entityId": "sensor",
+      "capabilityId": "basic.device.state.carbonMonoxideDetector",
+      "condition": "maintenance",
+      "latest": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      },
+      "detected": {
+        "sequence": 1,
+        "timestamp": 1000,
+        "value": "maintenance"
+      },
+      "cleared": {
+        "sequence": 2,
+        "timestamp": 2000,
+        "value": "normal"
+      }
+    }
   }
 ]
