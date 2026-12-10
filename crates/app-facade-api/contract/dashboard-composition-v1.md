@@ -1,5 +1,51 @@
 # Canvas layout and card composition
 
+## Blueprint presentation and collection commands
+
+Composition items may carry `presentation: {mode, blueprintId, roles, gridSizes,
+fusionSizes}`. Roles bind exact `cardId`/`viewId` pairs covering every member once.
+`gridSizes` and `fusionSizes` preserve independent sm/md/lg widths/heights; active
+root `layouts` remain the only placement authority. Grid members are validated
+against gridSizes while fusion is active. Missing presentation retains Grid.
+The initial templates accept only ordinary logical-device Cards, excluding
+business Group Cards. Offline observations never change template selection.
+
+Creation selects a unique full-coverage template and unique role assignment or
+keeps Grid. Explicit `/app/dashboard/canvas/composition/presentation/update`
+takes `{canvasId, compositionId, expectedRevision, mode}` and returns the ordinary
+layout snapshot. Switching to Grid restores saved grid size at the current anchor,
+or finds a nearby free placement without moving other roots. Ungroup and one-leaf
+cleanup use the same collision-safe recovery. Copy remaps Card references in roles;
+move keeps them. Changed primary views invalidate bindings. Missing templates or
+renderers show a generic member entry at the active size; reads never resize or
+rewrite saved Canvas layout. Re-entering fusion validates the current definitions.
+
+`/app/dashboard/canvas/composition/command` takes `{canvasId, compositionId,
+action: "setPower", power: boolean}` or `{canvasId, compositionId,
+action: "setBrightness", brightness: number}` (1..100). It requires Space write
+authority but no Canvas expectedRevision: it snapshots and validates current
+membership/binding, permissions and supported commands before dispatch. The server
+deduplicates actual entity/capability targets; ordinary on/off members are skipped
+for brightness, never switched as a side effect. No business Group is created.
+Each eligible member passes its normal command checks and routing. Member failures
+do not erase independent outcomes. No automatic retry or cross-device rollback.
+
+Output is `{spaceId, canvasId, compositionId, outcome, members}` where outcome is
+`complete`, `partial` or `failed`, and each member includes `{cardId, viewId,
+entityId, outcome: dispatched|failed|skipped, reason?}`. Unsupported members and
+duplicate targets are explicit skips; required authorization/shared-read errors
+fail before fan-out. `dispatched` means command acceptance, not observed physical
+effect. Current state always comes from actual member reports. Only all members
+confirmed on selects the off target; mixed/off/unknown selects on. Brightness
+targets the currently supported dimmable cohort. Read summaries are UI projections,
+not persisted Twin state or combined History/Automation ownership.
+
+The V3 UI uses arithmetic mean with a secondary min/max range over readable
+supported observations (zero retained, unknown omitted and diagnosed). Presence
+and motion remain distinct source semantics; motion inactivity never means absent.
+History trends use per-source observations, displaying gaps and incomplete coverage
+honestly; unavailable history leaves the current mean/range visible.
+
 Canvas owns one versioned layout document for every Dashboard placement. Card
 bodies own content, views, business references and size-only `defaultSizes`.
 `cardIds`, absolute leaf positions and parent membership are read projections,

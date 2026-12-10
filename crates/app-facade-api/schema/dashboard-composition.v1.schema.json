@@ -426,6 +426,110 @@
           }
         }
       ]
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvasId",
+        "compositionId",
+        "expectedRevision",
+        "mode"
+      ],
+      "properties": {
+        "canvasId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "compositionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "mode": {
+          "enum": [
+            "grid",
+            "blueprint"
+          ]
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvasId",
+        "compositionId",
+        "action"
+      ],
+      "properties": {
+        "canvasId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "compositionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "action": {
+          "enum": [
+            "setPower",
+            "setBrightness"
+          ]
+        },
+        "power": {
+          "type": "boolean"
+        },
+        "brightness": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "action": {
+              "const": "setPower"
+            }
+          },
+          "required": [
+            "power"
+          ],
+          "not": {
+            "required": [
+              "brightness"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "setBrightness"
+            }
+          },
+          "required": [
+            "brightness"
+          ],
+          "not": {
+            "required": [
+              "power"
+            ]
+          }
+        }
+      ]
     }
   }
 }

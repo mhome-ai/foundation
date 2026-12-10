@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.205.0",
+  "contractVersion": "1.206.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -509,7 +509,9 @@
       "requestTargets": [
         "/app/dashboard/canvas/composition/create",
         "/app/dashboard/canvas/composition/ungroup",
-        "/app/dashboard/canvas/composition/layout/update"
+        "/app/dashboard/canvas/composition/layout/update",
+        "/app/dashboard/canvas/composition/presentation/update",
+        "/app/dashboard/canvas/composition/command"
       ]
     },
     "agentConversation": {

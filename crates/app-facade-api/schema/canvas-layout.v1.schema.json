@@ -72,6 +72,9 @@
                 "items": {
                   "$ref": "#/definitions/member"
                 }
+              },
+              "presentation": {
+                "$ref": "#/definitions/presentation"
               }
             }
           }
@@ -148,6 +151,202 @@
         },
         "layouts": {
           "$ref": "#/definitions/profiles"
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "blueprintId",
+        "roles",
+        "gridSizes",
+        "fusionSizes"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "grid",
+            "blueprint"
+          ]
+        },
+        "blueprintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cardId",
+                "viewId"
+              ],
+              "properties": {
+                "cardId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S(?:.*\\S)?$"
+                },
+                "viewId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S(?:.*\\S)?$"
+                }
+              }
+            }
+          }
+        },
+        "gridSizes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "properties": {
+            "sm": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            },
+            "md": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            },
+            "lg": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            }
+          }
+        },
+        "fusionSizes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "properties": {
+            "sm": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            },
+            "md": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            },
+            "lg": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "w",
+                "h"
+              ],
+              "properties": {
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            }
+          }
         }
       }
     }

@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.205.0",
+  "contractVersion": "1.206.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -413,7 +413,9 @@
     "/app/playground/command/invoke": "spaceManage",
     "/app/playground/clock/advance": "spaceManage",
     "/app/playground/capability/get": "spaceRead",
-    "/app/reference/resolve": "spaceRead"
+    "/app/reference/resolve": "spaceRead",
+    "/app/dashboard/canvas/composition/presentation/update": "spaceWrite",
+    "/app/dashboard/canvas/composition/command": "spaceWrite"
   },
   "nodePrefix": "/app/plugin/",
   "serviceOperations": [
