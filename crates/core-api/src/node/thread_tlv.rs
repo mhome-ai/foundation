@@ -20,8 +20,8 @@ pub const MIN_24GHZ_CHANNEL: u8 = 11;
 pub const MAX_24GHZ_CHANNEL: u8 = 26;
 pub const BROADCAST_PAN_ID: u16 = 0xFFFF;
 /// Default 2.4 GHz IEEE 802.15.4 channel mask (channels 11..=26) in big-endian bit order.
-/// OpenThread bit 31 = channel 0, bit (31 - ch) = channel `ch`, so channels 11..=26 = 0x001fff00.
-pub const DEFAULT_24GHZ_CHANNEL_MASK: u32 = 0x001f_ff00;
+/// OpenThread bit 31 = channel 0, bit (31 - ch) = channel `ch`, so channels 11..=26 = 0x001fffe0.
+pub const DEFAULT_24GHZ_CHANNEL_MASK: u32 = 0x001f_ffe0;
 
 /// MeshCoP Operational Dataset TLV type IDs (`openthread/dataset.h`).
 pub mod tlv_type {
@@ -583,6 +583,19 @@ mod tests {
 
         let parsed = parse_border_router_active_dataset_hex(&built.canonical_hex()).unwrap();
         assert_eq!(parsed, built);
+    }
+
+    #[test]
+    fn default_channel_mask_accepts_every_24ghz_channel_11_through_26() {
+        for ch in MIN_24GHZ_CHANNEL..=MAX_24GHZ_CHANNEL {
+            let mut input = sample_input();
+            input.channel = ch;
+            let built = input.build().unwrap_or_else(|err| {
+                panic!("channel {ch} must be allowed by DEFAULT_24GHZ_CHANNEL_MASK: {err}")
+            });
+            assert_eq!(built.summary.channel, ch);
+        }
+        assert_eq!(DEFAULT_24GHZ_CHANNEL_MASK.count_ones(), 16);
     }
 
     #[test]

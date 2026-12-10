@@ -19,7 +19,7 @@
         "ticks": 0,
         "authoritative": false
       },
-      "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+      "datasetDigest": "6ac1285a6f262c362e42dc805fa9a667ae8372494eaa29bd1db697a97f4c2a7c",
       "completeForBorderRouter": true
     },
     "boundRouterCount": 1,
@@ -37,7 +37,7 @@
         "attached": true,
         "role": "leader",
         "convergence": "aligned",
-        "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+        "datasetDigest": "6ac1285a6f262c362e42dc805fa9a667ae8372494eaa29bd1db697a97f4c2a7c",
         "omrPrefixes": [
           "fd11:2233:4455:1::/64"
         ],
@@ -86,7 +86,7 @@
     "channel": 15
   },
   "importInput": {
-    "operationalDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fff00",
+    "operationalDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fffe0",
     "replaceExisting": false,
     "applyToMismatchedRouters": false
   },
@@ -96,7 +96,7 @@
   },
   "exportInput": {},
   "exportResult": {
-    "operationalDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fff00",
+    "operationalDatasetHex": "000300000f0102123402081122334455667788030f4d656f775468726561642d313233340410aabbccddeeff00112233445566778899051000112233445566778899aabbccddeeff0708fddead00beef00000c0402a0fff80e08000000000001000035060004001fffe0",
     "summary": {
       "networkName": "MeowThread-1234",
       "extendedPanId": "1122334455667788",
@@ -108,7 +108,7 @@
         "ticks": 0,
         "authoritative": false
       },
-      "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+      "datasetDigest": "6ac1285a6f262c362e42dc805fa9a667ae8372494eaa29bd1db697a97f4c2a7c",
       "completeForBorderRouter": true
     },
     "source": "managed",
@@ -135,7 +135,7 @@
           "ticks": 0,
           "authoritative": false
         },
-        "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+        "datasetDigest": "6ac1285a6f262c362e42dc805fa9a667ae8372494eaa29bd1db697a97f4c2a7c",
         "completeForBorderRouter": true
       },
       "boundRouterCount": 1,
@@ -153,7 +153,7 @@
           "attached": true,
           "role": "leader",
           "convergence": "aligned",
-          "datasetDigest": "12a401de151d66eab85e0c181ae6a9545f62913dd195052f76af8ad5eded58b2",
+          "datasetDigest": "6ac1285a6f262c362e42dc805fa9a667ae8372494eaa29bd1db697a97f4c2a7c",
           "omrPrefixes": [
             "fd11:2233:4455:1::/64"
           ],
