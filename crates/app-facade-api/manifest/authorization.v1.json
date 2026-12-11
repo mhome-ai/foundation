@@ -415,7 +415,11 @@
     "/app/playground/capability/get": "spaceRead",
     "/app/reference/resolve": "spaceRead",
     "/app/dashboard/canvas/composition/presentation/update": "spaceWrite",
-    "/app/dashboard/canvas/composition/command": "spaceWrite"
+    "/app/dashboard/canvas/composition/command": "spaceWrite",
+    "/app/dashboard/canvas/collection/recommendations/get": "spaceRead",
+    "/app/dashboard/canvas/collection/create": "spaceWrite",
+    "/app/dashboard/canvas/collection/update": "spaceWrite",
+    "/app/dashboard/canvas/collection/delete": "spaceWrite"
   },
   "nodePrefix": "/app/plugin/",
   "serviceOperations": [

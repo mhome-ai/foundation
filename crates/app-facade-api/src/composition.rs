@@ -378,3 +378,7 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
         })
     }
 }
+
+#[path = "collection_panel.rs"]
+mod collection_panel;
+pub use collection_panel::*;

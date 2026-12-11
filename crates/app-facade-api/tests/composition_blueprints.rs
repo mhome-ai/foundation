@@ -136,3 +136,87 @@ fn saved_presentation_keeps_two_independent_sizes_and_exact_role_identity() {
     invalid["gridSizes"].as_object_mut().unwrap().remove("md");
     assert!(!validator.is_valid(&invalid));
 }
+
+#[test]
+fn dynamic_scope_is_closed_and_exclusions_are_exact_identity_sets() {
+    for scope in [
+        json!({"kind":"space"}),
+        json!({"kind":"room","roomId":"living"}),
+    ] {
+        let parsed: CollectionScope = serde_json::from_value(scope.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), scope);
+    }
+    for scope in [
+        json!({"kind":"space","roomId":"r"}),
+        json!({"kind":"room"}),
+        json!({"kind":"room","roomId":" "}),
+        json!({"kind":"other"}),
+    ] {
+        assert!(serde_json::from_value::<CollectionScope>(scope).is_err());
+    }
+    assert_eq!(
+        normalize_exclusions(&["b".into(), "a".into()]).unwrap(),
+        vec!["a", "b"]
+    );
+    for ids in [
+        vec!["".into()],
+        vec!["a".into(), "a".into()],
+        vec![" a".into()],
+    ] {
+        assert!(normalize_exclusions(&ids).is_err());
+    }
+    assert!(validate_collection_rule(
+        "basic.device.composition.lights",
+        &CollectionScope::Space {},
+        &[]
+    )
+    .is_ok());
+    assert!(validate_collection_rule("bad", &CollectionScope::Space {}, &[]).is_err());
+    for target in [COLLECTION_CREATE, COLLECTION_UPDATE, COLLECTION_DELETE] {
+        assert_eq!(
+            app_facade_api::authorization::required(target),
+            Some(app_facade_api::authorization::OperationPolicy::SpaceWrite)
+        );
+    }
+    assert_eq!(
+        app_facade_api::authorization::required(COLLECTION_RECOMMENDATIONS),
+        Some(app_facade_api::authorization::OperationPolicy::SpaceRead)
+    );
+}
+#[test]
+fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let rect = json!({"x":0,"y":0,"w":2,"h":3});
+    let layouts = json!({"sm":rect,"md":rect,"lg":rect});
+    let item = json!({"kind":"collection","id":"collection-1","blueprintId":"basic.device.composition.lights","scope":{"kind":"space"},"layouts":layouts});
+    assert!(validator.is_valid(&json!({"schemaVersion":1,"items":[item]})));
+    for (key, value) in [
+        ("id", json!("")),
+        ("blueprintId", json!("bad")),
+        ("excludeEntityIds", json!(["x", "x"])),
+        ("members", json!([])),
+        ("presentation", json!({})),
+        ("title", json!("x".repeat(513))),
+    ] {
+        let mut bad = item.clone();
+        bad[key] = value;
+        assert!(
+            !validator.is_valid(&json!({"schemaVersion":1,"items":[bad]})),
+            "{key}"
+        );
+    }
+    let mut bad = item.clone();
+    bad["layouts"]["lg"]["w"] = json!(7);
+    assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[bad]})));
+    let nested = json!({"kind":"composition","id":"g","layouts":layouts,"members":[item,{"cardId":"a","layouts":layouts}]});
+    assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[nested]})));
+    let input = json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.composition.lights","scope":{"kind":"space"}});
+    let parsed: CreateCollectionInput = serde_json::from_value(input).unwrap();
+    assert!(parsed.exclude_entity_ids.is_empty());
+    assert!(serde_json::to_value(parsed)
+        .unwrap()
+        .get("excludeEntityIds")
+        .is_none());
+}

@@ -128,3 +128,53 @@ table with unchanged primary keys. Existing records require an explicit in-place
 conversion and a verified backup before cutover. Aliyun must have local
 transactions enabled on that table; existing tables without the feature require
 provider support. No replacement Canvas table is introduced.
+
+## Dynamic vertical scene cards (collection)
+
+A `collection` is a root-only Canvas item, distinct from a static composition.
+It saves `id: collection-<id>`, optional `title` (512 Unicode characters), all
+three `layouts`, a composition `blueprintId`, a closed `scope` union (`space`,
+or `room` with a nonblank `roomId`), and optional unique `excludeEntityIds`.
+Empty exclusions are omitted; writes sort them. Root and member identities share
+one uniqueness domain. Collections never nest, contain static Card IDs, create
+Card rows, or create a business Group. Schema version remains 1.
+
+The four `/app/dashboard/canvas/collection/` operations are
+`recommendations/get` (SpaceRead), `create`, `update`, and `delete` (SpaceWrite).
+Writes require `canvasId` and `expectedRevision`, accept the existing mutually
+exclusive rootDraft/rootDrafts, and serialize under the Space Dashboard lock.
+Create additionally requires blueprintId and scope, validates the composition
+catalog definition and room, and returns LayoutSnapshot with createdItemId.
+Initial sizes are sm 2×2, md/lg 2×3, clamped to columns and placed without moving
+other roots. Update takes collectionId and optional title/scope/excludeEntityIds;
+empty title clears it. Delete removes only the layout item, never Card rows.
+
+Membership is resolved on live reads from ordinary logical devices, using their
+canonical primary Blueprint view. Only eligible role patterns enter the panel;
+unrelated devices do not prevent recommendations. Exclusions are entity IDs.
+Role minima/maxima and full unique role assignment apply to included eligible
+devices; finite maxima do not silently discard arbitrary devices. Recommendations
+are sorted by room order and Blueprint rank/ID, then whole-Space rank/ID. Optional
+canvasId marks an existing blueprintId/scope pair as alreadyOnCanvas.
+
+`content/get.resolvedCollections` is omitted when empty. Each entry carries status
+ready/insufficient/unavailable, blueprintId, scope, optional roomName, role bindings,
+synthetic member Card definitions, availableDevices (including excluded devices),
+and an unavailable problem when applicable. Synthetic Card IDs are
+`collection-member::<collectionId>::<entityId>`; view ID is `primary`, with ordinary
+entity meta and Twin source. They are not top-level canvas.cards or persisted.
+Missing rooms report unavailable / Room no longer exists; catalog/read failures
+remain local to that panel and do not mutate saved geometry. Authority failures
+remain request errors. Insufficient members retain their projections and editor
+candidates so scope/exclusions can recover them.
+
+Collection command dispatch reuses composition/command, Space write admission,
+per-member authorization, primary-pattern command routing, capability checks and
+(entityId, command) deduplication. It requires a ready live binding and never
+changes Canvas revision. Grid presentation, internal composition layout and
+Ungroup reject collections. Root drag/resize/organize, copy with a fresh collection
+ID and same rule, and same-Space cross-Canvas move preserve the dynamic rule.
+
+This source extension is intentionally unpublished during Phase 3A. Existing
+consumer pins and crate versions remain unchanged; Core temporarily mirrors the
+new wire module until a separately authorized Foundation publication.

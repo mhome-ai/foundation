@@ -77,6 +77,9 @@
                 "$ref": "#/definitions/presentation"
               }
             }
+          },
+          {
+            "$ref": "#/definitions/collection"
           }
         ]
       }
@@ -346,6 +349,89 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "collectionScope": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "space"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "roomId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "room"
+            },
+            "roomId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            }
+          }
+        }
+      ]
+    },
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "layouts",
+        "blueprintId",
+        "scope"
+      ],
+      "properties": {
+        "kind": {
+          "const": "collection"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^collection-\\S+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "layouts": {
+          "$ref": "#/definitions/profiles"
+        },
+        "blueprintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$"
+        },
+        "scope": {
+          "$ref": "#/definitions/collectionScope"
+        },
+        "excludeEntityIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S(?:.*\\S)?$"
           }
         }
       }

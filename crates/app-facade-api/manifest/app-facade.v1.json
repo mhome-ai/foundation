@@ -511,7 +511,11 @@
         "/app/dashboard/canvas/composition/ungroup",
         "/app/dashboard/canvas/composition/layout/update",
         "/app/dashboard/canvas/composition/presentation/update",
-        "/app/dashboard/canvas/composition/command"
+        "/app/dashboard/canvas/composition/command",
+        "/app/dashboard/canvas/collection/recommendations/get",
+        "/app/dashboard/canvas/collection/create",
+        "/app/dashboard/canvas/collection/update",
+        "/app/dashboard/canvas/collection/delete"
       ]
     },
     "agentConversation": {
