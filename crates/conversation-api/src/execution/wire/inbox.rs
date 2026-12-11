@@ -13,44 +13,13 @@ use crate::execution::{
     MAX_CONTEXT_SEQUENCE, ThreadId,
 };
 
-pub const INBOX_VERSION: u16 = 1;
+pub const INBOX_VERSION: u16 = 2;
+pub const MAX_INBOX_MESSAGE_BYTES: usize = 2 * 1024 * 1024;
 
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InboxSection {
-    Home,
-    Identity,
-    Memory,
-    IntegrationGuide,
-    InstalledIntegrations,
-    SpaceIntegrations,
-}
-
-impl InboxSection {
-    pub const ALL: [Self; 6] = [
-        Self::Home,
-        Self::Identity,
-        Self::Memory,
-        Self::IntegrationGuide,
-        Self::InstalledIntegrations,
-        Self::SpaceIntegrations,
-    ];
-
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Home => "home",
-            Self::Identity => "identity",
-            Self::Memory => "memory",
-            Self::IntegrationGuide => "integration_guide",
-            Self::InstalledIntegrations => "installed_integrations",
-            Self::SpaceIntegrations => "space_integrations",
-        }
-    }
-}
+use super::{InboxDependency, MAX_INBOX_DEPENDENCIES};
 
 /// Equality tokens only: no source revision, execution order, or delivery acknowledgement.
-pub type InboxChanges = BTreeMap<InboxSection, String>;
+pub type InboxChanges = BTreeMap<InboxDependency, String>;
 
 /// Immutable Thread authority, including personal-vs-shared visibility.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -92,7 +61,7 @@ pub struct InboxState {
     pub snapshot: Option<ContextSnapshot>,
     #[serde(deserialize_with = "unique_changes")]
     pub pending: InboxChanges,
-    /// First use or newly installed subscriptions must refresh every section once.
+    /// First use or newly installed subscriptions must refresh every dependency once.
     pub refresh_all: bool,
 }
 
@@ -123,14 +92,17 @@ pub enum InboxPayload {
     Loaded {
         state: InboxState,
     },
-    /// Host selects the changed sections; the business adapter renders authoritative facts.
+    /// Host selects the changed dependencies; the business adapter renders authoritative facts.
     Refresh {
         context: InvocationContext,
         dispatch_id: String,
         #[serde(deserialize_with = "required_optional")]
         previous: Option<ContextSnapshot>,
-        #[serde(deserialize_with = "unique_sections")]
-        sections: BTreeSet<InboxSection>,
+        /// Known observation gap/new fact cache owner: reread the full authorized baseline,
+        /// including existing connections. A set of dirty keys alone cannot express this.
+        refresh_all: bool,
+        #[serde(deserialize_with = "unique_dependencies")]
+        dependencies: BTreeSet<InboxDependency>,
     },
     Refreshed {
         snapshot: ContextSnapshot,
@@ -166,6 +138,9 @@ pub enum InboxPayload {
 
 impl InboxMessage {
     pub fn decode_json(input: &str) -> Result<Self, ProtocolError> {
+        if input.len() > MAX_INBOX_MESSAGE_BYTES {
+            return Err(invalid("Inbox document exceeds wire byte budget"));
+        }
         // serde_ignored also closes reused nested types that do not deny unknown fields.
         let mut deserializer = serde_json::Deserializer::from_str(input);
         let mut unknown = None;
@@ -225,18 +200,29 @@ impl InboxMessage {
                 if let Some(snapshot) = &state.snapshot {
                     snapshot.validate().map_err(invalid)?;
                 } else if !state.refresh_all {
-                    return Err(invalid("first input must refresh all sections"));
+                    return Err(invalid("first input must refresh all dependencies"));
                 }
             }
             InboxPayload::Refresh {
                 context,
                 dispatch_id,
                 previous,
-                sections,
+                refresh_all,
+                dependencies,
             } => {
                 invocation(context, dispatch_id)?;
-                if sections.is_empty() {
-                    return Err(invalid("refresh requires changed sections"));
+                if (!refresh_all && dependencies.is_empty())
+                    || dependencies.len() > MAX_INBOX_DEPENDENCIES
+                {
+                    return Err(invalid(
+                        "refresh requires a bounded set of changed dependencies",
+                    ));
+                }
+                for dependency in dependencies {
+                    dependency.validate().map_err(invalid)?;
+                }
+                if previous.is_none() && !refresh_all {
+                    return Err(invalid("initial facts require a full baseline"));
                 }
                 if let Some(snapshot) = previous {
                     snapshot.validate().map_err(invalid)?;
@@ -329,9 +315,13 @@ fn number(value: u64) -> Result<(), ProtocolError> {
 
 fn markers(changes: &InboxChanges, allow_empty: bool) -> Result<(), ProtocolError> {
     if !allow_empty && changes.is_empty() {
-        return Err(invalid("notification must identify changed sections"));
+        return Err(invalid("notification must identify changed dependencies"));
     }
-    for token in changes.values() {
+    if changes.len() > MAX_INBOX_DEPENDENCIES {
+        return Err(invalid("too many Inbox dependencies"));
+    }
+    for (dependency, token) in changes {
+        dependency.validate().map_err(invalid)?;
         if token.is_empty()
             || token.len() > 128
             || !token
@@ -365,15 +355,31 @@ fn required_optional<'de, D: serde::Deserializer<'de>>(
     Option::deserialize(deserializer)
 }
 
-fn unique_sections<'de, D: serde::Deserializer<'de>>(
+fn unique_dependencies<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<BTreeSet<InboxSection>, D::Error> {
-    let values = Vec::<InboxSection>::deserialize(deserializer)?;
-    let result: BTreeSet<_> = values.iter().copied().collect();
-    if result.len() != values.len() {
-        return Err(serde::de::Error::custom("duplicate Inbox section"));
+) -> Result<BTreeSet<InboxDependency>, D::Error> {
+    struct DependenciesVisitor;
+    impl<'de> serde::de::Visitor<'de> for DependenciesVisitor {
+        type Value = BTreeSet<InboxDependency>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a bounded set of distinct Inbox dependencies")
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(
+            self,
+            mut sequence: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut result = BTreeSet::new();
+            while let Some(dependency) = sequence.next_element()? {
+                if result.len() == MAX_INBOX_DEPENDENCIES || !result.insert(dependency) {
+                    return Err(serde::de::Error::custom(
+                        "too many or duplicate Inbox dependencies",
+                    ));
+                }
+            }
+            Ok(result)
+        }
     }
-    Ok(result)
+    deserializer.deserialize_seq(DependenciesVisitor)
 }
 
 fn unique_changes<'de, D: serde::Deserializer<'de>>(
@@ -383,16 +389,19 @@ fn unique_changes<'de, D: serde::Deserializer<'de>>(
     impl<'de> serde::de::Visitor<'de> for ChangesVisitor {
         type Value = InboxChanges;
         fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            formatter.write_str("unique Inbox section equality tokens")
+            formatter.write_str("unique Inbox dependency equality tokens")
         }
         fn visit_map<A: serde::de::MapAccess<'de>>(
             self,
             mut map: A,
         ) -> Result<Self::Value, A::Error> {
             let mut changes = InboxChanges::new();
-            while let Some((section, token)) = map.next_entry()? {
-                if changes.insert(section, token).is_some() {
-                    return Err(serde::de::Error::custom("duplicate Inbox section"));
+            while let Some((dependency, token)) = map.next_entry()? {
+                if changes.len() == MAX_INBOX_DEPENDENCIES {
+                    return Err(serde::de::Error::custom("too many Inbox dependencies"));
+                }
+                if changes.insert(dependency, token).is_some() {
+                    return Err(serde::de::Error::custom("duplicate Inbox dependency"));
                 }
             }
             Ok(changes)

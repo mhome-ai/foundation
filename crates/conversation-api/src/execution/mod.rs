@@ -51,8 +51,7 @@ pub use llm::{
     UsageSummary, UseCase, input_modality_for_kind, payload_input_modalities,
 };
 pub use operational_context::{
-    ContextGeneration, ContextInvalidation, ContextSource, OperationalContext,
-    OperationalContextDelta,
+    ContextGeneration, ContextSource, OperationalContext, OperationalContextDelta,
 };
 pub use storage::{
     Checkpoint, ClaimNextOutcome, CommitOutcome, HistoryMutation, QueueSnapshot, QueueStore,

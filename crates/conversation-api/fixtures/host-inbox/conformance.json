@@ -3,7 +3,7 @@
     {
       "name": "notify",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -24,7 +24,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "token-hot"
+            "space_metadata": "token-hot"
           }
         }
       }
@@ -32,7 +32,7 @@
     {
       "name": "load",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -64,7 +64,7 @@
     {
       "name": "loaded",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -109,7 +109,7 @@
               }
             },
             "pending": {
-              "home": "token-cold"
+              "space_metadata": "token-cold"
             },
             "refresh_all": false
           }
@@ -119,7 +119,7 @@
     {
       "name": "first-load",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -137,7 +137,7 @@
     {
       "name": "refresh",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -199,16 +199,17 @@
               "space_integrations": "Home connection"
             }
           },
-          "sections": [
-            "home"
-          ]
+          "dependencies": [
+            "space_metadata"
+          ],
+          "refresh_all": false
         }
       }
     },
     {
       "name": "refreshed",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -255,7 +256,7 @@
     {
       "name": "commit",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -283,7 +284,7 @@
           "dispatch_id": "dispatch-1",
           "expected_revision": 3,
           "captured": {
-            "home": "token-cold"
+            "space_metadata": "token-cold"
           },
           "boundary": {
             "sequence": 5,
@@ -330,7 +331,7 @@
     {
       "name": "committed",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -342,7 +343,7 @@
     {
       "name": "conflict",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -354,7 +355,7 @@
     {
       "name": "spill",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -374,7 +375,7 @@
             "thread_id": "thread-1"
           },
           "changes": {
-            "home": "token-spill"
+            "space_metadata": "token-spill"
           }
         }
       }
@@ -382,7 +383,7 @@
     {
       "name": "stored",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -393,7 +394,7 @@
     {
       "name": "failed",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -402,100 +403,9 @@
           "message": "Storage unavailable"
         }
       }
-    }
-  ],
-  "invalid": [
-    {
-      "name": "unknown-envelope-field",
-      "value": {
-        "version": 1,
-        "agent_session_id": "agent-session-1",
-        "request_id": "request-1",
-        "payload": {
-          "type": "notify",
-          "target": {
-            "authority": {
-              "space": {
-                "tenant_id": "tenant-1",
-                "space_id": "scope-1"
-              },
-              "audience": {
-                "kind": "user",
-                "user_id": "user-1"
-              }
-            },
-            "surface_id": "cs1:cp:dXNlci0x",
-            "thread_id": "thread-1"
-          },
-          "dispatch_id": "dispatch-1",
-          "changes": {
-            "home": "token-hot"
-          }
-        },
-        "extra": true
-      }
     },
     {
-      "name": "unknown-payload-field",
-      "value": {
-        "version": 1,
-        "agent_session_id": "agent-session-1",
-        "request_id": "request-1",
-        "payload": {
-          "type": "notify",
-          "target": {
-            "authority": {
-              "space": {
-                "tenant_id": "tenant-1",
-                "space_id": "scope-1"
-              },
-              "audience": {
-                "kind": "user",
-                "user_id": "user-1"
-              }
-            },
-            "surface_id": "cs1:cp:dXNlci0x",
-            "thread_id": "thread-1"
-          },
-          "dispatch_id": "dispatch-1",
-          "changes": {
-            "home": "token-hot"
-          },
-          "llm_plan": {}
-        }
-      }
-    },
-    {
-      "name": "no-model-command",
-      "value": {
-        "version": 1,
-        "agent_session_id": "agent-session-1",
-        "request_id": "request-1",
-        "payload": {
-          "type": "enqueue",
-          "target": {
-            "authority": {
-              "space": {
-                "tenant_id": "tenant-1",
-                "space_id": "scope-1"
-              },
-              "audience": {
-                "kind": "user",
-                "user_id": "user-1"
-              }
-            },
-            "surface_id": "cs1:cp:dXNlci0x",
-            "thread_id": "thread-1"
-          },
-          "dispatch_id": "dispatch-1",
-          "changes": {
-            "home": "token-hot"
-          }
-        }
-      }
-    },
-    {
-      "name": "wrong-version",
+      "name": "fine_dependencies",
       "value": {
         "version": 2,
         "agent_session_id": "agent-session-1",
@@ -518,7 +428,206 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "token-hot"
+            "space_metadata": "token-0",
+            "home_location": "token-1",
+            "space_preferences": "token-2",
+            "space_members": "token-3",
+            "user_profile": "token-4",
+            "agent_identity": "token-5",
+            "agent_memory": "token-6",
+            "integration_catalog": "token-7",
+            "integration_membership": "token-8",
+            "integration_connection:connection-2": "token-9"
+          }
+        }
+      }
+    },
+    {
+      "name": "explicit_full_refresh",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "dependencies": [],
+          "refresh_all": true
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknown-envelope-field",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_metadata": "token-hot"
+          }
+        },
+        "extra": true
+      }
+    },
+    {
+      "name": "unknown-payload-field",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_metadata": "token-hot"
+          },
+          "llm_plan": {}
+        }
+      }
+    },
+    {
+      "name": "no-model-command",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "enqueue",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_metadata": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "wrong-version",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_metadata": "token-hot"
           }
         }
       }
@@ -526,7 +635,7 @@
     {
       "name": "empty-session",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "",
         "request_id": "request-1",
         "payload": {
@@ -558,7 +667,7 @@
     {
       "name": "empty-request",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": " ",
         "payload": {
@@ -590,7 +699,7 @@
     {
       "name": "empty-dispatch",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -611,7 +720,7 @@
           },
           "dispatch_id": "",
           "changes": {
-            "home": "token-hot"
+            "space_metadata": "token-hot"
           }
         }
       }
@@ -619,7 +728,7 @@
     {
       "name": "empty-thread",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -640,7 +749,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "token-hot"
+            "space_metadata": "token-hot"
           }
         }
       }
@@ -648,7 +757,7 @@
     {
       "name": "empty-changes",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -675,7 +784,7 @@
     {
       "name": "unknown-section",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -704,7 +813,7 @@
     {
       "name": "empty-token",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -725,7 +834,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": ""
+            "space_metadata": ""
           }
         }
       }
@@ -733,7 +842,7 @@
     {
       "name": "oversize-token",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -754,7 +863,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "space_metadata": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
         }
       }
@@ -762,7 +871,7 @@
     {
       "name": "invalid-token",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -783,7 +892,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "line\nbreak"
+            "space_metadata": "line\nbreak"
           }
         }
       }
@@ -791,7 +900,7 @@
     {
       "name": "first-load-needs-refresh",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -809,7 +918,7 @@
     {
       "name": "sequence-without-snapshot",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -827,7 +936,7 @@
     {
       "name": "snapshot-without-sequence",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -872,7 +981,7 @@
               }
             },
             "pending": {
-              "home": "token-cold"
+              "space_metadata": "token-cold"
             },
             "refresh_all": false
           }
@@ -882,7 +991,7 @@
     {
       "name": "unsafe-revision",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -927,7 +1036,7 @@
               }
             },
             "pending": {
-              "home": "token-cold"
+              "space_metadata": "token-cold"
             },
             "refresh_all": false
           }
@@ -937,7 +1046,7 @@
     {
       "name": "negative-revision",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -965,7 +1074,7 @@
           "dispatch_id": "dispatch-1",
           "expected_revision": -1,
           "captured": {
-            "home": "token-cold"
+            "space_metadata": "token-cold"
           },
           "boundary": {
             "sequence": 5,
@@ -1012,7 +1121,7 @@
     {
       "name": "empty-refresh",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1074,14 +1183,15 @@
               "space_integrations": "Home connection"
             }
           },
-          "sections": []
+          "dependencies": [],
+          "refresh_all": false
         }
       }
     },
     {
       "name": "unknown-refresh",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1143,16 +1253,17 @@
               "space_integrations": "Home connection"
             }
           },
-          "sections": [
+          "dependencies": [
             "weather"
-          ]
+          ],
+          "refresh_all": false
         }
       }
     },
     {
       "name": "empty-diagnostic",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1165,7 +1276,7 @@
     {
       "name": "stored-with-fields",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1177,7 +1288,7 @@
     {
       "name": "unknown-authority",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1199,7 +1310,7 @@
           },
           "dispatch_id": "dispatch-1",
           "changes": {
-            "home": "token-hot"
+            "space_metadata": "token-hot"
           }
         }
       }
@@ -1207,7 +1318,7 @@
     {
       "name": "missing-captured",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1279,7 +1390,7 @@
     {
       "name": "missing-snapshot",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1296,7 +1407,7 @@
     {
       "name": "missing-previous",
       "value": {
-        "version": 1,
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1322,16 +1433,508 @@
             }
           },
           "dispatch_id": "dispatch-1",
-          "sections": [
-            "home"
-          ]
+          "dependencies": [
+            "space_metadata"
+          ],
+          "refresh_all": true
         }
       }
     },
     {
       "name": "duplicate-refresh-section",
       "value": {
-        "version": 1,
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "dependencies": [
+            "space_metadata",
+            "space_metadata"
+          ],
+          "refresh_all": false
+        }
+      }
+    },
+    {
+      "name": "reject dependency home",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "home": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency identity",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "identity": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency memory",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "memory": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency integration_guide",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "integration_guide": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency installed_integrations",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "installed_integrations": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency space_integrations",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_integrations": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency integration_connection:",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "integration_connection:": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency integration_connection:bad/id",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "integration_connection:bad/id": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "reject dependency integration_connection:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "integration_connection:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "dependency capacity",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "integration_connection:0": "token",
+            "integration_connection:1": "token",
+            "integration_connection:2": "token",
+            "integration_connection:3": "token",
+            "integration_connection:4": "token",
+            "integration_connection:5": "token",
+            "integration_connection:6": "token",
+            "integration_connection:7": "token",
+            "integration_connection:8": "token",
+            "integration_connection:9": "token",
+            "integration_connection:10": "token",
+            "integration_connection:11": "token",
+            "integration_connection:12": "token",
+            "integration_connection:13": "token",
+            "integration_connection:14": "token",
+            "integration_connection:15": "token",
+            "integration_connection:16": "token",
+            "integration_connection:17": "token",
+            "integration_connection:18": "token",
+            "integration_connection:19": "token",
+            "integration_connection:20": "token",
+            "integration_connection:21": "token",
+            "integration_connection:22": "token",
+            "integration_connection:23": "token",
+            "integration_connection:24": "token",
+            "integration_connection:25": "token",
+            "integration_connection:26": "token",
+            "integration_connection:27": "token",
+            "integration_connection:28": "token",
+            "integration_connection:29": "token",
+            "integration_connection:30": "token",
+            "integration_connection:31": "token",
+            "integration_connection:32": "token",
+            "integration_connection:33": "token",
+            "integration_connection:34": "token",
+            "integration_connection:35": "token",
+            "integration_connection:36": "token",
+            "integration_connection:37": "token",
+            "integration_connection:38": "token",
+            "integration_connection:39": "token",
+            "integration_connection:40": "token",
+            "integration_connection:41": "token",
+            "integration_connection:42": "token",
+            "integration_connection:43": "token",
+            "integration_connection:44": "token",
+            "integration_connection:45": "token",
+            "integration_connection:46": "token",
+            "integration_connection:47": "token",
+            "integration_connection:48": "token",
+            "integration_connection:49": "token",
+            "integration_connection:50": "token",
+            "integration_connection:51": "token",
+            "integration_connection:52": "token",
+            "integration_connection:53": "token",
+            "integration_connection:54": "token",
+            "integration_connection:55": "token",
+            "integration_connection:56": "token",
+            "integration_connection:57": "token",
+            "integration_connection:58": "token",
+            "integration_connection:59": "token",
+            "integration_connection:60": "token",
+            "integration_connection:61": "token",
+            "integration_connection:62": "token",
+            "integration_connection:63": "token",
+            "integration_connection:64": "token",
+            "integration_connection:65": "token",
+            "integration_connection:66": "token",
+            "integration_connection:67": "token",
+            "integration_connection:68": "token",
+            "integration_connection:69": "token",
+            "integration_connection:70": "token",
+            "integration_connection:71": "token",
+            "integration_connection:72": "token",
+            "integration_connection:73": "token",
+            "integration_connection:74": "token",
+            "integration_connection:75": "token",
+            "integration_connection:76": "token",
+            "integration_connection:77": "token",
+            "integration_connection:78": "token",
+            "integration_connection:79": "token",
+            "integration_connection:80": "token",
+            "integration_connection:81": "token",
+            "integration_connection:82": "token",
+            "integration_connection:83": "token",
+            "integration_connection:84": "token",
+            "integration_connection:85": "token",
+            "integration_connection:86": "token",
+            "integration_connection:87": "token",
+            "integration_connection:88": "token",
+            "integration_connection:89": "token",
+            "integration_connection:90": "token",
+            "integration_connection:91": "token",
+            "integration_connection:92": "token",
+            "integration_connection:93": "token",
+            "integration_connection:94": "token",
+            "integration_connection:95": "token",
+            "integration_connection:96": "token",
+            "integration_connection:97": "token",
+            "integration_connection:98": "token",
+            "integration_connection:99": "token",
+            "integration_connection:100": "token",
+            "integration_connection:101": "token",
+            "integration_connection:102": "token",
+            "integration_connection:103": "token",
+            "integration_connection:104": "token",
+            "integration_connection:105": "token",
+            "integration_connection:106": "token",
+            "integration_connection:107": "token",
+            "integration_connection:108": "token",
+            "integration_connection:109": "token",
+            "integration_connection:110": "token",
+            "integration_connection:111": "token",
+            "integration_connection:112": "token",
+            "integration_connection:113": "token",
+            "integration_connection:114": "token",
+            "integration_connection:115": "token",
+            "integration_connection:116": "token",
+            "integration_connection:117": "token",
+            "integration_connection:118": "token",
+            "integration_connection:119": "token",
+            "integration_connection:120": "token",
+            "integration_connection:121": "token",
+            "integration_connection:122": "token",
+            "integration_connection:123": "token",
+            "integration_connection:124": "token",
+            "integration_connection:125": "token",
+            "integration_connection:126": "token",
+            "integration_connection:127": "token",
+            "integration_connection:128": "token"
+          }
+        }
+      }
+    },
+    {
+      "name": "old refresh field",
+      "value": {
+        "version": 2,
         "agent_session_id": "agent-session-1",
         "request_id": "request-1",
         "payload": {
@@ -1394,9 +1997,145 @@
             }
           },
           "sections": [
-            "home",
-            "home"
-          ]
+            "space_metadata"
+          ],
+          "refresh_all": false
+        }
+      }
+    },
+    {
+      "name": "old host transport version",
+      "value": {
+        "version": 1,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "notify",
+          "target": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "surface_id": "cs1:cp:dXNlci0x",
+            "thread_id": "thread-1"
+          },
+          "dispatch_id": "dispatch-1",
+          "changes": {
+            "space_metadata": "token-hot"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty selective refresh",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": {
+            "authority": {
+              "space": {
+                "tenant_id": "tenant-1",
+                "space_id": "scope-1"
+              },
+              "audience": {
+                "kind": "user",
+                "user_id": "user-1"
+              }
+            },
+            "cursor": {
+              "epoch": "context-epoch-1",
+              "sequence": 2
+            },
+            "generation": {
+              "user_space": "scope-1",
+              "identity": "identity-1",
+              "memory": "memory-1",
+              "integration_guide": "guide-1",
+              "installed_integrations": "installed-1",
+              "space_integrations": "scope-integrations-1"
+            },
+            "context": {
+              "home_timezone": "Asia/Shanghai",
+              "display_units": {
+                "temperature": "celsius"
+              },
+              "user_space": "Home: Shanghai",
+              "identity": "Helpful home assistant",
+              "memory": "Do not change the nursery lights.",
+              "integration_guide": "Use declared capabilities.",
+              "installed_integrations": "Example integration",
+              "space_integrations": "Home connection"
+            }
+          },
+          "dependencies": [],
+          "refresh_all": false
+        }
+      }
+    },
+    {
+      "name": "initial refresh cannot be partial",
+      "value": {
+        "version": 2,
+        "agent_session_id": "agent-session-1",
+        "request_id": "request-1",
+        "payload": {
+          "type": "refresh",
+          "context": {
+            "actor": {
+              "principal": {
+                "kind": "user",
+                "userId": "user-1"
+              },
+              "client_id": "client-1",
+              "credential_id": null
+            },
+            "thread_id": "thread-1",
+            "run_id": "run-1",
+            "operation_id": "operation-1",
+            "deadline_unix_ms": null,
+            "traceparent": null,
+            "surface_id": "cs1:cp:dXNlci0x",
+            "space": {
+              "tenant_id": "tenant-1",
+              "space_id": "scope-1"
+            }
+          },
+          "dispatch_id": "dispatch-1",
+          "previous": null,
+          "dependencies": [
+            "space_metadata"
+          ],
+          "refresh_all": false
         }
       }
     }

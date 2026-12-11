@@ -1327,18 +1327,6 @@
               "properties": {
                 "value": {
                   "$ref": "#/$defs/facade_response"
-                },
-                "context_invalidation": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "generation"
-                  ],
-                  "properties": {
-                    "generation": {
-                      "$ref": "#/$defs/context_generation"
-                    }
-                  }
                 }
               }
             }

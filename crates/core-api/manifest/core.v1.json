@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.88.1",
+  "contractVersion": "1.89.0",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
@@ -144,6 +144,12 @@
       "datasetApplyTarget": "/thread/v1/dataset/apply",
       "diagnosticsTarget": "/thread/v1/diagnostics",
       "stateChangedTarget": "/thread/v1/state-changed"
+    },
+    "internalEvent": {
+      "contract": "contract/internal-event-v1.md",
+      "schema": "schema/internal-event.v1.schema.json",
+      "fixtures": "fixtures/internal-event.conformance.json",
+      "version": 1
     }
   },
   "hostManagement": {

@@ -1,0 +1,1732 @@
+{
+  "valid": [
+    {
+      "name": "space_metadata_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "space_location_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_location_changed",
+        "event_type": "space_location_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "space_preferences_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_preferences_changed",
+        "event_type": "space_preferences_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "space_release_channel_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_release_channel_changed",
+        "event_type": "space_release_channel_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "space_membership_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_membership_changed",
+        "event_type": "space_membership_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "user_profile_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-user_profile_changed",
+        "event_type": "user_profile_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "account",
+          "user_id": "user-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "agent_identity_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-agent_identity_changed",
+        "event_type": "agent_identity_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "agent_memory_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-agent_memory_changed",
+        "event_type": "agent_memory_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "integration_membership_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-integration_membership_changed",
+        "event_type": "integration_membership_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "integration_connection_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-integration_connection_changed",
+        "event_type": "integration_connection_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "integration_catalog_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-integration_catalog_changed",
+        "event_type": "integration_catalog_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "tenant",
+          "tenant_id": "tenant-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "provider_environment_invalidated",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-provider_environment_invalidated",
+        "event_type": "provider_environment_invalidated",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "tenant",
+          "tenant_id": "tenant-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "invalidated",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "bridge_route_invalidated",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-bridge_route_invalidated",
+        "event_type": "bridge_route_invalidated",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "invalidated",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "user_navigation_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-user_navigation_changed",
+        "event_type": "user_navigation_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "account",
+          "user_id": "user-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "widget_inventory_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-widget_inventory_changed",
+        "event_type": "widget_inventory_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "canvas_layout_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-canvas_layout_changed",
+        "event_type": "canvas_layout_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "card_content_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-card_content_changed",
+        "event_type": "card_content_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "canvas_document_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-canvas_document_changed",
+        "event_type": "canvas_document_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "entity_attributes_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-entity_attributes_changed",
+        "event_type": "entity_attributes_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "automation_definition_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-automation_definition_changed",
+        "event_type": "automation_definition_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "suggestion_run_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-suggestion_run_changed",
+        "event_type": "suggestion_run_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "suggestion_item_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-suggestion_item_changed",
+        "event_type": "suggestion_item_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "group_membership_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-group_membership_changed",
+        "event_type": "group_membership_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "integration_catalog_changed_private",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-integration_catalog_changed",
+        "event_type": "integration_catalog_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "tenant",
+          "tenant_id": "tenant-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "suggestion_run_changed_private",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-suggestion_run_changed",
+        "event_type": "suggestion_run_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "suggestion_item_changed_private",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-suggestion_item_changed",
+        "event_type": "suggestion_item_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "deleted_location",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_location_changed",
+        "event_type": "space_location_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "deleted",
+        "changed_fields": [],
+        "resource_revision": "opaque-v7",
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": "request-1",
+        "causation_id": "event-0"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unsupported version",
+      "value": {
+        "schema_version": 2,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "no arbitrary topic",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null,
+        "topic": "other-topic"
+      }
+    },
+    {
+      "name": "no value payload",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null,
+        "payload": {
+          "secret": "not-for-broadcast"
+        }
+      }
+    },
+    {
+      "name": "no origin execution flag",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null,
+        "origin_only": true
+      }
+    },
+    {
+      "name": "no scope alias",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "scope_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing tenant",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "account type mismatch",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "user_profile_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "tenant type mismatch",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "integration_catalog_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "empty subject",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "long identity",
+      "value": {
+        "schema_version": 1,
+        "event_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "non ASCII identity",
+      "value": {
+        "schema_version": 1,
+        "event_id": "事件",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "bad field",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "path/value"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "duplicate fields",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name",
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "too many fields",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "f0",
+          "f1",
+          "f2",
+          "f3",
+          "f4",
+          "f5",
+          "f6",
+          "f7",
+          "f8",
+          "f9",
+          "f10",
+          "f11",
+          "f12",
+          "f13",
+          "f14",
+          "f15",
+          "f16",
+          "f17",
+          "f18",
+          "f19",
+          "f20",
+          "f21",
+          "f22",
+          "f23",
+          "f24",
+          "f25",
+          "f26",
+          "f27",
+          "f28",
+          "f29",
+          "f30",
+          "f31",
+          "f32"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "timestamp overflow",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 9007199254740992,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "invalidated cannot assert commit",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "bridge_route_invalidated",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "unknown nested origin",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1",
+          "source": "caller"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "wrong private variant",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing schema_version",
+      "value": {
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing event_id",
+      "value": {
+        "schema_version": 1,
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing event_type",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing origin",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing authority",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing visibility",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing subject_id",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing change",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing changed_fields",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing resource_revision",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing occurred_at_unix_ms",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing correlation_id",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "causation_id": null
+      }
+    },
+    {
+      "name": "missing causation_id",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-space_metadata_changed",
+        "event_type": "space_metadata_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null
+      }
+    }
+  ],
+  "binding_invalid": [
+    {
+      "name": "other account visibility",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-user_profile_changed",
+        "event_type": "user_profile_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "account",
+          "user_id": "user-1"
+        },
+        "visibility": {
+          "kind": "user",
+          "user_id": "user-2"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    }
+  ]
+}

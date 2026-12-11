@@ -9,6 +9,7 @@ mod external_rpc;
 pub mod host;
 pub mod ingress;
 pub mod interaction_flow;
+pub mod internal_event;
 pub mod local_client;
 pub mod messaging;
 pub mod node;

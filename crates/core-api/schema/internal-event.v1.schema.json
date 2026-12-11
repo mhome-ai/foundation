@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mhome:core:internal-event:v1",
+  "title": "Transient internal backend change notice v1",
+  "$ref": "#/$defs/event",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deployment",
+        "process_id"
+      ],
+      "properties": {
+        "deployment": {
+          "$ref": "#/$defs/identifier"
+        },
+        "process_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "account_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "user_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "account"
+        },
+        "user_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "space_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tenant_id",
+        "space_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "space"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "space_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "tenant_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tenant_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "tenant"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "shared_visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "shared"
+        }
+      }
+    },
+    "user_visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "user_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "user"
+        },
+        "user_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "event_type",
+        "origin",
+        "authority",
+        "visibility",
+        "subject_id",
+        "change",
+        "changed_fields",
+        "resource_revision",
+        "occurred_at_unix_ms",
+        "correlation_id",
+        "causation_id"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "event_type": {
+          "enum": [
+            "space_metadata_changed",
+            "space_location_changed",
+            "space_preferences_changed",
+            "space_release_channel_changed",
+            "space_membership_changed",
+            "user_profile_changed",
+            "agent_identity_changed",
+            "agent_memory_changed",
+            "integration_membership_changed",
+            "integration_connection_changed",
+            "integration_catalog_changed",
+            "provider_environment_invalidated",
+            "bridge_route_invalidated",
+            "user_navigation_changed",
+            "widget_inventory_changed",
+            "canvas_layout_changed",
+            "card_content_changed",
+            "canvas_document_changed",
+            "entity_attributes_changed",
+            "automation_definition_changed",
+            "suggestion_run_changed",
+            "suggestion_item_changed",
+            "group_membership_changed"
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "authority": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/account_authority"
+            },
+            {
+              "$ref": "#/$defs/space_authority"
+            },
+            {
+              "$ref": "#/$defs/tenant_authority"
+            }
+          ]
+        },
+        "visibility": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/shared_visibility"
+            },
+            {
+              "$ref": "#/$defs/user_visibility"
+            }
+          ]
+        },
+        "subject_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "change": {
+          "enum": [
+            "committed",
+            "deleted",
+            "invalidated"
+          ]
+        },
+        "changed_fields": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._]{1,64}$"
+          }
+        },
+        "resource_revision": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "occurred_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "correlation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "enum": [
+                  "user_profile_changed",
+                  "user_navigation_changed"
+                ]
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authority": {
+                "$ref": "#/$defs/account_authority"
+              },
+              "visibility": {
+                "$ref": "#/$defs/user_visibility"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "enum": [
+                  "integration_catalog_changed",
+                  "provider_environment_invalidated"
+                ]
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authority": {
+                "$ref": "#/$defs/tenant_authority"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "enum": [
+                  "space_metadata_changed",
+                  "space_location_changed",
+                  "space_preferences_changed",
+                  "space_release_channel_changed",
+                  "space_membership_changed",
+                  "agent_identity_changed",
+                  "agent_memory_changed",
+                  "integration_membership_changed",
+                  "integration_connection_changed",
+                  "bridge_route_invalidated",
+                  "widget_inventory_changed",
+                  "canvas_layout_changed",
+                  "card_content_changed",
+                  "canvas_document_changed",
+                  "entity_attributes_changed",
+                  "automation_definition_changed",
+                  "suggestion_run_changed",
+                  "suggestion_item_changed",
+                  "group_membership_changed"
+                ]
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authority": {
+                "$ref": "#/$defs/space_authority"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "enum": [
+                  "space_metadata_changed",
+                  "space_location_changed",
+                  "space_preferences_changed",
+                  "space_release_channel_changed",
+                  "space_membership_changed",
+                  "agent_identity_changed",
+                  "agent_memory_changed",
+                  "integration_membership_changed",
+                  "integration_connection_changed",
+                  "provider_environment_invalidated",
+                  "bridge_route_invalidated",
+                  "widget_inventory_changed",
+                  "canvas_layout_changed",
+                  "card_content_changed",
+                  "canvas_document_changed",
+                  "entity_attributes_changed",
+                  "automation_definition_changed",
+                  "group_membership_changed"
+                ]
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "visibility": {
+                "$ref": "#/$defs/shared_visibility"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "enum": [
+                  "provider_environment_invalidated",
+                  "bridge_route_invalidated"
+                ]
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "change": {
+                "const": "invalidated"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

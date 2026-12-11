@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:mhome:conversation-api:host-inbox:v1",
-  "title": "Agent host passive Inbox transport v1",
+  "$id": "urn:mhome:conversation-api:host-inbox:v2",
+  "title": "Agent host passive Inbox transport v2",
   "$ref": "#/$defs/inbox_message",
   "$defs": {
     "context": {
@@ -375,47 +375,16 @@
         }
       }
     },
-    "inbox_section": {
-      "enum": [
-        "home",
-        "identity",
-        "memory",
-        "integration_guide",
-        "installed_integrations",
-        "space_integrations"
-      ]
-    },
     "inbox_changes": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "home": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        },
-        "identity": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        },
-        "memory": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        },
-        "integration_guide": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        },
-        "installed_integrations": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        },
-        "space_integrations": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-        }
+      "propertyNames": {
+        "$ref": "#/$defs/inbox_dependency"
       },
-      "maxProperties": 6
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+      },
+      "maxProperties": 128
     },
     "inbox_nonempty_changes": {
       "allOf": [
@@ -594,7 +563,8 @@
             "context",
             "dispatch_id",
             "previous",
-            "sections"
+            "dependencies",
+            "refresh_all"
           ],
           "properties": {
             "type": {
@@ -619,16 +589,60 @@
                 }
               ]
             },
-            "sections": {
+            "dependencies": {
               "type": "array",
-              "minItems": 1,
-              "maxItems": 6,
+              "minItems": 0,
+              "maxItems": 128,
               "uniqueItems": true,
               "items": {
-                "$ref": "#/$defs/inbox_section"
+                "$ref": "#/$defs/inbox_dependency"
+              }
+            },
+            "refresh_all": {
+              "type": "boolean"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "refresh_all": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "refresh_all"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dependencies": {
+                    "type": "array",
+                    "minItems": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "previous": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "previous"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "refresh_all": {
+                    "const": true
+                  }
+                }
               }
             }
-          }
+          ]
         },
         {
           "type": "object",
@@ -770,7 +784,7 @@
       ],
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "agent_session_id": {
           "type": "string",
@@ -788,6 +802,27 @@
           "$ref": "#/$defs/inbox_payload"
         }
       }
+    },
+    "inbox_dependency": {
+      "oneOf": [
+        {
+          "enum": [
+            "space_metadata",
+            "home_location",
+            "space_preferences",
+            "space_members",
+            "user_profile",
+            "agent_identity",
+            "agent_memory",
+            "integration_catalog",
+            "integration_membership"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^integration_connection:[A-Za-z0-9._:-]{1,128}$"
+        }
+      ]
     }
   }
 }

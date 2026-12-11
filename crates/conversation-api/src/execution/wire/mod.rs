@@ -9,9 +9,13 @@ pub use lifecycle::{
     MAX_MAINTENANCE_GENERATION, SpaceMaintenance,
 };
 
+mod dependency;
+pub use dependency::{InboxDependency, MAX_INBOX_DEPENDENCIES};
+
 mod inbox;
 pub use inbox::{
-    INBOX_VERSION, InboxChanges, InboxMessage, InboxPayload, InboxSection, InboxState, InboxTarget,
+    INBOX_VERSION, InboxChanges, InboxMessage, InboxPayload, InboxState, InboxTarget,
+    MAX_INBOX_MESSAGE_BYTES,
 };
 
 mod suggestion;

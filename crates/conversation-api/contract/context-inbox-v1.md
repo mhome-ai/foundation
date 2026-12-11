@@ -1,4 +1,4 @@
-# Agent Context Inbox v1
+# Agent Context snapshots v1 and passive host Inbox v2
 
 Foundation defines portable context values and the passive host Inbox transport.
 Agent owns reusable Inbox policy; Core and Tiger are its local and cloud hosts.
@@ -7,14 +7,14 @@ and cloud storage adapters. Publishing these contracts alone enables no behavior
 
 ## Passive notifications and user input
 
-A notification identifies changed sections. It is not an Agent command, user
+A notification identifies changed fact dependencies. It is not an Agent command, user
 message, model instruction or execution request. It never resolves a model, starts
 or wakes a run, changes an in-flight tool batch, or requests a model-consumption
 receipt. Genuine user requests, steering and interaction answers are the only
-consumption boundaries. Notifications between user inputs may coalesce by section.
+consumption boundaries. Notifications between user inputs may coalesce by dependency.
 
 At a user-input boundary the host captures hot and cold markers, reads only the
-changed business sections, freezes a complete snapshot, and conditionally saves
+changed business facts, freezes a complete snapshot, and conditionally saves
 that snapshot with its Thread input sequence. It clears only captured tokens after
 that save succeeds, then submits the ordinary user command with `ContextBoundary`.
 A token received during preparation remains pending for a subsequent user input.
@@ -50,11 +50,13 @@ Thread absence and authority mismatch must not become successful writes.
 
 All passive delivery and spill attempts are best effort. A crash can lose
 unpersisted hot markers. Bounded notification overflow, transport errors and
-storage write failures are observable drops, without retry loops or background
-reconciliation. Cold persisted markers survive process replacement. User
+storage write failures are observable drops, without notification retry loops.
+Observed disconnect/overflow requires a sticky local observation generation outside
+the data queue; the next genuine input lazily reconciles its current facts. Unknown
+publisher loss remains accepted; there is no global cold-Thread sweep. Cold persisted markers survive process replacement. User
 preparation and existing Runtime checkpoint reliability retain their own failure
-semantics. No generic message bus, long-lived idle-cloud owner lease or exactly-once
-notification guarantee is introduced.
+semantics. The runtime-independent Inbox contract adds no event log, long-lived idle-cloud
+owner lease or exactly-once notification guarantee.
 
 ## Host transport
 
@@ -66,9 +68,9 @@ a request ID does not create a durable outbox or a retry policy.
 
 | Message | Direction | Meaning |
 | --- | --- | --- |
-| `notify` | Lion to owning Tiger | At most six section equality tokens; no reply, execution admission or LLM |
+| `notify` | Lion to owning Tiger | At most 128 fact dependency equality tokens; no reply, execution admission or LLM |
 | `load` / `loaded` | Host to storage / reply | Read durable prepared facts, sequence, CAS revision and cold markers; complete required subscriptions |
-| `refresh` / `refreshed` | Host to facts adapter / reply | Render host-selected changed sections under authenticated Thread authority |
+| `refresh` / `refreshed` | Host to facts adapter / reply | Render host-selected changed fact dependencies under authenticated Thread authority |
 | `commit` / `committed` | Host to storage / reply | Atomically save the prepared boundary and remove captured cold markers if the loaded revision still matches |
 | `spill` / `stored` | Host to storage / reply | One storage attempt for evicted or released hot markers; reply means storage completion only |
 | `failed` | Storage/facts adapter to host | Failure of an RPC; never an acknowledgement or retry request for `notify` |
@@ -78,7 +80,7 @@ stored actor. `loaded.refresh_all` covers first use and changes concurrent with
 subscription installation: register recipients before reading new facts, and only
 commit the registration version with successful prepared facts. A failed read or
 commit must not mark the one-time refresh complete. Personal/shared recipient
-partitions and mutation-to-section mappings belong to business adapters.
+partitions and mutation-to-dependency mappings belong to business adapters.
 
 The `revision` is an opaque nonnegative JSON-safe storage CAS number. `sequence`
 is the last prepared user input, not a source or notification counter. An unprepared
@@ -88,12 +90,56 @@ the final boundary. The store verifies authority, the expected revision, increas
 sequence and captured-token removal in one transaction/CAS. A false `saved` result
 consumes nothing. Already admitted Runtime inputs retain their original boundaries.
 
-A `spill` merges only named sections into an existing Thread. `commit` removes only
+A `spill` merges only named dependencies into an existing Thread. `commit` removes only
 tokens equal to its captured values. Neither operation clears newer markers or
-unmentioned sections. Each token is 1-128 ASCII letters, digits or `._:-`; tokens
+unmentioned dependencies. Each token is 1-128 ASCII letters, digits or `._:-`; tokens
 have equality meaning only. Snapshot replies must match the request authority.
 Shape validation never substitutes for authentication, membership or a stored
 personal owner, especially for private Messaging surfaces that do not encode one.
+
+## Fact dependency keys (host v2)
+
+The host transport is version 2. Version 1 and its coarse keys are rejected; no
+legacy decoder, dual publication or automatic startup data conversion is provided.
+`refresh.dependencies` replaces `refresh.sections`. A marker key is one of:
+
+| Key | Authoritative fact |
+| --- | --- |
+| space_metadata | Space name and metadata |
+| home_location | Selected Home location, coordinates/address/timezone |
+| space_preferences | Units/language and preferences |
+| space_members | Joined members and their display projection |
+| user_profile | Personal profile (only under personal Thread authority) |
+| agent_identity | Agent identity |
+| agent_memory | Agent memory |
+| integration_catalog | Selected catalog guide and language/channel projection |
+| integration_membership | Installed membership and connection-set reconciliation |
+| integration_connection:<id> | Capabilities of exactly the named connection |
+
+Connection IDs are 1–128 ASCII letters, digits or `._:-`. There are at most
+128 distinct dependencies in a map/refresh request. Tokens retain equality-only
+semantics. On overflow the host marks a baseline required outside the overflowing
+queue, rather than truncating a wire document or inventing a wildcard key.
+A refresh carrying dirty dependencies must bypass unproven cached values for them;
+unchanged facts may be reused. New owner/cache miss/observed gap builds one fresh
+baseline before the empty-pending fast path. Membership reconciliation enumerates
+connections, removing vanished entries and loading new entries; a baseline does
+not require a marker per connection. `refresh.refresh_all=true` explicitly requires a full authoritative baseline,
+including already known connections, even when a previous snapshot exists. This
+flag is mandatory when `previous` is null. Baseline requests may have an empty
+dependency set; selective requests require at least one dependency.
+Generation checks prevent late loads overwriting a newer invalidation.
+
+All facts are still assembled into the existing six-section canonical snapshot;
+these dependency keys do not change prompt-history replacement/compaction semantics.
+Raw host documents are bounded at 2 MiB before decoding, independent of marker limits.
+Facade results no longer contain `context_invalidation`: domain commit publication
+and consumer-owned dependencies replace endpoint-name generation decoration.
+
+Stored old cold-marker names require an explicit stopped-writer cutover before
+new admission. Clear only derived markers/prepared caches and force a fresh baseline;
+preserve Thread authority, sequence, messages, approvals and checkpoints. This
+contract does not authorize automatic conversion, DB deletion or history erasure.
 
 ## Stable model input
 

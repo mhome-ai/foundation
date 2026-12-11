@@ -232,3 +232,8 @@ jobs have their own lifetime. Migration freezing/drain remains a separate featur
 The [vacuum map file contract](contract/vacuum-map-v1.md) defines the opaque FILE
 payload shared by vacuum Providers and map renderers. It does not introduce
 Integration geometry types, system Areas or Room bindings.
+
+The [internal event contract](contract/internal-event-v1.md) defines bounded,
+transient backend change notices and shared consumer fixtures. It contains no bus
+runtime or client subscription API. Publishing the contract does not activate
+its downstream producers, transports or consumers.

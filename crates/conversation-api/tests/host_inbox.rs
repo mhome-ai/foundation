@@ -1,6 +1,6 @@
 use conversation_api::execution::{
     AgentCommand,
-    wire::{InboxMessage, InboxPayload, InboxSection},
+    wire::{InboxDependency, InboxMessage, InboxPayload},
 };
 use serde_json::Value;
 
@@ -23,7 +23,7 @@ fn fixture(name: &str) -> InboxMessage {
 fn shared_corpus_matches_rust_schema_and_canonical_roundtrip() {
     let schema = jsonschema::validator_for(
         &serde_json::from_str::<Value>(include_str!(
-            "../schema/execution/host-inbox.v1.schema.json"
+            "../schema/execution/host-inbox.v2.schema.json"
         ))
         .unwrap(),
     )
@@ -54,7 +54,7 @@ fn shared_corpus_matches_rust_schema_and_canonical_roundtrip() {
 #[test]
 fn embedded_execution_definitions_do_not_drift() {
     let schema: Value = serde_json::from_str(include_str!(
-        "../schema/execution/host-inbox.v1.schema.json"
+        "../schema/execution/host-inbox.v2.schema.json"
     ))
     .unwrap();
     let envelope: Value =
@@ -67,21 +67,21 @@ fn embedded_execution_definitions_do_not_drift() {
 }
 
 #[test]
-fn shared_section_names_match_storage_and_wire_spelling() {
+fn shared_dependency_names_match_storage_and_wire_spelling() {
     let schema: Value = serde_json::from_str(include_str!(
-        "../schema/execution/host-inbox.v1.schema.json"
+        "../schema/execution/host-inbox.v2.schema.json"
     ))
     .unwrap();
-    let names: Vec<_> = InboxSection::ALL
+    let names: Vec<_> = InboxDependency::BASELINE
         .iter()
-        .map(|section| section.name())
+        .map(|section| section.key())
         .collect();
     assert_eq!(
         serde_json::to_value(&names).unwrap(),
-        schema["$defs"]["inbox_section"]["enum"]
+        schema["$defs"]["inbox_dependency"]["oneOf"][0]["enum"]
     );
-    for section in InboxSection::ALL {
-        assert_eq!(serde_json::to_value(section).unwrap(), section.name());
+    for section in InboxDependency::BASELINE {
+        assert_eq!(serde_json::to_value(&section).unwrap(), section.key());
     }
 }
 
@@ -224,8 +224,8 @@ fn raw_decode_rejects_trailing_documents_duplicate_fields_and_nested_unknowns() 
     assert!(InboxMessage::decode_json(&format!("{request} {{}}")).is_err());
     assert!(
         InboxMessage::decode_json(&request.replacen(
-            "\"version\":1",
-            "\"version\":1,\"version\":1",
+            "\"version\":2",
+            "\"version\":2,\"version\":2",
             1
         ))
         .is_err()
@@ -235,8 +235,46 @@ fn raw_decode_rejects_trailing_documents_duplicate_fields_and_nested_unknowns() 
     assert!(InboxMessage::decode_json(&value.to_string()).is_err());
     let notify = serde_json::to_string(&fixture("notify")).unwrap();
     let duplicate = notify.replace(
-        "\"home\":\"token-hot\"",
-        "\"home\":\"first\",\"home\":\"second\"",
+        "\"space_metadata\":\"token-hot\"",
+        "\"space_metadata\":\"first\",\"space_metadata\":\"second\"",
     );
     assert!(InboxMessage::decode_json(&duplicate).is_err());
+}
+
+#[test]
+fn connection_dependencies_are_distinct_and_bounded_without_broad_aliases() {
+    use conversation_api::execution::wire::MAX_INBOX_DEPENDENCIES;
+    let mut notification = fixture("notify");
+    let InboxPayload::Notify { changes, .. } = &mut notification.payload else {
+        unreachable!()
+    };
+    changes.clear();
+    for n in 0..MAX_INBOX_DEPENDENCIES {
+        changes.insert(
+            InboxDependency::IntegrationConnection(format!("connection-{n}")),
+            "token".into(),
+        );
+    }
+    let raw = serde_json::to_string(&notification).unwrap();
+    assert_eq!(InboxMessage::decode_json(&raw).unwrap(), notification);
+    let InboxPayload::Notify { changes, .. } = &mut notification.payload else {
+        unreachable!()
+    };
+    changes.insert(InboxDependency::SpaceMetadata, "token".into());
+    assert!(notification.validate().is_err());
+    assert!(InboxMessage::decode_json(&serde_json::to_string(&notification).unwrap()).is_err());
+
+    for key in [
+        "home",
+        "space_integrations",
+        "integration_connection:",
+        "integration_connection:../a",
+    ] {
+        assert!(InboxDependency::parse(key).is_err(), "{key}");
+    }
+    assert!(
+        InboxDependency::IntegrationConnection("bad/id".into())
+            .validate()
+            .is_err()
+    );
 }

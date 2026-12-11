@@ -50,9 +50,6 @@ pub struct FacadeResult {
     /// Canonical serialized `FacadeResponse`; never a bare business DTO.
     #[serde(deserialize_with = "deserialize_response")]
     pub value: Value,
-    /// New prompt-context generation when this operation changed Agent-visible facts.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context_invalidation: Option<crate::execution::ContextInvalidation>,
 }
 
 /// Environment-specific implementation of the App Facade boundary.

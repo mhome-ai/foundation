@@ -59,7 +59,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       suggestionExecution: "schema/execution/suggestion.v1.schema.json",
       lifecycle: "schema/execution/lifecycle.v1.schema.json",
       contextInbox: "schema/execution/context-inbox.v1.schema.json",
-      hostInbox: "schema/execution/host-inbox.v1.schema.json",
+      hostInbox: "schema/execution/host-inbox.v2.schema.json",
       podTalk: "schema/pod-talk.v1.schema.json",
     }),
     fixtures: Object.freeze({
@@ -183,6 +183,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       "schema/node-metadata.v2.schema.json",
     ]),
     schemas: Object.freeze({
+      internalEvent: "schema/internal-event.v1.schema.json",
       storage: "schema/storage.v1.schema.json",
       vacuumMap: "schema/vacuum-map.v1.schema.json",
       hostManagementRequest: "schema/host-management-request.v1.schema.json",
@@ -195,6 +196,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       nodeThread: "schema/node-thread.v1.schema.json",
     }),
     fixtures: Object.freeze({
+      internalEvent: "fixtures/internal-event.conformance.json",
       normalizedInbound: "fixtures/normalized-inbound.conformance.json",
       messagingCommands: "fixtures/messaging-commands.conformance.json",
       messagingRedemption: "fixtures/messaging-redemption.json",

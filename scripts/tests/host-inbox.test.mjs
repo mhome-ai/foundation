@@ -7,7 +7,7 @@ const root = new URL("../../crates/conversation-api/", import.meta.url);
 const read = path => JSON.parse(fs.readFileSync(new URL(path, root), "utf8"));
 
 test("passive host Inbox corpus conforms under strict consumer AJV", () => {
-  const schema = read("schema/execution/host-inbox.v1.schema.json");
+  const schema = read("schema/execution/host-inbox.v2.schema.json");
   const ajv = new Ajv({ strict: true, allErrors: true });
   ajv.addSchema(schema);
   for (const type of Object.keys(schema.$defs)) {

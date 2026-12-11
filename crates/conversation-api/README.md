@@ -257,3 +257,9 @@ and user ingress continue to reject non-null continuations.
 These are contracts only: this release does not enable Inbox persistence,
 subscriptions, deferred Skills, model projection or zero-per-step reads. Agent,
 Core and Lion/Tiger implement those after adopting the published dependency.
+
+Host Inbox v2 uses bounded fact dependency keys, including individual Integration
+connections, independently of the canonical snapshot sections. Conversation 6.0.0
+removes Facade context-generation decoration and the coarse host v1 decoder.
+See the [Inbox contract](contract/context-inbox-v1.md) for required stored-marker
+cutover and downstream implementation boundaries.

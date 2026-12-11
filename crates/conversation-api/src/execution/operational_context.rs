@@ -49,13 +49,6 @@ impl ContextGeneration {
     }
 }
 
-/// Notification that an App Facade mutation changed facts used by the Agent prompt.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct ContextInvalidation {
-    /// New effective generation after the mutation committed.
-    pub generation: ContextGeneration,
-}
-
 /// Runtime facts loaded from the App Facade. This type deliberately contains data, not messages:
 /// prompt text and rendering order are owned by the Agent implementation.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
