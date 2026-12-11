@@ -93,7 +93,7 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
             catalog(&["muteState", "volume"], &["muteState", "volume"])
         }
         "data.ptzAttributes" | "command.ptzControl" => {
-            json!({"supportedCommands":["stop","left","right","up","down","leftUp","leftDown","rightUp","rightDown","zoomIn","zoomOut"],"presets":["Home","Door"],"supportedFeatures":[]})
+            json!({"supportedCommands":["stop","left","right","up","down","leftUp","leftDown","rightUp","rightDown","zoomIn","zoomOut"],"presets":[{"id":"home","name":"Home"},{"id":"door","name":"Door"}],"supportedFeatures":[]})
         }
         "data.videoViewportAttributes" | "state.videoViewport" | "command.setVideoViewport" => {
             json!({"minWidth":10,"minHeight":10})
@@ -220,10 +220,10 @@ pub fn command(
             let mut ptz = object_attr(a, "ptz")?;
             if let Some(p) = r.get("preset") {
                 ensure!(
-                    [json!("Home"), json!("Door")].contains(p),
+                    [json!("home"), json!("door")].contains(p),
                     "Unknown PTZ preset"
                 );
-                ptz = object_map(if p == "Home" {
+                ptz = object_map(if p == "home" {
                     json!({"pan":0,"tilt":0,"zoom":1})
                 } else {
                     json!({"pan":45,"tilt":-10,"zoom":2})

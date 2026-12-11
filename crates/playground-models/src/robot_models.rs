@@ -29,7 +29,7 @@ pub fn parameterized(cap: &str) -> bool {
     matches!(cap, "state.consumable" | "data.consumableAttributes")
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"vacuumState":"docked","errors":[],"cleaningMode":"vacuum","program":"auto","suction":"normal","waterFlow":"off","areas":["Living room","Kitchen"],"selectedAreas":[],"consumables":{"hepaFilter":{"remaining":75,"state":"normal","installed":true},"activatedCarbonFilter":{"remaining":20,"state":"warning","installed":true}},"pose":{"localization":"unlocalized","receivedAt":{"_type":"Timestamp","value":1796688000000_u64}},"mapContent":{"schemaVersion":1,"deviceUid":"","mapId":"playground-map","frameId":"playground-frame","coordinateSystem":{"unit":"m","xAxis":"right","yAxis":"up","angleUnit":"rad","angleDirection":"counterclockwise","angleZeroAxis":"+x"},"requiredLayerIds":["rooms"],"layers":[{"id":"rooms","kind":"regions","data":{"regions":[]}}]}})).unwrap()
+    object_map(json!({"online":true,"vacuumState":"docked","errors":[],"cleaningMode":"vacuum","program":"auto","suction":"normal","waterFlow":"off","areas":[{"id":"living","name":"Living room"},{"id":"kitchen","name":"Kitchen"}],"selectedAreas":[],"consumables":{"hepaFilter":{"remaining":75,"state":"normal","installed":true},"activatedCarbonFilter":{"remaining":20,"state":"warning","installed":true}},"pose":{"localization":"unlocalized","receivedAt":{"_type":"Timestamp","value":1796688000000_u64}},"mapContent":{"schemaVersion":1,"deviceUid":"","mapId":"playground-map","frameId":"playground-frame","coordinateSystem":{"unit":"m","xAxis":"right","yAxis":"up","angleUnit":"rad","angleDirection":"counterclockwise","angleZeroAxis":"+x"},"requiredLayerIds":["rooms"],"layers":[{"id":"rooms","kind":"regions","data":{"regions":[]}}]}})).unwrap()
 }
 fn catalog() -> Value {
     json!({"supportedStates":["errors","cleaningMode","program","suction","waterFlow"],"supportedCommands":["start","cleanAll","pause","stop","returnToDock","locate"],"supportedSettings":["cleaningMode","program","suction","waterFlow"],"availableCleaningModes":["vacuum","mop","vacuumAndMop"],"availablePrograms":["auto","edge"],"availableSuctionLevels":["quiet","normal","turbo"],"availableWaterFlowLevels":["off","low","high"]})
@@ -69,7 +69,19 @@ pub fn read(
 ) -> Result<Map<String, Value>> {
     let out = match cap {
         "data.vacuumAttributes" => object_map(catalog()),
-        "data.vacuumAreas" => object_map(json!({"areas":value_attr(attrs,"areas")?})),
+        "data.vacuumAreas" => {
+            let rows = attrs["areas"]
+                .as_array()
+                .ok_or_else(|| anyhow!("Invalid cleaning catalog"))?;
+            let map = attrs["mapContent"]["mapId"]
+                .as_str()
+                .ok_or_else(|| anyhow!("Missing map identity"))?;
+            let areas = rows
+                .iter()
+                .map(|row| json!({"id":json!([map,row["id"]]).to_string(),"name":row["name"]}))
+                .collect::<Vec<_>>();
+            object_map(json!({"areas":areas}))
+        }
         "data.vacuumMap" => object_map(json!({"mapContent":value_attr(attrs,"mapContent")?})),
         "state.vacuum" => object_map(
             json!({"state":value_attr(attrs,"vacuumState")?,"errors":value_attr(attrs,"errors")?}),
@@ -134,21 +146,18 @@ pub fn read(
         }
         "state.vacuumPose" => validate_pose(&out)?,
         "data.vacuumAreas" => {
-            let names = out["areas"]
+            let areas = out["areas"]
                 .as_array()
                 .ok_or_else(|| anyhow!("Invalid cleaning areas"))?;
+            let mut ids = std::collections::BTreeSet::new();
             ensure!(
-                names
-                    .iter()
-                    .all(|v| v.as_str().is_some_and(|s| !s.is_empty())),
-                "Invalid cleaning areas"
-            );
-            ensure!(
-                names
-                    .iter()
-                    .enumerate()
-                    .all(|(i, v)| !names[..i].contains(v)),
-                "Duplicate cleaning area names"
+                areas.iter().all(|row| row["id"]
+                    .as_str()
+                    .is_some_and(|id| !id.is_empty() && ids.insert(id))
+                    && row["name"]
+                        .as_str()
+                        .is_some_and(|name| !name.trim().is_empty())),
+                "Invalid cleaning area identity or name"
             );
         }
         "data.vacuumMap" => ensure!(out["mapContent"].is_object(), "Invalid map fixture"),
@@ -202,10 +211,18 @@ pub fn command(
                 .ok_or_else(|| anyhow!("Select cleaning areas"))?;
             let mut seen = std::collections::BTreeSet::new();
             for value in values {
-                let name = value.as_str().ok_or_else(|| anyhow!("Invalid area name"))?;
+                let key: (String, String) =
+                    serde_json::from_str(value.as_str().ok_or_else(|| anyhow!("Invalid area ID"))?)
+                        .map_err(|_| anyhow!("Invalid cleaning area identity"))?;
                 ensure!(
-                    seen.insert(name) && attrs["areas"].as_array().unwrap().contains(value),
-                    "Unknown or duplicate area"
+                    attrs["mapContent"]["mapId"] == key.0
+                        && seen.insert(key.1.clone())
+                        && attrs["areas"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|row| row["id"] == key.1),
+                    "Unknown, stale-map or duplicate area"
                 );
             }
             next.insert("selectedAreas".into(), json!(values));
@@ -474,20 +491,57 @@ fn validate_pose(input: &Map<String, Value>) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
+    fn area_labels_can_repeat_and_change_but_map_identity_cannot() {
+        let mut attrs = defaults();
+        attrs["areas"] = json!([{"id":"a","name":"Room"},{"id":"b","name":"Room"}]);
+        let first = read(&attrs, "data.vacuumAreas", &Map::new()).unwrap()["areas"][0].clone();
+        attrs["areas"][0]["name"] = json!("Renamed");
+        assert_eq!(
+            read(&attrs, "data.vacuumAreas", &Map::new()).unwrap()["areas"][0]["id"],
+            first["id"]
+        );
+        command(
+            &mut attrs,
+            "command.vacuumCleanAreas",
+            json!({"areas":[first["id"]]}).as_object().unwrap(),
+        )
+        .unwrap();
+        attrs["mapContent"]["mapId"] = json!("replacement-map");
+        for values in [
+            json!([first["id"]]),
+            json!(["Room"]),
+            json!(["[]"]),
+            json!([json!(["replacement-map", "a"]).to_string(), "bad"]),
+        ] {
+            let before = attrs.clone();
+            assert!(command(
+                &mut attrs,
+                "command.vacuumCleanAreas",
+                json!({"areas":values}).as_object().unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
+    }
+    #[test]
     fn selection_settings_and_consumable_resets_are_atomic_and_device_local() {
         let mut a = defaults();
         let mut b = defaults();
         command(
             &mut a,
             "command.vacuumCleanAreas",
-            json!({"areas":["Kitchen"]}).as_object().unwrap(),
+            json!({"areas":[json!(["playground-map","kitchen"]).to_string()]})
+                .as_object()
+                .unwrap(),
         )
         .unwrap();
         let before = a.clone();
         assert!(command(
             &mut a,
             "command.vacuumCleanAreas",
-            json!({"areas":["Kitchen","missing"]}).as_object().unwrap()
+            json!({"areas":[json!(["playground-map","kitchen"]).to_string(), "missing"]})
+                .as_object()
+                .unwrap()
         )
         .is_err());
         assert_eq!(a, before);
@@ -503,7 +557,10 @@ mod tests {
             json!({"command":"start"}).as_object().unwrap(),
         )
         .unwrap();
-        assert_eq!(a["selectedAreas"], json!(["Kitchen"]));
+        assert_eq!(
+            a["selectedAreas"],
+            json!([json!(["playground-map", "kitchen"]).to_string()])
+        );
         command(
             &mut a,
             "command.vacuumControl",
