@@ -10,8 +10,8 @@ against gridSizes while fusion is active. Missing presentation retains Grid.
 The initial templates accept only ordinary logical-device Cards, excluding
 business Group Cards. Offline observations never change template selection.
 
-Creation selects a unique full-coverage template and unique role assignment or
-keeps Grid. Explicit `/app/dashboard/canvas/composition/presentation/update`
+Creation always keeps ordinary Grid; a unique full-coverage match is offered
+as ready eligibility for explicit opt-in fusion. Explicit `/app/dashboard/canvas/composition/presentation/update`
 takes `{canvasId, compositionId, expectedRevision, mode}` and returns the ordinary
 layout snapshot. Switching to Grid restores saved grid size at the current anchor,
 or finds a nearby free placement without moving other roots. Ungroup and one-leaf
@@ -27,6 +27,27 @@ authority but no Canvas expectedRevision: it snapshots and validates current
 membership/binding, permissions and supported commands before dispatch. The server
 deduplicates actual entity/capability targets; ordinary on/off members are skipped
 for brightness, never switched as a side effect. No business Group is created.
+The same endpoint accepts these strictly closed Batch 3 actions for ready static
+fused groups and ready dynamic scene cards (never changes Canvas revision):
+
+- `{canvasId, compositionId, action: "setCoverCommand", command: "open"|"close"|"stop"}`.
+- `{canvasId, compositionId, action: "setCoverPosition", position: number}`: finite 0..100 inclusive.
+- `{canvasId, compositionId, action: "turnOffClimate"}`: no other payload fields.
+
+Cover commands require primary pattern `basic.device.cover` and `coverControl`;
+known `supportedCommands` exclusions are skipped. Position uses `opening`, or
+`tiltOpening` only when opening is absent and tilt is supported. Explicitly
+unsupported settings skip; absent attributes default to opening. Known min/max
+opening limits clamp each target independently. Travel `position` is never used.
+Thermostats (including `thermostat_fan`) send `setThermostatMode {hvacMode:"off"}`,
+respecting known `supportedSettings` and `selectableHvacModes`. This changes HVAC
+only, matching the single-device HVAC control; it does not force an independent
+fan mode or shared setpoint. Standalone fans send `setFan {mode:"off"}` only when
+selectable, else `{speed:0}` only when writable speed is explicitly advertised;
+otherwise skip. Only supported primary patterns participate. Unsupported and
+duplicate targets retain explicit member-scoped reasons. Failed attribute reads
+are member failures, never fabricated empty catalogs; auth errors reject the call.
+
 Each eligible member passes its normal command checks and routing. Member failures
 do not erase independent outcomes. No automatic retry or cross-device rollback.
 

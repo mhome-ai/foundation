@@ -280,11 +280,39 @@ pub struct UpdatePresentationInput {
     pub expected_revision: i32,
     pub mode: PresentationMode,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CoverCommand {
+    Open,
+    Close,
+    Stop,
+}
+fn cover_position<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    let position = f64::deserialize(d)?;
+    if !position.is_finite() || !(0.0..=100.0).contains(&position) {
+        return Err(serde::de::Error::custom(
+            "Position must be between 0 and 100",
+        ));
+    }
+    Ok(position)
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
 pub enum CollectionAction {
-    SetPower { power: bool },
-    SetBrightness { brightness: f64 },
+    SetPower {
+        power: bool,
+    },
+    SetBrightness {
+        brightness: f64,
+    },
+    SetCoverCommand {
+        command: CoverCommand,
+    },
+    SetCoverPosition {
+        #[serde(deserialize_with = "cover_position")]
+        position: f64,
+    },
+    TurnOffClimate {},
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -348,6 +376,21 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 composition_id: String,
                 brightness: f64,
             },
+            SetCoverCommand {
+                canvas_id: String,
+                composition_id: String,
+                command: CoverCommand,
+            },
+            SetCoverPosition {
+                canvas_id: String,
+                composition_id: String,
+                #[serde(deserialize_with = "cover_position")]
+                position: f64,
+            },
+            TurnOffClimate {
+                canvas_id: String,
+                composition_id: String,
+            },
         }
         Ok(match Wire::deserialize(deserializer)? {
             Wire::SetPower {
@@ -375,6 +418,32 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                     command: CollectionAction::SetBrightness { brightness },
                 }
             }
+            Wire::SetCoverCommand {
+                canvas_id,
+                composition_id,
+                command,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::SetCoverCommand { command },
+            },
+            Wire::SetCoverPosition {
+                canvas_id,
+                composition_id,
+                position,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::SetCoverPosition { position },
+            },
+            Wire::TurnOffClimate {
+                canvas_id,
+                composition_id,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::TurnOffClimate {},
+            },
         })
     }
 }

@@ -486,7 +486,10 @@
         "action": {
           "enum": [
             "setPower",
-            "setBrightness"
+            "setBrightness",
+            "setCoverCommand",
+            "setCoverPosition",
+            "turnOffClimate"
           ]
         },
         "power": {
@@ -495,6 +498,18 @@
         "brightness": {
           "type": "number",
           "minimum": 1,
+          "maximum": 100
+        },
+        "command": {
+          "enum": [
+            "open",
+            "close",
+            "stop"
+          ]
+        },
+        "position": {
+          "type": "number",
+          "minimum": 0,
           "maximum": 100
         }
       },
@@ -505,14 +520,28 @@
               "const": "setPower"
             }
           },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brightness"
+                ]
+              },
+              {
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
+            ]
+          },
           "required": [
             "power"
-          ],
-          "not": {
-            "required": [
-              "brightness"
-            ]
-          }
+          ]
         },
         {
           "properties": {
@@ -520,12 +549,115 @@
               "const": "setBrightness"
             }
           },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ]
+              },
+              {
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
+            ]
+          },
           "required": [
             "brightness"
-          ],
+          ]
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "setCoverCommand"
+            }
+          },
           "not": {
-            "required": [
-              "power"
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ]
+              },
+              {
+                "required": [
+                  "brightness"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "command"
+          ]
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "setCoverPosition"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ]
+              },
+              {
+                "required": [
+                  "brightness"
+                ]
+              },
+              {
+                "required": [
+                  "command"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "position"
+          ]
+        },
+        {
+          "properties": {
+            "action": {
+              "const": "turnOffClimate"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ]
+              },
+              {
+                "required": [
+                  "brightness"
+                ]
+              },
+              {
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
             ]
           }
         }

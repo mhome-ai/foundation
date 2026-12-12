@@ -220,3 +220,59 @@ fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
         .get("excludeEntityIds")
         .is_none());
 }
+
+#[test]
+fn batch3_actions_round_trip_closed_shapes_and_inclusive_cover_bounds() {
+    let mut schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    schema = schema["definitions"]["command"].clone();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let base = json!({"canvasId":"c","compositionId":"g"});
+    for action in [
+        json!({"action":"setCoverCommand","command":"open"}),
+        json!({"action":"setCoverCommand","command":"close"}),
+        json!({"action":"setCoverCommand","command":"stop"}),
+        json!({"action":"setCoverPosition","position":0.0}),
+        json!({"action":"setCoverPosition","position":100.0}),
+        json!({"action":"setCoverPosition","position":42.5}),
+        json!({"action":"turnOffClimate"}),
+    ] {
+        let mut input = base.clone();
+        input
+            .as_object_mut()
+            .unwrap()
+            .extend(action.as_object().unwrap().clone());
+        let decoded: CompositionCommandInput = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), input);
+        assert!(validator.is_valid(&input), "{input}");
+        let decoded: CollectionAction = serde_json::from_value(action.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), action);
+    }
+    for action in [
+        json!({"action":"setCoverCommand","command":"openTilt"}),
+        json!({"action":"setCoverCommand"}),
+        json!({"action":"setCoverPosition","position":-0.1}),
+        json!({"action":"setCoverPosition","position":100.1}),
+        json!({"action":"setCoverPosition","position":"50"}),
+        json!({"action":"turnOffClimate","power":false}),
+        json!({"action":"turnOffClimate","command":"off"}),
+        json!({"action":"setCoverPosition","position":0,"brightness":20}),
+    ] {
+        let mut input = base.clone();
+        input
+            .as_object_mut()
+            .unwrap()
+            .extend(action.as_object().unwrap().clone());
+        assert!(
+            serde_json::from_value::<CompositionCommandInput>(input.clone()).is_err(),
+            "{input}"
+        );
+        assert!(!validator.is_valid(&input), "{input}");
+    }
+    assert!(serde_json::from_str::<CompositionCommandInput>(
+        r#"{"canvasId":"c","compositionId":"g","action":"setCoverPosition","position":1e400}"#
+    )
+    .is_err());
+}
