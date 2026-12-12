@@ -475,205 +475,336 @@
       }
     },
     "command": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "canvasId",
-        "compositionId",
-        "action"
-      ],
-      "properties": {
-        "canvasId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$",
-          "not": {
-            "const": "_"
-          }
-        },
-        "compositionId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
-        },
-        "action": {
-          "enum": [
-            "setPower",
-            "setBrightness",
-            "setCoverCommand",
-            "setCoverPosition",
-            "turnOffClimate"
-          ]
-        },
-        "power": {
-          "type": "boolean"
-        },
-        "brightness": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 100
-        },
-        "command": {
-          "enum": [
-            "open",
-            "close",
-            "stop"
-          ]
-        },
-        "position": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        }
-      },
       "oneOf": [
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "power"
+          ],
           "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
             "action": {
               "const": "setPower"
+            },
+            "power": {
+              "type": "boolean"
             }
-          },
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "brightness"
-                ]
-              },
-              {
-                "required": [
-                  "command"
-                ]
-              },
-              {
-                "required": [
-                  "position"
-                ]
-              }
-            ]
-          },
-          "required": [
-            "power"
-          ]
+          }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "brightness"
+          ],
           "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
             "action": {
               "const": "setBrightness"
+            },
+            "brightness": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
             }
-          },
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "power"
-                ]
-              },
-              {
-                "required": [
-                  "command"
-                ]
-              },
-              {
-                "required": [
-                  "position"
-                ]
-              }
-            ]
-          },
-          "required": [
-            "brightness"
-          ]
+          }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "command"
+          ],
           "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
             "action": {
               "const": "setCoverCommand"
+            },
+            "command": {
+              "enum": [
+                "open",
+                "close",
+                "stop"
+              ]
             }
-          },
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "power"
-                ]
-              },
-              {
-                "required": [
-                  "brightness"
-                ]
-              },
-              {
-                "required": [
-                  "position"
-                ]
-              }
-            ]
-          },
-          "required": [
-            "command"
-          ]
+          }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "position"
+          ],
           "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
             "action": {
               "const": "setCoverPosition"
+            },
+            "position": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
             }
-          },
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "power"
-                ]
-              },
-              {
-                "required": [
-                  "brightness"
-                ]
-              },
-              {
-                "required": [
-                  "command"
-                ]
-              }
-            ]
-          },
-          "required": [
-            "position"
-          ]
+          }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action"
+          ],
           "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
             "action": {
               "const": "turnOffClimate"
             }
-          },
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "power"
-                ]
-              },
-              {
-                "required": [
-                  "brightness"
-                ]
-              },
-              {
-                "required": [
-                  "command"
-                ]
-              },
-              {
-                "required": [
-                  "position"
-                ]
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "target",
+            "temperature",
+            "unit"
+          ],
+          "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
               }
-            ]
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
+            "action": {
+              "const": "setClimateTemperature"
+            },
+            "target": {
+              "enum": [
+                "cooling",
+                "heating"
+              ]
+            },
+            "temperature": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "C",
+                "F"
+              ]
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "unit": {
+                  "const": "C"
+                },
+                "temperature": {
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              }
+            },
+            {
+              "properties": {
+                "unit": {
+                  "const": "F"
+                },
+                "temperature": {
+                  "minimum": -58,
+                  "maximum": 212
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action"
+          ],
+          "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
+            "action": {
+              "const": "lockAll"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action"
+          ],
+          "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
+            "action": {
+              "const": "pauseMedia"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "canvasId",
+            "compositionId",
+            "action",
+            "mute"
+          ],
+          "properties": {
+            "canvasId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            "compositionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
+            "action": {
+              "const": "setAudioMute"
+            },
+            "mute": {
+              "type": "boolean"
+            }
           }
         }
       ]

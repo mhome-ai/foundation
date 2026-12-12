@@ -324,3 +324,89 @@ fn direct_actions_validate_brightness_and_all_commands_require_explicit_identiti
         assert!(serde_json::from_value::<CompositionCommandInput>(input).is_ok());
     }
 }
+
+#[test]
+fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    let validator = jsonschema::validator_for(&schema["definitions"]["command"]).unwrap();
+    let mut good = vec![
+        json!({"action":"lockAll"}),
+        json!({"action":"pauseMedia"}),
+        json!({"action":"setAudioMute","mute":true}),
+        json!({"action":"setAudioMute","mute":false}),
+    ];
+    for (unit, min, max) in [("C", -50.0, 100.0), ("F", -58.0, 212.0)] {
+        for target in ["cooling", "heating"] {
+            for value in [min, 22.0, max] {
+                good.push(json!({"action":"setClimateTemperature","target":target,"temperature":value,"unit":unit}));
+            }
+        }
+    }
+    for action in good {
+        let mut input = action.clone();
+        input["canvasId"] = json!("c");
+        input["compositionId"] = json!("g");
+        assert!(validator.is_valid(&input), "{input}");
+        let decoded: CompositionCommandInput = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), input);
+        let decoded: CollectionAction = serde_json::from_value(action.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), action);
+        for extra in [
+            "power",
+            "command",
+            "position",
+            "brightness",
+            "unexpected",
+            "expectedRevision",
+        ] {
+            let mut bad = action.clone();
+            bad[extra] = json!(0);
+            assert!(
+                serde_json::from_value::<CollectionAction>(bad.clone()).is_err(),
+                "{bad}"
+            );
+            bad["canvasId"] = json!("c");
+            bad["compositionId"] = json!("g");
+            assert!(!validator.is_valid(&bad), "{bad}");
+            assert!(serde_json::from_value::<CompositionCommandInput>(bad).is_err());
+        }
+    }
+    let invalid = [
+        json!({"action":"setClimateTemperature","target":"auto","temperature":22,"unit":"C"}),
+        json!({"action":"setClimateTemperature","target":"cooling","temperature":"22","unit":"C"}),
+        json!({"action":"setClimateTemperature","target":"cooling","temperature":22,"unit":"c"}),
+        json!({"action":"setClimateTemperature","target":"cooling","temperature":-50.1,"unit":"C"}),
+        json!({"action":"setClimateTemperature","target":"cooling","temperature":100.1,"unit":"C"}),
+        json!({"action":"setClimateTemperature","target":"heating","temperature":-58.1,"unit":"F"}),
+        json!({"action":"setClimateTemperature","target":"heating","temperature":212.1,"unit":"F"}),
+        json!({"action":"setClimateTemperature","target":"cooling","unit":"C"}),
+        json!({"action":"setAudioMute","mute":"true"}),
+        json!({"action":"setAudioMute"}),
+        json!({"action":"unlockAll"}),
+        json!({"action":"unlatchAll"}),
+        json!({"action":"playAll"}),
+        json!({"action":"turnOffClimate","mute":false}),
+        json!({"action":"setPower","power":true,"unit":"C"}),
+    ];
+    for action in invalid {
+        assert!(
+            serde_json::from_value::<CollectionAction>(action.clone()).is_err(),
+            "{action}"
+        );
+        let mut input = action;
+        input["canvasId"] = json!("c");
+        input["compositionId"] = json!("g");
+        assert!(!validator.is_valid(&input), "{input}");
+        assert!(serde_json::from_value::<CompositionCommandInput>(input).is_err());
+    }
+    for value in [".nan", ".inf", "-.inf"] {
+        assert!(serde_yaml::from_str::<CollectionAction>(&format!(
+            "action: setClimateTemperature\ntarget: cooling\ntemperature: {value}\nunit: C\n"
+        ))
+        .is_err());
+        assert!(serde_yaml::from_str::<CompositionCommandInput>(&format!("canvasId: c\ncompositionId: g\naction: setClimateTemperature\ntarget: heating\ntemperature: {value}\nunit: F\n")).is_err());
+    }
+}

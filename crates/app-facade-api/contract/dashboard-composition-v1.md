@@ -212,3 +212,25 @@ continues to mean a static Card Group, and item `kind: "collection"` continues t
 mean a dynamic scoped Scene Card. Neither item kinds nor Facade routes change.
 Old Blueprint metadata kinds and IDs are not compatibility aliases. Source
 renaming does not publish the catalog or migrate saved runtime layouts/caches.
+
+## Safe domain controls (unpublished Wave 4)
+
+The same revision-free command route accepts these closed action payloads in
+addition to the existing controls. Each requires explicit `canvasId` and
+`compositionId`; no additional fields are accepted.
+
+- `{"action":"setClimateTemperature","target":"cooling","temperature":24,"unit":"C"}`
+  uses role `devices`. `target` is `cooling` or `heating`, and `unit` is exactly
+  `C` or `F`. Temperature is finite and within -50..100 C or -58..212 F.
+  Thermostats receive typed `Temperature` setpoints clamped to device limits;
+  standalone fans are skipped. No shared HVAC mode is forced.
+- `{"action":"lockAll"}` uses `entries`. Only the lock command is allowed;
+  contact sensors, PIN-required locks and unsupported locks are skipped.
+  An advertised but unavailable PIN policy fails closed. No batch unlock/unlatch exists.
+- `{"action":"pauseMedia"}` uses `players`. Prefer pause, otherwise stop when
+  advertised; skip players supporting neither. No batch play exists.
+- `{"action":"setAudioMute","mute":true}` uses `players` and sends `mute`
+  (or `unmute` for false) only to members supporting audio mute.
+
+The Core mirror remains `collection_action.rs` until an authorized Foundation
+release. This source change does not alter crate versions or dependency pins.

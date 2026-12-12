@@ -305,8 +305,35 @@ fn cover_position<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Erro
     }
     Ok(position)
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClimateSetpointTarget {
+    Cooling,
+    Heating,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TemperatureUnit {
+    C,
+    F,
+}
+fn validate_temperature(temperature: f64, unit: TemperatureUnit) -> Result<(), String> {
+    let bounds = match unit {
+        TemperatureUnit::C => -50.0..=100.0,
+        TemperatureUnit::F => -58.0..=212.0,
+    };
+    if temperature.is_finite() && bounds.contains(&temperature) {
+        Ok(())
+    } else {
+        Err("Temperature is outside the supported unit range".into())
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    deny_unknown_fields,
+    try_from = "CollectionActionWire"
+)]
 pub enum CollectionAction {
     SetPower {
         power: bool,
@@ -323,6 +350,80 @@ pub enum CollectionAction {
         position: f64,
     },
     TurnOffClimate {},
+    SetClimateTemperature {
+        target: ClimateSetpointTarget,
+        temperature: f64,
+        unit: TemperatureUnit,
+    },
+    LockAll {},
+    PauseMedia {},
+    SetAudioMute {
+        mute: bool,
+    },
+}
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
+enum CollectionActionWire {
+    SetPower {
+        power: bool,
+    },
+    SetBrightness {
+        #[serde(deserialize_with = "brightness")]
+        brightness: f64,
+    },
+    SetCoverCommand {
+        command: CoverCommand,
+    },
+    SetCoverPosition {
+        #[serde(deserialize_with = "cover_position")]
+        position: f64,
+    },
+    TurnOffClimate {},
+    SetClimateTemperature {
+        target: ClimateSetpointTarget,
+        temperature: f64,
+        unit: TemperatureUnit,
+    },
+    LockAll {},
+    PauseMedia {},
+    SetAudioMute {
+        mute: bool,
+    },
+}
+impl TryFrom<CollectionActionWire> for CollectionAction {
+    type Error = String;
+    fn try_from(wire: CollectionActionWire) -> Result<Self, Self::Error> {
+        let action = match wire {
+            CollectionActionWire::SetPower { power } => Self::SetPower { power },
+            CollectionActionWire::SetBrightness { brightness } => {
+                Self::SetBrightness { brightness }
+            }
+            CollectionActionWire::SetCoverCommand { command } => Self::SetCoverCommand { command },
+            CollectionActionWire::SetCoverPosition { position } => {
+                Self::SetCoverPosition { position }
+            }
+            CollectionActionWire::TurnOffClimate {} => Self::TurnOffClimate {},
+            CollectionActionWire::SetClimateTemperature {
+                target,
+                temperature,
+                unit,
+            } => Self::SetClimateTemperature {
+                target,
+                temperature,
+                unit,
+            },
+            CollectionActionWire::LockAll {} => Self::LockAll {},
+            CollectionActionWire::PauseMedia {} => Self::PauseMedia {},
+            CollectionActionWire::SetAudioMute { mute } => Self::SetAudioMute { mute },
+        };
+        if let Self::SetClimateTemperature {
+            temperature, unit, ..
+        } = action
+        {
+            validate_temperature(temperature, unit)?;
+        }
+        Ok(action)
+    }
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -402,6 +503,26 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 canvas_id: String,
                 composition_id: String,
             },
+            SetClimateTemperature {
+                canvas_id: String,
+                composition_id: String,
+                target: ClimateSetpointTarget,
+                temperature: f64,
+                unit: TemperatureUnit,
+            },
+            LockAll {
+                canvas_id: String,
+                composition_id: String,
+            },
+            PauseMedia {
+                canvas_id: String,
+                composition_id: String,
+            },
+            SetAudioMute {
+                canvas_id: String,
+                composition_id: String,
+                mute: bool,
+            },
         }
         let input = match Wire::deserialize(deserializer)? {
             Wire::SetPower {
@@ -417,18 +538,11 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 canvas_id,
                 composition_id,
                 brightness,
-            } => {
-                if !brightness.is_finite() || !(1.0..=100.0).contains(&brightness) {
-                    return Err(serde::de::Error::custom(
-                        "Brightness must be between 1 and 100",
-                    ));
-                }
-                Self {
-                    canvas_id,
-                    composition_id,
-                    command: CollectionAction::SetBrightness { brightness },
-                }
-            }
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::SetBrightness { brightness },
+            },
             Wire::SetCoverCommand {
                 canvas_id,
                 composition_id,
@@ -455,6 +569,46 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 composition_id,
                 command: CollectionAction::TurnOffClimate {},
             },
+            Wire::SetClimateTemperature {
+                canvas_id,
+                composition_id,
+                target,
+                temperature,
+                unit,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::SetClimateTemperature {
+                    target,
+                    temperature,
+                    unit,
+                },
+            },
+            Wire::LockAll {
+                canvas_id,
+                composition_id,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::LockAll {},
+            },
+            Wire::PauseMedia {
+                canvas_id,
+                composition_id,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::PauseMedia {},
+            },
+            Wire::SetAudioMute {
+                canvas_id,
+                composition_id,
+                mute,
+            } => Self {
+                canvas_id,
+                composition_id,
+                command: CollectionAction::SetAudioMute { mute },
+            },
         };
         if input.canvas_id.trim().is_empty()
             || input.canvas_id == "_"
@@ -468,10 +622,15 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 "Explicit non-blank canvasId and compositionId are required",
             ));
         }
+        if let CollectionAction::SetClimateTemperature {
+            temperature, unit, ..
+        } = input.command
+        {
+            validate_temperature(temperature, unit).map_err(serde::de::Error::custom)?;
+        }
         Ok(input)
     }
 }
-
 #[path = "collection_panel.rs"]
 mod collection_panel;
 pub use collection_panel::*;
