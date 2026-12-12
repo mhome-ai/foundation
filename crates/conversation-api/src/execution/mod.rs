@@ -8,7 +8,7 @@ pub mod context;
 pub mod context_inbox;
 pub use context_inbox::{
     ContextAudience, ContextAuthority, ContextBoundary, ContextContractError, ContextCursor,
-    ContextReceipt, ContextSnapshot, ContextUpdate, MAX_CONTEXT_SEQUENCE,
+    ContextSnapshot, MAX_CONTEXT_SEQUENCE,
 };
 pub mod error;
 pub mod event;
@@ -50,9 +50,7 @@ pub use llm::{
     ModelConstraints, ModelProfile, TokenUsage, ToolCall, ToolDefinition, ToolEffect, ToolPolicy,
     UsageSummary, UseCase, input_modality_for_kind, payload_input_modalities,
 };
-pub use operational_context::{
-    ContextGeneration, ContextSource, OperationalContext, OperationalContextDelta,
-};
+pub use operational_context::{ContextGeneration, ContextSource, OperationalContext};
 pub use storage::{
     Checkpoint, ClaimNextOutcome, CommitOutcome, HistoryMutation, QueueSnapshot, QueueStore,
     Revision, RunControl, RunCoordinator, RunLease, RuntimeSnapshot, StoreError, ThreadCommit,

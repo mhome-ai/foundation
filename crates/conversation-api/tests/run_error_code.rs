@@ -17,7 +17,7 @@ fn rust_catalog_matches_the_published_schema_lists() {
     let frame: Value =
         serde_json::from_str(include_str!("../schema/conversation-frame.v2.schema.json")).unwrap();
     let envelope: Value =
-        serde_json::from_str(include_str!("../schema/execution/envelope.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
 
     let expected: Vec<&str> = RunErrorCode::ALL.iter().map(|code| code.as_str()).collect();
     assert_eq!(enum_values(&catalog), expected);

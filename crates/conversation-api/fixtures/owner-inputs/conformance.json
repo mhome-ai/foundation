@@ -1,0 +1,3145 @@
+{
+  "valid": [
+    {
+      "name": "enqueue",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "cancel",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "enqueue-legacy-generation-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "enqueue-legacy-generation-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": {
+              "user_space": "old",
+              "identity": "old",
+              "memory": "old",
+              "integration_guide": "old",
+              "installed_integrations": "old",
+              "space_integrations": "old"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "enqueue-retired-envelope-version",
+      "value": {
+        "metadata": {
+          "version": 1,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "enqueue-missing-plan",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-legacy-generation-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-legacy-generation-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": {
+              "user_space": "old",
+              "identity": "old",
+              "memory": "old",
+              "integration_guide": "old",
+              "installed_integrations": "old",
+              "space_integrations": "old"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-retired-envelope-version",
+      "value": {
+        "metadata": {
+          "version": 1,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-missing-plan",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-legacy-generation-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-legacy-generation-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": {
+              "user_space": "old",
+              "identity": "old",
+              "memory": "old",
+              "integration_guide": "old",
+              "installed_integrations": "old",
+              "space_integrations": "old"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-retired-envelope-version",
+      "value": {
+        "metadata": {
+          "version": 1,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-incomplete-resume",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": {
+              "object_key": "checkpoint",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-legacy-generation-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null,
+            "context_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-legacy-generation-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null,
+            "context_generation": {
+              "user_space": "old",
+              "identity": "old",
+              "memory": "old",
+              "integration_guide": "old",
+              "installed_integrations": "old",
+              "space_integrations": "old"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-retired-envelope-version",
+      "value": {
+        "metadata": {
+          "version": 1,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-missing-plan",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-missing-checkpoint",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel-legacy-generation-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "cancel",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel-legacy-generation-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "cancel",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null,
+            "context_generation": {
+              "user_space": "old",
+              "identity": "old",
+              "memory": "old",
+              "integration_guide": "old",
+              "installed_integrations": "old",
+              "space_integrations": "old"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel-retired-envelope-version",
+      "value": {
+        "metadata": {
+          "version": 1,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "cancel",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              }
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel-with-model-plan",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "cancel",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "enqueue-sender-prepared-boundary-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              },
+              "context_boundary": null
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "enqueue-sender-prepared-boundary-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              },
+              "context_boundary": {
+                "sequence": 5,
+                "snapshot": {
+                  "authority": {
+                    "space": {
+                      "tenant_id": "tenant-1",
+                      "space_id": "scope-1"
+                    },
+                    "audience": {
+                      "kind": "user",
+                      "user_id": "user-1"
+                    }
+                  },
+                  "cursor": {
+                    "epoch": "context-epoch-1",
+                    "sequence": 2
+                  },
+                  "generation": {
+                    "user_space": "scope-1",
+                    "identity": "identity-1",
+                    "memory": "memory-1",
+                    "integration_guide": "guide-1",
+                    "installed_integrations": "installed-1",
+                    "space_integrations": "scope-integrations-1"
+                  },
+                  "context": {
+                    "home_timezone": "Asia/Shanghai",
+                    "display_units": {
+                      "temperature": "celsius"
+                    },
+                    "user_space": "Home: Shanghai",
+                    "identity": "Helpful home assistant",
+                    "memory": "Do not change the nursery lights.",
+                    "integration_guide": "Use declared capabilities.",
+                    "installed_integrations": "Example integration",
+                    "space_integrations": "Home connection"
+                  }
+                }
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-sender-prepared-boundary-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              },
+              "context_boundary": null
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "submit-interaction-sender-prepared-boundary-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "submit_interaction",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "interaction": {
+                "batch_id": "batch-1",
+                "responses": [
+                  {
+                    "actionId": "action-1",
+                    "response": {
+                      "action": "approve"
+                    }
+                  }
+                ]
+              },
+              "context_boundary": {
+                "sequence": 5,
+                "snapshot": {
+                  "authority": {
+                    "space": {
+                      "tenant_id": "tenant-1",
+                      "space_id": "scope-1"
+                    },
+                    "audience": {
+                      "kind": "user",
+                      "user_id": "user-1"
+                    }
+                  },
+                  "cursor": {
+                    "epoch": "context-epoch-1",
+                    "sequence": 2
+                  },
+                  "generation": {
+                    "user_space": "scope-1",
+                    "identity": "identity-1",
+                    "memory": "memory-1",
+                    "integration_guide": "guide-1",
+                    "installed_integrations": "installed-1",
+                    "space_integrations": "scope-integrations-1"
+                  },
+                  "context": {
+                    "home_timezone": "Asia/Shanghai",
+                    "display_units": {
+                      "temperature": "celsius"
+                    },
+                    "user_space": "Home: Shanghai",
+                    "identity": "Helpful home assistant",
+                    "memory": "Do not change the nursery lights.",
+                    "integration_guide": "Use declared capabilities.",
+                    "installed_integrations": "Example integration",
+                    "space_integrations": "Home connection"
+                  }
+                }
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-sender-prepared-boundary-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  },
+                  "context_boundary": null
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "live-steer-sender-prepared-boundary-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  },
+                  "context_boundary": {
+                    "sequence": 5,
+                    "snapshot": {
+                      "authority": {
+                        "space": {
+                          "tenant_id": "tenant-1",
+                          "space_id": "scope-1"
+                        },
+                        "audience": {
+                          "kind": "user",
+                          "user_id": "user-1"
+                        }
+                      },
+                      "cursor": {
+                        "epoch": "context-epoch-1",
+                        "sequence": 2
+                      },
+                      "generation": {
+                        "user_space": "scope-1",
+                        "identity": "identity-1",
+                        "memory": "memory-1",
+                        "integration_guide": "guide-1",
+                        "installed_integrations": "installed-1",
+                        "space_integrations": "scope-integrations-1"
+                      },
+                      "context": {
+                        "home_timezone": "Asia/Shanghai",
+                        "display_units": {
+                          "temperature": "celsius"
+                        },
+                        "user_space": "Home: Shanghai",
+                        "identity": "Helpful home assistant",
+                        "memory": "Do not change the nursery lights.",
+                        "integration_guide": "Use declared capabilities.",
+                        "installed_integrations": "Example integration",
+                        "space_integrations": "Home connection"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "llm_plan": null,
+            "base_checkpoint": null,
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-sender-prepared-boundary-null",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  },
+                  "context_boundary": null
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "resume-steer-sender-prepared-boundary-value",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "steer",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "inputs": [
+                {
+                  "request_id": "input-1",
+                  "actor": {
+                    "principal": {
+                      "kind": "user",
+                      "userId": "user-1"
+                    },
+                    "client_id": "client-1",
+                    "credential_id": null
+                  },
+                  "message": {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "hello"
+                      }
+                    ]
+                  },
+                  "context_boundary": {
+                    "sequence": 5,
+                    "snapshot": {
+                      "authority": {
+                        "space": {
+                          "tenant_id": "tenant-1",
+                          "space_id": "scope-1"
+                        },
+                        "audience": {
+                          "kind": "user",
+                          "user_id": "user-1"
+                        }
+                      },
+                      "cursor": {
+                        "epoch": "context-epoch-1",
+                        "sequence": 2
+                      },
+                      "generation": {
+                        "user_space": "scope-1",
+                        "identity": "identity-1",
+                        "memory": "memory-1",
+                        "integration_guide": "guide-1",
+                        "installed_integrations": "installed-1",
+                        "space_integrations": "scope-integrations-1"
+                      },
+                      "context": {
+                        "home_timezone": "Asia/Shanghai",
+                        "display_units": {
+                          "temperature": "celsius"
+                        },
+                        "user_space": "Home: Shanghai",
+                        "identity": "Helpful home assistant",
+                        "memory": "Do not change the nursery lights.",
+                        "integration_guide": "Use declared capabilities.",
+                        "installed_integrations": "Example integration",
+                        "space_integrations": "Home connection"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": {
+              "object_key": "checkpoints/abc.json",
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "format_version": 1
+            },
+            "abandoned_run_id": null
+          }
+        }
+      }
+    },
+    {
+      "name": "abandon-without-checkpoint",
+      "value": {
+        "metadata": {
+          "version": 2,
+          "message_id": "message-1",
+          "correlation_id": "correlation-1",
+          "causation_id": null,
+          "sent_at_unix_ms": 1700000000000,
+          "dispatch": {
+            "dispatch_id": "dispatch-1",
+            "agent_session_id": "agent-session-1"
+          }
+        },
+        "payload": {
+          "family": "command",
+          "payload": {
+            "command": {
+              "type": "enqueue",
+              "context": {
+                "actor": {
+                  "principal": {
+                    "kind": "user",
+                    "userId": "user-1"
+                  },
+                  "client_id": "client-1",
+                  "credential_id": null
+                },
+                "thread_id": "thread-1",
+                "run_id": "run-1",
+                "operation_id": "operation-1",
+                "deadline_unix_ms": null,
+                "traceparent": null,
+                "surface_id": "cs1:cp:dXNlci0x",
+                "space": {
+                  "tenant_id": "tenant-1",
+                  "space_id": "scope-1"
+                }
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              },
+              "options": {
+                "use_case": "chat",
+                "access_mode": "interactive",
+                "allow_tools": true,
+                "max_steps": 8,
+                "credit_budget": null,
+                "debug": false
+              }
+            },
+            "llm_plan": {
+              "revision": "1700000000000",
+              "route": {
+                "backend": "openrouter",
+                "profile": "cloud_openrouter",
+                "model": "openai/gpt-5.4-mini",
+                "provider_preferences": [
+                  "OpenAI"
+                ],
+                "temperature": 0.5,
+                "context_window_tokens": 128000,
+                "cache_control": true,
+                "reasoning_effort": null,
+                "model_snapshot": {
+                  "capabilities": {
+                    "input": [
+                      "image"
+                    ],
+                    "tool_calling": true,
+                    "structured_output": true
+                  },
+                  "generation_support": {
+                    "temperature": true,
+                    "maxTokens": true,
+                    "thinking": true,
+                    "reasoningEfforts": [
+                      "high"
+                    ],
+                    "temperatureWithReasoning": true,
+                    "temperatureMax": null,
+                    "maxOutputTokens": null
+                  }
+                }
+              }
+            },
+            "base_checkpoint": null,
+            "abandoned_run_id": "old-run"
+          }
+        }
+      }
+    }
+  ]
+}

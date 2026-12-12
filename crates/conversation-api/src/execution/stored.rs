@@ -63,15 +63,13 @@ struct StoredQueuedRun {
     context_boundary: Option<ContextBoundary>,
 }
 #[derive(Serialize, Deserialize)]
-#[serde(remote = "DurableEvent")]
+#[serde(remote = "DurableEvent", deny_unknown_fields)]
 struct StoredEvent {
     id: EventId,
     sequence: u64,
     #[serde(with = "context")]
     context: InvocationContext,
     event: AgentEvent,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    context_receipt: Option<ContextReceipt>,
 }
 macro_rules! codec {
     ($module:ident, $value:ty, $stored:ident) => {

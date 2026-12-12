@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "version": 1,
+    "version": 2,
     "message_id": "message-2",
     "correlation_id": "correlation-1",
     "causation_id": "message-1",
@@ -37,23 +37,29 @@
           }
         },
         "event": {
-          "type": "completed",
-          "result": {
-            "text": "done"
-          },
-          "usage": {
-            "model_requests": 1,
-            "reported_model_requests": 1,
-            "input_tokens": 10,
-            "output_tokens": 2,
-            "cached_input_tokens": null,
-            "reasoning_output_tokens": null,
-            "peak_input_tokens": 10,
-            "credits": null,
-            "tool_calls": 0,
-            "window_truncations": 0,
-            "trimmed_messages": 0
-          }
+          "type": "steered",
+          "inputs": [
+            {
+              "request_id": "input-1",
+              "actor": {
+                "principal": {
+                  "kind": "user",
+                  "userId": "user-1"
+                },
+                "client_id": "client-1",
+                "credential_id": null
+              },
+              "message": {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              }
+            }
+          ]
         }
       },
       "checkpoint": {

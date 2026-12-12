@@ -3,6 +3,9 @@
 //! This crate defines envelopes but no WebSocket client, authentication, reconnect policy, or
 //! server. Transport implementations belong to their deployment repository.
 
+mod command;
+pub use command::{Command, SteeringInput};
+
 mod lifecycle;
 pub use lifecycle::{
     LIFECYCLE_VERSION, LifecycleFailure, LifecycleMessage, LifecyclePayload,
@@ -22,18 +25,17 @@ mod suggestion;
 pub use suggestion::{SuggestionFailure, SuggestionMessage, SuggestionPayload};
 
 /// Golden enqueue envelope used by deployment and Runtime conformance tests.
-pub const ENQUEUE_FIXTURE: &str = include_str!("../../../fixtures/execution/enqueue.v1.json");
+pub const ENQUEUE_FIXTURE: &str = include_str!("../../../fixtures/execution/enqueue.v2.json");
 
 use crate::execution::{
-    AgentCommand, AgentObservation, ContextGeneration, ConversationSurface, DurableEvent, EventId,
-    FacadeRequest, FacadeResult, InvocationContext, PreparedAction, Revision, RunId, SpaceContext,
-    ThreadId,
+    AgentObservation, ConversationSurface, DurableEvent, EventId, FacadeRequest, FacadeResult,
+    InvocationContext, PreparedAction, Revision, RunId, SpaceContext, ThreadId,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Current protocol major version.
-pub const CURRENT_VERSION: u16 = 1;
+pub const CURRENT_VERSION: u16 = 2;
 
 /// Ephemeral cloud execution identity assigned by Lion.
 ///
@@ -138,8 +140,6 @@ pub enum CommandResponse {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AdmissionDisposition {
-    /// Passive context was admitted in memory. This does not acknowledge durable consumption.
-    ContextQueued,
     /// User input is queued for the current run's next complete step boundary.
     SteeringQueued,
     /// A Lion-dispatched request entered the Agent process's execution queue.
@@ -253,10 +253,9 @@ pub struct LlmExecutionPlan {
 /// Transport admission request. Environment bindings are consumed by the composition root and do
 /// not enter the provider-neutral Runtime command.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CommandRequest {
-    pub command: AgentCommand,
-    /// Effective prompt-context generation selected by Lion for this dispatch.
-    pub context_generation: Option<ContextGeneration>,
+    pub command: Command,
     pub llm_plan: Option<LlmExecutionPlan>,
     /// Stable Runtime checkpoint selected by Lion, absent for a new thread.
     pub base_checkpoint: Option<CheckpointReference>,
@@ -415,7 +414,7 @@ impl Envelope {
                 if let Some(reference) = &request.base_checkpoint {
                     validate_checkpoint_reference(reference)?;
                 }
-                if matches!(&request.command, AgentCommand::Cancel { .. })
+                if matches!(&request.command, Command::Cancel { .. })
                     && (request.base_checkpoint.is_some() || request.abandoned_run_id.is_some())
                 {
                     return Err(ProtocolError::InvalidBinding(
@@ -431,12 +430,6 @@ impl Envelope {
             }
             Payload::Event(message) => {
                 validate_checkpoint_reference(&message.checkpoint)?;
-                if let Some(receipt) = &message.event.context_receipt {
-                    receipt
-                        .validate()
-                        .and_then(|()| receipt.authority.validate_for(&message.event.context))
-                        .map_err(|error| ProtocolError::InvalidBinding(error.to_string()))?;
-                }
             }
             _ => {}
         }
@@ -445,13 +438,7 @@ impl Envelope {
 
     fn context(&self) -> Option<&InvocationContext> {
         match &self.payload {
-            Payload::Command(request) => match &request.command {
-                AgentCommand::Enqueue { context, .. }
-                | AgentCommand::Steer { context, .. }
-                | AgentCommand::SubmitInteraction { context, .. }
-                | AgentCommand::ContextUpdate { context, .. }
-                | AgentCommand::Cancel { context } => Some(context),
-            },
+            Payload::Command(request) => Some(request.command.context()),
             Payload::Event(message) => Some(&message.event.context),
             Payload::Observation(message) => Some(&message.context),
             Payload::ExecutionFailure(message) => Some(&message.context),
@@ -555,79 +542,26 @@ fn validate_command_binding(request: &CommandRequest) -> Result<(), ProtocolErro
         .command
         .validate_context_inputs()
         .map_err(|error| ProtocolError::InvalidBinding(error.to_string()))?;
-    if matches!(request.command, AgentCommand::ContextUpdate { .. }) {
-        if request.context_generation.is_some()
-            || request.llm_plan.is_some()
-            || request.base_checkpoint.is_some()
-            || request.abandoned_run_id.is_some()
-        {
-            return Err(ProtocolError::InvalidBinding(
-                "context updates are passive live inputs, not execution or recovery requests"
-                    .into(),
-            ));
-        }
-        return Ok(());
-    }
-    if let AgentCommand::Enqueue {
-        context_boundary: Some(boundary),
-        ..
-    }
-    | AgentCommand::SubmitInteraction {
-        context_boundary: Some(boundary),
-        ..
-    } = &request.command
-        && request.context_generation.as_ref() != Some(&boundary.snapshot.generation)
-    {
-        return Err(ProtocolError::InvalidBinding(
-            "context generation does not match the frozen boundary".into(),
-        ));
-    }
-    if matches!(request.command, AgentCommand::Steer { .. }) {
-        let live = request.llm_plan.is_none()
-            && request.context_generation.is_none()
-            && request.base_checkpoint.is_none();
-        let resume = request.llm_plan.is_some()
-            && request.context_generation.is_some()
-            && request.base_checkpoint.is_some();
+    if matches!(request.command, Command::Steer { .. }) {
+        let live = request.llm_plan.is_none() && request.base_checkpoint.is_none();
+        let resume = request.llm_plan.is_some() && request.base_checkpoint.is_some();
         if (!live && !resume) || request.abandoned_run_id.is_some() {
             return Err(ProtocolError::InvalidBinding(
                 "steer must target a live dispatch or resume a complete frozen checkpoint".into(),
             ));
         }
     }
-    match (&request.command, &request.context_generation) {
-        (AgentCommand::Enqueue { .. } | AgentCommand::SubmitInteraction { .. }, Some(value))
-            if value.is_complete() => {}
-        (AgentCommand::Enqueue { .. } | AgentCommand::SubmitInteraction { .. }, _) => {
-            return Err(ProtocolError::InvalidBinding(
-                "enqueue and submit_interaction require a context generation".to_owned(),
-            ));
-        }
-        (AgentCommand::Cancel { .. } | AgentCommand::ContextUpdate { .. }, None) => {}
-        (AgentCommand::Steer { .. }, None) => {}
-        (AgentCommand::Steer { .. }, Some(value)) if value.is_complete() => {}
-        (AgentCommand::Steer { .. }, Some(_)) => {
-            return Err(ProtocolError::InvalidBinding(
-                "steer context generation is incomplete".into(),
-            ));
-        }
-        (AgentCommand::Cancel { .. } | AgentCommand::ContextUpdate { .. }, Some(_)) => {
-            return Err(ProtocolError::InvalidBinding(
-                "cancel must not carry a context generation".to_owned(),
-            ));
-        }
-    }
     match (&request.command, &request.llm_plan) {
-        (AgentCommand::Enqueue { .. }, Some(plan)) => {
+        (Command::Enqueue { .. }, Some(plan)) => {
             validate_llm_plan(plan)?;
             Ok(())
         }
-        (AgentCommand::Enqueue { .. }, None) => Err(ProtocolError::InvalidBinding(
+        (Command::Enqueue { .. }, None) => Err(ProtocolError::InvalidBinding(
             "enqueue requires a frozen LLM plan".to_owned(),
         )),
-        (AgentCommand::SubmitInteraction { .. }, Some(plan)) => validate_llm_plan(plan),
-        (AgentCommand::Steer { .. }, Some(plan)) => validate_llm_plan(plan),
-        (AgentCommand::SubmitInteraction { .. }, None) => Err(ProtocolError::InvalidBinding(
+        (Command::SubmitInteraction { .. }, Some(plan)) => validate_llm_plan(plan),
+        (Command::Steer { .. }, Some(plan)) => validate_llm_plan(plan),
+        (Command::SubmitInteraction { .. }, None) => Err(ProtocolError::InvalidBinding(
             "submit_interaction requires the run's frozen LLM plan".to_owned(),
         )),
         (_, Some(_)) => Err(ProtocolError::InvalidBinding(
@@ -785,7 +719,6 @@ mod tests {
                         traceparent: None,
                     },
                     event: AgentEvent::Started,
-                    context_receipt: None,
                 },
                 checkpoint: checkpoint(),
             }),
@@ -801,7 +734,7 @@ mod tests {
 
     #[test]
     fn command_fixture_round_trips_without_shape_drift() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let envelope = Envelope::decode_json(fixture).expect("valid golden fixture");
 
         let expected = Envelope {
@@ -814,8 +747,7 @@ mod tests {
                 dispatch: dispatch(),
             },
             payload: Payload::Command(Box::new(CommandRequest {
-                command: AgentCommand::Enqueue {
-                    context_boundary: None,
+                command: Command::Enqueue {
                     context: InvocationContext {
                         space: SpaceContext {
                             tenant_id: Some(TenantId::from("tenant-1")),
@@ -848,14 +780,6 @@ mod tests {
                         debug: false,
                     },
                 },
-                context_generation: Some(ContextGeneration {
-                    user_space: "scope-1".to_owned(),
-                    identity: "identity-1".to_owned(),
-                    memory: "memory-1".to_owned(),
-                    integration_guide: "guide-1".to_owned(),
-                    installed_integrations: "installed-1".to_owned(),
-                    space_integrations: "scope-integrations-1".to_owned(),
-                }),
                 llm_plan: Some(LlmExecutionPlan {
                     revision: Some("1700000000000".to_owned()),
                     route: LlmRoute {
@@ -975,25 +899,25 @@ mod tests {
     }
 
     #[test]
-    fn every_v1_golden_fixture_round_trips() {
+    fn every_v2_golden_fixture_round_trips() {
         let schema: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../schema/execution/envelope.v1.schema.json"
+            "../../../schema/execution/envelope.v2.schema.json"
         ))
         .expect("valid JSON Schema document");
         let validator = jsonschema::validator_for(&schema).expect("valid JSON Schema semantics");
         for fixture in [
-            include_str!("../../../fixtures/execution/enqueue.v1.json"),
-            include_str!("../../../fixtures/execution/completed-event.v1.json"),
-            include_str!("../../../fixtures/execution/interaction-required-event.v1.json"),
-            include_str!("../../../fixtures/execution/failed-event.v1.json"),
-            include_str!("../../../fixtures/execution/app-facade-prepare.v1.json"),
-            include_str!("../../../fixtures/execution/observation.v1.json"),
-            include_str!("../../../fixtures/execution/admission.v1.json"),
-            include_str!("../../../fixtures/execution/app-facade-prepared.v1.json"),
-            include_str!("../../../fixtures/execution/user-action-required-event.v1.json"),
-            include_str!("../../../fixtures/execution/event-ack.v1.json"),
-            include_str!("../../../fixtures/execution/checkpoint-purge.v1.json"),
-            include_str!("../../../fixtures/execution/checkpoint-purge-ack.v1.json"),
+            include_str!("../../../fixtures/execution/enqueue.v2.json"),
+            include_str!("../../../fixtures/execution/completed-event.v2.json"),
+            include_str!("../../../fixtures/execution/interaction-required-event.v2.json"),
+            include_str!("../../../fixtures/execution/failed-event.v2.json"),
+            include_str!("../../../fixtures/execution/app-facade-prepare.v2.json"),
+            include_str!("../../../fixtures/execution/observation.v2.json"),
+            include_str!("../../../fixtures/execution/admission.v2.json"),
+            include_str!("../../../fixtures/execution/app-facade-prepared.v2.json"),
+            include_str!("../../../fixtures/execution/user-action-required-event.v2.json"),
+            include_str!("../../../fixtures/execution/event-ack.v2.json"),
+            include_str!("../../../fixtures/execution/checkpoint-purge.v2.json"),
+            include_str!("../../../fixtures/execution/checkpoint-purge-ack.v2.json"),
         ] {
             let json: serde_json::Value =
                 serde_json::from_str(fixture).expect("valid golden fixture JSON");
@@ -1007,13 +931,13 @@ mod tests {
 
     #[test]
     fn rejects_blank_scoped_identifiers() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let mut envelope: Envelope = serde_json::from_str(fixture).expect("valid golden fixture");
         let Payload::Command(request) = &mut envelope.payload else {
             panic!("enqueue fixture changed family");
         };
         let CommandRequest {
-            command: AgentCommand::Enqueue { context, .. },
+            command: Command::Enqueue { context, .. },
             ..
         } = request.as_mut()
         else {
@@ -1038,7 +962,6 @@ mod tests {
             let mut input = golden.clone();
             if command["type"] == "cancel" {
                 input["payload"]["payload"]["llm_plan"] = serde_json::Value::Null;
-                input["payload"]["payload"]["context_generation"] = serde_json::Value::Null;
             }
             input["payload"]["payload"]["command"] = command;
             Envelope::decode_json(&input.to_string()).expect("valid command");
@@ -1112,7 +1035,7 @@ mod tests {
         }
 
         let schema: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../schema/execution/envelope.v1.schema.json"
+            "../../../schema/execution/envelope.v2.schema.json"
         ))
         .unwrap();
         let validator = jsonschema::validator_for(&schema).unwrap();
@@ -1166,7 +1089,7 @@ mod tests {
     #[test]
     fn admission_rejects_removed_modes_and_requires_one_frozen_model() {
         let mut input: serde_json::Value =
-            serde_json::from_str(include_str!("../../../fixtures/execution/enqueue.v1.json"))
+            serde_json::from_str(include_str!("../../../fixtures/execution/enqueue.v2.json"))
                 .unwrap();
         assert!(Envelope::decode_json(&input.to_string()).is_ok());
         input["payload"]["payload"]["llm_plan"]["model_mode"] = "auto".into();
@@ -1188,7 +1111,7 @@ mod tests {
 
     #[test]
     fn strict_decoder_rejects_unknown_nested_fields() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let input = fixture.replacen(
             "\"sent_at_unix_ms\": 1700000000000",
             "\"sent_at_unix_ms\": 1700000000000, \"unexpected\": true",
@@ -1200,16 +1123,18 @@ mod tests {
         ));
 
         let mut input: serde_json::Value = serde_json::from_str(fixture).expect("fixture JSON");
-        input["payload"]["payload"]["options"]["unexpected"] = serde_json::Value::Bool(true);
-        assert!(matches!(
-            Envelope::decode_json(&input.to_string()),
-            Err(ProtocolError::UnknownField { .. })
-        ));
+        input["payload"]["payload"]["command"]["options"]["unexpected"] =
+            serde_json::Value::Bool(true);
+        let Err(ProtocolError::InvalidJson { message }) = Envelope::decode_json(&input.to_string())
+        else {
+            panic!("typed command options must reject unknown fields");
+        };
+        assert!(message.contains("unexpected"));
     }
 
     #[test]
     fn strict_decoder_treats_skip_optional_nulls_as_absent() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let mut input: serde_json::Value = serde_json::from_str(fixture).expect("fixture JSON");
         input["payload"]["payload"]["llm_plan"]["route"]["fast_mode"] = serde_json::Value::Null;
         input["payload"]["payload"]["llm_plan"]["route"]["thinking"] = serde_json::Value::Null;
@@ -1235,7 +1160,7 @@ mod tests {
         );
 
         let schema: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../schema/execution/envelope.v1.schema.json"
+            "../../../schema/execution/envelope.v2.schema.json"
         ))
         .expect("schema");
         let validator = jsonschema::validator_for(&schema).expect("schema");
@@ -1247,9 +1172,9 @@ mod tests {
 
     #[test]
     fn schema_rejects_generation_support_and_continuation_nulls() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let schema: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../schema/execution/envelope.v1.schema.json"
+            "../../../schema/execution/envelope.v2.schema.json"
         ))
         .expect("schema");
         let validator = jsonschema::validator_for(&schema).expect("schema");
@@ -1278,7 +1203,7 @@ mod tests {
 
     #[test]
     fn strict_decoder_still_rejects_unknown_null_fields() {
-        let fixture = include_str!("../../../fixtures/execution/enqueue.v1.json");
+        let fixture = include_str!("../../../fixtures/execution/enqueue.v2.json");
         let mut input: serde_json::Value = serde_json::from_str(fixture).expect("fixture JSON");
         input["payload"]["payload"]["llm_plan"]["route"]["unexpected"] = serde_json::Value::Null;
         assert!(matches!(
@@ -1290,7 +1215,7 @@ mod tests {
     #[test]
     fn abandoned_run_requires_a_base_checkpoint() {
         let mut value: serde_json::Value =
-            serde_json::from_str(include_str!("../../../fixtures/execution/enqueue.v1.json"))
+            serde_json::from_str(include_str!("../../../fixtures/execution/enqueue.v2.json"))
                 .unwrap();
         value["payload"]["payload"]["abandoned_run_id"] =
             serde_json::Value::String("run-abandoned".to_owned());

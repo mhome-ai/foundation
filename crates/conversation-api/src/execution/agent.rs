@@ -85,12 +85,6 @@ impl QueuedRun {
 #[serde(tag = "type", rename_all = "snake_case")]
 #[serde(deny_unknown_fields)]
 pub enum AgentCommand {
-    /// Passive runtime input. Never starts a run, cancels an approval, or extends a final reply.
-    /// The owner retains it durably until checkpoint-coupled consumption is acknowledged.
-    ContextUpdate {
-        context: InvocationContext,
-        boundary: super::ContextBoundary,
-    },
     /// Adds input at the next complete model/tool boundary of the named run.
     Steer {
         context: InvocationContext,
@@ -128,33 +122,15 @@ impl AgentCommand {
     /// Validate private execution inputs after ingress authentication. User text cannot create
     /// Context-role messages or private context boundaries for another audience.
     pub fn validate_context_inputs(&self) -> Result<(), super::ContextContractError> {
-        use super::{ContextContractError, MessageRole};
-        let user_message = |message: &Message| {
-            if message.role != MessageRole::User
-                || message.continuation.is_some()
-                || message.content.iter().any(|part| {
-                    !matches!(
-                        part,
-                        super::ContentPart::Text { .. } | super::ContentPart::Artifact { .. }
-                    )
-                })
-            {
-                Err(ContextContractError(
-                    "user ingress cannot supply runtime or model messages",
-                ))
-            } else {
-                Ok(())
-            }
-        };
+        use super::ContextContractError;
         match self {
-            Self::ContextUpdate { context, boundary } => boundary.validate_for(context),
             Self::Enqueue {
                 context,
                 message,
                 context_boundary,
                 ..
             } => {
-                user_message(message)?;
+                validate_user_message(message)?;
                 if let Some(boundary) = context_boundary {
                     boundary.validate_for(context)?;
                 }
@@ -177,7 +153,7 @@ impl AgentCommand {
                 let bounded = inputs[0].context_boundary.is_some();
                 let mut previous = 0;
                 for input in inputs {
-                    user_message(&input.message)?;
+                    validate_user_message(&input.message)?;
                     if input.context_boundary.is_some() != bounded {
                         return Err(ContextContractError(
                             "mixed context boundary modes in steering batch",
@@ -204,5 +180,24 @@ impl AgentCommand {
             }
             Self::Cancel { .. } => Ok(()),
         }
+    }
+}
+
+pub(crate) fn validate_user_message(message: &Message) -> Result<(), super::ContextContractError> {
+    use super::{ContextContractError, MessageRole};
+    if message.role != MessageRole::User
+        || message.continuation.is_some()
+        || message.content.iter().any(|part| {
+            !matches!(
+                part,
+                super::ContentPart::Text { .. } | super::ContentPart::Artifact { .. }
+            )
+        })
+    {
+        Err(ContextContractError(
+            "user ingress cannot supply runtime or model messages",
+        ))
+    } else {
+        Ok(())
     }
 }

@@ -180,12 +180,41 @@ sequence. Runtime checkpoints retain the effective snapshot and Skill activation
 for compaction and later runs. Thread history is the prompt journal; UI transcripts
 remain separate. Saving Inbox facts does not acknowledge model use.
 
-The previously published `ContextUpdate`, `ContextReceipt`, `context_update`
-command and `context_queued` disposition remain decodable v1 compatibility types.
-They are retired from this design: hosts must not send them for passive delivery,
-Runtime must not use them to schedule work, and owners must not maintain the old
-sequence/receipt delivery mechanism. Their retained validation protects old wire
-readers; it is not a second supported Inbox implementation or rollout switch.
+## Execution ownership and unprepared wire commands
+
+The cloud execution envelope is version 2. Its `CommandRequest.command` is a
+closed `wire::Command`: enqueue, submit_interaction, steer or cancel. It cannot
+carry `context_generation`, `context_boundary`, or a passive context command.
+The execution host converts it to the runtime `AgentCommand` and prepares the
+boundary before admission. No conversion fabricates an initial snapshot.
+Live steering carries neither LLM plan nor checkpoint; resumed steering requires
+both. Enqueue and interaction keep their selected LLM plan requirements. Context
+ownership does not move model routing, approval decisions or business authority.
+
+| Responsibility | Shared Agent / executing host | Business adapter |
+| --- | --- | --- |
+| Static prompt, history position, Skill activation | Shared Agent runtime | None |
+| Hot Inbox policy and coalescing | Shared Agent component, hosted by Core/Tiger | Notification routing only |
+| Capture pending markers and choose refresh dependencies | Core/Tiger at genuine input | Honor selected dirty reads; do not choose an execution boundary |
+| Current business facts and permission checks | Request through typed port | Core local repositories or Lion business services |
+| Snapshot data rendering/caching | Accept only matching authority | May render/cache typed facts and equality metadata; never model messages |
+| Freeze facts to a user-input sequence | Core/Tiger | Conditional storage of the host-selected boundary |
+| Cold storage, checkpoint persistence | Through storage ports | SQLite locally; Lion cloud storage adapter remotely |
+| Apply facts to runtime history | Shared Agent runtime | None |
+
+A cloud user-input preparation can issue authenticated load/refresh/commit RPCs to
+Lion. This is the data/storage direction, not a second context scheduler. Local
+Core uses direct local adapters for the same responsibilities. Neither provider
+is consulted at every model loop step. Background notices cannot create a user
+input or consume a marker as if the model had seen it.
+
+`ContextUpdate`, `OperationalContextDelta`, `ContextReceipt`, the `context_update`
+command and `context_queued` disposition are removed. Durable Agent events and
+Thread commits no longer carry Context consumption receipts. Keep the actual
+snapshot generation vector and authority validation; those identify prepared
+facts, not publisher-side scheduling. Retired fields are rejected, including
+explicit nulls. Do not substitute dummy generation values or keep compatibility
+readers to satisfy an older dispatch contract.
 
 ## Conformance and rollout
 
@@ -195,6 +224,11 @@ closed fields, bounded markers, snapshot/sequence shape and message variants.
 Typed validators additionally enforce reply kind, session/request correlation,
 private visibility and snapshot/request authority. Store conformance must verify
 independent ownership, conditional writes, non-resurrection and late spills.
+
+The published `fixtures.ownerInputs` corpus covers enqueue, interaction, live steering,
+resumed steering and cancel at execution envelope v2. Consumer tests must encode real
+Java dispatch commands and pass those bytes through the actual Rust ingress decoder
+before Inbox preparation; synthetic sender generations must not mask a mismatch.
 
 Consumer acceptance must prove no model or business reads on notification, bounded
 hot memory, cold restart recovery, coalescing, captured-token preservation,

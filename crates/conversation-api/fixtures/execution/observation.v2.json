@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "version": 1,
+    "version": 2,
     "message_id": "message-4",
     "correlation_id": "correlation-1",
     "causation_id": "message-1",

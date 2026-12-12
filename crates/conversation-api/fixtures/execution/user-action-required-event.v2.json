@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "version": 1,
+    "version": 2,
     "message_id": "message-2",
     "correlation_id": "correlation-1",
     "causation_id": "message-1",
@@ -56,18 +56,21 @@
             {
               "item": {
                 "actionId": "action-1",
-                "kind": "approval",
+                "kind": "user_action",
                 "card": {
-                  "type": "dashboard.canvas.delete",
-                  "title": "Delete canvas",
-                  "message": "Delete this canvas?",
-                  "tone": "danger",
-                  "continueLabel": "Delete",
+                  "type": "integration.connect",
+                  "title": "Connect Integration",
+                  "message": "Complete this connection.",
+                  "tone": "normal",
+                  "continueLabel": "Done",
                   "cancelLabel": "Cancel",
-                  "data": {}
+                  "data": {
+                    "integrationId": "provider.example",
+                    "sessionId": "connection-session"
+                  }
                 }
               },
-              "prepared_action_id": "action-1"
+              "prepared_action_id": null
             }
           ]
         }

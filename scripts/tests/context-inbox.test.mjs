@@ -7,7 +7,7 @@ const root = new URL("../../crates/conversation-api/", import.meta.url);
 const read = path => JSON.parse(fs.readFileSync(new URL(path, root), "utf8"));
 
 test("Agent context corpus validates with strict consumer AJV and both schema entrypoints", () => {
-  const execution = read("schema/execution/envelope.v1.schema.json");
+  const execution = read("schema/execution/envelope.v2.schema.json");
   const context = read("schema/execution/context-inbox.v1.schema.json");
   const corpus = read("fixtures/context-inbox/conformance.json");
   for (const schema of [execution, context]) {
@@ -42,7 +42,7 @@ test("runtime model context has a text-only canonical role distinct from user in
 
 test("shared continuation corpus agrees with strict AJV at both schema entrypoints", () => {
   const canonical = JSON.parse(fs.readFileSync(new URL("../../crates/llm-api/schema/message.v1.schema.json", import.meta.url)));
-  const execution = read("schema/execution/envelope.v1.schema.json");
+  const execution = read("schema/execution/envelope.v2.schema.json");
   const corpus = read("fixtures/llm-continuation/conformance.json");
   for (const schema of [canonical, execution]) {
     const ajv = new Ajv({strict:true, allErrors:true});

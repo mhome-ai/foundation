@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.89.0",
+  "contractVersion": "1.89.1",
   "protocols": {
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",

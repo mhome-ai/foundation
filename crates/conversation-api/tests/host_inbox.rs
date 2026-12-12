@@ -58,7 +58,7 @@ fn embedded_execution_definitions_do_not_drift() {
     ))
     .unwrap();
     let envelope: Value =
-        serde_json::from_str(include_str!("../schema/execution/envelope.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
     for (name, value) in schema["$defs"].as_object().unwrap() {
         if !name.starts_with("inbox_") {
             assert_eq!(value, &envelope["$defs"][name], "{name}");

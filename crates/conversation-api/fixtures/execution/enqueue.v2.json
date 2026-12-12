@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "version": 1,
+    "version": 2,
     "message_id": "message-1",
     "correlation_id": "correlation-1",
     "causation_id": null,
@@ -52,14 +52,6 @@
           "credit_budget": null,
           "debug": false
         }
-      },
-      "context_generation": {
-        "user_space": "scope-1",
-        "identity": "identity-1",
-        "memory": "memory-1",
-        "integration_guide": "guide-1",
-        "installed_integrations": "installed-1",
-        "space_integrations": "scope-integrations-1"
       },
       "llm_plan": {
         "revision": "1700000000000",

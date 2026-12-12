@@ -55,7 +55,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
     manifest: "manifest/targets.v1.json",
     schemas: Object.freeze({
       frame: "schema/conversation-frame.v2.schema.json",
-      execution: "schema/execution/envelope.v1.schema.json",
+      execution: "schema/execution/envelope.v2.schema.json",
       suggestionExecution: "schema/execution/suggestion.v1.schema.json",
       lifecycle: "schema/execution/lifecycle.v1.schema.json",
       contextInbox: "schema/execution/context-inbox.v1.schema.json",
@@ -69,6 +69,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       lifecycle: "fixtures/lifecycle/conformance.json",
       contextInbox: "fixtures/context-inbox/conformance.json",
       hostInbox: "fixtures/host-inbox/conformance.json",
+      ownerInputs: "fixtures/owner-inputs/conformance.json",
     }),
   }),
   appFacade: Object.freeze({

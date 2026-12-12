@@ -1,11 +1,11 @@
 use conversation_api::execution::wire::{Envelope, Payload, SuggestionPayload};
 use serde_json::{Value, json};
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("../fixtures/execution/suggestion.v1.json")).unwrap()
+    serde_json::from_str(include_str!("../fixtures/execution/suggestion.v2.json")).unwrap()
 }
 fn schema() -> jsonschema::Validator {
     jsonschema::validator_for(
-        &serde_json::from_str::<Value>(include_str!("../schema/execution/envelope.v1.schema.json"))
+        &serde_json::from_str::<Value>(include_str!("../schema/execution/envelope.v2.schema.json"))
             .unwrap(),
     )
     .unwrap()
@@ -114,7 +114,7 @@ fn generation_preserves_decimal_model_parameters_on_both_decode_paths() {
     // cloud transport. Run this suite with serde_json/arbitrary_precision too.
     for temperature in ["null", "0", "0.5", "1.0", "1e-1"] {
         for maximum in ["null", "2.0", "1.5"] {
-            let raw = include_str!("../fixtures/execution/suggestion.v1.json")
+            let raw = include_str!("../fixtures/execution/suggestion.v2.json")
                 .replace(
                     "\"temperature\": 0.5",
                     &format!("\"temperature\": {temperature}"),

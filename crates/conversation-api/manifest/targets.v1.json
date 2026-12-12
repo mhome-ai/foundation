@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.conversation.targets.v1",
-  "contractVersion": "6.0.0",
+  "contractVersion": "7.0.0",
   "requestTargets": [
     "/chat/control/get",
     "/chat/thread/list",

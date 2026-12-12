@@ -239,27 +239,33 @@ the serializer preserves explicit null, array positions, empty collections, fals
 and string content. Late warnings and errors use the same lossless rule. Full business
 values and persisted execution state are unchanged.
 
-## Agent context delivery contracts
+## Agent Context ownership
 
-Version 5.11.0 adds the [Agent Context Inbox contract](contract/context-inbox-v1.md),
-immutable context boundaries on ordered inputs, a passive `context_update`
-command and checkpoint-coupled consumption receipts. `execution::context_inbox`
-owns the typed data and validation. JSON Schema and a shared Rust/AJV corpus are
-exported through the npm protocol descriptor. The legacy execution envelope
-remains readable; new consumers must explicitly adopt the new command, optional
-fields, validation and persistence semantics together.
-Storage receipt validation takes the independently authenticated Thread owner;
-private Messaging receipts cannot be validated from a ThreadKey alone. The shared
-continuation corpus checks both canonical schema entrypoints and Rust's tolerant
-null input: absent continuations serialize by omission, never as null. Context
-and user ingress continue to reject non-null continuations.
+Conversation 7.0.0 uses execution envelope v2. The executing Agent host owns
+Context preparation: Tiger in cloud deployments and Core for local execution.
+The shared Agent runtime owns prompt layout, history and Skill activation.
+Lion routes genuine input, verifies business authority, supplies current facts
+and implements cloud storage; it never prepares the model prompt at dispatch.
 
-These are contracts only: this release does not enable Inbox persistence,
-subscriptions, deferred Skills, model projection or zero-per-step reads. Agent,
-Core and Lion/Tiger implement those after adopting the published dependency.
+The wire `Command` accepts only unprepared enqueue, interaction, steering and
+cancel inputs. It has no sender context generation or input boundary. The host
+converts it to `AgentCommand`, captures Inbox markers, obtains facts through its
+adapter, persists the prepared input boundary, and then admits runtime work.
+`ContextBoundary` remains a runtime/storage value, not a dispatch input.
 
-Host Inbox v2 uses bounded fact dependency keys, including individual Integration
-connections, independently of the canonical snapshot sections. Conversation 6.0.0
-removes Facade context-generation decoration and the coarse host v1 decoder.
-See the [Inbox contract](contract/context-inbox-v1.md) for required stored-marker
-cutover and downstream implementation boundaries.
+Passive notifications use the separate bounded host Inbox v2 contract. They do
+not enter the runtime command queue, invoke a model or require model-consumption
+receipts. Old context-update commands, delta/receipt types, admission dispositions
+and execution envelope v1 are removed. There is no legacy reader or dual path.
+Prepared snapshots retain their generation vectors, authority and cursor.
+
+The [Context contract](contract/context-inbox-v1.md) describes authority,
+input preparation, bounded hot/cold markers and the stopped-writer marker cutover.
+The published `fixtures.ownerInputs` corpus covers all five dispatch modes and
+rejects retired fields and sender-prepared boundaries. Java and Rust consumers
+must validate their real encoded/decoded inputs against this same contract;
+passing a package fixture test alone does not prove deployed integration.
+
+These are contracts, not an implementation rollout. Publish this matching
+Foundation source first, then update Agent, Core and Lion/Tiger together through
+their formal dependency and protocol-artifact workflow before system acceptance.

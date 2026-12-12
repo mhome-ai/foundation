@@ -1,10 +1,10 @@
 {
   "metadata": {
-    "version": 1,
-    "message_id": "message-2",
+    "version": 2,
+    "message_id": "message-3",
     "correlation_id": "correlation-1",
-    "causation_id": "message-1",
-    "sent_at_unix_ms": 1700000001000,
+    "causation_id": "message-2",
+    "sent_at_unix_ms": 1700000002000,
     "dispatch": {
       "dispatch_id": "dispatch-1",
       "agent_session_id": "agent-session-1"
@@ -14,8 +14,8 @@
     "family": "event",
     "payload": {
       "event": {
-        "id": "event-1",
-        "sequence": 2,
+        "id": "event-2",
+        "sequence": 3,
         "context": {
           "actor": {
             "principal": {
@@ -37,29 +37,22 @@
           }
         },
         "event": {
-          "type": "steered",
-          "inputs": [
-            {
-              "request_id": "input-1",
-              "actor": {
-                "principal": {
-                  "kind": "user",
-                  "userId": "user-1"
-                },
-                "client_id": "client-1",
-                "credential_id": null
-              },
-              "message": {
-                "role": "user",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "hello"
-                  }
-                ]
-              }
-            }
-          ]
+          "type": "failed",
+          "code": "OUTPUT_TRUNCATED",
+          "message": "Model output reached its configured length limit",
+          "usage": {
+            "model_requests": 1,
+            "reported_model_requests": 1,
+            "input_tokens": 10,
+            "output_tokens": 20,
+            "cached_input_tokens": null,
+            "reasoning_output_tokens": null,
+            "peak_input_tokens": 10,
+            "credits": 7,
+            "tool_calls": 0,
+            "window_truncations": 0,
+            "trimmed_messages": 0
+          }
         }
       },
       "checkpoint": {
