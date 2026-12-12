@@ -48,7 +48,7 @@ pub struct BlueprintBinding {
 impl CompositionBlueprint {
     pub fn validate(&self) -> Result<(), String> {
         if !valid_blueprint_id(&self.blueprint_id) || self.inputs.is_empty() {
-            return Err("Invalid composition Blueprint identity or inputs".into());
+            return Err("Invalid Collection Blueprint identity or inputs".into());
         }
         let mut required = false;
         for (role, input) in &self.inputs {

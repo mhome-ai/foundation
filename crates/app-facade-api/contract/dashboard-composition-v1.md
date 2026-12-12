@@ -133,7 +133,7 @@ provider support. No replacement Canvas table is introduced.
 
 A `collection` is a root-only Canvas item, distinct from a static composition.
 It saves `id: collection-<id>`, optional `title` (512 Unicode characters), all
-three `layouts`, a composition `blueprintId`, a closed `scope` union (`space`,
+three `layouts`, a collection `blueprintId`, a closed `scope` union (`space`,
 or `room` with a nonblank `roomId`), and optional unique `excludeEntityIds`.
 Empty exclusions are omitted; writes sort them. Root and member identities share
 one uniqueness domain. Collections never nest, contain static Card IDs, create
@@ -178,3 +178,15 @@ ID and same rule, and same-Space cross-Canvas move preserve the dynamic rule.
 This source extension is intentionally unpublished during Phase 3A. Existing
 consumer pins and crate versions remain unchanged; Core temporarily mirrors the
 new wire module until a separately authorized Foundation publication.
+
+## Blueprint metadata identity
+
+Collection Blueprint metadata uses `kind: collection` and IDs such as
+`basic.device.collection.lights` or `basic.device.collection.energy`, following
+`<ownerIntegration>.collection.<name>`. The two-segment owner namespace identifies
+the publisher; input Blueprint IDs may come from other Integrations. This is
+unrelated to Composite capability packages. Canvas item `kind: "composition"`
+continues to mean a static Card Group, and item `kind: "collection"` continues to
+mean a dynamic scoped Scene Card. Neither item kinds nor Facade routes change.
+Old Blueprint metadata kinds and IDs are not compatibility aliases. Source
+renaming does not publish the catalog or migrate saved runtime layouts/caches.

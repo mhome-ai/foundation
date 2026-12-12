@@ -3,7 +3,7 @@ use serde_json::json;
 
 fn template(id: &str, inputs: serde_json::Value) -> CompositionBlueprint {
     serde_json::from_value(
-        json!({"blueprintId":format!("basic.device.composition.{id}"),"inputs":inputs}),
+        json!({"blueprintId":format!("basic.device.collection.{id}"),"inputs":inputs}),
     )
     .unwrap()
 }
@@ -123,7 +123,7 @@ fn command_schema_and_rust_reject_revision_and_out_of_range_targets() {
 #[test]
 fn saved_presentation_keeps_two_independent_sizes_and_exact_role_identity() {
     let size = json!({"w":1,"h":2});
-    let presentation = json!({"mode":"blueprint","blueprintId":"basic.device.composition.lights","roles":{"lights":[{"cardId":"a","viewId":"v-a"},{"cardId":"b","viewId":"v-b"}]},"gridSizes":{"sm":size,"md":size,"lg":size},"fusionSizes":{"sm":size,"md":size,"lg":size}});
+    let presentation = json!({"mode":"blueprint","blueprintId":"basic.device.collection.lights","roles":{"lights":[{"cardId":"a","viewId":"v-a"},{"cardId":"b","viewId":"v-b"}]},"gridSizes":{"sm":size,"md":size,"lg":size},"fusionSizes":{"sm":size,"md":size,"lg":size}});
     let parsed: CompositionPresentation = serde_json::from_value(presentation.clone()).unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), presentation);
     let schema: serde_json::Value =
@@ -166,7 +166,7 @@ fn dynamic_scope_is_closed_and_exclusions_are_exact_identity_sets() {
         assert!(normalize_exclusions(&ids).is_err());
     }
     assert!(validate_collection_rule(
-        "basic.device.composition.lights",
+        "basic.device.collection.lights",
         &CollectionScope::Space {},
         &[]
     )
@@ -190,7 +190,7 @@ fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
     let validator = jsonschema::validator_for(&schema).unwrap();
     let rect = json!({"x":0,"y":0,"w":2,"h":3});
     let layouts = json!({"sm":rect,"md":rect,"lg":rect});
-    let item = json!({"kind":"collection","id":"collection-1","blueprintId":"basic.device.composition.lights","scope":{"kind":"space"},"layouts":layouts});
+    let item = json!({"kind":"collection","id":"collection-1","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":layouts});
     assert!(validator.is_valid(&json!({"schemaVersion":1,"items":[item]})));
     for (key, value) in [
         ("id", json!("")),
@@ -212,7 +212,7 @@ fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
     assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[bad]})));
     let nested = json!({"kind":"composition","id":"g","layouts":layouts,"members":[item,{"cardId":"a","layouts":layouts}]});
     assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[nested]})));
-    let input = json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.composition.lights","scope":{"kind":"space"}});
+    let input = json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.collection.lights","scope":{"kind":"space"}});
     let parsed: CreateCollectionInput = serde_json::from_value(input).unwrap();
     assert!(parsed.exclude_entity_ids.is_empty());
     assert!(serde_json::to_value(parsed)
