@@ -287,6 +287,15 @@ pub enum CoverCommand {
     Close,
     Stop,
 }
+fn brightness<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    let value = f64::deserialize(d)?;
+    if !value.is_finite() || !(1.0..=100.0).contains(&value) {
+        return Err(serde::de::Error::custom(
+            "Brightness must be between 1 and 100",
+        ));
+    }
+    Ok(value)
+}
 fn cover_position<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
     let position = f64::deserialize(d)?;
     if !position.is_finite() || !(0.0..=100.0).contains(&position) {
@@ -303,6 +312,7 @@ pub enum CollectionAction {
         power: bool,
     },
     SetBrightness {
+        #[serde(deserialize_with = "brightness")]
         brightness: f64,
     },
     SetCoverCommand {
@@ -374,6 +384,7 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
             SetBrightness {
                 canvas_id: String,
                 composition_id: String,
+                #[serde(deserialize_with = "brightness")]
                 brightness: f64,
             },
             SetCoverCommand {
@@ -392,7 +403,7 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 composition_id: String,
             },
         }
-        Ok(match Wire::deserialize(deserializer)? {
+        let input = match Wire::deserialize(deserializer)? {
             Wire::SetPower {
                 canvas_id,
                 composition_id,
@@ -444,7 +455,20 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 composition_id,
                 command: CollectionAction::TurnOffClimate {},
             },
-        })
+        };
+        if input.canvas_id.trim().is_empty()
+            || input.canvas_id == "_"
+            || input.canvas_id.trim() != input.canvas_id
+            || input.canvas_id.chars().count() > 512
+            || input.composition_id.trim().is_empty()
+            || input.composition_id.trim() != input.composition_id
+            || input.composition_id.chars().count() > 512
+        {
+            return Err(serde::de::Error::custom(
+                "Explicit non-blank canvasId and compositionId are required",
+            ));
+        }
+        Ok(input)
     }
 }
 

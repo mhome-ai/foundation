@@ -82,3 +82,82 @@ fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
         assert!(!validator.is_valid(&input));
     }
 }
+
+#[test]
+fn every_collection_request_has_a_closed_conformant_schema() {
+    let command = include_str!("../schema/dashboard-composition.v1.schema.json").replace(
+        "canvas-layout.v1.schema.json#/definitions/rect",
+        "#/definitions/rect",
+    );
+    let mut schema: Value = serde_json::from_str(&command).unwrap();
+    let layout: Value =
+        serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
+    schema["definitions"]["rect"] = layout["definitions"]["rect"].clone();
+    for (name, mut value) in [
+        ("collectionRecommendations", json!({})),
+        (
+            "collectionCreate",
+            json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.collection.lights","scope":{"kind":"space"}}),
+        ),
+        (
+            "collectionUpdate",
+            json!({"canvasId":"c","expectedRevision":0,"collectionId":"collection-x"}),
+        ),
+        (
+            "collectionDelete",
+            json!({"canvasId":"c","expectedRevision":0,"collectionId":"collection-x"}),
+        ),
+    ] {
+        schema["$ref"] = json!(format!("#/definitions/{name}"));
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        assert!(validator.is_valid(&value), "{name}");
+        value["canvasId"] = json!("c");
+        assert!(validator.is_valid(&value));
+        for invalid in [json!(""), json!(" "), json!("_"), json!(42), json!(false)] {
+            let mut bad = value.clone();
+            bad["canvasId"] = invalid;
+            assert!(!validator.is_valid(&bad), "{name}: {bad}");
+        }
+        let mut bad = value.clone();
+        bad["surprise"] = json!(true);
+        assert!(!validator.is_valid(&bad));
+        if name == "collectionRecommendations" {
+            continue;
+        }
+        for invalid in [json!(-1), json!(0.5), json!(2147483647i64)] {
+            let mut bad = value.clone();
+            bad["expectedRevision"] = invalid;
+            assert!(!validator.is_valid(&bad));
+        }
+        let draft =
+            json!({"layoutSize":"md","items":[{"itemId":"x","layout":{"x":0,"y":0,"w":1,"h":1}}]});
+        value["rootDrafts"] = json!([draft.clone()]);
+        assert!(validator.is_valid(&value));
+        value["rootDraft"] = draft;
+        assert!(!validator.is_valid(&value));
+        value.as_object_mut().unwrap().remove("rootDraft");
+        if name != "collectionDelete" {
+            value["scope"] = json!({"kind":"room","roomId":"room"});
+            assert!(validator.is_valid(&value));
+            for bad_scope in [
+                json!({"kind":"room","roomId":" "}),
+                json!({"kind":"space","roomId":"room"}),
+                json!({"kind":"other"}),
+            ] {
+                let mut bad = value.clone();
+                bad["scope"] = bad_scope;
+                assert!(!validator.is_valid(&bad));
+            }
+            for excluded in [json!(["a", "a"]), json!([""]), json!([42])] {
+                let mut bad = value.clone();
+                bad["excludeEntityIds"] = excluded;
+                assert!(!validator.is_valid(&bad));
+            }
+            value["excludeEntityIds"] = json!(["a"]);
+            value["title"] = json!("");
+            assert!(validator.is_valid(&value));
+            value["title"] = json!("x".repeat(513));
+            assert!(!validator.is_valid(&value));
+        }
+    }
+}

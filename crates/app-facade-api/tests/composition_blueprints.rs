@@ -276,3 +276,51 @@ fn batch3_actions_round_trip_closed_shapes_and_inclusive_cover_bounds() {
     )
     .is_err());
 }
+
+#[test]
+fn direct_actions_validate_brightness_and_all_commands_require_explicit_identities() {
+    for brightness in [0.0, -1.0, 100.1] {
+        assert!(serde_json::from_value::<CollectionAction>(
+            json!({"action":"setBrightness","brightness":brightness})
+        )
+        .is_err());
+    }
+    for brightness in [1.0, 45.5, 100.0] {
+        assert!(serde_json::from_value::<CollectionAction>(
+            json!({"action":"setBrightness","brightness":brightness})
+        )
+        .is_ok());
+    }
+    for raw in [".nan", ".inf", "-.inf"] {
+        assert!(serde_yaml::from_str::<CollectionAction>(&format!(
+            "action: setBrightness\nbrightness: {raw}"
+        ))
+        .is_err());
+    }
+    for action in [
+        json!({"action":"setPower","power":true}),
+        json!({"action":"setBrightness","brightness":50}),
+        json!({"action":"setCoverCommand","command":"open"}),
+        json!({"action":"setCoverPosition","position":0}),
+        json!({"action":"turnOffClimate"}),
+    ] {
+        let mut input = action;
+        input["canvasId"] = json!("canvas");
+        input["compositionId"] = json!("item");
+        for (key, bad) in [
+            ("canvasId", ""),
+            ("canvasId", " "),
+            ("canvasId", "_"),
+            ("compositionId", ""),
+            ("compositionId", "\t"),
+        ] {
+            let mut invalid = input.clone();
+            invalid[key] = json!(bad);
+            assert!(
+                serde_json::from_value::<CompositionCommandInput>(invalid).is_err(),
+                "{key} {bad:?}"
+            );
+        }
+        assert!(serde_json::from_value::<CompositionCommandInput>(input).is_ok());
+    }
+}

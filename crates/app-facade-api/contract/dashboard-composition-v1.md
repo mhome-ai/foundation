@@ -196,9 +196,10 @@ changes Canvas revision. Grid presentation, internal composition layout and
 Ungroup reject collections. Root drag/resize/organize, copy with a fresh collection
 ID and same rule, and same-Space cross-Canvas move preserve the dynamic rule.
 
-This source extension is intentionally unpublished during Phase 3A. Existing
-consumer pins and crate versions remain unchanged; Core temporarily mirrors the
-new wire module until a separately authorized Foundation publication.
+The dynamic `collection_panel.rs` wire module shipped in Foundation 1.208.1.
+Core uses that pinned canonical module and currently mirrors only the unpublished
+Batch 3 `CollectionAction` variants and validators in `collection_action.rs` until
+Foundation 1.209.0 is published through a separately authorized release.
 
 ## Blueprint metadata identity
 

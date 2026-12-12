@@ -15,7 +15,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
         },
         "expectedRevision": {
           "type": "integer",
@@ -140,7 +143,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
         },
         "expectedRevision": {
           "type": "integer",
@@ -261,7 +267,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
         },
         "expectedRevision": {
           "type": "integer",
@@ -441,7 +450,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
         },
         "compositionId": {
           "type": "string",
@@ -475,7 +487,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
         },
         "compositionId": {
           "type": "string",
@@ -662,6 +677,578 @@
           }
         }
       ]
+    },
+    "collectionRecommendations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canvasId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S(?:.*\\S)?$",
+              "not": {
+                "const": "_"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "collectionCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvasId",
+        "expectedRevision",
+        "blueprintId",
+        "scope"
+      ],
+      "properties": {
+        "canvasId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "blueprintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$"
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "space"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "roomId"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "room"
+                },
+                "roomId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S(?:.*\\S)?$"
+                }
+              }
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excludeEntityIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S(?:.*\\S)?$"
+          }
+        },
+        "rootDraft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "layoutSize",
+                "items"
+              ],
+              "properties": {
+                "layoutSize": {
+                  "enum": [
+                    "sm",
+                    "md",
+                    "lg"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemId",
+                      "layout"
+                    ],
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^\\S(?:.*\\S)?$"
+                      },
+                      "layout": {
+                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rootDrafts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "layoutSize",
+                  "items"
+                ],
+                "properties": {
+                  "layoutSize": {
+                    "enum": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "itemId",
+                        "layout"
+                      ],
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512,
+                          "pattern": "^\\S(?:.*\\S)?$"
+                        },
+                        "layout": {
+                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "rootDraft",
+          "rootDrafts"
+        ],
+        "properties": {
+          "rootDraft": {
+            "type": "object"
+          },
+          "rootDrafts": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "collectionUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvasId",
+        "expectedRevision",
+        "collectionId"
+      ],
+      "properties": {
+        "canvasId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "collectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "space"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "roomId"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "room"
+                    },
+                    "roomId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S(?:.*\\S)?$"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excludeEntityIds": {
+          "anyOf": [
+            {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S(?:.*\\S)?$"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rootDraft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "layoutSize",
+                "items"
+              ],
+              "properties": {
+                "layoutSize": {
+                  "enum": [
+                    "sm",
+                    "md",
+                    "lg"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemId",
+                      "layout"
+                    ],
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^\\S(?:.*\\S)?$"
+                      },
+                      "layout": {
+                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rootDrafts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "layoutSize",
+                  "items"
+                ],
+                "properties": {
+                  "layoutSize": {
+                    "enum": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "itemId",
+                        "layout"
+                      ],
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512,
+                          "pattern": "^\\S(?:.*\\S)?$"
+                        },
+                        "layout": {
+                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "rootDraft",
+          "rootDrafts"
+        ],
+        "properties": {
+          "rootDraft": {
+            "type": "object"
+          },
+          "rootDrafts": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "collectionDelete": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvasId",
+        "expectedRevision",
+        "collectionId"
+      ],
+      "properties": {
+        "canvasId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$",
+          "not": {
+            "const": "_"
+          }
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "collectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "rootDraft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "layoutSize",
+                "items"
+              ],
+              "properties": {
+                "layoutSize": {
+                  "enum": [
+                    "sm",
+                    "md",
+                    "lg"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemId",
+                      "layout"
+                    ],
+                    "properties": {
+                      "itemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^\\S(?:.*\\S)?$"
+                      },
+                      "layout": {
+                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rootDrafts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "layoutSize",
+                  "items"
+                ],
+                "properties": {
+                  "layoutSize": {
+                    "enum": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "itemId",
+                        "layout"
+                      ],
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512,
+                          "pattern": "^\\S(?:.*\\S)?$"
+                        },
+                        "layout": {
+                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "rootDraft",
+          "rootDrafts"
+        ],
+        "properties": {
+          "rootDraft": {
+            "type": "object"
+          },
+          "rootDrafts": {
+            "type": "array"
+          }
+        }
+      }
     }
   }
 }
