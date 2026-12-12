@@ -12,6 +12,7 @@ struct Fake {
     offline: AtomicBool,
     operation: Mutex<Option<api::HubOperation>>,
     cloud_outcome: Mutex<String>,
+    rejection: Mutex<Option<Value>>,
     cloud_delay: Mutex<Duration>,
     cloud_count: AtomicUsize,
     wrong_peer: AtomicBool,
@@ -32,6 +33,7 @@ impl Fake {
             offline: false.into(),
             operation: Mutex::new(None),
             cloud_outcome: Mutex::new("COMPLETED".into()),
+            rejection: Mutex::new(None),
             cloud_delay: Mutex::new(Duration::ZERO),
             cloud_count: 0.into(),
             wrong_peer: false.into(),
@@ -98,6 +100,9 @@ impl Platform for Fake {
         tokio::time::sleep(delay).await;
         if self.fail.load(SeqCst) {
             return Err("Cloud unavailable".into());
+        }
+        if let Some(reply) = self.rejection.lock().unwrap().take() {
+            return Ok(reply);
         }
         if body["hubId"] == "hub-one" {
             assert_eq!(body["hostId"], "host");
@@ -176,6 +181,69 @@ async fn start(engine: &Arc<Commissioning>) -> String {
         api::HubSetupStartResponse::PairingRequired { session_id, .. } => session_id,
         _ => panic!("Expected pairing"),
     }
+}
+
+#[test]
+fn cloud_rejection_without_a_message_does_not_expose_the_reply() {
+    for message in [Value::Null, json!("  "), json!({"detail": "unexpected"})] {
+        let reply =
+            json!({"error":"PRECONDITION_FAIL", "message":message, "details":{"id":"internal"}});
+        assert_eq!(
+            check_setup_reply(&reply).unwrap_err(),
+            "Cloud declined Hub setup. Try again later."
+        );
+    }
+    assert!(check_setup_reply(&json!({"error":null, "hubId":"hub-one"})).is_ok());
+}
+
+#[tokio::test(start_paused = true)]
+async fn cloud_rejection_explains_pending_save_before_setup_and_allows_retry() {
+    let platform = Fake::new();
+    let reason = "A Circadian Widget is still being saved. Try moving this Space again later.";
+    *platform.rejection.lock().unwrap() = Some(json!({
+        "error": "PRECONDITION_FAIL", "message": reason, "details": {"ignored": true}
+    }));
+    let engine = Commissioning::new(platform.clone());
+    let pair = start(&engine).await;
+    engine.confirm("home", &pair).await.unwrap();
+    tokio::task::yield_now().await;
+    let failed = engine.status("home", &pair).await.unwrap().pairing.unwrap();
+    assert_eq!(failed.state, "FAILED");
+    assert_eq!(failed.failure.unwrap().reason, reason);
+    let view = engine.view("home").await.unwrap();
+    assert_eq!(view.pairing.unwrap().failure.unwrap().reason, reason);
+    assert!(failed.hub_id.is_none());
+    assert_eq!(platform.setup.load(SeqCst), 0);
+
+    let retry = start(&engine).await;
+    engine.confirm("home", &retry).await.unwrap();
+    platform.entered.notified().await;
+    assert_eq!(platform.cloud_count.load(SeqCst), 2);
+    assert_eq!(platform.setup.load(SeqCst), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn cloud_rejection_preserves_the_committed_attempt_even_with_a_matching_hub_id() {
+    let platform = Fake::new();
+    *platform.operation.lock().unwrap() = Some(finalizing());
+    *platform.rejection.lock().unwrap() = Some(json!({
+        "error": "PRECONDITION_FAIL", "message": "Retry after saving.",
+        "hubId": "hub-one", "outcome": "COMPLETED"
+    }));
+    let engine = Commissioning::new(platform.clone());
+    let result = engine
+        .start(
+            "home",
+            api::HubSetupStartRequest {
+                host_id: "host".into(),
+                endpoint: None,
+            },
+        )
+        .await;
+    assert_eq!(result.err().as_deref(), Some("Retry after saving."));
+    assert!(engine.view("home").await.unwrap().operation.is_some());
+    assert_eq!(platform.setup.load(SeqCst), 0);
+    assert_eq!(platform.count.load(SeqCst), 0);
 }
 
 #[tokio::test(start_paused = true)]

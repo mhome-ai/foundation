@@ -149,6 +149,9 @@ runtime Space policy before sending secrets. Platform adapters reject route/logi
 replacement, redirects and proxy use. Confirm starts one fixed ten-minute attempt;
 fresh retry retires the previous local job. Cloud/Core attempt IDs fence late work.
 Status reconciles the exact committed Hub even if the setup response was lost.
+When the cloud declines setup, the Client reports the cloud message before
+reading success fields. For example, an unfinished Circadian save can postpone
+migration. The owner can retry once the save finishes.
 
 `/local/hub/setup/start` returns a tagged result: `PAIRING_REQUIRED` carries the
 pairing session/code, while `RUNNING` and `COMPLETED` carry the exact `hubId`.

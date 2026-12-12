@@ -427,6 +427,7 @@ impl Commissioning {
         .await
         .map_err(|_| "Hub finalization request timed out; reload its status")??;
         self.current(context).await?;
+        check_setup_reply(&reply)?;
         if reply["hubId"].as_str() != Some(hub) {
             return Err("Cloud returned a different Hub setup target".into());
         }
@@ -782,6 +783,7 @@ impl Commissioning {
             let challenge = self.challenge(&session.context,&session.candidate,&session.base,Some(&session.key),&nonce).await?;
             self.update(&key,&id, |op| op.view.phase = "INITIATING_SETUP".into());
             let initiated = self.cloud(&session, "/hub/setup/initiate", json!({"hostId":session.candidate.host_id,"hubType":session.candidate.hub_type,"name":session.candidate.host_name,"candidateFingerprint":session.candidate.fingerprint,"clientNonce":nonce,"isTest":is_test})).await?;
+            check_setup_reply(&initiated)?;
             let hub_id = text(&initiated,"hubId")?;
             self.update(&key,&id, |op| { op.view.hub_id = Some(hub_id); op.view.phase = "STARTING_SETUP".into(); });
             if matches!(initiated["outcome"].as_str(), Some("COMPLETED" | "RUNNING")) { return Ok(()); }
@@ -1072,6 +1074,19 @@ impl Commissioning {
         Err(last)
     }
 }
+
+// Setup can return a cloud error in an HTTP success response, before a Hub ID exists.
+fn check_setup_reply(reply: &Value) -> Result<(), String> {
+    if reply["error"].is_null() {
+        return Ok(());
+    }
+    let reason = reply["message"]
+        .as_str()
+        .filter(|message| !message.trim().is_empty())
+        .unwrap_or("Cloud declined Hub setup. Try again later.");
+    Err(reason.to_owned())
+}
+
 fn text(value: &Value, key: &str) -> Result<String, String> {
     value[key]
         .as_str()
