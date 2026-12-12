@@ -258,6 +258,9 @@ not enter the runtime command queue, invoke a model or require model-consumption
 receipts. Old context-update commands, delta/receipt types, admission dispositions
 and execution envelope v1 are removed. There is no legacy reader or dual path.
 Prepared snapshots retain their generation vectors, authority and cursor.
+On genuine input a host with a matching snapshot can request a freshness check
+with no changed dependencies. The facts adapter still reconciles local changes
+and expired membership information before reusing the snapshot.
 
 The [Context contract](contract/context-inbox-v1.md) describes authority,
 input preparation, bounded hot/cold markers and the stopped-writer marker cutover.

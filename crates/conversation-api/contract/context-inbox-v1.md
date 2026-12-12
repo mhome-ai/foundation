@@ -127,7 +127,11 @@ connections, removing vanished entries and loading new entries; a baseline does
 not require a marker per connection. `refresh.refresh_all=true` explicitly requires a full authoritative baseline,
 including already known connections, even when a previous snapshot exists. This
 flag is mandatory when `previous` is null. Baseline requests may have an empty
-dependency set; selective requests require at least one dependency.
+dependency set. With a matching previous snapshot and `refresh_all=false`, an
+empty set means the owner captured no changes. The fact host still checks its
+local invalidations, cache continuity and member freshness deadline. It reuses
+unchanged facts and reads only what needs refreshing. This does not allow empty
+notification or spill markers.
 Generation checks prevent late loads overwriting a newer invalidation.
 
 All facts are still assembled into the existing six-section canonical snapshot;
@@ -188,7 +192,10 @@ carry `context_generation`, `context_boundary`, or a passive context command.
 The execution host converts it to the runtime `AgentCommand` and prepares the
 boundary before admission. No conversion fabricates an initial snapshot.
 Live steering carries neither LLM plan nor checkpoint; resumed steering requires
-both. Enqueue and interaction keep their selected LLM plan requirements. Context
+both. The keys `llm_plan`, `base_checkpoint` and `abandoned_run_id` must always
+be present, with explicit null when unused. Enqueue and interaction require a
+selected LLM plan. Interaction requires a nonblank batch ID and at least one
+response. Context
 ownership does not move model routing, approval decisions or business authority.
 
 | Responsibility | Shared Agent / executing host | Business adapter |

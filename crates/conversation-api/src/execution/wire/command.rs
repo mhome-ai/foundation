@@ -65,7 +65,8 @@ impl Command {
                 }
                 Ok(())
             }
-            Self::SubmitInteraction { .. } | Self::Cancel { .. } => Ok(()),
+            Self::SubmitInteraction { interaction, .. } => interaction.validate(),
+            Self::Cancel { .. } => Ok(()),
         }
     }
 }

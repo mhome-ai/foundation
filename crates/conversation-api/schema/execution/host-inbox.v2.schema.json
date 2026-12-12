@@ -591,6 +591,7 @@
             },
             "dependencies": {
               "type": "array",
+              "description": "With a previous snapshot and refresh_all=false, an empty set checks host freshness without forcing an authoritative reread.",
               "minItems": 0,
               "maxItems": 128,
               "uniqueItems": true,
@@ -603,26 +604,6 @@
             }
           },
           "allOf": [
-            {
-              "if": {
-                "properties": {
-                  "refresh_all": {
-                    "const": false
-                  }
-                },
-                "required": [
-                  "refresh_all"
-                ]
-              },
-              "then": {
-                "properties": {
-                  "dependencies": {
-                    "type": "array",
-                    "minItems": 1
-                  }
-                }
-              }
-            },
             {
               "if": {
                 "properties": {

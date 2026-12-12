@@ -250,16 +250,26 @@ pub struct LlmExecutionPlan {
     pub route: LlmRoute,
 }
 
+// Required wire keys may carry null. Serde's default Option handling also accepts missing keys.
+fn required_optional<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    Option::deserialize(deserializer)
+}
+
 /// Transport admission request. Environment bindings are consumed by the composition root and do
 /// not enter the provider-neutral Runtime command.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommandRequest {
     pub command: Command,
+    #[serde(deserialize_with = "required_optional")]
     pub llm_plan: Option<LlmExecutionPlan>,
-    /// Stable Runtime checkpoint selected by Lion, absent for a new thread.
+    /// Stable Runtime checkpoint selected by Lion, null for a new thread.
+    #[serde(deserialize_with = "required_optional")]
     pub base_checkpoint: Option<CheckpointReference>,
     /// Attempt already terminalized by Lion and settled silently before new work starts.
+    #[serde(deserialize_with = "required_optional")]
     pub abandoned_run_id: Option<RunId>,
 }
 

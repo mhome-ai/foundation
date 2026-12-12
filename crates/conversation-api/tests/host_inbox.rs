@@ -86,6 +86,28 @@ fn shared_dependency_names_match_storage_and_wire_spelling() {
 }
 
 #[test]
+fn freshness_check_requires_a_matching_previous_snapshot_and_session() {
+    let mut request = fixture("check-freshness");
+    request.validate_for_session("agent-session-1").unwrap();
+    assert!(request.validate_for_session("other-session").is_err());
+    fixture("refreshed")
+        .validate_response_to(&request, "agent-session-1")
+        .unwrap();
+    let InboxPayload::Refresh {
+        previous: Some(previous),
+        refresh_all,
+        dependencies,
+        ..
+    } = &mut request.payload
+    else {
+        panic!("expected a warm refresh");
+    };
+    assert!(!*refresh_all && dependencies.is_empty());
+    previous.authority.space.space_id = "other-space".into();
+    assert!(request.validate().is_err());
+}
+
+#[test]
 fn only_storage_and_fact_requests_have_responses_never_notifications() {
     let names = [
         "notify",

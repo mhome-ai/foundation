@@ -59,6 +59,25 @@ pub struct Interaction {
     pub responses: Vec<crate::InteractionResponse>,
 }
 
+impl Interaction {
+    pub(crate) fn validate(&self) -> Result<(), super::ContextContractError> {
+        if self.batch_id.as_str().trim().is_empty() {
+            return Err(super::ContextContractError("missing interaction batch id"));
+        }
+        if self.responses.is_empty() {
+            return Err(super::ContextContractError("empty interaction responses"));
+        }
+        if self
+            .responses
+            .iter()
+            .any(|item| item.action_id.trim().is_empty())
+        {
+            return Err(super::ContextContractError("missing interaction action id"));
+        }
+        Ok(())
+    }
+}
+
 /// Durable request waiting to enter the Runtime execution loop.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct QueuedRun {
@@ -138,9 +157,10 @@ impl AgentCommand {
             }
             Self::SubmitInteraction {
                 context,
+                interaction,
                 context_boundary,
-                ..
             } => {
+                interaction.validate()?;
                 if let Some(boundary) = context_boundary {
                     boundary.validate_for(context)?;
                 }
