@@ -807,10 +807,11 @@ impl Actor {
                     let Some(account) = self.race(cloud.account()).await.flatten() else {
                         return self.lan_admission_failed(crate::platform::CloudError::NotSignedIn);
                     };
-                    if !account
-                        .spaces
-                        .iter()
-                        .any(|s| s.space_id == space && s.owner)
+                    if target["mode"] != "firstHub"
+                        && !account
+                            .spaces
+                            .iter()
+                            .any(|s| s.space_id == space && s.owner)
                     {
                         return self.fail(error(
                             CommissionErrorCode::WifiFailed,
@@ -1348,10 +1349,11 @@ impl Actor {
         let space = if host.authorization_mode.is_space() {
             let Some(target) = enrollment.as_ref().filter(|target| {
                 target.client_mode == ClientMode::Space
-                    && account
-                        .spaces
-                        .iter()
-                        .any(|s| s.space_id == target.space_id && s.owner)
+                    && ((target.first_hub && self.first_hub_host.is_some())
+                        || account
+                            .spaces
+                            .iter()
+                            .any(|s| s.space_id == target.space_id && s.owner))
             }) else {
                 return self.fail(error(
                     CommissionErrorCode::IssueFailed,
@@ -1509,7 +1511,7 @@ impl Actor {
             ));
             return None;
         };
-        let Some(first) = account.spaces.first() else {
+        if account.spaces.is_empty() && self.kind != DeviceKind::Host {
             self.fail(error(
                 if self.kind == DeviceKind::Host {
                     CommissionErrorCode::WifiFailed
@@ -1525,7 +1527,8 @@ impl Actor {
             .active_space_id
             .clone()
             .filter(|active| account.spaces.iter().any(|scope| &scope.space_id == active))
-            .unwrap_or_else(|| first.space_id.clone());
+            .or_else(|| account.spaces.first().map(|space| space.space_id.clone()))
+            .unwrap_or_default();
         Some(AuthorizationPrompt {
             user_id: account.user_id,
             user_name: account.user_name,

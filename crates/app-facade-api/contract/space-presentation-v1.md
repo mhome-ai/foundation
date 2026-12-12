@@ -105,3 +105,20 @@ those individual operations' DTOs. If invitation execution becomes unconfirmed,
 before retrying. The backend settles the overall outcome. It supports direct and
 prepared modes; previews perform no writes. This operation does not extend the
 native Agent, MCP or external Skill boundary for member removal.
+
+## Local Space creation
+
+The authenticated creator sends unscoped `/app/space/create` with
+`{requestId, name, addressId, hostId}`. Keep the same input for all retries.
+A new identity returns `{action:"SetupRequired", spaceId, name, hostId}`.
+The creator can query `{listPending:true}` on this target for
+`{action:"Pending", pending:[{requestId, spaceId, name, addressId, hostId}]}`.
+Creating Spaces are excluded from ordinary membership lists and focus.
+
+Only this creator can prepare the first Hub on this Host. After local setup,
+check that the same Hub is published, connected and ready on the native Client.
+Repeat the original request with `hubId`. Only the server can activate the Space
+after checking live Hub readiness. Only `{action:"Created", spaceId, name,
+hostId, hubId}` indicates success. Opening a Space is a separate Client action.
+Cancel an unfinished request with `/app/space/create/cancel` and `{requestId}`.
+An active Space requires ordinary deletion. Never infer deletion from a timeout.

@@ -1165,16 +1165,14 @@ impl Cloud for FakeCloud {
         self.bootstrap.store(false, Ordering::SeqCst);
         self.product_pending.store(false, Ordering::SeqCst);
         note(&self.journal, "product:hub-ready");
-        self.account
-            .lock()
-            .unwrap()
-            .as_mut()
-            .unwrap()
-            .spaces
-            .iter_mut()
-            .find(|s| s.space_id == scope)
-            .unwrap()
-            .local = true;
+        // A CREATING Space stays out of the account until explicit activation.
+        let mut account = self.account.lock().unwrap();
+        let spaces = &mut account.as_mut().unwrap().spaces;
+        if let Some(space) = spaces.iter_mut().find(|s| s.space_id == scope) {
+            space.local = true;
+        } else {
+            assert!(spaces.is_empty());
+        }
         Ok(())
     }
 

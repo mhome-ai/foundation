@@ -320,7 +320,10 @@ NFC management: [contract](contract/nfc-v1.md), [schema](schema/nfc.v1.schema.js
 
 ### Space creation identity and cancellation
 
-`/app/space/create` commits the initial Owner and default data before `ACTIVE`.
+[Local creation](contract/space-presentation-v1.md#local-space-creation) pins the
+Host, Home address and name to the creation request. The initial Owner and default
+data are prepared in `CREATING`. After pairing, confirm the same Hub through
+`/app/space/create`. Only its verified readiness permits `ACTIVE`.
 A completed retry checks current Owner authority; it never restores a removed membership.
 The authenticated, unspaced `/app/space/create/cancel` takes `{ "requestId": "..." }`.
 It resolves the same server-derived Space identity without name searches or client-side ID derivation.

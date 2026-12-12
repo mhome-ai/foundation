@@ -445,7 +445,11 @@ async fn wifi(
             if target.first_hub && (!dependent || target.client_mode != pod::ClientMode::Space) {
                 return Err(RequestError::bad_request("only a product with a linked Host can establish the first Hub"));
             }
-            if !offered(live, &target.space_id, target.client_mode, dependent) {
+            // A dedicated Host can pause here while its owner prepares a new Space.
+            // This target cannot occur in the earlier ACTIVE membership snapshot.
+            // The actor must obtain a Host-bound first-Hub intent before sending Wi-Fi.
+            let pending_first = initial_space_host && target.first_hub && !target.space_id.trim().is_empty();
+            if !pending_first && !offered(live, &target.space_id, target.client_mode, dependent) {
                 return Err(RequestError::rejected(Reason::SpaceNotOffered, "choose an offered Space and mode"));
             }
         } else if request.enrollment.is_some() {

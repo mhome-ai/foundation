@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.hub.targets.v1",
-  "contractVersion": "1.208.1",
+  "contractVersion": "1.209.0",
   "appTargets": [
     "/app/hub/get",
     "/app/hub/remove"

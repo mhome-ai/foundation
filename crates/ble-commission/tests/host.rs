@@ -191,8 +191,19 @@ async fn space_host_requires_explicit_space_and_prepares_its_exact_hub_before_wi
 
 #[tokio::test(start_paused = true)]
 async fn space_host_bootstrap_requires_the_explicit_first_hub_intent() {
-    for first_hub in [false, true] {
+    for (first_hub, creating) in [(false, false), (true, false), (true, true)] {
         let harness = Harness::with_discovery("ble").await;
+        if creating {
+            harness
+                .cloud
+                .account
+                .lock()
+                .unwrap()
+                .as_mut()
+                .unwrap()
+                .spaces
+                .clear();
+        }
         harness.cloud.bootstrap.store(true, Ordering::SeqCst);
         let mut script = Script::host();
         script.host_mode = core_api::host::access::HostMode::SpaceSelf;
