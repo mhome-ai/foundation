@@ -108,12 +108,36 @@ native Agent, MCP or external Skill boundary for member removal.
 
 ## Local Space creation
 
+Before a Space exists, a signed-in native Client can call
+`/local/hub/candidates` without a selected Space. This reads directly
+reachable multi-Space candidates. A single-Space candidate requires its
+matching tenant and Space. Setup and pairing still require an explicit
+Space. Discovery cannot be relayed through an unrelated active Hub.
+
 The authenticated creator sends unscoped `/app/space/create` with
 `{requestId, name, addressId, hostId}`. Keep the same input for all retries.
 A new identity returns `{action:"SetupRequired", spaceId, name, hostId}`.
 The creator can query `{listPending:true}` on this target for
 `{action:"Pending", pending:[{requestId, spaceId, name, addressId, hostId}]}`.
 Creating Spaces are excluded from ordinary membership lists and focus.
+
+For a lost reply, send only `{requestId, checkOnly:true}` to the same
+unscoped target. This reads the identity bound to the current tenant, user
+and request. It never initializes, pairs, activates or cancels a Space.
+
+| Returned action | Meaning |
+| --- | --- |
+| `NotStarted` | No allocation observed. A write may be in flight. Retry only with the original request and inputs. |
+| `Preparing` | Allocation exists but the owner record is missing. Retry the original request to finish initialization. |
+| `SetupRequired` | Continue setup on the returned Space and Host. |
+| `Created` | The current Owner can open the active Space with its matching published Hub. |
+| `Cancelling` | Cleanup is pending. Check again without resubmitting cancellation. |
+| `CleanupFailed` | The creator may explicitly retry cancellation for the same request. |
+| `Cancelled` | The creation was removed. Discard the local receipt. |
+
+An error is an unknown outcome. An empty pending list alone cannot prove that
+creation failed or that an active Space can be opened. Opening and checking
+an already active Space do not require repeating the local pairing.
 
 Only this creator can prepare the first Hub on this Host. After local setup,
 check that the same Hub is published, connected and ready on the native Client.
