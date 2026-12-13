@@ -19,12 +19,16 @@ They have no native Agent, external CLI Skill, MCP or CLI entrypoint. Shared
   adds no per-capability count clipping and never triggers compaction or cache
   repair; see history-v1.md.
 - `/app/presentation/device/online/list`, `{entityIds?: []}`:
-  `{devices:[{entityId,online,updatedAtSec}]}`. Normalizes and deduplicates selected
-  IDs, preserves request order and returns only IDs with stored online records.
-  An empty selection returns no rows. This preserves the existing UI projection:
-  `online` is true for the stored `online` observation and false for other stored
-  states; an absent record is omitted. It never probes a device or reads capability
-  observations. The shared state API instead omits unknown `online` fields.
+  `{devices:[{entityId,state,observedAtSec?,updatedAtSec?,reason?}]}`. Normalizes and
+  deduplicates selected IDs, preserves request order, and returns one row per selected
+  Device whose provider supports managed availability detection (unsupported Devices are
+  omitted). `state` is explicit tri-state `"online" | "offline" | "unknown"`: never-observed
+  supported Devices return `state: "unknown"` with `reason: "not_observed"` and omit
+  `observedAtSec`; stale observations resolve to their configured stale state (`unknown` or
+  `offline`) with `reason: "stale"`. An empty selection returns no rows. It never probes a
+  device or reads physical `TwinLatest`. The shared `/app/device/state/get` and
+  `/app/entity/state/get` APIs project the same canonical `state.online` observation into
+  `latest`.
 
 Device details and Device Group State tabs read static bindings first, then use
 shared selected `/app/device/state/get` and `/app/widget/value/get` observations. Canvas

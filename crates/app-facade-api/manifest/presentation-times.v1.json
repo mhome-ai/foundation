@@ -165,6 +165,7 @@
   },
   "/app/presentation/device/online/list": {
     "sec": [
+      "devices.*.observedAtSec",
       "devices.*.updatedAtSec"
     ]
   },

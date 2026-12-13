@@ -14,8 +14,11 @@ built-in Entity types; other types are Integration-defined.
 - `/app/entity/state/get`: `{entityType, ids}` (one or more nonblank IDs before
   deduplication) returns ordered `{items: [{requestedId, found, reason?, resource?, problem?}]}`.
   `resource` is `{entityId, latest: [{capabilityId, state?, event?, log?}]}`.
-  These are latest persisted observations, without refreshing a Provider or deriving
-  online status. Groups read their own observations without expanding members.
+  Ordinary observations come from persisted latest state without refreshing a Provider;
+  managed Twin availability (`<domain>.<entity>.state.online`) is projected at read time from
+  `TwinAvailabilityManager` with explicit `online | offline | unknown` tri-state when the Twin
+  supports availability detection (unsupported Twins omit it). Groups read their own
+  observations without expanding members.
   Saved Locations read their Twin observations, including retained current weather
   only when its coordinates match the saved Location. Weather from an old address
   is omitted; reads do not fetch replacement weather. Existing AppClient endpoints
