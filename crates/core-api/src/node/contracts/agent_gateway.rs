@@ -107,6 +107,36 @@ pub struct ReplyRequest {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio: Option<AudioReference>,
+    /// Zero-based ordered segment index within `request_id`. Omitted by
+    /// single-shot callers, where it defaults to `0`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequence: Option<u32>,
+    /// Whether this delivery finishes the reply stream for `request_id`.
+    /// Omitted by single-shot callers, where it defaults to `true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_final: Option<bool>,
+}
+
+impl ReplyRequest {
+    pub fn effective_sequence(&self) -> u32 {
+        self.sequence.unwrap_or(0)
+    }
+
+    pub fn effective_is_final(&self) -> bool {
+        self.is_final.unwrap_or(true)
+    }
+
+    pub fn validate_segment(&self) -> Result<(), &'static str> {
+        if !self.effective_is_final() {
+            if self.status != ResultStatus::Completed {
+                return Err("non-final Agent reply segments must have completed status");
+            }
+            if self.audio.is_none() {
+                return Err("non-final Agent reply segments require an audio artifact");
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -177,10 +207,50 @@ mod tests {
             expires_at_unix_ms: 1,
             text: None,
             audio: None,
+            sequence: None,
+            is_final: None,
         };
+        let encoded = serde_json::to_value(&reply).unwrap();
+        assert!(encoded.get("sequence").is_none());
+        assert!(encoded.get("isFinal").is_none());
+        assert_eq!(reply.effective_sequence(), 0);
+        assert!(reply.effective_is_final());
+        reply.validate_segment().unwrap();
         assert_eq!(
-            serde_json::from_value::<ReplyRequest>(serde_json::to_value(&reply).unwrap()).unwrap(),
+            serde_json::from_value::<ReplyRequest>(encoded).unwrap(),
             reply
         );
+    }
+
+    #[test]
+    fn ordered_multi_segment_replies_validate_non_final_audio_invariants() {
+        let seg0 = ReplyRequest {
+            delivery_id: "d-0".into(),
+            request_id: "r".into(),
+            thread_id: "thread".into(),
+            endpoint_id: "speaker".into(),
+            status: ResultStatus::Completed,
+            expires_at_unix_ms: 1000,
+            text: Some("好的，已调至二十六度，".into()),
+            audio: Some(AudioReference {
+                uri: "meow-artifact://seg-0".into(),
+                mime_type: "audio/wav".into(),
+                duration_ms: Some(1200),
+            }),
+            sequence: Some(0),
+            is_final: Some(false),
+        };
+        seg0.validate_segment()
+            .expect("valid non-final audio segment");
+        assert_eq!(seg0.effective_sequence(), 0);
+        assert!(!seg0.effective_is_final());
+
+        let mut missing_audio = seg0.clone();
+        missing_audio.audio = None;
+        assert!(missing_audio.validate_segment().is_err());
+
+        let mut non_final_failure = seg0;
+        non_final_failure.status = ResultStatus::Failed;
+        assert!(non_final_failure.validate_segment().is_err());
     }
 }
