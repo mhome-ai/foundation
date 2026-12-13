@@ -32,7 +32,7 @@ pub struct ReferenceSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "_type", deny_unknown_fields)]
+#[serde(remote = "Self", tag = "_type", deny_unknown_fields)]
 pub enum ObjectReference {
     EntityRef {
         #[serde(rename = "type")]
@@ -46,6 +46,23 @@ pub enum ObjectReference {
         object_type: String,
         uid: String,
     },
+}
+
+// An internally tagged enum buffers its fields before dispatching on _type.
+// Capture JSON before that buffer can round a context literal to f64.
+impl<'de> Deserialize<'de> for ObjectReference {
+    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        let raw = Box::<serde_json::value::RawValue>::deserialize(de)?;
+        let value =
+            crate::reference_json::reference(raw.get()).map_err(serde::de::Error::custom)?;
+        Self::deserialize(value).map_err(serde::de::Error::custom)
+    }
+}
+
+impl Serialize for ObjectReference {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Self::serialize(self, serializer)
+    }
 }
 
 impl ObjectReference {
@@ -81,9 +98,9 @@ impl ObjectReference {
                 for (name, item) in context {
                     let valid = match item {
                         Value::String(_) | Value::Bool(_) => true,
-                        Value::Number(n) => n.as_f64().is_some_and(|v| {
-                            v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0
-                        }),
+                        Value::Number(n) => {
+                            crate::reference_json::integer(&n.to_string()).is_some()
+                        }
                         _ => false,
                     };
                     if name == "_type" || name.trim().is_empty() || !valid {

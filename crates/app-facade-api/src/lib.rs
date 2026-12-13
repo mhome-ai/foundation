@@ -51,6 +51,7 @@ pub mod forwarding;
 
 pub use conversation_api::execution::{FacadeProblem, FacadeResponse, FacadeStatus};
 
+pub mod reference_json;
 pub mod reference_presentation;
 pub mod reference_resolution;
 pub mod resource_read;
