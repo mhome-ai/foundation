@@ -410,3 +410,34 @@ fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
         assert!(serde_yaml::from_str::<CompositionCommandInput>(&format!("canvasId: c\ncompositionId: g\naction: setClimateTemperature\ntarget: heating\ntemperature: {value}\nunit: F\n")).is_err());
     }
 }
+
+#[test]
+fn command_ids_are_single_line_and_limited_by_code_points() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    let validator = jsonschema::validator_for(&schema["definitions"]["command"]).unwrap();
+    for field in ["canvasId", "compositionId"] {
+        for (id, valid) in [
+            ("a\nb", false),
+            ("a\rb", false),
+            ("a\u{2028}b", false),
+            ("a\u{2029}b", false),
+            (" a ", false),
+            ("a b", true),
+            ("_", field == "compositionId"),
+            (&"💡".repeat(512), true),
+            (&"x".repeat(513), false),
+        ] {
+            let mut input = json!({"canvasId":"canvas","compositionId":"item","action":"lockAll"});
+            input[field] = json!(id);
+            assert_eq!(validator.is_valid(&input), valid, "schema: {field} {id:?}");
+            assert_eq!(
+                serde_json::from_value::<CompositionCommandInput>(input).is_ok(),
+                valid,
+                "{field} {id:?}"
+            );
+        }
+    }
+}

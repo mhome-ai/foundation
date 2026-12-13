@@ -467,6 +467,13 @@ pub struct CompositionCommandOutput {
     pub members: Vec<MemberCommandResult>,
 }
 
+fn valid_command_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.trim() == id
+        && !id.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+        && id.chars().count() <= 512
+}
+
 impl<'de> Deserialize<'de> for CompositionCommandInput {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
@@ -610,13 +617,9 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
                 command: CollectionAction::SetAudioMute { mute },
             },
         };
-        if input.canvas_id.trim().is_empty()
-            || input.canvas_id == "_"
-            || input.canvas_id.trim() != input.canvas_id
-            || input.canvas_id.chars().count() > 512
-            || input.composition_id.trim().is_empty()
-            || input.composition_id.trim() != input.composition_id
-            || input.composition_id.chars().count() > 512
+        if input.canvas_id == "_"
+            || !valid_command_id(&input.canvas_id)
+            || !valid_command_id(&input.composition_id)
         {
             return Err(serde::de::Error::custom(
                 "Explicit non-blank canvasId and compositionId are required",
