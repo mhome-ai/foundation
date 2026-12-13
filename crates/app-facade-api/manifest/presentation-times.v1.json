@@ -77,8 +77,9 @@
   },
   "/app/device/state/get": {
     "sec": [
-      "items.*.resource.onlineUpdatedAtSec",
       "items.*.resource.latest.*.state.timestamp",
+      "items.*.resource.latest.*.state.state.observedAt",
+      "items.*.resource.latest.*.state.state.changedAt",
       "items.*.resource.latest.*.event.timestamp",
       "items.*.resource.latest.*.log.timestamp"
     ]
@@ -135,6 +136,8 @@
   "/app/entity/state/get": {
     "sec": [
       "items.*.resource.latest.*.state.timestamp",
+      "items.*.resource.latest.*.state.state.observedAt",
+      "items.*.resource.latest.*.state.state.changedAt",
       "items.*.resource.latest.*.event.timestamp",
       "items.*.resource.latest.*.log.timestamp"
     ]
@@ -166,6 +169,7 @@
   "/app/presentation/device/online/list": {
     "sec": [
       "devices.*.observedAtSec",
+      "devices.*.changedAtSec",
       "devices.*.updatedAtSec"
     ]
   },

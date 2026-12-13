@@ -104,8 +104,10 @@ pub struct EntityObservation {
 #[serde(rename_all = "camelCase")]
 pub struct DeviceObservation {
     pub entity_id: String,
+    /// Retained temporarily while downstream crates pin older app-facade-api; always omitted (`None`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub online: Option<bool>,
+    /// Retained temporarily while downstream crates pin older app-facade-api; always omitted (`None`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub online_updated_at_sec: Option<i64>,
     pub latest: Vec<CapabilityObservation>,
@@ -228,7 +230,81 @@ mod tests {
         let value = serde_json::to_value(item).unwrap();
         assert_eq!(value["found"], true);
         assert!(value["resource"].get("online").is_none());
+        assert!(value["resource"].get("onlineUpdatedAtSec").is_none());
         assert_eq!(value["resource"]["latest"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn managed_availability_golden_fixture_and_time_localization() {
+        let observed = ResourceReadItem::new(
+            "dev-1".into(),
+            Some(DeviceObservation {
+                entity_id: "dev-1".into(),
+                online: None,
+                online_updated_at_sec: None,
+                latest: vec![CapabilityObservation {
+                    capability_id: "basic.device.state.online".into(),
+                    state: Some(serde_json::json!({
+                        "state": {
+                            "state": "online",
+                            "supported": true,
+                            "observedAt": 1_700_000_000_i64,
+                            "changedAt": 1_700_000_000_i64,
+                            "revision": 2
+                        },
+                        "timestamp": 1_700_000_000_i64
+                    })),
+                    event: None,
+                    log: None,
+                }],
+            }),
+        );
+        let never_observed = ResourceReadItem::new(
+            "dev-2".into(),
+            Some(DeviceObservation {
+                entity_id: "dev-2".into(),
+                online: None,
+                online_updated_at_sec: None,
+                latest: vec![CapabilityObservation {
+                    capability_id: "basic.device.state.online".into(),
+                    state: Some(serde_json::json!({
+                        "state": {
+                            "state": "unknown",
+                            "supported": true,
+                            "reason": "not_observed"
+                        }
+                    })),
+                    event: None,
+                    log: None,
+                }],
+            }),
+        );
+        let mut payload = serde_json::json!({
+            "items": [observed, never_observed]
+        });
+        assert!(payload["items"][0]["resource"].get("online").is_none());
+        assert!(payload["items"][0]["resource"].get("onlineUpdatedAtSec").is_none());
+        assert_eq!(
+            payload["items"][1]["resource"]["latest"][0]["state"]["state"],
+            serde_json::json!({
+                "state": "unknown",
+                "supported": true,
+                "reason": "not_observed"
+            })
+        );
+        crate::response::time::localize("/app/device/state/get", &mut payload, "UTC");
+        assert_eq!(
+            payload["items"][0]["resource"]["latest"][0]["state"]["state"]["observedAt"],
+            "2023-11-14 22:13:20 +00:00 (UTC)"
+        );
+        assert_eq!(
+            payload["items"][0]["resource"]["latest"][0]["state"]["state"]["changedAt"],
+            "2023-11-14 22:13:20 +00:00 (UTC)"
+        );
+        assert_eq!(
+            payload["items"][0]["resource"]["latest"][0]["state"]["timestamp"],
+            "2023-11-14 22:13:20 +00:00 (UTC)"
+        );
     }
 }
 
