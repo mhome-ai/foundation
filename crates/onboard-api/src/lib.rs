@@ -9,6 +9,7 @@ pub mod authority;
 pub mod carrier;
 pub mod control;
 pub mod trust;
+pub mod wave_discovery;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const MAX_ID_BYTES: usize = 64;

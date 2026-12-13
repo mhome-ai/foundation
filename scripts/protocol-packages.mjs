@@ -11,6 +11,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       authority: "fixtures/authority.conformance.json",
       control: "fixtures/control.conformance.json",
       controlWire: "fixtures/control.wire.json",
+      waveDiscovery: "fixtures/wave-discovery.json",
       admission: "fixtures/admission.conformance.json",
       trust: "fixtures/trust.conformance.json",
     }),

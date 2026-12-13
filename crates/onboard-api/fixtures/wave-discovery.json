@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "purpose": "wifiSetup",
+      "advertising": "02010611077ec80593c67f199d9a4a4e1c1000a15a",
+      "scanResponse": "1a217ec80593c67f199d9a4a4e1c1000a15a010203040506070809",
+      "discoveryId": "0203040506070809"
+    },
+    {
+      "purpose": "bleOnboard",
+      "advertising": "02010611077ec80593c67f199d9a4a4e1c2000a15a",
+      "scanResponse": "1a217ec80593c67f199d9a4a4e1c2000a15a010203040506070809",
+      "discoveryId": "0203040506070809"
+    },
+    {
+      "purpose": "operating",
+      "advertising": "02010611077ec80593c67f199d9a4a4e1c3000a15a",
+      "scanResponse": ""
+    }
+  ]
+}

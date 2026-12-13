@@ -1,6 +1,6 @@
 {
   "protocol": "mhome.onboard",
-  "contractVersion": "0.7.5",
+  "contractVersion": "0.8.0",
   "wireVersion": 1,
   "schema": "schema/onboard.v1.schema.json",
   "fixtures": "fixtures/conformance.json",
@@ -9,6 +9,7 @@
     "contract/authority-v1.md",
     "contract/product-lifecycle-v1.md",
     "contract/control-v1.md",
+    "contract/wave-discovery-v1.md",
     "contract/trust-refresh-v1.md",
     "contract/consumer-boundaries-v1.md"
   ],
@@ -17,5 +18,6 @@
   "controlFixtures": "fixtures/control.conformance.json",
   "trustFixtures": "fixtures/trust.conformance.json",
   "admissionFixtures": "fixtures/admission.conformance.json",
+  "waveDiscoveryFixtures": "fixtures/wave-discovery.json",
   "controlWireFixtures": "fixtures/control.wire.json"
 }

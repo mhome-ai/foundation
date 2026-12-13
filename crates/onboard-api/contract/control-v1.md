@@ -43,7 +43,8 @@ fresh connection binding and actual root possession before authorizing access.
 No saved-mode zero-root fallback is permitted. Discovery advertises
 `_meow-onboard._tcp.local.` on the control stream port; operating Wave discovery
 retains `_meow-wave._tcp.local.`. BLE byte carriers use the same bounded read;
-their radio service/reassembly implementation remains a separate acceptance gate.
+[Wave discovery](wave-discovery-v1.md) selects a permitted radio before that read.
+Radio service/reassembly implementation remains a separate acceptance gate.
 
 Reuse Wave's selected SRP-6a/3072/SHA-512 and pinned mutual TLS 1.3 primitives,
 including CertificateVerify, Finished and bidirectional encrypted context
@@ -326,8 +327,12 @@ keep their ordinary offline operating behavior.
 The two-session limit is retained. Core closes the control session after its
 durable receipt before opening the separately keyed operational session. Client
 closure after required input/handoff does not stop device execution. Pure BLE
-requires Client link release followed by authenticated Hub Relay attachment;
-attachment does not itself create candidates or issue role writes.
+uses the selected Hub's Relay throughout. The Client's protected user session
+runs through that carrier. End the user session before the selected Hub takes
+over with a separately authenticated session. A logical session transition can
+require physical release and reacquisition by the Relay. Never use Client BLE.
+Attachment creates no candidates or role writes. This does not grant mode 3
+user Start or status access. Completion still requires actual device evidence.
 
 ## Network preparation is part of Start
 

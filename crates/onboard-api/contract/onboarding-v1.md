@@ -101,19 +101,23 @@ and continuation still authenticate the caller, even if it knows the operation I
 
 ## Networking and transport handoff
 
-Discovery belongs to the commissioning Client: local LAN discovery plus its own
-BLE adapter. Initial Wi-Fi setup never asks Core or a BLE relay Plugin to scan.
-The Client reports unavailable hardware, disabled Bluetooth and denied permission
-separately; none is an empty successful BLE scan. With an existing Hub, adding a
-Space product requires the Client's authenticated direct-LAN connection to that
+The Native Client owns the candidate view and local LAN discovery. For standalone
+Wave, [BLE discovery](wave-discovery-v1.md) separates scan sources from the
+physical link selected before connection. Only the selected Hub's authorized
+Relay discovers and connects pure BLE. Wi-Fi setup prefers Client BLE and can
+use that Relay instead. This does not change Host/Pod discovery or first-Hub
+bootstrap. The Client reports unavailable hardware, disabled Bluetooth and denied
+permission separately from empty results and Relay failures. With an existing
+Hub, adding a Space product requires authenticated direct-LAN access to that
 exact selected Hub, not a cloud/tunnel connection. A Space without a Hub must use
 the explicit first-Hub flow. Physical pairing, a discovered name or knowing a
 Space ID cannot bypass these admission checks. User Pod/Admin Host onboarding is
 separate and does not inherit this Space-only restriction.
 
-Wi-Fi devices use protected Client BLE only for initial network setup. The BLE
-phase carries the selected public Hub identity or explicit first-Hub network
-permit, never User refresh tokens or component business credentials. Before any network effect, the device accepts the exact authorized Plan through
+Wi-Fi devices use a protected Client session over the selected BLE link only
+for initial network setup. This phase carries the selected public Hub identity
+or explicit first-Hub network permit, never User refresh tokens or component
+business credentials. Before any network effect the device accepts the Plan through
 the same operation engine and saves its pending network action. The device owns
 the network trial and persists the network only after its actual owner confirms
 success. Ordinary Space devices must discover and verify the exact Hub
