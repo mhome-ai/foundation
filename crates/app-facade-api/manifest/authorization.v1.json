@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.212.0",
+  "contractVersion": "1.213.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -280,7 +280,10 @@
     "/app/schedule/list": "spaceRead",
     "/app/space/beta/update": "spaceManage",
     "/app/space/context/get": "spaceRead",
-    "/app/space/create": "userWrite",
+    "/app/space/create/prepare": "userWrite",
+    "/app/space/create/confirm": "userWrite",
+    "/app/space/create/status": "userRead",
+    "/app/space/create/pending": "userRead",
     "/app/space/create/cancel": "userWrite",
     "/app/space/delete": "userWrite",
     "/app/space/delete/status": "userRead",

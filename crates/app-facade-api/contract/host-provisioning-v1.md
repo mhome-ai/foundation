@@ -216,8 +216,8 @@ It survives status/event reconciliation; callers must not infer the operation
 from the current `host.onboardingRequired` value. `wifiUpdated` never carries a
 `hubId`.
 
-Only `completed` carries `result`: `{hostId,outcome,wifiConfigured:true,commissioned:true,
-hubId?}`. `hubId` is present when this operation explicitly established the first
+Only `completed` carries `result`: `{hostId,env,outcome,wifiConfigured:true,commissioned:true,
+spaceId?, hubId?}`. Both IDs are present only when this operation explicitly established the first
 Hub. `host` and optional reported IPv4 `addresses` remain in the snapshot. No
 public snapshot, event, CLI or UI result contains `claimToken`. Terminal errors
 are `failed` and `timed_out`, both with `error`; cancellation uses `cancelling`

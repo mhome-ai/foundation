@@ -114,23 +114,30 @@ reachable multi-Space candidates. A single-Space candidate requires its
 matching tenant and Space. Setup and pairing still require an explicit
 Space. Discovery cannot be relayed through an unrelated active Hub.
 
-The authenticated creator sends unscoped `/app/space/create` with
-`{requestId, name, addressId, hostId}`. Keep the same input for all retries.
-A new identity returns `{action:"SetupRequired", spaceId, name, hostId}`.
-The creator can query `{listPending:true}` on this target for
-`{action:"Pending", pending:[{requestId, spaceId, name, addressId, hostId}]}`.
-Creating Spaces are excluded from ordinary membership lists and focus.
+Creation is account-level. All five targets execute in the cloud. No selected
+Space, relay, or synthetic "new" Space is necessary. Each target accepts
+only the fields listed. A local Client orchestrates the interaction.
 
-For a lost reply, send only `{requestId, checkOnly:true}` to the same
-unscoped target. This reads the identity bound to the current tenant, user
-and request. It never initializes, pairs, activates or cancels a Space.
+| Target under `/app/space/create/` | Input | Meaning |
+| --- | --- | --- |
+| prepare | requestId, name, addressId, hostId | Pin the selected Host and initialize CREATING. Retry unchanged only. |
+| status | requestId | Read just this creator's request without any side effects. |
+| pending | empty object | Read unfinished work for this creator, including incomplete initialization. |
+| confirm | requestId, spaceId, hostId, hubId | Activate this exact local Hub after authoritative readiness verification. |
+| cancel | requestId | Abandon unfinished setup. Never delete an active Space. |
+
+The first write returns `{action:"SetupRequired", spaceId, name, hostId}`.
+Pending returns `{action:"Pending", pending:[{requestId,spaceId,name,addressId,hostId}]}`.
+Use status before resuming. Pending work for the same creator and Host excludes
+a different request until completion or cancellation. Other creators may use
+the same shared Host. Creating Spaces do not appear in ordinary lists or focus.
 
 | Returned action | Meaning |
 | --- | --- |
 | `NotStarted` | No allocation observed. A write may be in flight. Retry only with the original request and inputs. |
 | `Preparing` | Allocation exists but the owner record is missing. Retry the original request to finish initialization. |
 | `SetupRequired` | Continue setup on the returned Space and Host. |
-| `Created` | The current Owner can open the active Space with its matching published Hub. |
+| `Created` | Creation committed. The receipt names the original Hub, independent of its current availability. |
 | `Cancelling` | Cleanup is pending. Check again without resubmitting cancellation. |
 | `CleanupFailed` | The creator may explicitly retry cancellation for the same request. |
 | `Cancelled` | The creation was removed. Discard the local receipt. |
@@ -141,7 +148,7 @@ an already active Space do not require repeating the local pairing.
 
 Only this creator can prepare the first Hub on this Host. After local setup,
 check that the same Hub is published, connected and ready on the native Client.
-Repeat the original request with `hubId`. Only the server can activate the Space
+Send confirm with the immutable target IDs. Only the server can activate the Space
 after checking live Hub readiness. Only `{action:"Created", spaceId, name,
 hostId, hubId}` indicates success. Opening a Space is a separate Client action.
 Cancel an unfinished request with `/app/space/create/cancel` and `{requestId}`.

@@ -136,11 +136,14 @@ pub enum ProvisionOutcome {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProvisionResult {
+    pub env: String,
     pub host_id: String,
     /// The operation completed by this session, independent of current ownership.
     pub outcome: ProvisionOutcome,
     pub wifi_configured: bool,
     pub commissioned: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hub_id: Option<String>,
 }
@@ -181,10 +184,22 @@ impl ProvisionSession {
             (Some(result), ProvisionState::Completed)
                 if self.host.as_ref().is_some_and(|host| {
                     host.host_id == result.host_id
+                        && matches!(result.env.as_str(), "prod" | "dev" | "e2e")
                         && result.wifi_configured
                         && result.commissioned
-                        && (result.outcome != ProvisionOutcome::WifiUpdated
-                            || result.hub_id.is_none())
+                        && !host.host_id.trim().is_empty()
+                        && match self.enrollment.as_ref().filter(|target| target.first_hub) {
+                            Some(target) => {
+                                result.outcome == ProvisionOutcome::Onboarded
+                                    && !target.space_id.trim().is_empty()
+                                    && result.space_id.as_ref() == Some(&target.space_id)
+                                    && result
+                                        .hub_id
+                                        .as_deref()
+                                        .is_some_and(|id| !id.trim().is_empty())
+                            }
+                            None => result.space_id.is_none() && result.hub_id.is_none(),
+                        }
                 }) => {}
             (None, ProvisionState::Completed) => {
                 return Err("completed sessions carry their operation result")

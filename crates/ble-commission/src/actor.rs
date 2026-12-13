@@ -1296,10 +1296,12 @@ impl Actor {
             if !self.host_needs_claim && !self.resume_first_hub {
                 live.host_result = live.host.as_ref().map(|host| {
                     app_facade_api::host_provision::ProvisionResult {
+                        env: core_api::RuntimeEnv::current().as_str().to_owned(),
                         host_id: host.host_id.clone(),
                         outcome: app_facade_api::host_provision::ProvisionOutcome::WifiUpdated,
                         wifi_configured: true,
                         commissioned: true,
+                        space_id: None,
                         hub_id: None,
                     }
                 });
@@ -1456,10 +1458,12 @@ impl Actor {
             live.set(Phase::Completed, None);
             live.claim_token = None;
             live.host_result = Some(app_facade_api::host_provision::ProvisionResult {
+                env: core_api::RuntimeEnv::current().as_str().to_owned(),
                 host_id: host.host_id,
                 outcome: app_facade_api::host_provision::ProvisionOutcome::Onboarded,
                 wifi_configured: true,
                 commissioned: true,
+                space_id: space.filter(|_| first_hub).map(str::to_owned),
                 hub_id,
             });
         });

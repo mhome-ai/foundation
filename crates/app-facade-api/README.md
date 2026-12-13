@@ -320,13 +320,13 @@ NFC management: [contract](contract/nfc-v1.md), [schema](schema/nfc.v1.schema.js
 
 ### Space creation identity and cancellation
 
-[Local creation](contract/space-presentation-v1.md#local-space-creation) pins the
+[Local setup](contract/local-onboarding.md) and [local creation](contract/space-presentation-v1.md#local-space-creation) pin the
 Host, Home address and name to the creation request. The initial Owner and default
 data are prepared in `CREATING`. After pairing, confirm the same Hub through
-`/app/space/create`. Only its verified readiness permits `ACTIVE`.
-If a reply is lost, send only `{requestId, checkOnly:true}` to the same target
-to check the result without writing. A completed retry checks current Owner
-authority and never restores a removed membership.
+`/app/space/create/confirm`. Only its verified readiness permits `ACTIVE`.
+After lost replies read `/app/space/create/status` with only `{requestId}`.
+An active receipt verifies current Owner authority without requiring the
+original Hub to remain online or restoring a removed membership.
 The authenticated, unspaced `/app/space/create/cancel` takes `{ "requestId": "..." }`.
 It resolves the same server-derived Space identity without name searches or client-side ID derivation.
 For missing/incomplete creation it durably starts the normal deletion operation; for `ACTIVE`

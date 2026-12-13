@@ -121,7 +121,9 @@
   "claimResponse": {
     "claimed": "true only after Host persistence and cloud receipt commit; false when explicit identity recovery submitted an administrator application awaiting approval/confirmation",
     "application": "present for explicit recovery on an already claimed Admin Host; the Host administrator request result. The App confirms an approved receipt through /app/host/authorization before treating it as claimed",
-    "hostId": "requested Host identity when supplied",
+    "hostId": "Host identity verified by native transport",
+    "env": "Environment from the verified Host challenge",
+    "outcome": "onboarded only after persisted claim and cloud commit. Absent for pending approval",
     "identityConflict": "HOST_IDENTITY_CHANGED requires explicit native LAN reauthorization. A new locally confirmed pin and unfinished-confirmation marker persist before submitting the mutation; retries remain bound to that pin. The cloud directory changes only after a Host approval receipt"
   }
 }

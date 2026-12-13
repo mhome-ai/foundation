@@ -1,6 +1,6 @@
 [
   {
-    "target": "/app/space/create",
+    "target": "/app/space/create/prepare",
     "execution": "cloud",
     "placement": null,
     "hubReady": true,
@@ -8,7 +8,31 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/space/create",
+    "target": "/app/space/create/confirm",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/status",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/pending",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/prepare",
     "execution": "cloud",
     "placement": null,
     "hubReady": true,
@@ -16,7 +40,31 @@
     "entry": "unavailable"
   },
   {
-    "target": "/app/space/create",
+    "target": "/app/space/create/confirm",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/status",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/pending",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/prepare",
     "execution": "cloud",
     "placement": null,
     "hubReady": false,
@@ -24,7 +72,55 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/space/create",
+    "target": "/app/space/create/confirm",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/status",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/pending",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/space/create/prepare",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/confirm",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/status",
+    "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/space/create/pending",
     "execution": "cloud",
     "placement": null,
     "hubReady": false,
