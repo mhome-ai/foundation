@@ -468,8 +468,10 @@ pub struct CompositionCommandOutput {
 }
 
 fn valid_command_id(id: &str) -> bool {
+    let edge_ws = |c: char| c.is_whitespace() || c == '\u{FEFF}';
     !id.is_empty()
-        && id.trim() == id
+        && !id.starts_with(edge_ws)
+        && !id.ends_with(edge_ws)
         && !id.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
         && id.chars().count() <= 512
 }
