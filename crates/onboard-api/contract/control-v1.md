@@ -194,7 +194,7 @@ operation grant and fresh root proof. Core rechecks exact approval/Hub/role and
 durably saves its independent per-device operational candidate before device
 commit. Device verifies the candidate's private-key possession; Core confirms its
 own durable result. `MO_CONFIRMED` requires both that result and authenticated
-operational access, not a caller assertion or bare grant lookup.
+operational access. A transport acknowledgement alone proves neither.
 
 Core's check includes an online read/redemption against the actual Cloud approval
 record with current Owner/Hub policy before creating/committing a candidate.
@@ -225,6 +225,7 @@ No public HTTP/IPC route is registered by this table.
 | `control.authorize` / `{proof}` | `control.authorized` / `{access}` | Cloud ControlGrant -> actual Client-session authorization |
 | `start` / `{plan,authorizationProof}` | `status` / `{status}` after durable acceptance | Authorized Client -> common engine; never directly to roles |
 | `status.get` / `{operationId}` | `status` / `{status}`, or `empty` / `{}` | Authorized Client -> saved operation reader |
+| `result.get` / `{}` | `result` / `{onboarding:OperationResult}` | Only the authenticated selected Hub for its exact saved Plan, read-only |
 | `hub.authorize` / `{proof}` | `ok` / `{}` | Actual selected Hub key -> device control gate |
 | `wave.begin` / `{product,operationProof,deviceNonce,profile}` | `wave.challenge` / `{nonce}` | Pending device Wave action without a saved native grant -> Core; Core creates fresh root-possession challenge |
 | `wave.possession` / `{proof}` | `wave.candidate` / `{proof}` after durable candidate save | Product root -> Core approval verifier; Core candidate key -> device |
@@ -318,7 +319,7 @@ the original same-operation candidate. No recovery path replays business command
 or silently manufactures replacement credentials.
 
 Only after verifying this receipt may a pending role admit the narrow operating
-mTLS probe (`session.open` and exact `grant.lookup`). Business commands, inventory,
+mTLS probe (`session.open` and exact `binding.get`). Business commands, inventory,
 subscriptions and removal remain blocked until the common engine confirms the
 Wave role. A reboot loses the volatile receipt/probe permission and requires a
 fresh explicitly authorized confirmation. Healthy previously confirmed roles
@@ -332,7 +333,44 @@ runs through that carrier. End the user session before the selected Hub takes
 over with a separately authenticated session. A logical session transition can
 require physical release and reacquisition by the Relay. Never use Client BLE.
 Attachment creates no candidates or role writes. This does not grant mode 3
-user Start or status access. Completion still requires actual device evidence.
+user Start or full status access. Completion still requires actual device evidence.
+
+## Current operation result
+
+After `hub.authorize`, mode 3 may use `result.get` in an idle control exchange.
+It has no selector. Check the authorized connection and the entire saved Plan
+again on each read. Do not interleave it with outstanding device role messages.
+It cannot start, renew, retry or advance work. Client modes retain `status.get`
+under current user authority. The Hub may forward only the scoped projection
+to a currently authorized Client. Recheck account, Space, selected Hub,
+Product, generation and Plan. An operation ID alone grants nothing.
+
+The common engine projects `OperationResult` from one validated durable Status:
+`operationId`, `generation`, `phase`, `state`, required, nullable, bounded `reason` and
+`updatedAtMs` (positive UTC epoch milliseconds). Use Status phase, state, error
+and time rules. A complete result requires confirmation of every installed role.
+It carries no Plan, secrets, role records or grant. Missing, frozen, uncertain
+or reset-pending storage cannot yield a successful result. A stored observation
+is scoped to the same installation and operation. Invalidate it on removal,
+replacement or reset. Unavailable reads never invent a device state.
+
+On the authenticated Wave operating session, use the parameterless
+`binding.get` request. Its sole successful result is `WaveBinding` with
+`grant:{grantId,attemptId,keyHash}` and `onboarding:OperationResult`. The first
+two IDs encode the respective 16-byte values in lowercase hex. The last field
+is lowercase SHA-256 hex of the 65-byte uncompressed operating public point.
+Match all three against the current stored candidate, scoped to the actual
+authenticated device, Hub, Space, generation and Plan. Require the exact
+operation result independently. The Hub must never expose the grant in its
+App result. No alternate grant-only wire format is accepted.
+
+The operating proof follows the existing verified Core receipt. The device
+must finish the pending role and persist the actual engine result before
+reporting completion. Lost replies permit another read through an authenticated
+operating connection. A read cannot repair an absent receipt, create a grant
+or replay Start. Once proof succeeds, a user connection need not be reopened
+to report completion. Business inventory/Integration readiness is independent.
+See the [cross-language vectors](../fixtures/operation-results.json).
 
 ## Network preparation is part of Start
 

@@ -20,6 +20,7 @@ claims have structural conformance; real consumers must satisfy these boundaries
 | Wave candidate, committed record and fresh signed readback | Core `manager/integration/wave/{admission,credentials}.rs` | Device Wave participant/native grant store; exact tuple and candidate private-key possession required |
 | Wave private grant and operating protocol access | Wave credential/session owner | Common engine confirms only actual persisted grant + Core committed receipt + authenticated operating key |
 | Integration resolution, install and inventory | Core business/Integration owners | Business availability after generic binding; these do not approve onboarding |
+| Scoped Hub progress and operating result | Common engine projects the current journal only | Authorized Hub control reads result.get and Wave operating reads binding.get; expose only the scoped operation result |
 | User operation rendering | Shared `pallas-cat` operation UI and its native adapters | Current backend facts/input requests only; no App role coordinator |
 
 The Common C engine owns the whole operation; Cloud approval, pairing/TLS/trust
@@ -50,6 +51,7 @@ Facade with its authorized display context, including timestamp presentation.
 | Configured but offline Wi-Fi | No overwrite fallback; firmware network recovery owns it; removal does not make networking initial again |
 | Pure BLE | Selected Hub Relay from discovery onward; protected user pairing/Cloud Start through that Relay, then authenticated Hub session; no phone radio or second grant |
 | Pure BLE without a usable Hub Relay | Report unsupported/pending transport honestly; no fake scan success, arbitrary Plugin install or second grant |
+| Single-link completion | End the user session, perform Hub admission and read binding.get without another user Start or Observe. An isolated credential commit is insufficient |
 | App disappears after accepted inputs/handoff | Device/Core finish while valid authority/carrier exists; App is not the role coordinator |
 | Restart, expiry, lost or uncertain reply | Pause; another authorized Client may explicitly retry the same Plan/candidate, without reopening a window; timeout never proves absence |
 | Receipt received, crash before operating authentication | Explicitly authorized mode-3 retry repeats the same idempotent `wave.commit`, reads Core's actual committed record for a fresh receipt, then authenticates the same operating key; no new candidate or business replay |

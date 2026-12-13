@@ -28,6 +28,9 @@ structures with least-significant UUID octet first. Both packets fit separately
 in 31 bytes. The operating marker carries no identifier.
 
 Collect the list and response from the same peripheral, adapter and live scan.
+Keep UUID-list observations and Service Data distinct at the radio boundary.
+A filter may match either source, but a Service Data key must never synthesize
+a list entry. Keep the two fields separate in Relay responses as well.
 Allow unrelated services for shared radios. Ignore unknown purposes. Reject
 conflicting Wave markers, missing or mismatched setup data, duplicate data,
 unknown versions and invalid lengths. Do not open GATT to resolve ambiguity.
