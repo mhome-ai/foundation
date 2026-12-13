@@ -195,12 +195,11 @@
           ]
         }
       },
+      "dependentRequired": {
+        "hubId": ["spaceId"],
+        "spaceId": ["hubId"]
+      },
       "allOf": [
-        {
-          "if": { "required": ["hubId"] },
-          "then": { "required": ["spaceId"] },
-          "else": { "not": { "required": ["spaceId"] } }
-        },
         {
           "if": {
             "properties": {

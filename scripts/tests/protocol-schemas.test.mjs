@@ -337,3 +337,28 @@ test("App Facade Thread v1 conformance fixture passes strict AJV and rejects sec
   blankRouterFilter.diagnosticsInput.routerNodeId = "   ";
   assert.equal(validate(blankRouterFilter), false, "blank routerNodeId must be rejected");
 });
+
+
+test("Host provisioning ownership fields stay paired under strict AJV", () => {
+  const config = PROTOCOL_PACKAGES.appFacade;
+  const crate = path.join(root, config.crateDir);
+  const ajv = compiler();
+  for (const name of ["podDiscovery", "podCommission"]) {
+    ajv.addSchema(readJson(path.join(crate, config.schemas[name])));
+  }
+  const validate = ajv.compile(readJson(path.join(crate, config.schemas.hostProvision)));
+  const fixture = readJson(path.join(crate, "fixtures/host-provision.completed.json"));
+  for (const outcome of ["onboarded", "wifiUpdated"]) {
+    for (const [ownership, expected] of [
+      [{}, true],
+      [{ spaceId: "space-1" }, false],
+      [{ hubId: "hub-1" }, false],
+      [{ spaceId: "space-1", hubId: "hub-1" }, outcome === "onboarded"],
+    ]) {
+      const snapshot = structuredClone(fixture);
+      snapshot.result = { ...snapshot.result, outcome, ...ownership };
+      assert.equal(validate(snapshot), expected,
+        `${outcome} ${JSON.stringify(ownership)}: ${JSON.stringify(validate.errors)}`);
+    }
+  }
+});
