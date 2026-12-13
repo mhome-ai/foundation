@@ -58,21 +58,6 @@ impl ObjectReference {
                 Ok(())
             }
         }
-        fn value(item: &Value) -> Result<(), &'static str> {
-            match item {
-                Value::Array(items) => items.iter().try_for_each(value),
-                Value::Object(items) => {
-                    if matches!(
-                        items.get("_type").and_then(Value::as_str),
-                        Some("EntityRef" | "TwinRef" | "GroupTarget")
-                    ) {
-                        return Err("Reference context must contain only Value data");
-                    }
-                    items.values().try_for_each(value)
-                }
-                _ => Ok(()),
-            }
-        }
         match self {
             Self::EntityRef {
                 object_type,
@@ -93,7 +78,21 @@ impl ObjectReference {
                 if let Some(id) = &source.association_id {
                     text(id)?;
                 }
-                value(&Value::Object(context.clone()))
+                for (name, item) in context {
+                    let valid = match item {
+                        Value::String(_) | Value::Bool(_) => true,
+                        Value::Number(n) => n.as_f64().is_some_and(|v| {
+                            v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0
+                        }),
+                        _ => false,
+                    };
+                    if name == "_type" || name.trim().is_empty() || !valid {
+                        return Err(
+                            "Entity context requires named String, Bool or safe Integer fields",
+                        );
+                    }
+                }
+                Ok(())
             }
             Self::TwinRef { object_type, uid } => {
                 text(object_type)?;
@@ -109,14 +108,6 @@ impl ObjectReference {
                 (Value::Number(a), Value::Number(b)) => {
                     a.as_f64().map(f64::to_bits) == b.as_f64().map(f64::to_bits)
                 }
-                (Value::Array(a), Value::Array(b)) => {
-                    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| value(a, b))
-                }
-                (Value::Object(a), Value::Object(b)) => {
-                    a.len() == b.len()
-                        && a.iter()
-                            .all(|(key, a)| b.get(key).is_some_and(|b| value(a, b)))
-                }
                 _ => a == b,
             }
         }
@@ -125,7 +116,9 @@ impl ObjectReference {
         }
         match (self, other) {
             (Self::EntityRef { context: a, .. }, Self::EntityRef { context: b, .. }) => {
-                value(&Value::Object(a.clone()), &Value::Object(b.clone()))
+                a.len() == b.len()
+                    && a.iter()
+                        .all(|(key, item)| b.get(key).is_some_and(|other| value(item, other)))
             }
             _ => true,
         }

@@ -16,9 +16,12 @@ root. Source never records a version, snapshot, endpoint, executable Plan or cre
 authenticated Space is supplied by the invocation, never granted by a reference.
 Twin Provider ID is read from Core; it is not duplicated in a UID-only reference.
 
-Context is a closed, finite pure Value object. Nested references are forbidden,
-including through arrays. Binding code evaluates declared locator projections
-before constructing it; the runtime never interprets strings as expressions or
+Context is a flat map of required locator fields. An empty map is valid.
+Each field is a String, Bool or Integer in the inclusive range
+`-9007199254740991..9007199254740991`. Names must be nonblank and cannot
+be `_type`. No coercions, nulls, typed wrappers, arrays or nested objects are
+allowed. Binding code evaluates declared locator projections before constructing
+the reference. The runtime never interprets strings as expressions or
 replays Discovery. Providers must not declare credentials, mutable parent data,
 or captured environments as locator parameters. Wire validation checks this
 small reference envelope, not the complete business result object.
