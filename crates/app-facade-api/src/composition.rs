@@ -5,6 +5,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 pub const PRESENTATION_UPDATE: &str = "/app/dashboard/canvas/composition/presentation/update";
 pub const COMMAND: &str = "/app/dashboard/canvas/composition/command";
 
+/// Canonical collection cases shared by registry-only consumers.
+pub const COLLECTION_CONFORMANCE_JSON: &str =
+    include_str!("../fixtures/dashboard/collection-conformance.json");
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Cardinality {

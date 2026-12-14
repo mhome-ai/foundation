@@ -2,6 +2,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+/// Canonical text projection cases shared by registry-only consumers.
+pub const PROJECTION_CONFORMANCE_JSON: &str =
+    include_str!("../fixtures/chat-reference-projection.conformance.json");
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReferenceSource {
