@@ -283,7 +283,9 @@ mod tests {
             "items": [observed, never_observed]
         });
         assert!(payload["items"][0]["resource"].get("online").is_none());
-        assert!(payload["items"][0]["resource"].get("onlineUpdatedAtSec").is_none());
+        assert!(payload["items"][0]["resource"]
+            .get("onlineUpdatedAtSec")
+            .is_none());
         assert_eq!(
             payload["items"][1]["resource"]["latest"][0]["state"]["state"],
             serde_json::json!({
