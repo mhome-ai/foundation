@@ -14,7 +14,8 @@
     "routerDatasetApplyRequest",
     "routerDatasetApplyResponse",
     "routerStateChangedEvent",
-    "routerDiagnostics"
+    "routerDiagnostics",
+    "routerProblems"
   ],
   "$defs": {
     "hex16": {
@@ -280,6 +281,15 @@
     }
   },
   "properties": {
+    "routerProblems": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/problem" },
+          { "properties": { "code": { "enum": ["THREAD_STALE_EPOCH", "THREAD_PROTOCOL_ERROR"] } } }
+        ]
+      }
+    },
     "statusRequest": {
       "type": "object",
       "additionalProperties": false,

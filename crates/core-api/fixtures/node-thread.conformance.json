@@ -1,4 +1,8 @@
 {
+  "routerProblems": [
+    { "code": "THREAD_STALE_EPOCH", "message": "Router rejected the dataset fence" },
+    { "code": "THREAD_PROTOCOL_ERROR", "message": "Router returned an inconsistent acknowledgement" }
+  ],
   "statusRequest": {
     "version": "v1",
     "payload": {}

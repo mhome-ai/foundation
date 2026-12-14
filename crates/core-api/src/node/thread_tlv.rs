@@ -293,6 +293,9 @@ pub fn parse_active_dataset_bytes(bytes: &[u8]) -> Result<ParsedActiveDataset, &
         .get(&tlv_type::CHANNEL)
         .ok_or("Thread active dataset missing Channel TLV")?;
     let channel = parse_24ghz_channel(channel_val)?;
+    if let Some(mask) = tlvs.get(&tlv_type::CHANNEL_MASK) {
+        validate_channel_mask_entries(mask, channel)?;
+    }
 
     let pan_val = tlvs
         .get(&tlv_type::PAN_ID)
@@ -403,8 +406,8 @@ fn validate_tlv_value(kind: u8, value: &[u8]) -> Result<(), &'static str> {
                 .map_err(|_| "Thread Network Name TLV must be valid UTF-8")?;
             validate_network_name(name)?;
         }
-        tlv_type::PSKC if value.is_empty() || value.len() > MAX_PSKC_LEN => {
-            return Err("Thread PSKc TLV must be 1..=16 bytes");
+        tlv_type::PSKC if value.len() != MAX_PSKC_LEN => {
+            return Err("Thread PSKc TLV must be exactly 16 bytes");
         }
         tlv_type::NETWORK_KEY if value.len() != NETWORK_KEY_LEN => {
             return Err("Thread Network Key TLV must be 16 bytes");
@@ -417,9 +420,6 @@ fn validate_tlv_value(kind: u8, value: &[u8]) -> Result<(), &'static str> {
         }
         tlv_type::ACTIVE_TIMESTAMP => {
             ThreadActiveTimestamp::from_bytes(value)?;
-        }
-        tlv_type::CHANNEL_MASK => {
-            validate_channel_mask_entries(value)?;
         }
         _ => {
             // Preserve unknown future Thread TLVs without rejecting forward-compatible datasets.
@@ -443,11 +443,12 @@ fn parse_24ghz_channel(value: &[u8]) -> Result<u8, &'static str> {
     Ok(channel as u8)
 }
 
-fn validate_channel_mask_entries(value: &[u8]) -> Result<(), &'static str> {
+fn validate_channel_mask_entries(value: &[u8], channel: u8) -> Result<(), &'static str> {
     if value.is_empty() {
         return Err("Thread Channel Mask TLV must not be empty");
     }
     let mut cursor = 0usize;
+    let mut page_zero = None;
     while cursor < value.len() {
         if cursor + 2 > value.len() {
             return Err("Truncated Thread Channel Mask entry");
@@ -457,10 +458,18 @@ fn validate_channel_mask_entries(value: &[u8]) -> Result<(), &'static str> {
         if mask_len == 0 || cursor + 2 + mask_len > value.len() {
             return Err("Invalid Thread Channel Mask entry length");
         }
-        if page == CHANNEL_PAGE_24GHZ && mask_len != 4 {
-            return Err("Thread 2.4 GHz Channel Mask entry must have length 4");
+        if page == CHANNEL_PAGE_24GHZ {
+            let mask = value[cursor + 2..cursor + 2 + mask_len]
+                .try_into()
+                .map_err(|_| "Thread 2.4 GHz Channel Mask entry must have length 4")?;
+            if page_zero.replace(u32::from_be_bytes(mask)).is_some() {
+                return Err("Duplicate Thread 2.4 GHz Channel Mask entry");
+            }
         }
         cursor += 2 + mask_len;
+    }
+    if page_zero.unwrap_or_default() & (1 << (31 - channel)) == 0 {
+        return Err("Thread channelMask must include the selected channel");
     }
     Ok(())
 }
@@ -596,6 +605,31 @@ mod tests {
             assert_eq!(built.summary.channel, ch);
         }
         assert_eq!(DEFAULT_24GHZ_CHANNEL_MASK.count_ones(), 16);
+    }
+
+    #[test]
+    fn imports_require_exact_pskc_and_an_unambiguous_enabled_channel() {
+        let hex = sample_input().build().unwrap().canonical_hex();
+        let pskc = "0410aabbccddeeff00112233445566778899";
+        for len in [0, 1, 15, 17] {
+            let bad = hex.replace(pskc, &format!("04{len:02x}{}", "aa".repeat(len)));
+            assert!(parse_active_dataset_hex(&bad).is_err());
+        }
+        let mask = "35060004001fffe0";
+        for bad in [
+            "35060004001effe0",
+            "3503010101",
+            "350c0004001fffe00004001effe0",
+        ] {
+            assert!(parse_active_dataset_hex(&hex.replace(mask, bad)).is_err());
+        }
+        assert!(parse_active_dataset_hex(&hex.replace(mask, "3509010101000400010000")).is_ok());
+        assert!(
+            !parse_active_dataset_hex(&hex.replace(mask, ""))
+                .unwrap()
+                .summary
+                .complete_for_border_router
+        );
     }
 
     #[test]
