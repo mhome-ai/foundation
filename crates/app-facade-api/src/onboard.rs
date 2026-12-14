@@ -1,31 +1,33 @@
-//! Product onboarding transport preparation. Canonical payloads are
-//! mhome-onboard-api carrier::LanAttachment / AttachmentReady. Preparation never
-//! allocates credentials or reports whole-product completion.
+//! Onboarding discovery and carrier preparation on the selected Hub.
+//! Neither operation grants authority or reports completion.
+pub const BLE_DISCOVER: &str = "/app/onboard/ble/discover";
 pub const LAN_ATTACH: &str = "/app/onboard/lan/attach";
-/// Physical-LAN preparation never enters through Cloud, in any environment.
+
+/// Both operations require a directly authenticated local User Client.
 pub fn requires_direct(target: &str) -> bool {
-    target == LAN_ATTACH
+    matches!(target, BLE_DISCOVER | LAN_ATTACH)
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn attachment_is_hub_owned_and_not_a_service_operation() {
+    fn discovery_and_attachment_are_direct_user_hub_operations() {
         use crate::{authorization, routing};
-        assert_eq!(
-            authorization::required(super::LAN_ATTACH),
-            Some(authorization::OperationPolicy::SpaceManage)
-        );
-        assert!(!authorization::allows_service(super::LAN_ATTACH));
-        assert!(super::requires_direct(super::LAN_ATTACH));
+        for target in [super::BLE_DISCOVER, super::LAN_ATTACH] {
+            assert_eq!(
+                authorization::required(target),
+                Some(authorization::OperationPolicy::SpaceManage)
+            );
+            assert!(!authorization::allows_service(target));
+            assert!(super::requires_direct(target));
+            assert_eq!(
+                routing::route_policy_for_target(target).unwrap().execution,
+                routing::ExecutionSelector::Hub
+            );
+        }
         assert!(!super::requires_direct("/app/wave/list"));
-        assert_eq!(
-            routing::route_policy_for_target(super::LAN_ATTACH)
-                .unwrap()
-                .execution,
-            routing::ExecutionSelector::Hub
-        );
     }
+
     #[test]
     fn native_control_renders_declared_milliseconds_without_changing_full_status() {
         let target = "/local/onboard/status";

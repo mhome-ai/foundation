@@ -102,5 +102,6 @@ pub const HUB_TARGETS: &[&str] = &[
     "/app/integration/preview/status",
     "/app/developer/contracts/list",
     "/app/developer/contracts/export",
+    "/app/onboard/ble/discover",
     "/app/onboard/lan/attach",
 ];

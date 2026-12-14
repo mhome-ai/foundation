@@ -1,8 +1,9 @@
+use onboard_api::wave_discovery::RelayDiscovery;
 use onboard_api::{
     wave_discovery::{Advertisement, Candidate, Radio, BLE_ONBOARD, OPERATING, WIFI_SETUP},
     Network, NetworkOwner, Product, Role,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const DATA: &[u8] = &[1, 2, 3, 4, 5, 6, 7, 8, 9];
 const ID: [u8; 8] = [2, 3, 4, 5, 6, 7, 8, 9];
@@ -48,6 +49,14 @@ fn wire_vectors_fit_separate_legacy_packets_and_decode_to_the_same_hints() {
             assert_eq!(&payload[1..], bytes(v["discoveryId"].as_str().unwrap()));
         }
         assert_eq!(Advertisement::parse(&[(service, payload)]), Some(expected));
+        if let Advertisement::Add(candidate) = expected {
+            let hint = json!({"purpose":v["purpose"], "discoveryId":v["discoveryId"]});
+            assert_eq!(serde_json::to_value(candidate).unwrap(), hint);
+            assert_eq!(
+                serde_json::from_value::<Candidate>(hint).unwrap(),
+                candidate
+            );
+        }
     }
 }
 
@@ -139,4 +148,41 @@ fn authenticated_descriptor_must_match_the_selected_purpose() {
     };
     product.components[0].role = Role::Host;
     assert!(wifi.validate_product(&product).is_err());
+}
+
+#[test]
+fn relay_results_merge_only_the_same_purpose_and_window_without_exposing_locators() {
+    let id = [0, 0, 1, 2, 3, 0xab, 0xcd, 0xef];
+    let seen = [
+        Candidate::WifiSetup(id),
+        Candidate::BleOnboard(id),
+        Candidate::WifiSetup(id),
+    ];
+    let result = RelayDiscovery {
+        candidates: seen.into_iter().collect(),
+    };
+    let wire = json!({"candidates":[
+        {"purpose":"wifiSetup","discoveryId":"0000010203abcdef"},
+        {"purpose":"bleOnboard","discoveryId":"0000010203abcdef"}
+    ]});
+    assert_eq!(serde_json::to_value(&result).unwrap(), wire);
+    assert_eq!(
+        serde_json::from_value::<RelayDiscovery>(wire).unwrap(),
+        result
+    );
+    assert!(serde_json::to_value(Candidate::WifiSetup([0; 8])).is_err());
+    for hint in [
+        json!({"purpose":"operating","discoveryId":"0000010203abcdef"}),
+        json!({"purpose":"bleOnboard","discoveryId":"0000010203abcdef","peerRef":"ref"}),
+        json!({"purpose":"wifiSetup","discoveryId":"0000000000000000"}),
+        json!({"purpose":"wifiSetup","discoveryId":"0000010203ABCDEF"}),
+        json!({"purpose":"wifiSetup","discoveryId":"0000010203abcde"}),
+        json!({"purpose":"wifiSetup","discoveryId":"0000010203abcdeg"}),
+        json!({"purpose":"wifiSetup","discoveryId":1}),
+    ] {
+        assert!(
+            serde_json::from_value::<Candidate>(hint.clone()).is_err(),
+            "{hint}"
+        );
+    }
 }

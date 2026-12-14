@@ -1,4 +1,37 @@
-# Product onboarding transport preparation
+# Product onboarding transport
+
+## Selected Hub Relay discovery
+
+`/app/onboard/ble/discover` is a scan-only request to the selected Hub from a
+directly authenticated User Client with Space Manage access. Cloud forwarding,
+service, Agent and MCP ingress are disallowed. The operation accepts an empty
+object after common envelope processing. Callers cannot choose a Node, adapter,
+filter, attribute or GATT operation. A scan never connects, reserves a link,
+starts an operation or consumes an authorization.
+
+The Hub requests the two setup Service Data UUIDs from its authorized BLE
+Relays. Follow the Wave discovery contract in mhome-onboard-api. Full data is
+`wave_discovery::RelayDiscovery`. This scan found one pure BLE product.
+
+```json
+{"candidates":[{"purpose":"bleOnboard","discoveryId":"0203040506070809"}]}
+```
+
+Only `wifiSetup` and `bleOnboard` can appear. Merge identical hints across
+Relays for display within this scan. Omit ambiguous observations within one
+source. Never expose Node references, native locators, device addresses or
+connection tickets. The hint cannot authorize a connection, resume a Plan or
+identify a device across scans. Essential preserves the same candidates and
+diagnostics. Native Client may combine these hints with its local Wi-Fi setup
+observations. Pure BLE always requires the selected Hub Relay.
+
+A successful empty array requires a completed scan with no eligible observations.
+Missing, offline, busy or failed Relays must be distinguishable from that result.
+Return partial coverage with structured warnings for failed sibling Relays when
+a usable scan exists. Authority and required shared enumeration failures remain
+request errors. Local Client BLE availability is independent of Relay coverage.
+
+## LAN attachment
 
 `/app/onboard/lan/attach` executes on the selected Hub for a directly authenticated
 User Client with Space Manage access. Service, Agent, MCP and Cloud-bridge ingress

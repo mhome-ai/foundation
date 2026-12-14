@@ -1,6 +1,6 @@
 # Standalone Wave BLE discovery v1
 
-This is the target discovery contract. It adds no registered endpoint. The
+This contract defines radio and scan-result semantics. App Facade owns routing. The
 [operation](onboarding-v1.md) and [control](control-v1.md) contracts still own
 binding, session authorization and results. Other product profiles, including
 first-Hub installation, retain their own discovery policy.
@@ -48,6 +48,12 @@ restart. Never derive it from identity, MAC, Space or Plan. Merge matching
 purpose and ID only for display across sources within a scan. Preserve the
 source-specific locators privately. Ambiguity within a source requires a fresh
 observation. The ID never selects an authenticated peer or resumes a Plan.
+
+The Hub projects an ordered set of Add hints as `RelayDiscovery` with a
+`candidates` array. Each entry contains only `purpose` (`wifiSetup` or
+`bleOnboard`) and `discoveryId` (16 lowercase hex characters in transmitted
+byte order, including leading zeros). The pair is the display key. Operating
+observations and transport locators are not serializable as Add hints.
 
 ## Device eligibility
 

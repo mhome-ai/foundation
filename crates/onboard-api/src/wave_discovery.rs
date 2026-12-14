@@ -1,6 +1,7 @@
 //! Pre-connection routing for standalone Wave. Inputs are untrusted observations
 //! from one peripheral and one live scan. No connection or authorization here.
 use crate::{NetworkOwner, Product, Role};
+use serde::{Deserialize, Serialize};
 
 pub const WIFI_SETUP: &str = "5aa10010-1c4e-4a9a-9d19-7fc69305c87e";
 pub const BLE_ONBOARD: &str = "5aa10020-1c4e-4a9a-9d19-7fc69305c87e";
@@ -13,10 +14,45 @@ pub enum Radio {
 }
 
 /// A display correlation hint, valid only within a scan. Never a device identity.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(
+    tag = "purpose",
+    content = "discoveryId",
+    rename_all = "camelCase",
+    deny_unknown_fields
+)]
 pub enum Candidate {
-    WifiSetup([u8; 8]),
-    BleOnboard([u8; 8]),
+    WifiSetup(#[serde(with = "discovery_id")] [u8; 8]),
+    BleOnboard(#[serde(with = "discovery_id")] [u8; 8]),
+}
+
+/// Public projection of a single Hub scan. Node, adapter and link references
+/// stay with their owner. A matching hint on another Relay adds no new row.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelayDiscovery {
+    pub candidates: std::collections::BTreeSet<Candidate>,
+}
+
+mod discovery_id {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(bytes: &[u8; 8], serializer: S) -> Result<S::Ok, S::Error> {
+        if *bytes == [0; 8] {
+            return Err(serde::ser::Error::custom("zero discovery ID"));
+        }
+        serializer.serialize_str(&format!("{:016x}", u64::from_be_bytes(*bytes)))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<[u8; 8], D::Error> {
+        let id = String::deserialize(deserializer)?;
+        if !crate::hex(&id, 16) || id == "0000000000000000" {
+            return Err(serde::de::Error::custom("invalid discovery ID"));
+        }
+        u64::from_str_radix(&id, 16)
+            .map(u64::to_be_bytes)
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

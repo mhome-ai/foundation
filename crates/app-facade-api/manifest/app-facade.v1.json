@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.214.0",
+  "contractVersion": "1.215.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -556,6 +556,7 @@
     "onboard": {
       "contract": "contract/onboard-v1.md",
       "requestTargets": [
+        "/app/onboard/ble/discover",
         "/app/onboard/lan/attach"
       ]
     },
