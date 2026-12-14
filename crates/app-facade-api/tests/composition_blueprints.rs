@@ -37,17 +37,12 @@ fn matching_is_full_coverage_unique_and_excludes_business_groups() {
     assert!(match_blueprints(&[lights], &[view("a", "light"), view("a", "light")]).is_none());
 }
 #[test]
-fn role_counts_resolve_forced_choices_and_ambiguity_keeps_grid() {
+fn overlapping_roles_are_invalid_even_when_cardinality_would_force_assignment() {
     let t = template(
         "overlap",
         json!({"a":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.light","basic.device.temperature"]},"b":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]}}),
     );
-    let result = match_blueprints(
-        std::slice::from_ref(&t),
-        &[view("lamp", "light"), view("sensor", "temperature")],
-    )
-    .unwrap();
-    assert_eq!(result.roles["a"][0].card_id, "sensor");
+    assert!(t.validate().is_err());
     assert!(match_blueprints(&[t], &[view("a", "light"), view("b", "light")]).is_none());
 }
 #[test]
@@ -557,4 +552,93 @@ fn dashboard_command_and_resolution_problems_preserve_receipts() {
     assert_eq!(out["status"], "partial");
     assert_eq!(out["warnings"][0]["details"]["collectionId"], "c");
     assert_eq!(out["warnings"][1]["details"]["compositionId"], "g");
+}
+
+#[test]
+fn controls_are_explicit_closed_and_checked_against_disjoint_roles() {
+    let mut t = template(
+        "group",
+        json!({"lamps":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}}),
+    );
+    let action = CollectionAction::SetPower { power: true };
+    assert!(t.role_for_action(&action).is_none());
+    assert!(serde_json::to_value(&t).unwrap().get("controls").is_none());
+    let binding = json!({"action":"setPower","role":"lamps"});
+    t.controls
+        .push(serde_json::from_value(binding.clone()).unwrap());
+    assert_eq!(t.role_for_action(&action), Some("lamps"));
+    assert_eq!(t.role_for_action(&CollectionAction::LockAll {}), None);
+    assert!(t.validate().is_ok());
+    assert_eq!(serde_json::to_value(&t).unwrap()["controls"][0], binding);
+    let members: Vec<_> = (0..12000)
+        .map(|id| view(&id.to_string(), "light"))
+        .collect();
+    assert_eq!(
+        match_blueprints(std::slice::from_ref(&t), &members)
+            .unwrap()
+            .roles["lamps"][11999]
+            .card_id,
+        "11999"
+    );
+    for invalid in [
+        json!({"action":"unlockAll","role":"lamps"}),
+        json!({"action":"setPower","role":"lamps","extra":1}),
+    ] {
+        assert!(serde_json::from_value::<CollectionControlBinding>(invalid).is_err());
+    }
+    t.controls.push(t.controls[0].clone());
+    assert!(t.validate().is_err());
+    t.controls.pop();
+    t.controls[0].role = "lights".into();
+    assert!(t.validate().is_err());
+    t.controls.clear();
+    t.blueprint_id = "basic.device.group".into();
+    assert!(t.validate().is_err());
+    assert!(template(
+        "nested",
+        json!({"x":{"cardinality":{"min":1},"blueprintIds":["owner.test.collection.group"]}})
+    )
+    .validate()
+    .is_err());
+}
+
+#[test]
+fn normalized_collection_schema_and_registry_agree() {
+    let doc: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    let schema = jsonschema::validator_for(&json!({
+        "definitions": {
+            "collectionBlueprint": doc["definitions"]["collectionBlueprint"],
+            "collectionControls": doc["definitions"]["collectionControls"]
+        },
+        "$ref": "#/definitions/collectionBlueprint"
+    }))
+    .unwrap();
+    let mut item = json!({
+        "blueprintId":"vendor.ui.collection.lights",
+        "inputs":{"lamps":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}}
+    });
+    assert!(schema.is_valid(&item));
+    let actions = doc["definitions"]["collectionControls"]["items"]["properties"]["action"]["enum"]
+        .as_array()
+        .unwrap();
+    assert_eq!(actions.len(), 9);
+    for action in actions {
+        item["controls"] = json!([{"action":action,"role":"lamps"}]);
+        assert!(schema.is_valid(&item));
+        let parsed: CompositionBlueprint = serde_json::from_value(item.clone()).unwrap();
+        assert!(parsed.validate().is_ok());
+    }
+    item["controls"] = json!([{"action":"unlockAll","role":"lamps"}]);
+    assert!(!schema.is_valid(&item));
+    item["controls"] = json!([]);
+    item["inputs"]["lamps"]["blueprintIds"] = json!(["basic.device.collection.lights"]);
+    assert!(!schema.is_valid(&item));
+    let problem = jsonschema::validator_for(&doc["definitions"]["collectionProblem"]).unwrap();
+    for code in ["not_found", "unavailable"] {
+        assert!(problem.is_valid(&json!({"code":code,"message":"diagnostic"})));
+    }
+    assert!(!problem.is_valid(&json!({"code":"unknown","message":"diagnostic"})));
 }

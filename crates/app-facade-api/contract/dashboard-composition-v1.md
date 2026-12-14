@@ -210,10 +210,10 @@ changes Canvas revision. Grid presentation, internal composition layout and
 Ungroup reject collections. Root drag/resize/organize, copy with a fresh collection
 ID and same rule, and same-Space cross-Canvas move preserve the dynamic rule.
 
-The dynamic `collection_panel.rs` wire module shipped in Foundation 1.208.1.
-Core uses that pinned canonical module and currently mirrors only the unpublished
-Batch 3 `CollectionAction` variants and validators in `collection_action.rs` until
-Foundation 1.209.0 is published through a separately authorized release.
+A missing, disabled or deleted Blueprint or room has problem code `not_found`.
+A transient read or catalog error has code `unavailable`. Both use the existing
+panel status `unavailable`. Ordinary active entities from any Integration may
+participate. Only display views are eligible.
 
 ## Blueprint metadata identity
 
@@ -227,7 +227,19 @@ mean a dynamic scoped Scene Card. Neither item kinds nor Facade routes change.
 Old Blueprint metadata kinds and IDs are not compatibility aliases. Source
 renaming does not publish the catalog or migrate saved runtime layouts/caches.
 
-## Safe domain controls (unpublished Wave 4)
+Collection inputs are disjoint sets of active entity Blueprint IDs. Each member
+has one role, and competing full matches are rejected. Collections cannot nest.
+Optional `controls: [{action: setPower, role: lamps}]` binds each platform action
+at most once to an existing input. An absent list grants no actions. Roles below
+are examples from the official catalog. Both static and dynamic dispatch consult
+the current definition, never the role name alone.
+
+For an active PROD ID, publish a new ID for role removal/rename, input removal,
+tighter cardinalities, a new required role, action addition/retargeting or adding
+inputs to a controlled role. UI changes, relaxed bounds, new read-only alternatives
+and optional uncontrolled roles are compatible. Unpublished STG drafts can evolve.
+
+## Safe domain controls
 
 The same revision-free command route accepts these closed action payloads in
 addition to the existing controls. Each requires explicit `canvasId` and
@@ -245,6 +257,3 @@ addition to the existing controls. Each requires explicit `canvasId` and
   advertised; skip players supporting neither. No batch play exists.
 - `{"action":"setAudioMute","mute":true}` uses `players` and sends `mute`
   (or `unmute` for false) only to members supporting audio mute.
-
-The Core mirror remains `collection_action.rs` until an authorized Foundation
-release. This source change does not alter crate versions or dependency pins.

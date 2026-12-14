@@ -2,6 +2,105 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.meowlink.app/dashboard-composition.v1.json",
   "definitions": {
+    "collectionBlueprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blueprintId", "inputs"],
+      "description": "Normalized Collection Blueprint. Roles must have disjoint entity IDs. PROD requires a new ID for removed or renamed roles, removed patterns, tighter bounds, newly required roles, action additions or retargeting, and controlled-role expansion.",
+      "properties": {
+        "blueprintId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
+        },
+        "inputs": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][A-Za-z0-9_]*$": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["cardinality", "blueprintIds"],
+              "properties": {
+                "cardinality": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["min"],
+                  "properties": {
+                    "min": {"type": "integer", "minimum": 0},
+                    "max": {"type": "integer", "minimum": 0}
+                  }
+                },
+                "blueprintIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$",
+                    "not": {"pattern": "[.]collection[.]"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "controls": {"$ref": "#/definitions/collectionControls"}
+      }
+    },
+    "collectionControls": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 9,
+      "default": [],
+      "description": "Optional on Collection Blueprints only. Each closed action may be declared once and must target an existing input role. Same-ID production updates cannot expand control authority or invalidate existing memberships.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "role"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "setPower",
+              "setBrightness",
+              "setCoverCommand",
+              "setCoverPosition",
+              "turnOffClimate",
+              "setClimateTemperature",
+              "lockAll",
+              "pauseMedia",
+              "setAudioMute"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "collectionProblem": {
+      "type": "object",
+      "description": "not_found identifies an absent, deleted or disabled Blueprint or room. unavailable identifies a transient catalog or read failure.",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "not_found",
+            "unavailable"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
     "create": {
       "type": "object",
       "additionalProperties": false,
