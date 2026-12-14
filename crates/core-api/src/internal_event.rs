@@ -69,6 +69,7 @@ pub enum InternalEventType {
     CardContentChanged,
     CanvasDocumentChanged,
     EntityAttributesChanged,
+    TwinInventoryChanged,
     AutomationDefinitionChanged,
     SuggestionRunChanged,
     SuggestionItemChanged,

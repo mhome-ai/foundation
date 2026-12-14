@@ -149,6 +149,7 @@
             "canvas_layout_changed",
             "card_content_changed",
             "canvas_document_changed",
+            "twin_inventory_changed",
             "entity_attributes_changed",
             "automation_definition_changed",
             "suggestion_run_changed",
@@ -304,6 +305,7 @@
                   "canvas_layout_changed",
                   "card_content_changed",
                   "canvas_document_changed",
+                  "twin_inventory_changed",
                   "entity_attributes_changed",
                   "automation_definition_changed",
                   "suggestion_run_changed",
@@ -344,6 +346,7 @@
                   "canvas_layout_changed",
                   "card_content_changed",
                   "canvas_document_changed",
+                  "twin_inventory_changed",
                   "entity_attributes_changed",
                   "automation_definition_changed",
                   "group_membership_changed"
