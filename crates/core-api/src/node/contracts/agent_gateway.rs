@@ -3,6 +3,22 @@ use serde::{Deserialize, Serialize};
 
 pub const SUBMIT_TARGET: &str = "/agent/submit";
 
+/// `NodeDescription.details` boolean flag indicating the node accepts ordered
+/// multi-segment `ReplyRequest` deliveries carrying `sequence` and `isFinal`.
+///
+/// Older nodes that omit this flag use `deny_unknown_fields` without `sequence`
+/// or `isFinal`, so Core must keep them on the legacy single-shot reply path.
+pub const SEGMENTED_AGENT_REPLY_V1_DETAIL: &str = "segmentedAgentReplyV1";
+
+pub fn supports_segmented_agent_reply(
+    details: &serde_json::Map<String, serde_json::Value>,
+) -> bool {
+    details
+        .get(SEGMENTED_AGENT_REPLY_V1_DETAIL)
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AudioReference {
@@ -252,5 +268,32 @@ mod tests {
         let mut non_final_failure = seg0;
         non_final_failure.status = ResultStatus::Failed;
         assert!(non_final_failure.validate_segment().is_err());
+    }
+
+    #[test]
+    fn segmented_reply_capability_flag_defaults_to_legacy_single_shot() {
+        let empty = serde_json::Map::new();
+        assert!(!supports_segmented_agent_reply(&empty));
+
+        let mut wrong_type = serde_json::Map::new();
+        wrong_type.insert(
+            SEGMENTED_AGENT_REPLY_V1_DETAIL.into(),
+            serde_json::json!("true"),
+        );
+        assert!(!supports_segmented_agent_reply(&wrong_type));
+
+        let mut disabled = serde_json::Map::new();
+        disabled.insert(
+            SEGMENTED_AGENT_REPLY_V1_DETAIL.into(),
+            serde_json::json!(false),
+        );
+        assert!(!supports_segmented_agent_reply(&disabled));
+
+        let mut enabled = serde_json::Map::new();
+        enabled.insert(
+            SEGMENTED_AGENT_REPLY_V1_DETAIL.into(),
+            serde_json::json!(true),
+        );
+        assert!(supports_segmented_agent_reply(&enabled));
     }
 }

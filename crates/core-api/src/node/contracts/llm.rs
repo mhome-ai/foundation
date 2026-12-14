@@ -495,4 +495,62 @@ mod tests {
         .validate()
         .expect("reconcile retain set");
     }
+
+    #[test]
+    fn voice_wire_fixtures_match_strict_prepare_purge_and_clone_source_schemas() {
+        // Enrollment source must use flat `audioUri`, not nested `audio.uri`.
+        let nested_audio = serde_json::json!({
+            "audio": { "uri": "meow-artifact://audio-ref-1" },
+            "transcript": "你好"
+        });
+        assert!(serde_json::from_value::<TtsVoiceEnrollmentSource>(nested_audio).is_err());
+
+        let flat_source = serde_json::json!({
+            "audioUri": "meow-artifact://audio-ref-1",
+            "transcript": "你好",
+            "sourceSha256": "a1".repeat(32)
+        });
+        let parsed_source: TtsVoiceEnrollmentSource =
+            serde_json::from_value(flat_source.clone()).expect("flat audioUri source");
+        assert_eq!(serde_json::to_value(&parsed_source).unwrap(), flat_source);
+
+        // Prepare response wire fixture: strict field names prevent Core/Node drift.
+        let prepare_resp_wire = serde_json::json!({
+            "ok": true,
+            "voiceId": "family.mom",
+            "model": "qwen3-tts:0.6b-base-8bit",
+            "cacheKey": "sha256:abc",
+            "cacheBytes": 4096,
+            "trimmedDurationMs": 7200
+        });
+        let prepare_resp: TtsVoicePrepareResponse =
+            serde_json::from_value(prepare_resp_wire.clone()).expect("prepare response fixture");
+        assert_eq!(
+            serde_json::to_value(&prepare_resp).unwrap(),
+            prepare_resp_wire
+        );
+        let drifted_prepare = serde_json::json!({
+            "ok": true,
+            "voiceId": "family.mom",
+            "model": "qwen3-tts:0.6b-base-8bit",
+            "sanitizedDurationMs": 7200,
+            "cacheHit": true
+        });
+        assert!(serde_json::from_value::<TtsVoicePrepareResponse>(drifted_prepare).is_err());
+
+        // Purge response wire fixture: strict `purgedVoiceIds` list.
+        let purge_resp_wire = serde_json::json!({
+            "ok": true,
+            "purgedVoiceIds": ["family.mom"]
+        });
+        let purge_resp: TtsVoicePurgeResponse =
+            serde_json::from_value(purge_resp_wire.clone()).expect("purge response fixture");
+        assert_eq!(serde_json::to_value(&purge_resp).unwrap(), purge_resp_wire);
+        let drifted_purge = serde_json::json!({
+            "ok": true,
+            "purgedVoices": 1,
+            "purgedFiles": 2
+        });
+        assert!(serde_json::from_value::<TtsVoicePurgeResponse>(drifted_purge).is_err());
+    }
 }
