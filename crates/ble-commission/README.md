@@ -14,6 +14,28 @@ Hub connection. A network, account, or active Space change invalidates the
 attempt. A device-reported Wi-Fi replacement session keeps its stored identity
 and follows its separate recovery rules.
 
+## Local Space creation
+
+Desktop, CLI and mobile share `hub::Commissioning::create_space` over the
+account-level `/local/hub/creation` target. The active Space is never the
+destination. The cloud owns reservations, membership, cancellation and
+activation. The native Client verifies local access and drives the first Hub.
+
+- `pending` and `status` retrieve original requests without starting work.
+  `start` takes immutable `input` (requestId, hostId, addressId, name), a
+  route (core, install or dedicated) and an optional live Bluetooth session.
+  Set `requireCreated` when the caller cannot authorize new setup.
+- The caller presents `InstallRequired`, `BindingRequired` or `PairingRequired`.
+  Use `continue` with the same requestId and the selected pairingSession or
+  the productHub returned by the Host. Poll `Waiting` with `poll: true`.
+  `declinePairing` releases just the pending pairing. `cancel` requests
+  cancellation of the Space through the account service.
+- A private, account-specific record is written before allocation. It contains
+  the original input, route and known resource IDs. Pairing codes, Bluetooth
+  sessions, credentials and Wi-Fi data stay out of the record. Reopening checks
+  server status first. Only a verified `Created` receipt may be delivered.
+  Send `acknowledge` after delivery or successful focus to release the record.
+
 ## Entry points
 
 ```rust

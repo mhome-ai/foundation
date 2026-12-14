@@ -5,6 +5,8 @@ pub const REMOVE_TARGET: &str = "/app/hub/remove";
 
 pub const LOCAL_GET_TARGET: &str = "/local/hub/get";
 pub const LOCAL_CANDIDATES_TARGET: &str = "/local/hub/candidates";
+/// Native account operation. Never forward to an existing Space.
+pub const LOCAL_CREATION_TARGET: &str = "/local/hub/creation";
 pub const LOCAL_SETUP_START_TARGET: &str = "/local/hub/setup/start";
 pub const LOCAL_SETUP_CONFIRM_TARGET: &str = "/local/hub/setup/confirm";
 pub const LOCAL_SETUP_STATUS_TARGET: &str = "/local/hub/setup/status";
@@ -14,6 +16,7 @@ pub const APP_TARGETS: &[&str] = &[GET_TARGET, REMOVE_TARGET];
 pub const LOCAL_TARGETS: &[&str] = &[
     LOCAL_GET_TARGET,
     LOCAL_CANDIDATES_TARGET,
+    LOCAL_CREATION_TARGET,
     LOCAL_SETUP_START_TARGET,
     LOCAL_SETUP_CONFIRM_TARGET,
     LOCAL_SETUP_STATUS_TARGET,

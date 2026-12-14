@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.hub.targets.v1",
-  "contractVersion": "1.213.1",
+  "contractVersion": "1.214.0",
   "appTargets": [
     "/app/hub/get",
     "/app/hub/remove"
@@ -8,6 +8,7 @@
   "localTargets": [
     "/local/hub/get",
     "/local/hub/candidates",
+    "/local/hub/creation",
     "/local/hub/setup/start",
     "/local/hub/setup/confirm",
     "/local/hub/setup/status",
