@@ -169,7 +169,7 @@
                     "pattern": "^\\S(?:.*\\S)?$"
                   },
                   "layout": {
-                    "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                    "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                   }
                 }
               }
@@ -211,7 +211,7 @@
                       "pattern": "^\\S(?:.*\\S)?$"
                     },
                     "layout": {
-                      "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                     }
                   }
                 }
@@ -292,7 +292,7 @@
                     "pattern": "^\\S(?:.*\\S)?$"
                   },
                   "layout": {
-                    "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                    "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                   }
                 }
               }
@@ -334,7 +334,7 @@
                       "pattern": "^\\S(?:.*\\S)?$"
                     },
                     "layout": {
-                      "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                     }
                   }
                 }
@@ -408,7 +408,7 @@
                 "pattern": "^\\S(?:.*\\S)?$"
               },
               "layout": {
-                "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
               }
             }
           }
@@ -448,7 +448,7 @@
                     "pattern": "^\\S(?:.*\\S)?$"
                   },
                   "layout": {
-                    "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                    "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                   }
                 }
               }
@@ -490,7 +490,7 @@
                       "pattern": "^\\S(?:.*\\S)?$"
                     },
                     "layout": {
-                      "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                      "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                     }
                   }
                 }
@@ -1052,7 +1052,7 @@
                         "pattern": "^\\S(?:.*\\S)?$"
                       },
                       "layout": {
-                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                       }
                     }
                   }
@@ -1101,7 +1101,7 @@
                           "pattern": "^\\S(?:.*\\S)?$"
                         },
                         "layout": {
-                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                          "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                         }
                       }
                     }
@@ -1263,7 +1263,7 @@
                         "pattern": "^\\S(?:.*\\S)?$"
                       },
                       "layout": {
-                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                       }
                     }
                   }
@@ -1312,7 +1312,7 @@
                           "pattern": "^\\S(?:.*\\S)?$"
                         },
                         "layout": {
-                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                          "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                         }
                       }
                     }
@@ -1404,7 +1404,7 @@
                         "pattern": "^\\S(?:.*\\S)?$"
                       },
                       "layout": {
-                        "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                        "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                       }
                     }
                   }
@@ -1453,7 +1453,7 @@
                           "pattern": "^\\S(?:.*\\S)?$"
                         },
                         "layout": {
-                          "$ref": "canvas-layout.v1.schema.json#/definitions/rect"
+                          "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/rect"
                         }
                       }
                     }

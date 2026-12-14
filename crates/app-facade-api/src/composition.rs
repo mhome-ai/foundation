@@ -127,6 +127,7 @@ impl CompositionBlueprint {
                 || input.blueprint_ids.iter().any(|id| {
                     !valid_blueprint_id(id)
                         || id.contains(".collection.")
+                        || id.ends_with(".collection")
                         || index.insert(id.as_str(), role.as_str()).is_some()
                 })
             {

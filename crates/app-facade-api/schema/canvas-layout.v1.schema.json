@@ -33,7 +33,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512,
-                "pattern": "^\\S(?:.*\\S)?$"
+                "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
               },
               "layouts": {
                 "$ref": "#/definitions/profiles"
@@ -57,7 +57,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512,
-                "pattern": "^\\S(?:.*\\S)?$"
+                "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
               },
               "title": {
                 "type": "string",
@@ -150,7 +150,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
         },
         "layouts": {
           "$ref": "#/definitions/profiles"
@@ -178,7 +178,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
         },
         "roles": {
           "type": "object",
@@ -197,13 +197,13 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "^\\S(?:.*\\S)?$"
+                  "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
                 },
                 "viewId": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "^\\S(?:.*\\S)?$"
+                  "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
                 }
               }
             }
@@ -406,7 +406,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^collection-\\S+$"
+          "pattern": "^collection-[^\\s\\u0085\\uFEFF]+$"
         },
         "title": {
           "type": "string",

@@ -50,17 +50,19 @@ fn old_whole_card_skin_api_is_not_a_content_renderer() {
 
 #[test]
 fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
-    let command = include_str!("../schema/dashboard-composition.v1.schema.json").replace(
-        "canvas-layout.v1.schema.json#/definitions/rect",
-        "#/definitions/rect",
-    );
-    let mut schema: Value = serde_json::from_str(&command).unwrap();
+    let command = include_str!("../schema/dashboard-composition.v1.schema.json");
+    let mut schema: Value = serde_json::from_str(command).unwrap();
     let layout: Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
-    schema["definitions"]["rect"] = layout["definitions"]["rect"].clone();
     for definition in ["create", "ungroup", "updateMembers"] {
         schema["$ref"] = json!(format!("#/definitions/{definition}"));
-        let validator = jsonschema::validator_for(&schema).unwrap();
+        let validator = jsonschema::options()
+            .with_resource(
+                layout["$id"].as_str().unwrap(),
+                jsonschema::Resource::from_contents(layout.clone()).unwrap(),
+            )
+            .build(&schema)
+            .unwrap();
         let draft = json!({"layoutSize":"sm","items":[]});
         let mut input = json!({"canvasId":"canvas","expectedRevision":1,"rootDrafts":[draft,{"layoutSize":"md","items":[]}]});
         match definition {
@@ -85,14 +87,10 @@ fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
 
 #[test]
 fn every_collection_request_has_a_closed_conformant_schema() {
-    let command = include_str!("../schema/dashboard-composition.v1.schema.json").replace(
-        "canvas-layout.v1.schema.json#/definitions/rect",
-        "#/definitions/rect",
-    );
-    let mut schema: Value = serde_json::from_str(&command).unwrap();
+    let command = include_str!("../schema/dashboard-composition.v1.schema.json");
+    let mut schema: Value = serde_json::from_str(command).unwrap();
     let layout: Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
-    schema["definitions"]["rect"] = layout["definitions"]["rect"].clone();
     for (name, mut value) in [
         ("collectionRecommendations", json!({})),
         (
@@ -109,7 +107,13 @@ fn every_collection_request_has_a_closed_conformant_schema() {
         ),
     ] {
         schema["$ref"] = json!(format!("#/definitions/{name}"));
-        let validator = jsonschema::validator_for(&schema).unwrap();
+        let validator = jsonschema::options()
+            .with_resource(
+                layout["$id"].as_str().unwrap(),
+                jsonschema::Resource::from_contents(layout.clone()).unwrap(),
+            )
+            .build(&schema)
+            .unwrap();
         assert!(validator.is_valid(&value), "{name}");
         value["canvasId"] = json!("c");
         assert!(validator.is_valid(&value));

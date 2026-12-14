@@ -460,7 +460,7 @@ fn collection_identity_and_revision_boundaries() {
     update_schema["$id"] = schema["$id"].clone();
     let update = jsonschema::options()
         .with_resource(
-            "https://schemas.meowlink.app/canvas-layout.v1.schema.json",
+            "https://schemas.meowlink.app/canvas-layout.v1.json",
             jsonschema::Resource::from_contents(layout.clone()).unwrap(),
         )
         .build(&update_schema)
@@ -552,6 +552,21 @@ fn dashboard_command_and_resolution_problems_preserve_receipts() {
     assert_eq!(out["status"], "partial");
     assert_eq!(out["warnings"][0]["details"]["collectionId"], "c");
     assert_eq!(out["warnings"][1]["details"]["compositionId"], "g");
+    let data = json!({"cards":[],"resolvedCollections":{"scene":{"status":"ready","members":[{
+        "cardId":"member","problem":problem,"widgets":[{"widgetId":"widget","problem":problem}]
+    }]}}});
+    let out =
+        serde_json::to_value(outcome("/app/dashboard/canvas/content/get", data.clone())).unwrap();
+    assert_eq!(out["status"], "partial");
+    assert_eq!(out["data"], data);
+    assert_eq!(
+        out["warnings"][0]["details"],
+        json!({"collectionId":"scene","cardId":"member"})
+    );
+    assert_eq!(
+        out["warnings"][1]["details"],
+        json!({"collectionId":"scene","cardId":"member","widgetId":"widget"})
+    );
 }
 
 #[test]
@@ -695,4 +710,22 @@ fn adding_unbounded_optional_role_keeps_existing_bindings() {
     let expanded = match_blueprints(&[new], &members).unwrap();
     assert_eq!(expanded.roles["info"].len(), 2);
     assert_eq!(expanded.roles["lights"], saved.roles["lights"]);
+}
+
+#[test]
+fn creation_rejects_invalid_identity_title_and_drafts() {
+    let draft = json!({"layoutSize":"md","items":[]});
+    for patch in [
+        json!({"blueprintId":" bad"}),
+        json!({"title":"💡".repeat(513)}),
+        json!({"rootDraft":draft,"rootDrafts":[draft]}),
+        json!({"rootDrafts":[draft,draft,draft,draft]}),
+    ] {
+        let mut input = json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.collection.lights","scope":{"kind":"space"}});
+        input
+            .as_object_mut()
+            .unwrap()
+            .extend(patch.as_object().unwrap().clone());
+        assert!(serde_json::from_value::<CreateCollectionInput>(input).is_err());
+    }
 }

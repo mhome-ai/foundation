@@ -132,6 +132,32 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
             ("compositionStatus", "compositionId"),
         ] {
             for (id, entry) in data[field].as_object().into_iter().flatten() {
+                if field == "resolvedCollections" {
+                    for member in entry["members"].as_array().into_iter().flatten() {
+                        for source in std::iter::once(member)
+                            .chain(member["widgets"].as_array().into_iter().flatten())
+                        {
+                            if let Ok(mut problem) =
+                                serde_json::from_value::<FacadeProblem>(source["problem"].clone())
+                            {
+                                if let Value::Object(details) =
+                                    problem.details.get_or_insert_with(|| json!({}))
+                                {
+                                    details.insert("collectionId".into(), json!(id));
+                                    for (key, value) in [
+                                        ("cardId", &member["cardId"]),
+                                        ("widgetId", &source["widgetId"]),
+                                    ] {
+                                        if value.is_string() {
+                                            details.insert(key.into(), value.clone());
+                                        }
+                                    }
+                                }
+                                warnings.push(problem);
+                            }
+                        }
+                    }
+                }
                 if field == "resolvedCollections" && entry["status"] != "unavailable" {
                     continue;
                 }

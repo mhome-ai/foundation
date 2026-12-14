@@ -123,9 +123,26 @@ pub struct CollectionRecommendationsInput {
     #[serde(default, deserialize_with = "optional_canvas")]
     pub canvas_id: Option<String>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateCollectionInput {
+    pub canvas_id: String,
+    pub expected_revision: i32,
+    pub blueprint_id: String,
+    pub scope: CollectionScope,
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_entity_ids: Vec<String>,
+    pub root_draft: Option<CollectionRootDraft>,
+    pub root_drafts: Option<Vec<CollectionRootDraft>>,
+}
+#[derive(Debug, Clone, Deserialize)]
+#[serde(
+    rename_all = "camelCase",
+    remote = "CreateCollectionInput",
+    deny_unknown_fields
+)]
+struct RawCreateCollectionInput {
     #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
     #[serde(deserialize_with = "revision")]
@@ -139,9 +156,40 @@ pub struct CreateCollectionInput {
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl<'de> Deserialize<'de> for CreateCollectionInput {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let input = RawCreateCollectionInput::deserialize(deserializer)?;
+        validate_collection_rule(&input.blueprint_id, &input.scope, &input.exclude_entity_ids)
+            .map_err(serde::de::Error::custom)?;
+        validate_drafts(
+            input.title.as_deref(),
+            &input.root_draft,
+            &input.root_drafts,
+        )
+        .map_err(serde::de::Error::custom)?;
+        Ok(input)
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UpdateCollectionInput {
+    pub canvas_id: String,
+    pub expected_revision: i32,
+    pub collection_id: String,
+    pub title: Option<String>,
+    pub scope: Option<CollectionScope>,
+    pub exclude_entity_ids: Option<Vec<String>>,
+    pub root_draft: Option<CollectionRootDraft>,
+    pub root_drafts: Option<Vec<CollectionRootDraft>>,
+}
+#[derive(Debug, Clone, Deserialize)]
+#[serde(
+    rename_all = "camelCase",
+    remote = "UpdateCollectionInput",
+    deny_unknown_fields
+)]
+struct RawUpdateCollectionInput {
     #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
     #[serde(deserialize_with = "revision")]
@@ -155,9 +203,36 @@ pub struct UpdateCollectionInput {
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl<'de> Deserialize<'de> for UpdateCollectionInput {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let input = RawUpdateCollectionInput::deserialize(deserializer)?;
+
+        validate_drafts(
+            input.title.as_deref(),
+            &input.root_draft,
+            &input.root_drafts,
+        )
+        .map_err(serde::de::Error::custom)?;
+        Ok(input)
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeleteCollectionInput {
+    pub canvas_id: String,
+    pub expected_revision: i32,
+    pub collection_id: String,
+    pub root_draft: Option<CollectionRootDraft>,
+    pub root_drafts: Option<Vec<CollectionRootDraft>>,
+}
+#[derive(Debug, Clone, Deserialize)]
+#[serde(
+    rename_all = "camelCase",
+    remote = "DeleteCollectionInput",
+    deny_unknown_fields
+)]
+struct RawDeleteCollectionInput {
     #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
     #[serde(deserialize_with = "revision")]
@@ -167,6 +242,16 @@ pub struct DeleteCollectionInput {
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,
 }
+impl<'de> Deserialize<'de> for DeleteCollectionInput {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let input = RawDeleteCollectionInput::deserialize(deserializer)?;
+
+        validate_drafts(None, &input.root_draft, &input.root_drafts)
+            .map_err(serde::de::Error::custom)?;
+        Ok(input)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectionDevice {
@@ -225,4 +310,18 @@ pub struct ResolvedCollection<M = serde_json::Value> {
     pub available_devices: Vec<AvailableCollectionDevice>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<CollectionProblem>,
+}
+
+fn validate_drafts(
+    title: Option<&str>,
+    draft: &Option<CollectionRootDraft>,
+    drafts: &Option<Vec<CollectionRootDraft>>,
+) -> Result<(), &'static str> {
+    if title.is_some_and(|t| t.chars().count() > 512) {
+        return Err("Title exceeds 512 characters");
+    }
+    if (draft.is_some() && drafts.is_some()) || drafts.as_ref().is_some_and(|d| d.len() > 3) {
+        return Err("Supply one rootDraft or at most three rootDrafts");
+    }
+    Ok(())
 }
