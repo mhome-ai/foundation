@@ -1591,7 +1591,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.1.10"
+version = "2.1.11"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1664,7 +1664,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.26"
+version = "1.5.27"
 dependencies = [
  "cc",
  "mhome-core-api",
