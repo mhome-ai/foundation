@@ -237,7 +237,9 @@ the current definition, never the role name alone.
 For an active PROD ID, publish a new ID for role removal/rename, input removal,
 tighter cardinalities, a new required role, action addition/retargeting or adding
 inputs to a controlled role. UI changes, relaxed bounds, new read-only alternatives
-and optional uncontrolled roles are compatible. Unpublished STG drafts can evolve.
+and new optional uncontrolled roles are compatible. An added or expanded
+read-only role must have no upper bound so existing scenes remain eligible.
+Bindings omit empty optional roles. Compare all nonempty roles exactly. Unpublished STG drafts can evolve.
 
 ## Safe domain controls
 

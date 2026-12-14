@@ -201,6 +201,7 @@ pub fn match_blueprints(
             blueprint_id: blueprint.blueprint_id.clone(),
             roles: roles
                 .into_iter()
+                .filter(|(_, rows)| !rows.is_empty())
                 .map(|(role, rows)| (role.to_owned(), rows))
                 .collect(),
         });

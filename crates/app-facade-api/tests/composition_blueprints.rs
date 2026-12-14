@@ -642,3 +642,26 @@ fn normalized_collection_schema_and_registry_agree() {
     }
     assert!(!problem.is_valid(&json!({"code":"unknown","message":"diagnostic"})));
 }
+
+#[test]
+fn adding_unbounded_optional_role_keeps_existing_bindings() {
+    let old = template(
+        "lights",
+        json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}}),
+    );
+    let new = template(
+        "lights",
+        json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]},
+        "info":{"cardinality":{"min":0},"blueprintIds":["basic.device.media"]}}),
+    );
+    let mut members = vec![view("a", "light"), view("b", "light")];
+    let saved = match_blueprints(&[old], &members).unwrap();
+    assert_eq!(
+        match_blueprints(std::slice::from_ref(&new), &members).unwrap(),
+        saved
+    );
+    members.extend([view("c", "media"), view("d", "media")]);
+    let expanded = match_blueprints(&[new], &members).unwrap();
+    assert_eq!(expanded.roles["info"].len(), 2);
+    assert_eq!(expanded.roles["lights"], saved.roles["lights"]);
+}
