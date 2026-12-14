@@ -14,6 +14,7 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         | "/app/reference/resolve"
         | "/app/automation/detail/get"
         | "/app/dashboard/card/detail/get"
+        | "/app/device/activity/recent/list"
         | "/app/device/state/get"
         | "/app/entity/state/get"
         | "/app/group/detail/get"

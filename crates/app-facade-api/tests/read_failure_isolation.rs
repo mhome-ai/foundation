@@ -119,3 +119,38 @@ fn a_group_projection_failure_retains_definition_without_inventing_capabilities(
         assert!(display.to_string().contains("Lights"));
     }
 }
+
+#[test]
+fn activity_receipts_distinguish_quiet_devices_from_failed_windows() {
+    let target = "/app/device/activity/recent/list";
+    let quiet = json!({"since":"10min","from":0,"until":600000,"updates":[]});
+    let problem = json!({"code":"AVAILABILITY_UNAVAILABLE","message":"Could not read device availability","details":{"requestedId":"b"}});
+    for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+        assert_eq!(present(target, quiet.clone(), detail)["status"], "success");
+        let mut partial = quiet.clone();
+        partial["items"] = json!([{"requestedId":"a","found":true},
+          {"requestedId":"b","found":false,"reason":"unavailable","problem":problem}]);
+        let result = present(target, partial.clone(), detail);
+        assert_eq!(result["status"], "partial");
+        assert_eq!(result["warnings"], json!([problem]));
+        partial["items"] = json!([{"requestedId":"b","found":true,"problem":problem}]);
+        partial["updates"] =
+            json!([{"deviceId":"b","capabilityId":"command.test","changedAt":1000}]);
+        let result = present(target, partial.clone(), detail);
+        assert_eq!(result["status"], "partial");
+        assert!(result["data"].to_string().contains("command.test"));
+        assert_eq!(result["warnings"], json!([problem]));
+        let mut failed = quiet.clone();
+        failed["items"] = json!([failure("a"), failure("b")]);
+        let result = present(target, failed.clone(), detail);
+        assert_eq!(result["status"], "error");
+        let diagnostic: Value = match detail {
+            ResponseDetail::Essential => {
+                serde_yaml::from_str(result["data"].as_str().unwrap()).unwrap()
+            }
+            ResponseDetail::Full => result.clone(),
+        };
+        assert_eq!(diagnostic["error"]["details"]["items"], failed["items"]);
+        assert!(result["data"].is_null() || result["data"].is_string());
+    }
+}

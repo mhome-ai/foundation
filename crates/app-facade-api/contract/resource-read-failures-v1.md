@@ -37,6 +37,34 @@ values. UI renders healthy results and local errors; tools retain the canonical
 result. No client read/rebuild fallback, automatic absence inference or hidden
 retry is introduced. Required evidence for a dependent mutation remains required.
 
+## Recent device activity
+
+`/app/device/activity/recent/list` validates Space read access and the entire
+`since` window before reading the Space device inventory. Authorization,
+enumeration and shared read failures fail the request. Keep each readable
+in-window update, including one from another capability of the affected device.
+Availability contributes only a committed transition at its change time.
+Never generate an activity from a problem, a heartbeat or a read-time expiry.
+
+A complete read keeps the original `since`, `from`, `until` and `updates` shape,
+including `updates: []` for a quiet window or empty inventory. When any device
+has a read problem, include `items` with one receipt per enumerated device in
+ascending device ID order. `requestedId` is the device ID. Here `found` describes
+the activity read, independent of device existence. It is true for a complete
+read (including a quiet device), or when some matching activity survives a
+projection failure. Affected items have a `problem` with `details.requestedId`.
+Use `AVAILABILITY_UNAVAILABLE` for an unreadable availability projection and
+`RESOURCE_UNAVAILABLE` for a failed latest read, including failure of both.
+A device with a read problem and no usable in-window update has
+`found: false, reason: unavailable`.
+
+Return `partial` and one warning per affected device whenever any device has
+a useful result. This can include an empty updates array. When every device
+read is unavailable, return `error` with code `RESOURCE_UNAVAILABLE` and
+`error.details.items`. Full and Essential preserve the same IDs and problems.
+Consumers keep useful updates and show incomplete results alongside the affected
+device IDs. Only a successful empty read confirms no matching activity.
+
 ## Current entrypoints
 
 - Space invitation list uses authoritative pending memberships, then isolates
