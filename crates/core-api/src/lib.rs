@@ -13,6 +13,7 @@ pub mod internal_event;
 pub mod local_client;
 pub mod messaging;
 pub mod node;
+pub mod onboard_transport;
 mod node_commissioning;
 mod node_metadata;
 mod node_service;

@@ -1,7 +1,13 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.92.0",
+  "contractVersion": "1.93.0",
   "protocols": {
+    "onboardTransport": {
+      "contract": "contract/onboard-transport-v1.md",
+      "openTarget": "/onboard/ble/open",
+      "exchangeTarget": "/onboard/ble/exchange",
+      "closeTarget": "/onboard/ble/close"
+    },
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
       "instanceListTarget": "/plugin/instance/list",

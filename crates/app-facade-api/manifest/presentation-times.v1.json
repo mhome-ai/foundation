@@ -556,17 +556,27 @@
       "expiresAt"
     ]
   },
-  "/local/onboard/lan/start": {
+  "/app/onboard/result/get": {
+    "ms": [
+      "updatedAtMs"
+    ]
+  },
+  "/local/onboard/input": {
     "ms": [
       "status.updatedAtMs"
     ]
   },
-  "/local/onboard/lan/retry": {
+  "/local/onboard/start": {
     "ms": [
       "status.updatedAtMs"
     ]
   },
-  "/local/onboard/lan/observe": {
+  "/local/onboard/retry": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
+  },
+  "/local/onboard/observe": {
     "ms": [
       "status.updatedAtMs"
     ]

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.222.0",
+  "contractVersion": "1.223.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -101,7 +101,8 @@
       "/app/developer/contracts/list",
       "/app/developer/contracts/export",
       "/app/onboard/ble/discover",
-      "/app/onboard/lan/attach"
+      "/app/onboard/attach",
+      "/app/onboard/result/get"
     ],
     "connectionTargets": [
       "/app/client/space/focus"

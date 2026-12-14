@@ -103,5 +103,6 @@ pub const HUB_TARGETS: &[&str] = &[
     "/app/developer/contracts/list",
     "/app/developer/contracts/export",
     "/app/onboard/ble/discover",
-    "/app/onboard/lan/attach",
+    "/app/onboard/attach",
+    "/app/onboard/result/get",
 ];
