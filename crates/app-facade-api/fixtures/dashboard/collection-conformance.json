@@ -1,0 +1,287 @@
+{
+  "commands": [
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setPower",
+      "power": true
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setBrightness",
+      "brightness": 1
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setCoverCommand",
+      "command": "open"
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setCoverPosition",
+      "position": 0
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "turnOffClimate"
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setClimateTemperature",
+      "target": "cooling",
+      "temperature": 16,
+      "unit": "C"
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "lockAll"
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "pauseMedia"
+    },
+    {
+      "canvasId": "home",
+      "compositionId": "collection-home",
+      "action": "setAudioMute",
+      "mute": false
+    }
+  ],
+  "invalidCommand": {
+    "canvasId": "home",
+    "compositionId": "collection-home",
+    "action": "setCoverCommand",
+    "command": " open "
+  },
+  "invalidCreate": {
+    "canvasId": "home",
+    "expectedRevision": 0,
+    "blueprintId": "basic.device.collection.lights",
+    "scope": {
+      "kind": "space"
+    },
+    "excludeEntityIds": [
+      "a\nb"
+    ]
+  },
+  "invalidRecommendations": {
+    "canvasId": ""
+  },
+  "exhausted": {
+    "canvasId": "home",
+    "collectionId": "collection-home",
+    "expectedRevision": 2147483647
+  },
+  "kelvin": {
+    "attributes": {
+      "minCoolingSetpoint": {
+        "_type": "Temperature",
+        "value": 293.15,
+        "unit": "K"
+      }
+    },
+    "expected": {
+      "coolingSetpoint": {
+        "_type": "Temperature",
+        "unit": "C",
+        "value": 20.0
+      }
+    }
+  },
+  "disabled": {
+    "outcome": "skipped",
+    "reason": "device_disabled"
+  },
+  "outcomes": [
+    {
+      "members": [
+        "dispatched",
+        "skipped"
+      ],
+      "result": "complete"
+    },
+    {
+      "members": [
+        "skipped"
+      ],
+      "result": "skipped"
+    },
+    {
+      "members": [
+        "dispatched",
+        "failed"
+      ],
+      "result": "partial"
+    },
+    {
+      "members": [
+        "failed"
+      ],
+      "result": "failed"
+    },
+    {
+      "members": [],
+      "result": "failed"
+    }
+  ],
+  "document": {
+    "schemaVersion": 1,
+    "items": [
+      {
+        "kind": "composition",
+        "id": "composition-home",
+        "layouts": {
+          "sm": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          },
+          "md": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          },
+          "lg": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        "members": [
+          {
+            "cardId": "a",
+            "layouts": {
+              "sm": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              },
+              "md": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              },
+              "lg": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              }
+            }
+          },
+          {
+            "cardId": "b",
+            "layouts": {
+              "sm": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              },
+              "md": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              },
+              "lg": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              }
+            }
+          }
+        ],
+        "presentation": {
+          "mode": "blueprint",
+          "blueprintId": "basic.device.collection.lights",
+          "roles": {
+            "lights": [
+              {
+                "cardId": "a",
+                "viewId": "primary"
+              },
+              {
+                "cardId": "b",
+                "viewId": "primary"
+              }
+            ]
+          },
+          "gridSizes": {
+            "sm": {
+              "w": 1,
+              "h": 2
+            },
+            "md": {
+              "w": 1,
+              "h": 2
+            },
+            "lg": {
+              "w": 1,
+              "h": 2
+            }
+          },
+          "fusionSizes": {
+            "sm": {
+              "w": 2,
+              "h": 1
+            },
+            "md": {
+              "w": 2,
+              "h": 1
+            },
+            "lg": {
+              "w": 2,
+              "h": 1
+            }
+          }
+        }
+      },
+      {
+        "kind": "collection",
+        "id": "collection-home",
+        "blueprintId": "basic.device.collection.lights",
+        "layouts": {
+          "sm": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "md": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "lg": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          }
+        },
+        "scope": {
+          "kind": "room",
+          "roomId": "living"
+        },
+        "excludeEntityIds": [
+          "excluded"
+        ]
+      }
+    ]
+  }
+}

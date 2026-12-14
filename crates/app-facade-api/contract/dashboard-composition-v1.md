@@ -257,3 +257,21 @@ addition to the existing controls. Each requires explicit `canvasId` and
   advertised; skip players supporting neither. No batch play exists.
 - `{"action":"setAudioMute","mute":true}` uses `players` and sends `mute`
   (or `unmute` for false) only to members supporting audio mute.
+
+## Root selection and deletion
+
+A single `card/delete` request may select Cards, static groups and dynamic
+Scene Cards together. Duplicate, overlapping and unknown targets fail before
+any change. Preview and commit expose `deletedCardIds` and `deletedCollectionIds`.
+The Space lock protects the complete placement write set. Only persisted Card
+bodies need pending deletion. `canvas/collection/delete` remains the
+revision-fenced single-scene operation.
+
+`canvas/list` reports `collectionCount` and `deletedCollectionIds` for the
+scene roots that deleting the Canvas would remove. `canvas/delete` preview
+also includes those fields and the Canvas revision. Prepared commits fence
+`expectedCardIds` and `expectedCollectionIds`, plus `expectedRevision` for
+scenes so edits that retain their IDs invalidate the confirmation.
+`card/copy` reports scene allocations separately in `copiedCollections`.
+Space inventory changes invalidate live membership via `/twin/entityUpdate`
+independently of saved Canvas placements.

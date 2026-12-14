@@ -496,6 +496,12 @@
         "/app/wave/remove"
       ]
     },
+    "dashboardCardCopy": {
+      "contract": "contract/dashboard-card-copy-v1.md",
+      "requestTargets": [
+        "/app/dashboard/card/copy"
+      ]
+    },
     "dashboardWidgetCardCreate": {
       "contract": "contract/dashboard-widget-card-create-v1.md",
       "requestTargets": [
