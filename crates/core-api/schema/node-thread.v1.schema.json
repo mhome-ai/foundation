@@ -286,7 +286,10 @@
       "items": {
         "allOf": [
           { "$ref": "#/$defs/problem" },
-          { "properties": { "code": { "enum": ["THREAD_STALE_EPOCH", "THREAD_PROTOCOL_ERROR"] } } }
+          {
+            "type": "object",
+            "properties": { "code": { "enum": ["THREAD_STALE_EPOCH", "THREAD_PROTOCOL_ERROR"] } }
+          }
         ]
       }
     },
