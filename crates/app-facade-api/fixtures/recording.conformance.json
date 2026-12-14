@@ -1,5 +1,35 @@
 [
   {
+    "target": "/app/dashboard/canvas/composition/command",
+    "input": {
+      "canvasId": "c",
+      "compositionId": "group",
+      "action": "setPower",
+      "power": true,
+      "internal": "secret"
+    },
+    "outcome": {
+      "status": "partial",
+      "data": {
+        "outcome": "partial",
+        "members": [
+          {
+            "reason": "private"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "event": "dashboard.composition.command",
+      "canvasId": "c",
+      "compositionId": "group",
+      "action": "setPower",
+      "power": true,
+      "outcome": "partial",
+      "status": "partial"
+    }
+  },
+  {
     "target": "/app/widget/data/update",
     "input": {
       "widgetId": "lamp-d",

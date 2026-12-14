@@ -382,7 +382,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^\\S(?:.*\\S)?$"
+              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
             }
           }
         }
@@ -431,7 +431,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "pattern": "^\\S(?:.*\\S)?$"
+            "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
           }
         }
       }

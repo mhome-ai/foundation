@@ -45,17 +45,31 @@ only, matching the single-device HVAC control; it does not force an independent
 fan mode or shared setpoint. Standalone fans send `setFan {mode:"off"}` only when
 selectable, else `{speed:0}` only when writable speed is explicitly advertised;
 otherwise skip. Only supported primary patterns participate. Unsupported and
-duplicate targets retain explicit member-scoped reasons. Failed attribute reads
-are member failures, never fabricated empty catalogs; auth errors reject the call.
+duplicate targets retain explicit member-scoped reasons. Immutable attributes come
+from the Twin. Mutable attributes use the provider data reader. An unreadable
+declared attribute prevents dispatch to that member. Temperature bounds support
+C, F and K. Disabled members skip with `device_disabled`.
 
-Each eligible member passes its normal command checks and routing. Member failures
-do not erase independent outcomes. No automatic retry or cross-device rollback.
+Preflight precedes fan-out. At most eight members execute concurrently, with
+ordered receipts and up to 15 seconds per member within the request budget.
+Authorization failure before dispatch rejects the call. After a dispatch, retain
+receipts and fail revoked and unstarted attempts as unauthorized. No automatic
+retry, persistent operation receipt or cross-device rollback is implied.
 
-Output is `{spaceId, canvasId, compositionId, outcome, members}` where outcome is
-`complete`, `partial` or `failed`, and each member includes `{cardId, viewId,
-entityId, outcome: dispatched|failed|skipped, reason?}`. Unsupported members and
-duplicate targets are explicit skips; required authorization/shared-read errors
-fail before fan-out. `dispatched` means command acceptance, not observed physical
+Output is `{spaceId, canvasId, compositionId, outcome, members}`. Members carry
+`{cardId, viewId, entityId, outcome: dispatched|failed|skipped, reason?}`.
+With any dispatch the outcome is `complete` unless a member failed (`partial`).
+With no dispatch, all skips yield `skipped`, any failure or no members yields
+`failed`. The outer status for partial and failed results is `partial`, with one
+warning per failure. Complete and skipped return success. Household history
+records the action, target IDs, public parameters and outcome, excluding raw
+member errors. Canvas content retains useful cards with partial status and
+ID-scoped warnings for failed composition or collection projections.
+
+Canvas, composition, collection and excluded entity IDs have 1–512 Unicode
+scalars with no outer whitespace or embedded CR, LF, U+0085, U+2028, U+2029 or
+U+FEFF. A canvas ID cannot be `_`, including recommendation requests.
+Expected revision is in 0–2147483646. `dispatched` means acceptance, not physical
 effect. Current state always comes from actual member reports. Only all members
 confirmed on selects the off target; mixed/off/unknown selects on. Brightness
 targets the currently supported dimmable cohort. Read summaries are UI projections,

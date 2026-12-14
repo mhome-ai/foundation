@@ -432,8 +432,8 @@ fn command_ids_are_single_line_and_limited_by_code_points() {
             ("\u{FEFF}g", false),
             ("g\u{FEFF}", false),
             ("g", true),
-            ("a\u{0085}b", true),
-            ("a\u{FEFF}b", true),
+            ("a\u{0085}b", false),
+            ("a\u{FEFF}b", false),
             ("a b", true),
             ("_", field == "compositionId"),
             (&"💡".repeat(512), true),
@@ -449,4 +449,112 @@ fn command_ids_are_single_line_and_limited_by_code_points() {
             );
         }
     }
+}
+
+#[test]
+fn collection_identity_and_revision_boundaries() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    let recommendations =
+        jsonschema::validator_for(&schema["definitions"]["collectionRecommendations"]).unwrap();
+    let layout: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
+    let mut update_schema = schema["definitions"]["collectionUpdate"].clone();
+    update_schema["$id"] = schema["$id"].clone();
+    let update = jsonschema::options()
+        .with_resource(
+            "https://schemas.meowlink.app/canvas-layout.v1.schema.json",
+            jsonschema::Resource::from_contents(layout.clone()).unwrap(),
+        )
+        .build(&update_schema)
+        .unwrap();
+    for (id, valid) in [
+        ("", false),
+        (" ", false),
+        (" a", false),
+        ("a\u{2003}", false),
+        ("a\u{85}b", false),
+        ("a\u{feff}b", false),
+        ("a\nb", false),
+        ("a b", true),
+        (&"💡".repeat(512), true),
+        (&"a".repeat(513), false),
+        ("_", true),
+    ] {
+        let v = json!({"canvasId":id});
+        assert_eq!(recommendations.is_valid(&v), valid && id != "_");
+        assert_eq!(
+            serde_json::from_value::<CollectionRecommendationsInput>(v).is_ok(),
+            valid && id != "_"
+        );
+        let v =
+            json!({"canvasId":"c","collectionId":"x","expectedRevision":1,"excludeEntityIds":[id]});
+        assert_eq!(update.is_valid(&v), valid, "{id:?}");
+        assert_eq!(
+            serde_json::from_value::<UpdateCollectionInput>(v).is_ok(),
+            valid
+        );
+    }
+    for (rev, valid) in [
+        (-1, false),
+        (0, true),
+        (2147483646, true),
+        (2147483647, false),
+    ] {
+        let v = json!({"canvasId":"c","collectionId":"x","expectedRevision":rev});
+        assert_eq!(update.is_valid(&v), valid);
+        assert_eq!(
+            serde_json::from_value::<UpdateCollectionInput>(v).is_ok(),
+            valid
+        );
+    }
+}
+
+#[test]
+fn dashboard_command_and_resolution_problems_preserve_receipts() {
+    use app_facade_api::response::outcome;
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-composition.v1.schema.json"
+    ))
+    .unwrap();
+    let response = jsonschema::validator_for(&schema["definitions"]["commandOutput"]).unwrap();
+    for (kind, status) in [
+        ("complete", "success"),
+        ("skipped", "success"),
+        ("partial", "partial"),
+        ("failed", "partial"),
+    ] {
+        let mut members = vec![];
+        if matches!(kind, "complete" | "partial") {
+            members.push(json!({"entityId":"a","viewId":"v","cardId":"a","outcome":"dispatched"}));
+        }
+        if status == "partial" {
+            members.push(json!({"entityId":"b","viewId":"v","cardId":"b","outcome":"failed","reason":"timeout"}));
+        } else if kind == "skipped" {
+            members.push(json!({"entityId":"b","viewId":"v","cardId":"b","outcome":"skipped"}));
+        }
+        let data = json!({"canvasId":"c","spaceId":"s","compositionId":"g","outcome":kind,"members":members});
+        assert!(response.is_valid(&data));
+        serde_json::from_value::<CompositionCommandOutput>(data.clone()).unwrap();
+        let result = serde_json::to_value(outcome(
+            "/app/dashboard/canvas/composition/command",
+            data.clone(),
+        ))
+        .unwrap();
+        assert_eq!(result["status"], status);
+        assert_eq!(result["data"], data);
+        if status == "partial" {
+            assert_eq!(result["warnings"][0]["details"]["cardId"], "b");
+        }
+    }
+    let problem = json!({"code":"unavailable","message":"offline"});
+    let data = json!({"cards":[],"resolvedCollections":{"c":{"status":"unavailable","problem":problem},"ok":{"status":"insufficient"}},"compositionStatus":{"g":{"problem":problem}}});
+    let out =
+        serde_json::to_value(outcome("/app/dashboard/canvas/content/get", data.clone())).unwrap();
+    assert_eq!(out["data"], data);
+    assert_eq!(out["status"], "partial");
+    assert_eq!(out["warnings"][0]["details"]["collectionId"], "c");
+    assert_eq!(out["warnings"][1]["details"]["compositionId"], "g");
 }

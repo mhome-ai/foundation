@@ -16,6 +16,26 @@
       "hook": "capability"
     },
     {
+      "target": "/app/dashboard/canvas/composition/command",
+      "event": "dashboard.composition.command",
+      "input": [
+        "canvasId",
+        "compositionId",
+        "action",
+        "power",
+        "brightness",
+        "command",
+        "position",
+        "target",
+        "temperature",
+        "unit",
+        "mute"
+      ],
+      "output": [
+        "outcome"
+      ]
+    },
+    {
       "target": "/app/widget/data/update",
       "event": "widget.value.set",
       "input": [

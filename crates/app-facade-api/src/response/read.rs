@@ -28,7 +28,12 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         "/app/entity/list" => "entities",
         _ => return None,
     };
-    let rows = data.get(collection)?.as_array()?;
+    let rows = data.get(collection).and_then(Value::as_array);
+    let rows = match rows {
+        Some(rows) => rows.as_slice(),
+        None if target == "/app/dashboard/canvas/content/get" => &[],
+        None => return None,
+    };
     let mut warnings: Vec<FacadeProblem> = rows
         .iter()
         .flat_map(|row| {
@@ -78,10 +83,16 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
                 }),
         );
     }
+    let dashboard = dashboard_warnings(target, data);
+    let resolution_failure = !dashboard.is_empty();
+    warnings.extend(dashboard);
     if warnings.is_empty() {
         return Some(FacadeResponse::success(data.clone()));
     }
-    if !rows.is_empty() && rows.iter().all(|row| row["reason"] == "unavailable") {
+    if !resolution_failure
+        && !rows.is_empty()
+        && rows.iter().all(|row| row["reason"] == "unavailable")
+    {
         return Some(
             FacadeResponse::error(
                 "RESOURCE_UNAVAILABLE",
@@ -97,4 +108,43 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
                 result.with_warning(warning)
             }),
     )
+}
+
+pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProblem> {
+    let mut warnings = Vec::new();
+    if target == "/app/dashboard/canvas/composition/command" {
+        for member in data["members"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|m| m["outcome"] == "failed")
+        {
+            warnings.push(FacadeProblem {
+                code: "MEMBER_COMMAND_FAILED".into(),
+                message: member["reason"].as_str().unwrap_or("Member command failed").into(),
+                details: Some(json!({"cardId":member["cardId"],"viewId":member["viewId"],"entityId":member["entityId"]})),
+            });
+        }
+    } else if target == "/app/dashboard/canvas/content/get" {
+        for (field, key) in [
+            ("resolvedCollections", "collectionId"),
+            ("compositionStatus", "compositionId"),
+        ] {
+            for (id, entry) in data[field].as_object().into_iter().flatten() {
+                if field == "resolvedCollections" && entry["status"] != "unavailable" {
+                    continue;
+                }
+                if let Ok(mut problem) =
+                    serde_json::from_value::<FacadeProblem>(entry["problem"].clone())
+                {
+                    if let Value::Object(details) = problem.details.get_or_insert_with(|| json!({}))
+                    {
+                        details.insert(key.into(), json!(id));
+                    }
+                    warnings.push(problem);
+                }
+            }
+        }
+    }
+    warnings
 }

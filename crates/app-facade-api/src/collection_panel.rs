@@ -37,14 +37,46 @@ impl CollectionScope {
     }
 }
 fn valid_token(value: &str) -> bool {
-    !value.is_empty() && value.trim() == value && value.chars().count() <= 512
+    super::valid_command_id(value)
 }
-fn token<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+pub(super) fn token<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     let value = String::deserialize(d)?;
     if !valid_token(&value) {
         return Err(serde::de::Error::custom("Expected a non-blank identity"));
     }
     Ok(value)
+}
+pub(super) fn canvas<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let id = token(d)?;
+    if id == "_" {
+        return Err(serde::de::Error::custom("Invalid canvasId"));
+    }
+    Ok(id)
+}
+fn optional_canvas<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    let id = Option::<String>::deserialize(d)?;
+    if id.as_ref().is_some_and(|v| v == "_" || !valid_token(v)) {
+        return Err(serde::de::Error::custom("Invalid canvasId"));
+    }
+    Ok(id)
+}
+pub(super) fn revision<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i32, D::Error> {
+    let rev = i32::deserialize(d)?;
+    if !(0..i32::MAX).contains(&rev) {
+        return Err(serde::de::Error::custom("Invalid expectedRevision"));
+    }
+    Ok(rev)
+}
+fn exclusions<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    normalize_exclusions(&Vec::<String>::deserialize(d)?).map_err(serde::de::Error::custom)
+}
+fn optional_exclusions<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<Vec<String>>, D::Error> {
+    Option::<Vec<String>>::deserialize(d)?
+        .map(|ids| normalize_exclusions(&ids))
+        .transpose()
+        .map_err(serde::de::Error::custom)
 }
 pub fn normalize_exclusions(ids: &[String]) -> Result<Vec<String>, String> {
     let sorted: BTreeSet<_> = ids.iter().cloned().collect();
@@ -88,17 +120,21 @@ pub struct CollectionRootDraft {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CollectionRecommendationsInput {
+    #[serde(default, deserialize_with = "optional_canvas")]
     pub canvas_id: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateCollectionInput {
+    #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
+    #[serde(deserialize_with = "revision")]
     pub expected_revision: i32,
     pub blueprint_id: String,
     pub scope: CollectionScope,
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "exclusions")]
     pub exclude_entity_ids: Vec<String>,
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,
@@ -106,11 +142,15 @@ pub struct CreateCollectionInput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UpdateCollectionInput {
+    #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
+    #[serde(deserialize_with = "revision")]
     pub expected_revision: i32,
+    #[serde(deserialize_with = "token")]
     pub collection_id: String,
     pub title: Option<String>,
     pub scope: Option<CollectionScope>,
+    #[serde(default, deserialize_with = "optional_exclusions")]
     pub exclude_entity_ids: Option<Vec<String>>,
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,
@@ -118,8 +158,11 @@ pub struct UpdateCollectionInput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeleteCollectionInput {
+    #[serde(deserialize_with = "canvas")]
     pub canvas_id: String,
+    #[serde(deserialize_with = "revision")]
     pub expected_revision: i32,
+    #[serde(deserialize_with = "token")]
     pub collection_id: String,
     pub root_draft: Option<CollectionRootDraft>,
     pub root_drafts: Option<Vec<CollectionRootDraft>>,

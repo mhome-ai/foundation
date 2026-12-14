@@ -275,8 +275,11 @@ pub struct CompositionPresentation {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UpdatePresentationInput {
+    #[serde(deserialize_with = "collection_panel::canvas")]
     pub canvas_id: String,
+    #[serde(deserialize_with = "collection_panel::token")]
     pub composition_id: String,
+    #[serde(deserialize_with = "collection_panel::revision")]
     pub expected_revision: i32,
     pub mode: PresentationMode,
 }
@@ -339,14 +342,12 @@ pub enum CollectionAction {
         power: bool,
     },
     SetBrightness {
-        #[serde(deserialize_with = "brightness")]
         brightness: f64,
     },
     SetCoverCommand {
         command: CoverCommand,
     },
     SetCoverPosition {
-        #[serde(deserialize_with = "cover_position")]
         position: f64,
     },
     TurnOffClimate {},
@@ -454,6 +455,7 @@ pub struct MemberCommandResult {
 #[serde(rename_all = "snake_case")]
 pub enum CommandOutcome {
     Complete,
+    Skipped,
     Partial,
     Failed,
 }
@@ -472,7 +474,7 @@ fn valid_command_id(id: &str) -> bool {
     !id.is_empty()
         && !id.starts_with(edge_ws)
         && !id.ends_with(edge_ws)
-        && !id.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+        && !id.contains(['\n', '\r', '\u{0085}', '\u{2028}', '\u{2029}', '\u{FEFF}'])
         && id.chars().count() <= 512
 }
 
