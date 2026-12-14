@@ -19,23 +19,28 @@ alone never selects a route.
 | `5aa10020` | Pure BLE onboarding | Selected Hub Relay only |
 | `5aa10030` | Pure BLE operating | Selected Hub Relay only, outside Add |
 
-Use a 128-bit service list in the primary advertisement. Put matching 128-bit
-Service Data (AD type 0x21) in the scan response for the two onboarding markers.
-Its payload after the UUID is exactly `01` followed by eight random, non-all-zero
-bytes (`discoveryId`, opaque in transmitted order). Operating has no Wave
-Service Data. The [vectors](../fixtures/wave-discovery.json) show complete AD
-structures with least-significant UUID octet first. Both packets fit separately
-in 31 bytes. The operating marker carries no identifier.
+A single live 128-bit Service Data field (AD type 0x21) determines purpose.
+The UUID selects the row above. The payload starts with version 0x01.
+Both setup purposes append exactly eight random, non-all-zero bytes
+(`discoveryId`, opaque in transmitted order). Operating carries the version
+byte alone, with no identifier. The primary packet includes flags and the
+complete Service Data field (30 bytes for setup, 22 for operating). The
+reference scan response contains the matching 128-bit UUID list (18 bytes).
+The [vectors](../fixtures/wave-discovery.json) use least-significant UUID
+octet first. Neither packet exceeds 31 bytes.
 
-Collect the list and response from the same peripheral, adapter and live scan.
-Keep UUID-list observations and Service Data distinct at the radio boundary.
-A filter may match either source, but a Service Data key must never synthesize
-a list entry. Keep the two fields separate in Relay responses as well.
-Allow unrelated services for shared radios. Ignore unknown purposes. Reject
-conflicting Wave markers, missing or mismatched setup data, duplicate data,
-unknown versions and invalid lengths. Do not open GATT to resolve ambiguity.
-Discard stale observations when the scan or adapter changes. A scan may need to
-wait for its response. Cached GATT service discovery is not a live advertisement.
+Service lists are optional scan filters only. A missing, conflicting, cached
+or synthesized service list cannot select, veto or change a purpose. Do not
+wait for a second packet or infer purpose from GATT, signal strength, a
+discovery callback, the requested filter or stored peripheral properties.
+
+Use only Service Data observed in this scan on this adapter for this peer.
+Drop cached fields on a new scan. Ignore unrelated services. Reject multiple
+Wave fields, unknown versions, incorrect lengths and zero discovery IDs.
+Repeated identical packets are normal. Conflicting observations for one peer
+during one scan make that peer ambiguous until a fresh scan. Do not open GATT
+to resolve ambiguity. A Relay must apply these freshness rules for a
+Service Data filter before returning the observation.
 
 Generate an ID on opening a local window and retain it across repeated
 advertisements for that window. Rotate on a new window, change of purpose or

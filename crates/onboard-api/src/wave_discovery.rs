@@ -32,23 +32,18 @@ fn purpose(uuid: &str) -> Option<&'static str> {
 }
 
 impl Advertisement {
-    /// Consume normalized advertising UUIDs and service payloads (UUID omitted).
-    /// Ignore unrelated services. Never guess a purpose from a partial packet.
-    pub fn parse(services: &[&str], service_data: &[(&str, &[u8])]) -> Option<Self> {
-        let mut markers = services.iter().filter_map(|uuid| purpose(uuid));
-        let marker = markers.next()?;
-        if markers.any(|other| other != marker) {
-            return None;
-        }
+    /// Only Service Data observed from this peripheral in the current scan
+    /// carries purpose. An OS service list can be cached or synthesized.
+    pub fn parse(service_data: &[(&str, &[u8])]) -> Option<Self> {
         let mut fields = service_data
             .iter()
             .filter_map(|(uuid, bytes)| Some((purpose(uuid)?, *bytes)));
-        if marker == OPERATING {
-            return fields.next().is_none().then_some(Self::Operating);
-        }
-        let (service, bytes) = fields.next()?;
-        if service != marker || fields.next().is_some() {
+        let (marker, bytes) = fields.next()?;
+        if fields.next().is_some() {
             return None;
+        }
+        if marker == OPERATING {
+            return (bytes == [1]).then_some(Self::Operating);
         }
         let [1, id @ ..] = bytes else { return None };
         let id: [u8; 8] = id.try_into().ok()?;

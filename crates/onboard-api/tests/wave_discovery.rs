@@ -32,55 +32,56 @@ fn wire_vectors_fit_separate_legacy_packets_and_decode_to_the_same_hints() {
         let mut uuid = bytes(&service.replace('-', ""));
         uuid.reverse();
         assert!(adv.len() <= 31 && response.len() <= 31);
-        assert_eq!(&adv[..5], &[2, 1, 6, 17, 7]);
-        assert_eq!(&adv[5..], uuid);
-        let mut data = vec![];
-        if expected != Advertisement::Operating {
-            assert_eq!(&response[..2], &[26, 0x21]);
-            assert_eq!(&response[2..18], uuid);
-            assert_eq!(response.len(), 27);
-            assert_eq!(&response[19..], bytes(v["discoveryId"].as_str().unwrap()));
-            data.push((service, &response[18..]));
+        assert_eq!(&adv[..3], &[2, 1, 6]);
+        assert_eq!(adv[3] as usize, adv.len() - 4);
+        assert_eq!(adv[4], 0x21);
+        assert_eq!(&adv[5..21], uuid);
+        assert_eq!(&response[..2], &[17, 7]);
+        assert_eq!(&response[2..], uuid);
+        let payload = &adv[21..];
+        assert_eq!(payload[0], 1);
+        if expected == Advertisement::Operating {
+            assert_eq!(adv.len(), 22);
+            assert!(v.get("discoveryId").is_none());
         } else {
-            assert!(response.is_empty() && v.get("discoveryId").is_none());
+            assert_eq!(adv.len(), 30);
+            assert_eq!(&payload[1..], bytes(v["discoveryId"].as_str().unwrap()));
         }
-        assert_eq!(Advertisement::parse(&[service], &data), Some(expected));
+        assert_eq!(Advertisement::parse(&[(service, payload)]), Some(expected));
     }
 }
 
 #[test]
-fn unrelated_advertisements_coexist_but_partial_or_conflicting_wave_facts_do_not_connect() {
-    let common_gatt = "5aa10000-1c4e-4a9a-9d19-7fc69305c87e";
+fn only_one_current_service_data_field_can_select_a_purpose() {
     let parse = Advertisement::parse;
+    assert_eq!(parse(&[]), None);
+    assert_eq!(
+        parse(&[("5aa10000-1c4e-4a9a-9d19-7fc69305c87e", DATA)]),
+        None
+    );
+    assert_eq!(parse(&[(OPERATING, &[1])]), Some(Advertisement::Operating));
+    for data in [&[][..], &[0], &[2], &[1, 0], DATA] {
+        assert_eq!(parse(&[(OPERATING, data)]), None);
+    }
+    assert_eq!(parse(&[(OPERATING, &[1]), (OPERATING, &[1])]), None);
     for service in [WIFI_SETUP, BLE_ONBOARD] {
         for data in [
             &[][..],
+            &[1],
             &DATA[..8],
             &[1; 10],
             &[2; 9],
             &[1, 0, 0, 0, 0, 0, 0, 0, 0],
         ] {
-            assert_eq!(parse(&[service], &[(service, data)]), None);
+            assert_eq!(parse(&[(service, data)]), None);
         }
-        assert_eq!(parse(&[service], &[]), None);
-        assert_eq!(parse(&[], &[(service, DATA)]), None);
-        assert_eq!(parse(&[common_gatt], &[(service, DATA)]), None);
-        assert_eq!(parse(&[service, OPERATING], &[(service, DATA)]), None);
-        assert_eq!(parse(&[service], &[(service, DATA), (service, DATA)]), None);
-        assert_eq!(parse(&[OPERATING], &[(service, DATA)]), None);
+        assert_eq!(parse(&[(service, DATA), (service, DATA)]), None);
+        assert_eq!(parse(&[(service, DATA), (OPERATING, &[1])]), None);
+        assert_eq!(parse(&[(OPERATING, &[1]), (service, &[])]), None);
     }
-    assert_eq!(parse(&[OPERATING], &[(OPERATING, DATA)]), None);
+    assert_eq!(parse(&[(WIFI_SETUP, DATA), (BLE_ONBOARD, DATA)]), None);
     assert_eq!(
-        parse(&[BLE_ONBOARD, WIFI_SETUP], &[(WIFI_SETUP, DATA)]),
-        None
-    );
-    assert_eq!(parse(&[WIFI_SETUP], &[(BLE_ONBOARD, DATA)]), None);
-    assert_eq!(parse(&[BLE_ONBOARD], &[(WIFI_SETUP, DATA)]), None);
-    assert_eq!(
-        parse(
-            &["1234", &WIFI_SETUP.to_uppercase()],
-            &[("1234", &[]), (WIFI_SETUP, DATA)]
-        ),
+        parse(&[("1234", &[]), (&WIFI_SETUP.to_uppercase(), DATA)]),
         Some(Advertisement::Add(Candidate::WifiSetup(ID)))
     );
 }
