@@ -621,6 +621,37 @@ fn normalized_collection_schema_and_registry_agree() {
         "inputs":{"lamps":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}}
     });
     assert!(schema.is_valid(&item));
+    let mut boundary = item.clone();
+    let id = "a.b.collection.";
+    boundary["blueprintId"] = json!(format!("{id}{}", "x".repeat(512 - id.len())));
+    boundary["inputs"]["lamps"]["blueprintIds"][0] = json!(format!("a.b.{}", "x".repeat(508)));
+    boundary["inputs"]["lamps"]["cardinality"] = json!({"min": i32::MAX, "max": i32::MAX});
+    let valid = |v: &serde_json::Value| {
+        serde_json::from_value::<CompositionBlueprint>(v.clone())
+            .is_ok_and(|b| b.validate().is_ok())
+    };
+    assert!(schema.is_valid(&boundary) && valid(&boundary));
+    for key in [
+        "/blueprintId",
+        "/inputs/lamps/blueprintIds/0",
+        "/inputs/lamps/cardinality/min",
+        "/inputs/lamps/cardinality/max",
+    ] {
+        let mut bad = boundary.clone();
+        if key.ends_with("/min") {
+            bad["inputs"]["lamps"]["cardinality"]
+                .as_object_mut()
+                .unwrap()
+                .remove("max");
+        }
+        let field = bad.pointer_mut(key).unwrap();
+        *field = match field.as_str() {
+            Some(id) => json!(format!("{id}x")),
+            None => json!(2147483648_u64),
+        };
+        assert!(!schema.is_valid(&bad), "schema accepted {key}");
+        assert!(!valid(&bad), "validator accepted {key}");
+    }
     let actions = doc["definitions"]["collectionControls"]["items"]["properties"]["action"]["enum"]
         .as_array()
         .unwrap();

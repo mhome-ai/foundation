@@ -118,10 +118,11 @@ impl CompositionBlueprint {
             if role.is_empty()
                 || !role.as_bytes()[0].is_ascii_lowercase()
                 || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                || input.cardinality.min > i32::MAX as usize
                 || input
                     .cardinality
                     .max
-                    .is_some_and(|max| max < input.cardinality.min)
+                    .is_some_and(|max| max < input.cardinality.min || max > i32::MAX as usize)
                 || input.blueprint_ids.is_empty()
                 || input.blueprint_ids.iter().any(|id| {
                     !valid_blueprint_id(id)
@@ -140,6 +141,9 @@ impl CompositionBlueprint {
     }
 }
 pub fn valid_blueprint_id(id: &str) -> bool {
+    if id.chars().count() > 512 {
+        return false;
+    }
     let parts: Vec<_> = id.split('.').collect();
     parts.len() >= 3
         && parts.iter().enumerate().all(|(i, p)| {

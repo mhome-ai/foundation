@@ -10,6 +10,7 @@
       "properties": {
         "blueprintId": {
           "type": "string",
+          "maxLength": 512,
           "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
         },
         "inputs": {
@@ -27,8 +28,8 @@
                   "additionalProperties": false,
                   "required": ["min"],
                   "properties": {
-                    "min": {"type": "integer", "minimum": 0},
-                    "max": {"type": "integer", "minimum": 0}
+                    "min": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+                    "max": {"type": "integer", "minimum": 0, "maximum": 2147483647}
                   }
                 },
                 "blueprintIds": {
@@ -37,6 +38,7 @@
                   "uniqueItems": true,
                   "items": {
                     "type": "string",
+                    "maxLength": 512,
                     "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$",
                     "not": {"pattern": "[.]collection[.]"}
                   }
