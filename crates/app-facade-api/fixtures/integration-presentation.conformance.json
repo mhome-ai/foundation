@@ -40,7 +40,11 @@
       {
         "integration": "example.device",
         "name": "Example Provider",
-        "iconUrl": "https://example.invalid/provider.png"
+        "iconUrl": "https://example.invalid/provider.png",
+        "nameTranslations": {
+          "en": "Example Provider",
+          "zh": "示例"
+        }
       },
       {
         "integration": "other.device",
@@ -68,6 +72,23 @@
       "basic.device.Component": {
         "kind": "entity",
         "fields": {}
+      }
+    },
+    "displayLabels": {
+      "integration.name": {
+        "en": "Devices",
+        "zh": "设备"
+      },
+      "types.basic.device.Device.name": {
+        "en": "Device",
+        "zh": "设备"
+      },
+      "command.powerOnOff.request.command": {
+        "en": "Power",
+        "zh": "开关"
+      },
+      "types.basic.device.Device.properties.name": {
+        "en": "Name"
       }
     }
   },
@@ -107,6 +128,10 @@
         "typeKinds": {
           "basic.device.Device": "twin",
           "basic.device.Component": "entity"
+        },
+        "fieldLabels": {
+          "command.powerOnOff.request.command": "Power",
+          "types.basic.device.Device.properties.name": "Name"
         }
       }
     ],
@@ -135,6 +160,10 @@
         "typeKinds": {
           "basic.device.Device": "twin",
           "basic.device.Component": "entity"
+        },
+        "fieldLabels": {
+          "command.powerOnOff.request.command": "Power",
+          "types.basic.device.Device.properties.name": "Name"
         }
       },
       {
@@ -174,6 +203,10 @@
         "typeKinds": {
           "basic.device.Device": "twin",
           "basic.device.Component": "entity"
+        },
+        "fieldLabels": {
+          "command.powerOnOff.request.command": "Power",
+          "types.basic.device.Device.properties.name": "Name"
         }
       },
       {
@@ -210,6 +243,10 @@
         "typeKinds": {
           "basic.device.Device": "twin",
           "basic.device.Component": "entity"
+        },
+        "fieldLabels": {
+          "command.powerOnOff.request.command": "Power",
+          "types.basic.device.Device.properties.name": "Name"
         }
       }
     ]

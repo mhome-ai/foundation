@@ -22,6 +22,7 @@
         "integrationId",
         "integrationNames",
         "integrationIconUrls",
+        "fieldLabels",
         "typeNames",
         "twinNames",
         "typeKinds",
@@ -40,6 +41,12 @@
           }
         },
         "integrationIconUrls": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "fieldLabels": {
           "type": "object",
           "additionalProperties": {
             "type": "string"

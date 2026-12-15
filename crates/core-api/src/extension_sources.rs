@@ -99,7 +99,7 @@ pub struct SourceReadResponse {
     pub integration: Option<String>,
     pub schemas: BTreeMap<String, String>,
     pub script_digests: BTreeMap<String, String>,
-    /// Language tag to intro-translation YAML; English remains in the schema.
+    /// Package display resources. All packages except the platform base require English.
     pub i18n: BTreeMap<String, String>,
 }
 
@@ -197,7 +197,7 @@ impl SourceReadResponse {
                 }
             }
             _ => {
-                return Err("Composite target Integration is required only for Composite packages")
+                return Err("Composite target Integration is required only for Composite packages");
             }
         }
         if self.schemas.is_empty()
@@ -234,18 +234,24 @@ impl SourceReadResponse {
                 return Err("invalid Integration script digest");
             }
         }
+        if self.source.integration_id == "base" {
+            if !self.i18n.is_empty() {
+                return Err("base has no Integration display resources");
+            }
+        } else if !self.i18n.contains_key("en") {
+            return Err("missing i18n/en.yml");
+        }
         for (language, content) in &self.i18n {
             let mut parts = language.split('-');
             let first = parts.next().unwrap_or_default();
-            if language == "en"
-                || language.len() > 1024
+            if language.len() > 1024
                 || !(2..=3).contains(&first.len())
                 || !first.bytes().all(|c| c.is_ascii_lowercase())
                 || parts.any(|part| {
                     !(2..=8).contains(&part.len())
                         || !part.bytes().all(|c| c.is_ascii_alphanumeric())
                 })
-                || content.is_empty()
+                || content.trim().is_empty()
             {
                 return Err("invalid Integration translation source");
             }

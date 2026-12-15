@@ -25,6 +25,7 @@ pub struct IntegrationPresentation {
     pub integration_id: String,
     pub integration_names: BTreeMap<String, String>,
     pub integration_icon_urls: BTreeMap<String, String>,
+    pub field_labels: BTreeMap<String, String>,
     pub type_names: BTreeMap<String, String>,
     pub twin_names: BTreeMap<String, String>,
     pub type_kinds: BTreeMap<String, String>,

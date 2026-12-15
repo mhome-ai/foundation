@@ -10,6 +10,11 @@ The Space execution authority performs the complete read. Integration names and
 icons include the root and every Provider in its visible catalog, regardless of
 installation. `typeNames` labels object types; `typeKinds` declares each type as `value`,
 `entity`, or `twin`; `groupSupported` indicates type-level group support.
+`fieldLabels` maps public request and response paths (for example
+`command.setPowerStartupSetting.request.onOffBehavior`) and Type property paths
+(`types.basic.device.AlarmStatus.properties.severity`) to the active Space language.
+The owning package supplies the English fallback. Entries without labels are
+omitted. Option codes and their labels use the existing option reference contract.
 These maps describe the schema, never an instance's active state. `twinNames`
 labels the root's applicable production Twin templates, not entity instances.
 Developer draft overrides belong to developer tooling, not ordinary App display.
