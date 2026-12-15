@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.94.0",
+  "contractVersion": "1.94.1",
   "protocols": {
     "clientObjectId": {
       "contract": "contract/client-object-id-v1.md",

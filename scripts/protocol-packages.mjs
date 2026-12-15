@@ -206,6 +206,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       messagingGatewayBehavior: "fixtures/messaging-gateway-behavior.conformance.json",
       interactionFlowNode: "fixtures/interaction-flow-node.conformance.json",
       recipientId: "fixtures/recipient-id.conformance.json",
+      clientObjectId: "fixtures/client-object-id.conformance.json",
       vacuumMapRaster: "fixtures/vacuum-map-raster.json",
       vacuumMapVector: "fixtures/vacuum-map-vector.json",
       extensionSources: "fixtures/extension-sources.conformance.json",

@@ -73,10 +73,8 @@
           }
         },
         "then": {
-          "not": {
-            "required": [
-              "appClientId"
-            ]
+          "properties": {
+            "appClientId": false
           }
         },
         "else": {
