@@ -1,0 +1,25 @@
+name: Windows Host identity
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-host:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: clippy
+      - name: Check the Host and independent child signing features
+        run: |
+          cargo check --locked -p mhome-host-auth --features tls-broker
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --no-deps -p mhome-host-auth --features installation --all-targets -- -D warnings
+      - name: Run the Windows key store and broker suite
+        run: cargo test --locked -p mhome-host-auth --features installation

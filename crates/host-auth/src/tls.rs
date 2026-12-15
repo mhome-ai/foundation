@@ -3,7 +3,12 @@
 //! authorization lease. TLS CertificateVerify is always verified by rustls.
 #[cfg(all(
     feature = "tls-broker",
-    any(target_os = "linux", target_os = "android", target_os = "macos")
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos",
+        windows
+    )
 ))]
 pub mod broker;
 #[cfg(feature = "tls-server")]

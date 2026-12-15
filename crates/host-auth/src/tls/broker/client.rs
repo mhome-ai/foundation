@@ -1,12 +1,18 @@
-use super::{transcript_hash, TIMEOUT, VERSION};
+#[cfg(unix)]
+use super::VERSION;
+use super::{transcript_hash, TIMEOUT};
 use anyhow::{ensure, Context, Result};
 use core_api::host::auth::PublicKey;
 use p256::{ecdsa::signature::Verifier, pkcs8::EncodePublicKey};
 use rustls::{sign, SignatureScheme};
+#[cfg(unix)]
 use socket2::{Domain, SockAddr, Socket, Type};
+#[cfg(unix)]
 use std::{
     io::{Read, Write},
     os::{fd::AsRawFd, unix::net::UnixStream},
+};
+use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
@@ -25,6 +31,7 @@ impl TlsServerSigningKey {
         ensure!(path.is_absolute(), "Host signing socket must be absolute");
         // Validate the platform's sockaddr length now, rather than after a
         // service has started accepting TLS connections.
+        #[cfg(unix)]
         SockAddr::unix(path)?;
         let key = crate::signatures::verifying_key(expected_key)?;
         let spki = key.to_public_key_der()?.as_bytes().to_vec();
@@ -39,66 +46,10 @@ impl TlsServerSigningKey {
     fn sign_message(&self, message: &[u8]) -> Result<Vec<u8>> {
         let hash = transcript_hash(message)?;
         let deadline = Instant::now() + self.timeout;
-        let socket = loop {
-            ensure!(Instant::now() < deadline, "Host signing broker timed out");
-            let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
-            socket.set_nonblocking(true)?;
-            match socket.connect(&SockAddr::unix(&self.path)?) {
-                Ok(()) => break socket,
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(error) if error.raw_os_error() == Some(libc::EINPROGRESS) => {
-                    wait(socket.as_raw_fd(), libc::POLLOUT, deadline)?;
-                    if let Some(error) = socket.take_error()? {
-                        return Err(error.into());
-                    }
-                    break socket;
-                }
-                // Linux AF_UNIX EAGAIN means the backlog is full; there is no
-                // pending connection to poll. Admission fails without retrying
-                // the signing operation or consulting an unconnected peer UID.
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    anyhow::bail!("Host signing broker busy");
-                }
-                // Darwin also uses ECONNREFUSED for a full Unix listen queue;
-                // it cannot be distinguished from a listener that has stopped.
-                Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
-                    return Err(error).context("Host signing broker unavailable or busy");
-                }
-                Err(error) => return Err(error).context("Host signing broker connection failed"),
-            }
-        };
-        let mut stream: UnixStream = socket.into();
-        verify_peer(&stream)?;
-        let mut request = Vec::with_capacity(2 + hash.len());
-        request.extend_from_slice(&[VERSION, hash.len() as u8]);
-        request.extend_from_slice(hash);
-        let mut written = 0;
-        while written < request.len() {
-            ensure!(Instant::now() < deadline, "Host signing broker timed out");
-            match stream.write(&request[written..]) {
-                Ok(0) => anyhow::bail!("Host signing broker closed"),
-                Ok(n) => written += n,
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    wait(stream.as_raw_fd(), libc::POLLOUT, deadline)?;
-                }
-                Err(error) => return Err(error.into()),
-            }
-        }
-        let mut raw = [0u8; 64];
-        let mut read = 0;
-        while read < raw.len() {
-            ensure!(Instant::now() < deadline, "Host signing broker timed out");
-            match stream.read(&mut raw[read..]) {
-                Ok(0) => anyhow::bail!("Host signing broker closed"),
-                Ok(n) => read += n,
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    wait(stream.as_raw_fd(), libc::POLLIN, deadline)?;
-                }
-                Err(error) => return Err(error.into()),
-            }
-        }
+        #[cfg(windows)]
+        let raw = super::windows::request(&self.path, hash, deadline)?;
+        #[cfg(unix)]
+        let raw = request(&self.path, hash, deadline)?;
         let signature = p256::ecdsa::Signature::from_slice(&raw)?;
         self.key
             .verify(message, &signature)
@@ -107,6 +58,72 @@ impl TlsServerSigningKey {
     }
 }
 
+#[cfg(unix)]
+fn request(path: &Path, hash: &[u8], deadline: Instant) -> Result<[u8; 64]> {
+    let socket = loop {
+        ensure!(Instant::now() < deadline, "Host signing broker timed out");
+        let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+        socket.set_nonblocking(true)?;
+        match socket.connect(&SockAddr::unix(path)?) {
+            Ok(()) => break socket,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) if error.raw_os_error() == Some(libc::EINPROGRESS) => {
+                wait(socket.as_raw_fd(), libc::POLLOUT, deadline)?;
+                if let Some(error) = socket.take_error()? {
+                    return Err(error.into());
+                }
+                break socket;
+            }
+            // Linux AF_UNIX EAGAIN means the backlog is full; there is no
+            // pending connection to poll. Admission fails without retrying
+            // the signing operation or consulting an unconnected peer UID.
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                anyhow::bail!("Host signing broker busy");
+            }
+            // Darwin also uses ECONNREFUSED for a full Unix listen queue;
+            // it cannot be distinguished from a listener that has stopped.
+            Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
+                return Err(error).context("Host signing broker unavailable or busy");
+            }
+            Err(error) => return Err(error).context("Host signing broker connection failed"),
+        }
+    };
+    let mut stream: UnixStream = socket.into();
+    verify_peer(&stream)?;
+    let mut request = Vec::with_capacity(2 + hash.len());
+    request.extend_from_slice(&[VERSION, hash.len() as u8]);
+    request.extend_from_slice(hash);
+    let mut written = 0;
+    while written < request.len() {
+        ensure!(Instant::now() < deadline, "Host signing broker timed out");
+        match stream.write(&request[written..]) {
+            Ok(0) => anyhow::bail!("Host signing broker closed"),
+            Ok(n) => written += n,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                wait(stream.as_raw_fd(), libc::POLLOUT, deadline)?;
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    let mut raw = [0u8; 64];
+    let mut read = 0;
+    while read < raw.len() {
+        ensure!(Instant::now() < deadline, "Host signing broker timed out");
+        match stream.read(&mut raw[read..]) {
+            Ok(0) => anyhow::bail!("Host signing broker closed"),
+            Ok(n) => read += n,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                wait(stream.as_raw_fd(), libc::POLLIN, deadline)?;
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(raw)
+}
+
+#[cfg(unix)]
 fn wait(fd: std::os::fd::RawFd, events: libc::c_short, deadline: Instant) -> Result<()> {
     loop {
         let remaining = deadline
@@ -141,6 +158,7 @@ fn wait(fd: std::os::fd::RawFd, events: libc::c_short, deadline: Instant) -> Res
     }
 }
 
+#[cfg(unix)]
 fn verify_peer(stream: &UnixStream) -> Result<()> {
     #[cfg(any(target_os = "linux", target_os = "android"))]
     let uid = {

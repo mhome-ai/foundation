@@ -1,8 +1,10 @@
-//! Host-owned, TLS-1.3-server-only signing over a private same-user Unix socket.
+//! Host-owned, TLS-1.3-server-only signing over a private same-user IPC connection.
 //! The wire carries only a transcript hash, never an arbitrary signing message.
 //! Host lifecycle wiring and the signing store remain the embedding owner's job.
 mod client;
 mod server;
+#[cfg(windows)]
+mod windows;
 
 pub use client::TlsServerSigningKey;
 pub use server::SigningBroker;

@@ -31,7 +31,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows-host:
+    if: startsWith(github.ref_name, 'mhome-host-auth-v')
+    uses: ./.github/workflows/windows-host.yml
+    permissions:
+      contents: read
   publish:
+    needs: windows-host
+    if: >-
+      !cancelled() &&
+      (needs.windows-host.result == 'success' ||
+       (!startsWith(github.ref_name, 'mhome-host-auth-v') && needs.windows-host.result == 'skipped'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tagged source

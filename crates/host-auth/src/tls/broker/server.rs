@@ -1,28 +1,34 @@
+#[cfg(windows)]
+use super::windows::{Listener, PipeLease};
 use super::{signing_message, TIMEOUT, VERSION};
 use anyhow::{ensure, Context, Result};
+#[cfg(unix)]
 use fs2::FileExt;
 use mhome_crypto::custody::P256Signer;
+#[cfg(unix)]
 use std::{
     fs::{File, OpenOptions},
     os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
+    path::PathBuf,
 };
+use std::{path::Path, sync::Arc, time::Duration};
+#[cfg(unix)]
+use tokio::net::UnixListener;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{UnixListener, UnixStream},
     sync::Semaphore,
     task::JoinHandle,
     time::Instant,
 };
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
+#[cfg(unix)]
 struct SocketLease {
     lock: File,
     path: PathBuf,
     socket_inode: Option<(u64, u64)>,
 }
+#[cfg(unix)]
 impl SocketLease {
     fn acquire(path: &Path) -> Result<Self> {
         ensure!(path.is_absolute(), "Host signing socket must be absolute");
@@ -89,6 +95,7 @@ impl SocketLease {
         })
     }
 }
+#[cfg(unix)]
 impl Drop for SocketLease {
     fn drop(&mut self) {
         if let (Some(expected), Ok(metadata)) =
@@ -106,7 +113,10 @@ struct State {
     signer: Arc<dyn P256Signer>,
     // Connection tasks and detached blocking calls retain both the signer and
     // socket lease. Dropping/cancelling shutdown cannot release ownership early.
+    #[cfg(unix)]
     _lease: SocketLease,
+    #[cfg(windows)]
+    _lease: PipeLease,
     cancel: CancellationToken,
     tasks: TaskTracker,
     peers: Arc<Semaphore>,
@@ -123,7 +133,7 @@ pub struct SigningBroker {
     accept: Option<JoinHandle<Result<()>>>,
 }
 impl SigningBroker {
-    /// The caller prepares a trusted private (0700) installation directory.
+    /// The caller prepares a trusted private installation directory.
     /// It must also have exclusive authority over the supplied Host signing key.
     /// The socket lease only protects this listener, not the entire key store.
     pub fn bind(path: &Path, signer: Arc<dyn P256Signer>) -> Result<Self> {
@@ -138,11 +148,17 @@ impl SigningBroker {
         timeout: Duration,
     ) -> Result<Self> {
         p256::ecdsa::VerifyingKey::from_sec1_bytes(&signer.public_key_sec1())?;
-        let mut lease = SocketLease::acquire(path)?;
-        let listener = UnixListener::bind(path)?;
-        let metadata = std::fs::symlink_metadata(path)?;
-        lease.socket_inode = Some((metadata.dev(), metadata.ino()));
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+        #[cfg(unix)]
+        let (lease, listener) = {
+            let mut lease = SocketLease::acquire(path)?;
+            let listener = UnixListener::bind(path)?;
+            let metadata = std::fs::symlink_metadata(path)?;
+            lease.socket_inode = Some((metadata.dev(), metadata.ino()));
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+            (lease, listener)
+        };
+        #[cfg(windows)]
+        let (lease, listener) = Listener::bind(path)?;
         let state = Arc::new(State {
             signer,
             _lease: lease,
@@ -193,6 +209,7 @@ impl Drop for SigningBroker {
     }
 }
 
+#[cfg(unix)]
 async fn accept_loop(listener: UnixListener, state: &Arc<State>) -> Result<()> {
     loop {
         let accepted = tokio::select! {
@@ -215,18 +232,41 @@ async fn accept_loop(listener: UnixListener, state: &Arc<State>) -> Result<()> {
         if peer_identity.uid() != unsafe { libc::geteuid() } {
             continue;
         }
-        let Ok(peer) = state.peers.clone().try_acquire_owned() else {
-            continue;
-        };
-        let state = state.clone();
-        let tasks = state.tasks.clone();
-        tasks.spawn(async move {
-            let _peer = peer;
-            let _ = handle(stream, state).await;
-        });
+        dispatch(stream, state);
     }
 }
 
+#[cfg(windows)]
+async fn accept_loop(mut listener: Listener, state: &Arc<State>) -> Result<()> {
+    loop {
+        tokio::select! {
+            biased;
+            _ = state.cancel.cancelled() => return Ok(()),
+            result = listener.accept() => {
+                if let Some(stream) = result? {
+                    dispatch(stream, state);
+                }
+            }
+        }
+    }
+}
+
+fn dispatch(
+    stream: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+    state: &Arc<State>,
+) {
+    let Ok(peer) = state.peers.clone().try_acquire_owned() else {
+        return;
+    };
+    let state = state.clone();
+    let tasks = state.tasks.clone();
+    tasks.spawn(async move {
+        let _peer = peer;
+        let _ = handle(stream, state).await;
+    });
+}
+
+#[cfg(unix)]
 async fn retry_accept(error: std::io::Error, cancel: &CancellationToken) -> Result<bool> {
     use std::io::ErrorKind;
     if matches!(
@@ -249,7 +289,10 @@ async fn retry_accept(error: std::io::Error, cancel: &CancellationToken) -> Resu
     Err(error.into())
 }
 
-async fn handle(mut stream: UnixStream, state: Arc<State>) -> Result<()> {
+async fn handle(
+    mut stream: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
+    state: Arc<State>,
+) -> Result<()> {
     let deadline = Instant::now() + state.timeout;
     let cancel = state.cancel.clone();
     let work = async {
@@ -289,6 +332,12 @@ async fn handle(mut stream: UnixStream, state: Arc<State>) -> Result<()> {
         );
         stream.write_all(&raw).await?;
         stream.shutdown().await?;
+        #[cfg(windows)]
+        {
+            // Keep this pipe instance alive until its one-shot reader closes
+            // or the existing per-request deadline expires.
+            let _ = stream.read(&mut [0; 1]).await;
+        }
         Ok(())
     };
     tokio::select! {
@@ -298,7 +347,7 @@ async fn handle(mut stream: UnixStream, state: Arc<State>) -> Result<()> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod accept_tests {
     use super::*;
     #[tokio::test]

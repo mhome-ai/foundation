@@ -103,9 +103,9 @@ keeps the worker slot and signing handle alive until any in-progress OS call
 returns; queued expired jobs never begin signing. This is scheduling isolation,
 not a complete key-owner shutdown/drain or OS custody implementation.
 
-`tls-broker` adds an independently testable Host signing broker for Linux, Android
-and macOS. A child receives a public certificate and `TlsServerSigningKey`; only
-the Host receives the private signing handle. The private Unix socket accepts one
+`tls-broker` adds an independently testable Host signing broker for Linux, Android,
+Windows and macOS. A child receives a public certificate and `TlsServerSigningKey`.
+Only the Host receives the private signing handle. The endpoint accepts one
 version byte (`1`), one hash-length byte (`32` or `48`), and that transcript hash.
 The Host constructs the TLS 1.3 server CertificateVerify context and returns one
 64-byte ES256 signature. Invalid frames/busy/retired requests close the connection.
@@ -113,11 +113,12 @@ There is no arbitrary-message, JWS, certificate, or TLS-client signing operation
 The child verifies the response against its expected Host public key before
 returning the DER signature to rustls.
 
-Both peers require the same OS user. The caller supplies a trusted 0700 directory;
-the socket and exclusive persistent lock use 0600. Only the socket-lease owner
-reclaims a safe stale socket. At most 128 connections and 8 signing calls are
+Both peers require the same OS user. Unix callers supply a trusted 0700 directory.
+The socket and exclusive persistent lock use 0600. Only the lease owner reclaims
+a safe stale socket. Windows uses a local pipe as described below.
+At most 128 connections and 8 signing calls are
 admitted, with a five-second network deadline including the child's nonblocking
-connect. The blocking call retains its slot, signer and socket lease until the OS
+connect. The blocking call retains its slot, signer and endpoint lease until the OS
 returns, even if the request or shutdown future is cancelled. `shutdown` drains
 these calls; `stopped` permits cancellation-safe listener supervision. The actual
 signer must separately retain the installation's key-owner lease. The broker does
@@ -186,8 +187,8 @@ use ordinary stop/start, preserve intent, and never bypass a disabled setting.
 ## Shared native installation owner
 
 The optional `installation` feature supplies `installation::HostIdentity`
-on Linux, macOS and Android. iOS does not provide a native Host runtime. Products inject an explicit OS store factory;
-the library owns the installation lease, initialization journal, public Authority
+on Linux, macOS, Windows and Android. iOS does not provide a native Host runtime.
+Products select an explicit OS store. The library owns the installation lease, initialization journal, public Authority
 record and restricted TLS broker lifetime. The factory runs after acquiring the
 lease. Every signing handle retains that lease, including cancelled OS work.
 
@@ -201,3 +202,19 @@ Child services call `tls::require_host_identity` against the public Host snapsho
 and certificate. It validates the Host ID and signing-key ID without loading a
 private-key file or accepting the retired private-key-bearing identity record.
 A real TLS handshake through the broker establishes key possession.
+
+### Windows Host
+
+With the `installation` feature, call `HostIdentity::acquire_windows` on a blocking
+worker in the Host user's session. The Microsoft Software Key Storage Provider
+holds one non-exportable P-256 key per canonical credentials directory and user.
+This is OS protection, with no hardware guarantee. Keep the installation path
+stable. The product decides which user may own a given machine and environment.
+The installation lease only covers this directory. Moving only the files does not transfer the key. Use the normal explicit
+Host reset while the owning account and original directory are still available.
+
+The TLS broker uses a local named pipe derived from the canonical endpoint path.
+Both endpoints check the peer account and session. The child verifies the reply
+against its pinned Host public key. The Host retains its exclusive lease through
+in-flight signing. Processes running as the same user are part of the same trust
+boundary. This does not isolate arbitrary untrusted code in that account.

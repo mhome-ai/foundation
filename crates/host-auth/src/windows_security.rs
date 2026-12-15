@@ -17,6 +17,31 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
+/// Keep one owner for a Host installation or signing endpoint. Disallow
+/// sharing and refuse to follow a reparse point at the lock path.
+#[cfg(feature = "tls-broker")]
+pub(crate) fn exclusive_lease(path: &Path) -> anyhow::Result<std::fs::File> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT,
+    };
+
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)?;
+    let meta = file.metadata()?;
+    anyhow::ensure!(
+        meta.is_file() && meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
+        "unsafe Host lease file"
+    );
+    Ok(file)
+}
+
 pub struct PipeSecurity {
     descriptor: *mut core::ffi::c_void,
     attrs: SECURITY_ATTRIBUTES,
@@ -101,9 +126,29 @@ fn security_descriptor_for_local_user(
 }
 
 fn current_user_sid_string() -> Result<String, String> {
+    process_user_sid(unsafe { GetCurrentProcess() })
+}
+
+#[cfg(feature = "tls-broker")]
+pub(crate) fn same_user_process(pid: u32) -> bool {
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    // SAFETY: the kernel supplied the peer PID. Query just its token identity
+    // and release the process handle even when querying the token fails.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if process.is_null() {
+            return false;
+        }
+        let peer = process_user_sid(process);
+        CloseHandle(process);
+        matches!((peer, current_user_sid_string()), (Ok(a), Ok(b)) if a == b)
+    }
+}
+
+fn process_user_sid(process: HANDLE) -> Result<String, String> {
     unsafe {
         let mut token: HANDLE = INVALID_HANDLE_VALUE;
-        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+        if OpenProcessToken(process, TOKEN_QUERY, &mut token) == 0 {
             return Err(format!(
                 "OpenProcessToken failed: {}",
                 std::io::Error::last_os_error()
@@ -118,7 +163,7 @@ fn current_user_sid_string() -> Result<String, String> {
             return Err(format!("GetTokenInformation size failed: {err}"));
         }
 
-        let mut buffer = vec![0_u8; needed as usize];
+        let mut buffer = vec![0_usize; (needed as usize).div_ceil(std::mem::size_of::<usize>())];
         if GetTokenInformation(
             token,
             TokenUser,

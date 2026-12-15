@@ -28,6 +28,11 @@ pub mod windows_security;
 
 #[cfg(all(
     feature = "installation",
-    any(target_os = "linux", target_os = "android", target_os = "macos")
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos",
+        windows
+    )
 ))]
 pub mod installation;

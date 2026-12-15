@@ -3,7 +3,9 @@
 //! One Host owns one installation key. Its journal records initialization
 //! before touching the platform store; a committed identity is never recreated.
 //! Every signing handle retains the installation lease, including detached OS work.
-use anyhow::{ensure, Context, Result};
+#[cfg(unix)]
+use anyhow::Context;
+use anyhow::{ensure, Result};
 use core_api::{host::access::HostMode, RuntimeEnv};
 use fs2::FileExt;
 use mhome_crypto::custody::{
@@ -11,11 +13,19 @@ use mhome_crypto::custody::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    fs::{File, OpenOptions},
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    fs::File,
     path::{Path, PathBuf},
     sync::Arc,
 };
+
+#[cfg(unix)]
+use std::fs::OpenOptions;
+#[cfg(unix)]
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows::{lease, prepare_directory};
 
 const NAMESPACE: &str = "host-identity";
 const KEY_NAME: &str = "primary";
@@ -71,6 +81,7 @@ impl P256Signer for OwnedSigner {
     }
 }
 
+#[cfg(unix)]
 pub(crate) fn prepare_directory(path: &Path) -> Result<()> {
     match std::fs::DirBuilder::new().mode(0o700).create(path) {
         Ok(()) => std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?,
@@ -85,6 +96,7 @@ pub(crate) fn prepare_directory(path: &Path) -> Result<()> {
     Ok(())
 }
 
+#[cfg(unix)]
 fn lease(directory: &Path) -> Result<Lease> {
     let path = directory.join("owner.lock");
     let mut options = OpenOptions::new();
@@ -138,16 +150,23 @@ impl HostIdentity {
         // Client and Host share this container. Its existing 0755 policy is
         // acceptable; only the custody directory and records must be private.
         let security = workdir.join("security");
-        match std::fs::DirBuilder::new().mode(0o700).create(&security) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(error.into()),
+        #[cfg(windows)]
+        prepare_directory(&security)?;
+        #[cfg(unix)]
+        {
+            match std::fs::DirBuilder::new().mode(0o700).create(&security) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error.into()),
+            }
+            let meta = std::fs::symlink_metadata(&security)?;
+            ensure!(
+                meta.is_dir()
+                    && meta.uid() == unsafe { libc::geteuid() }
+                    && meta.mode() & 0o022 == 0,
+                "unsafe shared security directory"
+            );
         }
-        let meta = std::fs::symlink_metadata(&security)?;
-        ensure!(
-            meta.is_dir() && meta.uid() == unsafe { libc::geteuid() } && meta.mode() & 0o022 == 0,
-            "unsafe shared security directory"
-        );
         let directory = workdir.join("security/host-custody");
         prepare_directory(&directory)?;
         let lease = lease(&directory)?;
@@ -213,6 +232,7 @@ impl HostIdentity {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }
+        #[cfg(unix)]
         File::open(&self.0.directory)?.sync_all()?;
         Ok(())
     }
@@ -342,17 +362,48 @@ impl Owner {
     }
 }
 
-#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+#[cfg(all(test, any(target_os = "macos", target_os = "linux", windows)))]
 mod tests {
     use super::*;
 
     fn try_acquire(path: &Path) -> Result<HostIdentity> {
-        HostIdentity::acquire(path, "host-fixture", RuntimeEnv::Dev, |directory| {
+        try_acquire_as(path, "host-fixture", RuntimeEnv::Dev)
+    }
+
+    fn try_acquire_as(path: &Path, id: &str, env: RuntimeEnv) -> Result<HostIdentity> {
+        #[cfg(windows)]
+        {
+            HostIdentity::acquire_windows(path, id, env)
+        }
+
+        #[cfg(unix)]
+        HostIdentity::acquire(path, id, env, |directory| {
             Ok(Arc::new(
                 mhome_crypto::service_account::ServiceAccountStore::open_directory(directory)?,
             ))
         })
     }
+
+    struct Fixture(tempfile::TempDir);
+    impl Fixture {
+        fn path(&self) -> &Path {
+            self.0.path()
+        }
+    }
+    #[cfg(windows)]
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            // The Windows key lives in the user's KSP, outside the tempdir.
+            let directory = self.path().join("security/host-custody/credentials");
+            if directory.is_dir() {
+                windows::HostKey::for_directory(&directory)
+                    .unwrap()
+                    .delete_namespace(NAMESPACE)
+                    .unwrap();
+            }
+        }
+    }
+
     fn acquire(path: &Path) -> HostIdentity {
         try_acquire(path).unwrap()
     }
@@ -364,9 +415,54 @@ mod tests {
             .unwrap()
     }
 
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_key_is_nonreplaceable_and_reset_is_scoped_to_one_installation() {
+        let a = Fixture(tempfile::tempdir().unwrap());
+        let b = Fixture(tempfile::tempdir().unwrap());
+        let owner = acquire(a.path());
+        let other = acquire(b.path());
+        let reference = CredentialRef::new(NAMESPACE, KEY_NAME).unwrap();
+        let authority_a = authority(&owner).await;
+        let key_a = authority_a.public_key();
+        let key_b = authority(&other).await.public_key();
+        assert_ne!(key_a, key_b);
+        assert_eq!(
+            authority_a.tls_signer().protection_level(),
+            ProtectionLevel::OperatingSystem
+        );
+        assert!(matches!(
+            owner.0.store.create(&reference),
+            Err(CustodyError::AlreadyExists)
+        ));
+        assert!(owner.reset_sync().is_err());
+        drop(authority_a);
+        owner.reset_sync().unwrap();
+        owner.reset_sync().unwrap();
+        assert!(matches!(
+            owner.0.store.open(&reference),
+            Err(CustodyError::NotFound)
+        ));
+        assert_eq!(authority(&other).await.public_key(), key_b);
+    }
+
+    #[tokio::test]
+    async fn same_directory_rejects_another_host_or_environment_without_changing_the_key() {
+        let dir = Fixture(tempfile::tempdir().unwrap());
+        let original = authority(&acquire(dir.path())).await.public_key();
+        for (host_id, environment) in [
+            ("different-host", RuntimeEnv::Dev),
+            ("host-fixture", RuntimeEnv::Prod),
+        ] {
+            let owner = try_acquire_as(dir.path(), host_id, environment).unwrap();
+            assert!(owner.0.clone().prepare().is_err());
+        }
+        assert_eq!(authority(&acquire(dir.path())).await.public_key(), original);
+    }
+
     #[tokio::test]
     async fn restarts_keep_identity_and_write_only_public_authority_state() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = Fixture(tempfile::tempdir().unwrap());
         let owner = acquire(dir.path());
         let first = authority(&owner).await;
         let key = first.public_key();
@@ -384,7 +480,7 @@ mod tests {
 
     #[tokio::test]
     async fn child_tls_uses_the_host_broker_without_private_key_exports() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = Fixture(tempfile::tempdir().unwrap());
         let owner = acquire(dir.path());
         let authority = authority(&owner).await;
         let broker = owner.start_tls(&authority).await.unwrap();
@@ -453,7 +549,7 @@ mod tests {
             "corrupt",
             "null",
         ] {
-            let dir = tempfile::tempdir().unwrap();
+            let dir = Fixture(tempfile::tempdir().unwrap());
             let owner = acquire(dir.path());
             let first = authority(&owner).await;
             drop(first);
@@ -487,7 +583,7 @@ mod tests {
     #[tokio::test]
     async fn initialization_resumes_with_the_same_key_before_and_after_authority_commit() {
         for after_authority in [false, true] {
-            let dir = tempfile::tempdir().unwrap();
+            let dir = Fixture(tempfile::tempdir().unwrap());
             let owner = acquire(dir.path());
             let (signer, access) = owner.0.clone().prepare().unwrap();
             let key = signer.public_key_sec1();
@@ -511,9 +607,10 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn reset_requires_all_key_handles_to_drain_and_preserves_other_purposes() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = Fixture(tempfile::tempdir().unwrap());
         let owner = acquire(dir.path());
         let other = CredentialRef::new("other-purpose", "fixture").unwrap();
         let other_key = owner.0.store.create(&other).unwrap().public_key_sec1();
@@ -535,7 +632,7 @@ mod tests {
 
     #[test]
     fn signer_lifetime_retains_installation_ownership_after_owner_drop() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = Fixture(tempfile::tempdir().unwrap());
         let owner = acquire(dir.path());
         let (signer, _) = owner.0.clone().prepare().unwrap();
         drop(owner);
@@ -545,9 +642,10 @@ mod tests {
         acquire(dir.path());
     }
 
+    #[cfg(unix)]
     #[test]
     fn unsafe_lease_and_directory_are_rejected_without_repair() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = Fixture(tempfile::tempdir().unwrap());
         let owner = acquire(dir.path());
         let directory = owner.0.directory.clone();
         drop(owner);
