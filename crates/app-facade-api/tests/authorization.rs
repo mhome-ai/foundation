@@ -471,6 +471,7 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
         ("/app/person/delete", SpaceWrite),
         ("/app/person/clusters/link", SpaceWrite),
         ("/app/person/face/unlink", SpaceWrite),
+        ("/app/person/voice/get", SpaceWrite),
         ("/app/person/voice/save", SpaceWrite),
         ("/app/person/voice/consent", SpaceWrite),
         ("/app/person/voice/delete", SpaceWrite),

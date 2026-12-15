@@ -162,6 +162,7 @@
         "/app/person/update",
         "/app/person/voice/consent",
         "/app/person/voice/delete",
+        "/app/person/voice/get",
         "/app/person/voice/save",
         "/app/person/voice/transcribe"
       ],
