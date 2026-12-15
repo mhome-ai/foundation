@@ -2,7 +2,12 @@
 
 - `/app/system/instances/get` returns the selected Space's persisted Hub and
   active Node bindings, including disconnected instances.
-- `/app/system/clients/get` returns the selected Space's Client sessions.
+- `/app/system/clients/get` returns the selected Space's live sessions.
+  Each connection has its own `sessionId`. Only the caller's connection has
+  `isCurrent: true`. A browser tab uses `source: "web"` and omits `appClientId`.
+  Other sessions require a nonempty `appClientId`. Connection IDs confer no
+  authority and cannot address a notification or an Automation. Messaging
+  bindings are independent Space observations, with no implied online state.
 - `/app/system/hosts/get` discovers Hosts from the current Core's LAN. Its
   optional `authorizations` map carries cloud-issued User Host tokens and pins
   for authenticated information. Public signed challenges expose only claim

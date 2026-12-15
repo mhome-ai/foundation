@@ -125,7 +125,9 @@ pub struct Instances {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientSession {
-    pub app_client_id: String,
+    /// Absent for Web sessions. Required for every registered endpoint.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_client_id: Option<String>,
     pub session_id: String,
     pub source: String,
     pub device_type: String,

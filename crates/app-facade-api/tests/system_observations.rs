@@ -14,6 +14,51 @@ fn conforms(value: Value, schema: &str) {
     );
 }
 #[test]
+fn system_sessions_distinguish_web_tabs_from_registered_endpoints() {
+    let web = ClientSession {
+        app_client_id: None,
+        session_id: "tab".into(),
+        source: "web".into(),
+        device_type: "desktop".into(),
+        is_current: true,
+        route_kind: Some("cloudBridgeShadow".into()),
+    };
+    let mut data = serde_json::to_value(Clients {
+        contract: CLIENTS_CONTRACT.into(),
+        space_id: "s".into(),
+        observed_at_ms: 10,
+        sessions: vec![web],
+    })
+    .unwrap();
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/system-clients.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    assert!(data["sessions"][0].get("appClientId").is_none());
+    assert!(validator.is_valid(&data));
+    for invalid in ["a:web".into(), Value::Null, "".into()] {
+        data["sessions"][0]["appClientId"] = invalid;
+        assert!(!validator.is_valid(&data));
+    }
+    data["sessions"][0]["source"] = "ios".into();
+    assert!(!validator.is_valid(&data));
+    data["sessions"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("appClientId");
+    assert!(!validator.is_valid(&data));
+    data["sessions"][0]["appClientId"] = "a:phone".into();
+    assert!(validator.is_valid(&data));
+    data["sessions"][0]["source"] = "messaging".into();
+    assert!(!validator.is_valid(&data));
+    data["sessions"][0]["source"] = "ios".into();
+    data["sessions"][0]["deviceType"] = "web".into();
+    assert!(!validator.is_valid(&data));
+    data["sessions"][0]["deviceType"] = "phone".into();
+    data["sessions"][0]["sessionId"] = "".into();
+    assert!(!validator.is_valid(&data));
+}
+
+#[test]
 fn typed_system_responses_match_the_public_schemas() {
     let inventory = Instances {
         contract: INSTANCES_CONTRACT.into(),
@@ -44,7 +89,7 @@ fn typed_system_responses_match_the_public_schemas() {
             space_id: "s".into(),
             observed_at_ms: 10,
             sessions: vec![ClientSession {
-                app_client_id: "a".into(),
+                app_client_id: Some("a".into()),
                 session_id: "c".into(),
                 source: "app".into(),
                 device_type: "phone".into(),

@@ -24,7 +24,6 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "appClientId",
           "sessionId",
           "source",
           "deviceType",
@@ -33,13 +32,18 @@
         ],
         "properties": {
           "appClientId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "sessionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "source": {
-            "type": "string"
+            "type": "string",
+            "not": {
+              "const": "messaging"
+            }
           },
           "deviceType": {
             "type": "string"
@@ -59,6 +63,32 @@
                 "type": "null"
               }
             ]
+          }
+        },
+        "if": {
+          "properties": {
+            "source": {
+              "const": "web"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "appClientId"
+            ]
+          }
+        },
+        "else": {
+          "required": [
+            "appClientId"
+          ],
+          "properties": {
+            "deviceType": {
+              "not": {
+                "const": "web"
+              }
+            }
           }
         }
       }
