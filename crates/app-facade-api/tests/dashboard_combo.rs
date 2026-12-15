@@ -9,7 +9,7 @@ fn layout_shape_is_one_level_and_requires_all_profiles() {
     let rect = json!({"x":0,"y":0,"w":1,"h":1});
     let profiles = json!({"sm":rect,"md":rect,"lg":rect});
     let member = json!({"cardId":"lamp","layouts":profiles});
-    let mut document = json!({"schemaVersion":1,"items":[{"kind":"composition","id":"group","layouts":profiles,"members":[member,{"cardId":"motion","layouts":profiles}]}]});
+    let mut document = json!({"schemaVersion":1,"items":[{"kind":"combo","id":"group","layouts":profiles,"members":[member,{"cardId":"motion","layouts":profiles}]}]});
     assert!(validator.is_valid(&document));
     document["items"][0]["members"][0]["members"] = json!([]);
     assert!(!validator.is_valid(&document));
@@ -24,11 +24,11 @@ fn layout_shape_is_one_level_and_requires_all_profiles() {
     assert!(!validator.is_valid(&document));
 }
 #[test]
-fn every_composition_command_requires_space_write_authority() {
+fn every_collection_command_requires_space_write_authority() {
     for target in [
-        "/app/dashboard/canvas/composition/create",
-        "/app/dashboard/canvas/composition/ungroup",
-        "/app/dashboard/canvas/composition/layout/update",
+        "/app/dashboard/canvas/combo/create",
+        "/app/dashboard/canvas/combo/split",
+        "/app/dashboard/canvas/combo/layout/update",
     ] {
         assert_eq!(
             app_facade_api::authorization::required(target),
@@ -50,11 +50,11 @@ fn old_whole_card_skin_api_is_not_a_content_renderer() {
 
 #[test]
 fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
-    let command = include_str!("../schema/dashboard-composition.v1.schema.json");
+    let command = include_str!("../schema/dashboard-collection.v1.schema.json");
     let mut schema: Value = serde_json::from_str(command).unwrap();
     let layout: Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
-    for definition in ["create", "ungroup", "updateMembers"] {
+    for definition in ["create", "split", "updateMembers"] {
         schema["$ref"] = json!(format!("#/definitions/{definition}"));
         let validator = jsonschema::options()
             .with_resource(
@@ -67,9 +67,9 @@ fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
         let mut input = json!({"canvasId":"canvas","expectedRevision":1,"rootDrafts":[draft,{"layoutSize":"md","items":[]}]});
         match definition {
             "create" => input["itemIds"] = json!(["a", "b"]),
-            "ungroup" => input["compositionId"] = json!("group"),
+            "split" => input["comboId"] = json!("group"),
             _ => {
-                input["compositionId"] = json!("group");
+                input["comboId"] = json!("group");
                 input["layoutSize"] = json!("sm");
                 input["reset"] = json!(true);
             }
@@ -87,7 +87,7 @@ fn commands_accept_multiple_profiles_and_reject_ambiguous_drafts() {
 
 #[test]
 fn every_collection_request_has_a_closed_conformant_schema() {
-    let command = include_str!("../schema/dashboard-composition.v1.schema.json");
+    let command = include_str!("../schema/dashboard-collection.v1.schema.json");
     let mut schema: Value = serde_json::from_str(command).unwrap();
     let layout: Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();

@@ -12,7 +12,7 @@ pub mod units;
 
 /// Outcomes are assigned by target contracts, never by scanning arbitrary data.
 pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
-    if target == "/app/dashboard/canvas/composition/command" {
+    if target == "/app/dashboard/canvas/collection/command" {
         return if matches!(data["outcome"].as_str(), Some("partial" | "failed")) {
             read::dashboard_warnings(target, &data)
                 .into_iter()

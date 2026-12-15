@@ -1,7 +1,7 @@
-use app_facade_api::composition::*;
+use app_facade_api::collection_blueprint::*;
 use serde_json::json;
 
-fn template(id: &str, inputs: serde_json::Value) -> CompositionBlueprint {
+fn template(id: &str, inputs: serde_json::Value) -> CollectionBlueprint {
     serde_json::from_value(
         json!({"blueprintId":format!("basic.device.collection.{id}"),"inputs":inputs}),
     )
@@ -73,17 +73,17 @@ fn occupancy_accepts_presence_or_motion_and_sensors_accept_zero_of_either_measur
 #[test]
 fn commands_have_explicit_targets_no_canvas_revision_and_strict_action_values() {
     for command in [
-        json!({"canvasId":"c","compositionId":"g","action":"setPower","power":true}),
-        json!({"canvasId":"c","compositionId":"g","action":"setBrightness","brightness":45.0}),
+        json!({"canvasId":"c","itemId":"g","action":"setPower","power":true}),
+        json!({"canvasId":"c","itemId":"g","action":"setBrightness","brightness":45.0}),
     ] {
-        let decoded: CompositionCommandInput = serde_json::from_value(command.clone()).unwrap();
+        let decoded: CollectionCommandInput = serde_json::from_value(command.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), command);
     }
     for command in [
-        json!({"canvasId":"c","compositionId":"g","action":"toggle"}),
-        json!({"canvasId":"c","compositionId":"g","action":"setPower","power":"on"}),
+        json!({"canvasId":"c","itemId":"g","action":"toggle"}),
+        json!({"canvasId":"c","itemId":"g","action":"setPower","power":"on"}),
     ] {
-        assert!(serde_json::from_value::<CompositionCommandInput>(command).is_err());
+        assert!(serde_json::from_value::<CollectionCommandInput>(command).is_err());
     }
     for target in [COMMAND, PRESENTATION_UPDATE] {
         assert_eq!(
@@ -96,20 +96,20 @@ fn commands_have_explicit_targets_no_canvas_revision_and_strict_action_values() 
 #[test]
 fn command_schema_and_rust_reject_revision_and_out_of_range_targets() {
     let mut schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     schema = schema["definitions"]["command"].clone();
     let validator = jsonschema::validator_for(&schema).unwrap();
     for bad in [
-        json!({"canvasId":"c","compositionId":"g","action":"setBrightness","brightness":0}),
-        json!({"canvasId":"c","compositionId":"g","action":"setBrightness","brightness":101}),
-        json!({"canvasId":"c","compositionId":"g","action":"setPower","power":true,"expectedRevision":1}),
-        json!({"canvasId":"c","compositionId":"g","action":"setPower","power":true,"brightness":50}),
+        json!({"canvasId":"c","itemId":"g","action":"setBrightness","brightness":0}),
+        json!({"canvasId":"c","itemId":"g","action":"setBrightness","brightness":101}),
+        json!({"canvasId":"c","itemId":"g","action":"setPower","power":true,"expectedRevision":1}),
+        json!({"canvasId":"c","itemId":"g","action":"setPower","power":true,"brightness":50}),
     ] {
         assert!(!validator.is_valid(&bad), "{bad}");
         assert!(
-            serde_json::from_value::<CompositionCommandInput>(bad.clone()).is_err(),
+            serde_json::from_value::<CollectionCommandInput>(bad.clone()).is_err(),
             "{bad}"
         );
     }
@@ -118,8 +118,8 @@ fn command_schema_and_rust_reject_revision_and_out_of_range_targets() {
 #[test]
 fn saved_presentation_keeps_two_independent_sizes_and_exact_role_identity() {
     let size = json!({"w":1,"h":2});
-    let presentation = json!({"mode":"blueprint","blueprintId":"basic.device.collection.lights","roles":{"lights":[{"cardId":"a","viewId":"v-a"},{"cardId":"b","viewId":"v-b"}]},"gridSizes":{"sm":size,"md":size,"lg":size},"fusionSizes":{"sm":size,"md":size,"lg":size}});
-    let parsed: CompositionPresentation = serde_json::from_value(presentation.clone()).unwrap();
+    let presentation = json!({"mode":"fused","blueprintId":"basic.device.collection.lights","roles":{"lights":[{"cardId":"a","viewId":"v-a"},{"cardId":"b","viewId":"v-b"}]},"gridSizes":{"sm":size,"md":size,"lg":size},"fusionSizes":{"sm":size,"md":size,"lg":size}});
+    let parsed: ComboPresentation = serde_json::from_value(presentation.clone()).unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), presentation);
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
@@ -179,7 +179,7 @@ fn dynamic_scope_is_closed_and_exclusions_are_exact_identity_sets() {
     );
 }
 #[test]
-fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
+fn collection_is_a_root_variant_not_a_card_or_nested_combo() {
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
@@ -205,7 +205,7 @@ fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
     let mut bad = item.clone();
     bad["layouts"]["lg"]["w"] = json!(7);
     assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[bad]})));
-    let nested = json!({"kind":"composition","id":"g","layouts":layouts,"members":[item,{"cardId":"a","layouts":layouts}]});
+    let nested = json!({"kind":"combo","id":"g","layouts":layouts,"members":[item,{"cardId":"a","layouts":layouts}]});
     assert!(!validator.is_valid(&json!({"schemaVersion":1,"items":[nested]})));
     let input = json!({"canvasId":"c","expectedRevision":0,"blueprintId":"basic.device.collection.lights","scope":{"kind":"space"}});
     let parsed: CreateCollectionInput = serde_json::from_value(input).unwrap();
@@ -219,12 +219,12 @@ fn collection_is_a_root_variant_not_a_card_or_nested_composition() {
 #[test]
 fn batch3_actions_round_trip_closed_shapes_and_inclusive_cover_bounds() {
     let mut schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     schema = schema["definitions"]["command"].clone();
     let validator = jsonschema::validator_for(&schema).unwrap();
-    let base = json!({"canvasId":"c","compositionId":"g"});
+    let base = json!({"canvasId":"c","itemId":"g"});
     for action in [
         json!({"action":"setCoverCommand","command":"open"}),
         json!({"action":"setCoverCommand","command":"close"}),
@@ -239,7 +239,7 @@ fn batch3_actions_round_trip_closed_shapes_and_inclusive_cover_bounds() {
             .as_object_mut()
             .unwrap()
             .extend(action.as_object().unwrap().clone());
-        let decoded: CompositionCommandInput = serde_json::from_value(input.clone()).unwrap();
+        let decoded: CollectionCommandInput = serde_json::from_value(input.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), input);
         assert!(validator.is_valid(&input), "{input}");
         let decoded: CollectionAction = serde_json::from_value(action.clone()).unwrap();
@@ -261,13 +261,13 @@ fn batch3_actions_round_trip_closed_shapes_and_inclusive_cover_bounds() {
             .unwrap()
             .extend(action.as_object().unwrap().clone());
         assert!(
-            serde_json::from_value::<CompositionCommandInput>(input.clone()).is_err(),
+            serde_json::from_value::<CollectionCommandInput>(input.clone()).is_err(),
             "{input}"
         );
         assert!(!validator.is_valid(&input), "{input}");
     }
-    assert!(serde_json::from_str::<CompositionCommandInput>(
-        r#"{"canvasId":"c","compositionId":"g","action":"setCoverPosition","position":1e400}"#
+    assert!(serde_json::from_str::<CollectionCommandInput>(
+        r#"{"canvasId":"c","itemId":"g","action":"setCoverPosition","position":1e400}"#
     )
     .is_err());
 }
@@ -301,29 +301,29 @@ fn direct_actions_validate_brightness_and_all_commands_require_explicit_identiti
     ] {
         let mut input = action;
         input["canvasId"] = json!("canvas");
-        input["compositionId"] = json!("item");
+        input["itemId"] = json!("item");
         for (key, bad) in [
             ("canvasId", ""),
             ("canvasId", " "),
             ("canvasId", "_"),
-            ("compositionId", ""),
-            ("compositionId", "\t"),
+            ("itemId", ""),
+            ("itemId", "\t"),
         ] {
             let mut invalid = input.clone();
             invalid[key] = json!(bad);
             assert!(
-                serde_json::from_value::<CompositionCommandInput>(invalid).is_err(),
+                serde_json::from_value::<CollectionCommandInput>(invalid).is_err(),
                 "{key} {bad:?}"
             );
         }
-        assert!(serde_json::from_value::<CompositionCommandInput>(input).is_ok());
+        assert!(serde_json::from_value::<CollectionCommandInput>(input).is_ok());
     }
 }
 
 #[test]
 fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
     let schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     let validator = jsonschema::validator_for(&schema["definitions"]["command"]).unwrap();
@@ -343,9 +343,9 @@ fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
     for action in good {
         let mut input = action.clone();
         input["canvasId"] = json!("c");
-        input["compositionId"] = json!("g");
+        input["itemId"] = json!("g");
         assert!(validator.is_valid(&input), "{input}");
-        let decoded: CompositionCommandInput = serde_json::from_value(input.clone()).unwrap();
+        let decoded: CollectionCommandInput = serde_json::from_value(input.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), input);
         let decoded: CollectionAction = serde_json::from_value(action.clone()).unwrap();
         assert_eq!(serde_json::to_value(decoded).unwrap(), action);
@@ -364,9 +364,9 @@ fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
                 "{bad}"
             );
             bad["canvasId"] = json!("c");
-            bad["compositionId"] = json!("g");
+            bad["itemId"] = json!("g");
             assert!(!validator.is_valid(&bad), "{bad}");
-            assert!(serde_json::from_value::<CompositionCommandInput>(bad).is_err());
+            assert!(serde_json::from_value::<CollectionCommandInput>(bad).is_err());
         }
     }
     let invalid = [
@@ -393,28 +393,29 @@ fn batch4_closed_actions_validate_unit_bounds_and_schema_parity() {
         );
         let mut input = action;
         input["canvasId"] = json!("c");
-        input["compositionId"] = json!("g");
+        input["itemId"] = json!("g");
         assert!(!validator.is_valid(&input), "{input}");
-        assert!(serde_json::from_value::<CompositionCommandInput>(input).is_err());
+        assert!(serde_json::from_value::<CollectionCommandInput>(input).is_err());
     }
     for value in [".nan", ".inf", "-.inf"] {
         assert!(serde_yaml::from_str::<CollectionAction>(&format!(
             "action: setClimateTemperature\ntarget: cooling\ntemperature: {value}\nunit: C\n"
         ))
         .is_err());
-        assert!(serde_yaml::from_str::<CompositionCommandInput>(&format!("canvasId: c\ncompositionId: g\naction: setClimateTemperature\ntarget: heating\ntemperature: {value}\nunit: F\n")).is_err());
+        assert!(serde_yaml::from_str::<CollectionCommandInput>(&format!("canvasId: c\nitemId: g\naction: setClimateTemperature\ntarget: heating\ntemperature: {value}\nunit: F\n")).is_err());
     }
 }
 
 #[test]
 fn command_ids_are_single_line_and_limited_by_code_points() {
     let schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     let validator = jsonschema::validator_for(&schema["definitions"]["command"]).unwrap();
-    for field in ["canvasId", "compositionId"] {
+    for field in ["canvasId", "itemId"] {
         for (id, valid) in [
+            ("a\tb", false),
             ("a\nb", false),
             ("a\rb", false),
             ("a\u{2028}b", false),
@@ -430,15 +431,15 @@ fn command_ids_are_single_line_and_limited_by_code_points() {
             ("a\u{0085}b", false),
             ("a\u{FEFF}b", false),
             ("a b", true),
-            ("_", field == "compositionId"),
+            ("_", field == "itemId"),
             (&"💡".repeat(512), true),
             (&"x".repeat(513), false),
         ] {
-            let mut input = json!({"canvasId":"canvas","compositionId":"item","action":"lockAll"});
+            let mut input = json!({"canvasId":"canvas","itemId":"item","action":"lockAll"});
             input[field] = json!(id);
             assert_eq!(validator.is_valid(&input), valid, "schema: {field} {id:?}");
             assert_eq!(
-                serde_json::from_value::<CompositionCommandInput>(input).is_ok(),
+                serde_json::from_value::<CollectionCommandInput>(input).is_ok(),
                 valid,
                 "{field} {id:?}"
             );
@@ -449,7 +450,7 @@ fn command_ids_are_single_line_and_limited_by_code_points() {
 #[test]
 fn collection_identity_and_revision_boundaries() {
     let schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     let recommendations =
@@ -472,6 +473,7 @@ fn collection_identity_and_revision_boundaries() {
         ("a\u{2003}", false),
         ("a\u{85}b", false),
         ("a\u{feff}b", false),
+        ("a\tb", false),
         ("a\nb", false),
         ("a b", true),
         (&"💡".repeat(512), true),
@@ -511,7 +513,7 @@ fn collection_identity_and_revision_boundaries() {
 fn dashboard_command_and_resolution_problems_preserve_receipts() {
     use app_facade_api::response::outcome;
     let schema: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     let response = jsonschema::validator_for(&schema["definitions"]["commandOutput"]).unwrap();
@@ -530,11 +532,12 @@ fn dashboard_command_and_resolution_problems_preserve_receipts() {
         } else if kind == "skipped" {
             members.push(json!({"entityId":"b","viewId":"v","cardId":"b","outcome":"skipped"}));
         }
-        let data = json!({"canvasId":"c","spaceId":"s","compositionId":"g","outcome":kind,"members":members});
+        let data =
+            json!({"canvasId":"c","spaceId":"s","itemId":"g","outcome":kind,"members":members});
         assert!(response.is_valid(&data));
-        serde_json::from_value::<CompositionCommandOutput>(data.clone()).unwrap();
+        serde_json::from_value::<CollectionCommandOutput>(data.clone()).unwrap();
         let result = serde_json::to_value(outcome(
-            "/app/dashboard/canvas/composition/command",
+            "/app/dashboard/canvas/collection/command",
             data.clone(),
         ))
         .unwrap();
@@ -545,13 +548,13 @@ fn dashboard_command_and_resolution_problems_preserve_receipts() {
         }
     }
     let problem = json!({"code":"unavailable","message":"offline"});
-    let data = json!({"cards":[],"resolvedCollections":{"c":{"status":"unavailable","problem":problem},"ok":{"status":"insufficient"}},"compositionStatus":{"g":{"problem":problem}}});
+    let data = json!({"cards":[],"resolvedCollections":{"c":{"status":"unavailable","problem":problem},"ok":{"status":"insufficient"}},"comboStatus":{"g":{"problem":problem}}});
     let out =
         serde_json::to_value(outcome("/app/dashboard/canvas/content/get", data.clone())).unwrap();
     assert_eq!(out["data"], data);
     assert_eq!(out["status"], "partial");
     assert_eq!(out["warnings"][0]["details"]["collectionId"], "c");
-    assert_eq!(out["warnings"][1]["details"]["compositionId"], "g");
+    assert_eq!(out["warnings"][1]["details"]["comboId"], "g");
     let data = json!({"cards":[],"resolvedCollections":{"scene":{"status":"ready","members":[{
         "cardId":"member","problem":problem,"widgets":[{"widgetId":"widget","problem":problem}]
     }]}}});
@@ -620,7 +623,7 @@ fn controls_are_explicit_closed_and_checked_against_disjoint_roles() {
 #[test]
 fn normalized_collection_schema_and_registry_agree() {
     let doc: serde_json::Value = serde_json::from_str(include_str!(
-        "../schema/dashboard-composition.v1.schema.json"
+        "../schema/dashboard-collection.v1.schema.json"
     ))
     .unwrap();
     let schema = jsonschema::validator_for(&json!({
@@ -642,8 +645,7 @@ fn normalized_collection_schema_and_registry_agree() {
     boundary["inputs"]["lamps"]["blueprintIds"][0] = json!(format!("a.b.{}", "x".repeat(508)));
     boundary["inputs"]["lamps"]["cardinality"] = json!({"min": i32::MAX, "max": i32::MAX});
     let valid = |v: &serde_json::Value| {
-        serde_json::from_value::<CompositionBlueprint>(v.clone())
-            .is_ok_and(|b| b.validate().is_ok())
+        serde_json::from_value::<CollectionBlueprint>(v.clone()).is_ok_and(|b| b.validate().is_ok())
     };
     assert!(schema.is_valid(&boundary) && valid(&boundary));
     for key in [
@@ -674,7 +676,7 @@ fn normalized_collection_schema_and_registry_agree() {
     for action in actions {
         item["controls"] = json!([{"action":action,"role":"lamps"}]);
         assert!(schema.is_valid(&item));
-        let parsed: CompositionBlueprint = serde_json::from_value(item.clone()).unwrap();
+        let parsed: CollectionBlueprint = serde_json::from_value(item.clone()).unwrap();
         assert!(parsed.validate().is_ok());
     }
     item["controls"] = json!([{"action":"unlockAll","role":"lamps"}]);
@@ -727,5 +729,42 @@ fn creation_rejects_invalid_identity_title_and_drafts() {
             .unwrap()
             .extend(patch.as_object().unwrap().clone());
         assert!(serde_json::from_value::<CreateCollectionInput>(input).is_err());
+    }
+}
+
+#[test]
+fn rooms_are_closed_canonical_and_warn_without_losing_members() {
+    let parsed: CollectionScope =
+        serde_json::from_value(json!({"kind":"rooms","roomIds":["😀","a","中"]})).unwrap();
+    assert_eq!(parsed.room_ids(), ["a", "中", "😀"]);
+    for ids in [
+        json!([]),
+        json!(["a"]),
+        json!(["a", "a"]),
+        json!(["a", " b"]),
+        json!(["a", "b\nc"]),
+        json!(["a", 1]),
+        json!(["a", "b".repeat(513)]),
+    ] {
+        assert!(
+            serde_json::from_value::<CollectionScope>(json!({"kind":"rooms","roomIds":ids}))
+                .is_err()
+        );
+    }
+    assert!(serde_json::from_value::<CollectionScope>(
+        json!({"kind":"rooms","roomIds":["a","b"],"roomId":"a"})
+    )
+    .is_err());
+    for status in ["ready", "insufficient"] {
+        let data = json!({"cards":[],"resolvedCollections":{"scene":{"status":status,"scope":parsed,"problem":{"code":"partial_scope","message":"Some rooms in this collection no longer exist"},"members":[{"cardId":"m"}]},"empty":{"status":"insufficient","problem":null}}});
+        let out = serde_json::to_value(app_facade_api::response::outcome(
+            "/app/dashboard/canvas/content/get",
+            data.clone(),
+        ))
+        .unwrap();
+        assert_eq!(out["status"], "partial");
+        assert_eq!(out["warnings"].as_array().unwrap().len(), 1);
+        assert_eq!(out["warnings"][0]["details"]["collectionId"], "scene");
+        assert_eq!(out["data"], data);
     }
 }

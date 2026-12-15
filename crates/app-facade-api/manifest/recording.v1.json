@@ -16,11 +16,11 @@
       "hook": "capability"
     },
     {
-      "target": "/app/dashboard/canvas/composition/command",
-      "event": "dashboard.composition.command",
+      "target": "/app/dashboard/canvas/collection/command",
+      "event": "dashboard.collection.command",
       "input": [
         "canvasId",
-        "compositionId",
+        "itemId",
         "action",
         "power",
         "brightness",

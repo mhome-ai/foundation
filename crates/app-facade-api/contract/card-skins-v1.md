@@ -67,7 +67,7 @@ All platforms retain the renderer isolation requirement, including for cached fi
 The publication service validates metadata and bytes, not JavaScript behavior.
 The renderer contract is `apiVersion: 2`. Renderers supply content in a
 framework-owned surface, both standalone and embedded. The host owns background,
-radius, clipping, menus, editing and composition dividers. A content root stays
+radius, clipping, menus, editing and Combo dividers. A content root stays
 transparent and uses the inherited foreground; the renderer may arrange its title,
 values and controls without a reserved header. Each member receives its own grid
 and measured content viewport. Whole-card API 1 packages are rejected and must be

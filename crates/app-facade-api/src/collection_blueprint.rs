@@ -2,8 +2,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const PRESENTATION_UPDATE: &str = "/app/dashboard/canvas/composition/presentation/update";
-pub const COMMAND: &str = "/app/dashboard/canvas/composition/command";
+pub const PRESENTATION_UPDATE: &str = "/app/dashboard/canvas/combo/presentation/update";
+pub const COMMAND: &str = "/app/dashboard/canvas/collection/command";
 
 /// Canonical collection cases shared by registry-only consumers.
 pub const COLLECTION_CONFORMANCE_JSON: &str =
@@ -18,7 +18,7 @@ pub struct Cardinality {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CompositionInput {
+pub struct CollectionInput {
     pub cardinality: Cardinality,
     pub blueprint_ids: Vec<String>,
 }
@@ -65,9 +65,9 @@ pub struct CollectionControlBinding {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CompositionBlueprint {
+pub struct CollectionBlueprint {
     pub blueprint_id: String,
-    pub inputs: BTreeMap<String, CompositionInput>,
+    pub inputs: BTreeMap<String, CollectionInput>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<CollectionControlBinding>,
 }
@@ -86,7 +86,7 @@ pub struct BlueprintBinding {
     pub blueprint_id: String,
     pub roles: BTreeMap<String, Vec<MemberBinding>>,
 }
-impl CompositionBlueprint {
+impl CollectionBlueprint {
     pub fn role_for_action(&self, action: &CollectionAction) -> Option<&str> {
         let kind = CollectionActionKind::from(action);
         self.controls
@@ -135,12 +135,12 @@ impl CompositionBlueprint {
                         || index.insert(id.as_str(), role.as_str()).is_some()
                 })
             {
-                return Err(format!("Invalid composition role: {role}"));
+                return Err(format!("Invalid combo role: {role}"));
             }
             required |= input.cardinality.min > 0;
         }
         if !required {
-            return Err("Composition needs a required role".into());
+            return Err("Combo needs a required role".into());
         }
         Ok(index)
     }
@@ -161,7 +161,7 @@ pub fn valid_blueprint_id(id: &str) -> bool {
 /// Unique full-coverage assignment, independent of observations/online status.
 /// Disjoint roles give each member exactly one possible assignment per template.
 pub fn match_blueprints(
-    catalog: &[CompositionBlueprint],
+    catalog: &[CollectionBlueprint],
     members: &[MemberView],
 ) -> Option<BlueprintBinding> {
     let mut cards = HashSet::new();
@@ -222,7 +222,7 @@ pub fn match_blueprints(
 #[serde(rename_all = "camelCase")]
 pub enum PresentationMode {
     Grid,
-    Blueprint,
+    Fused,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -232,7 +232,7 @@ pub struct Size {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CompositionPresentation {
+pub struct ComboPresentation {
     pub mode: PresentationMode,
     pub blueprint_id: String,
     pub roles: BTreeMap<String, Vec<MemberBinding>>,
@@ -245,7 +245,7 @@ pub struct UpdatePresentationInput {
     #[serde(deserialize_with = "collection_panel::canvas")]
     pub canvas_id: String,
     #[serde(deserialize_with = "collection_panel::token")]
-    pub composition_id: String,
+    pub combo_id: String,
     #[serde(deserialize_with = "collection_panel::revision")]
     pub expected_revision: i32,
     pub mode: PresentationMode,
@@ -395,9 +395,9 @@ impl TryFrom<CollectionActionWire> for CollectionAction {
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CompositionCommandInput {
+pub struct CollectionCommandInput {
     pub canvas_id: String,
-    pub composition_id: String,
+    pub item_id: String,
     #[serde(flatten)]
     pub command: CollectionAction,
 }
@@ -428,10 +428,10 @@ pub enum CommandOutcome {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CompositionCommandOutput {
+pub struct CollectionCommandOutput {
     pub space_id: String,
     pub canvas_id: String,
-    pub composition_id: String,
+    pub item_id: String,
     pub outcome: CommandOutcome,
     pub members: Vec<MemberCommandResult>,
 }
@@ -441,11 +441,12 @@ fn valid_command_id(id: &str) -> bool {
     !id.is_empty()
         && !id.starts_with(edge_ws)
         && !id.ends_with(edge_ws)
-        && !id.contains(['\n', '\r', '\u{0085}', '\u{2028}', '\u{2029}', '\u{FEFF}'])
+        && !id.chars().any(char::is_control)
+        && !id.contains(['\u{2028}', '\u{2029}', '\u{FEFF}'])
         && id.chars().count() <= 512
 }
 
-impl<'de> Deserialize<'de> for CompositionCommandInput {
+impl<'de> Deserialize<'de> for CollectionCommandInput {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(
@@ -457,143 +458,134 @@ impl<'de> Deserialize<'de> for CompositionCommandInput {
         enum Wire {
             SetPower {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 power: bool,
             },
             SetBrightness {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 #[serde(deserialize_with = "brightness")]
                 brightness: f64,
             },
             SetCoverCommand {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 command: CoverCommand,
             },
             SetCoverPosition {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 #[serde(deserialize_with = "cover_position")]
                 position: f64,
             },
             TurnOffClimate {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
             },
             SetClimateTemperature {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 target: ClimateSetpointTarget,
                 temperature: f64,
                 unit: TemperatureUnit,
             },
             LockAll {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
             },
             PauseMedia {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
             },
             SetAudioMute {
                 canvas_id: String,
-                composition_id: String,
+                item_id: String,
                 mute: bool,
             },
         }
         let input = match Wire::deserialize(deserializer)? {
             Wire::SetPower {
                 canvas_id,
-                composition_id,
+                item_id,
                 power,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetPower { power },
             },
             Wire::SetBrightness {
                 canvas_id,
-                composition_id,
+                item_id,
                 brightness,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetBrightness { brightness },
             },
             Wire::SetCoverCommand {
                 canvas_id,
-                composition_id,
+                item_id,
                 command,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetCoverCommand { command },
             },
             Wire::SetCoverPosition {
                 canvas_id,
-                composition_id,
+                item_id,
                 position,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetCoverPosition { position },
             },
-            Wire::TurnOffClimate {
+            Wire::TurnOffClimate { canvas_id, item_id } => Self {
                 canvas_id,
-                composition_id,
-            } => Self {
-                canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::TurnOffClimate {},
             },
             Wire::SetClimateTemperature {
                 canvas_id,
-                composition_id,
+                item_id,
                 target,
                 temperature,
                 unit,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetClimateTemperature {
                     target,
                     temperature,
                     unit,
                 },
             },
-            Wire::LockAll {
+            Wire::LockAll { canvas_id, item_id } => Self {
                 canvas_id,
-                composition_id,
-            } => Self {
-                canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::LockAll {},
             },
-            Wire::PauseMedia {
+            Wire::PauseMedia { canvas_id, item_id } => Self {
                 canvas_id,
-                composition_id,
-            } => Self {
-                canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::PauseMedia {},
             },
             Wire::SetAudioMute {
                 canvas_id,
-                composition_id,
+                item_id,
                 mute,
             } => Self {
                 canvas_id,
-                composition_id,
+                item_id,
                 command: CollectionAction::SetAudioMute { mute },
             },
         };
         if input.canvas_id == "_"
             || !valid_command_id(&input.canvas_id)
-            || !valid_command_id(&input.composition_id)
+            || !valid_command_id(&input.item_id)
         {
             return Err(serde::de::Error::custom(
-                "Explicit non-blank canvasId and compositionId are required",
+                "Explicit non-blank canvasId and itemId are required",
             ));
         }
         if let CollectionAction::SetClimateTemperature {

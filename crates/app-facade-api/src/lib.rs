@@ -12,7 +12,7 @@ pub mod automation;
 pub mod automation_presentation;
 pub mod call;
 pub mod client_space;
-pub mod composition;
+pub mod collection_blueprint;
 pub mod entity_presentation;
 pub mod group;
 pub mod history;

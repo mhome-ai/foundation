@@ -2,36 +2,36 @@
   "commands": [
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setPower",
       "power": true
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setBrightness",
       "brightness": 1
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setCoverCommand",
       "command": "open"
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setCoverPosition",
       "position": 0
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "turnOffClimate"
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setClimateTemperature",
       "target": "cooling",
       "temperature": 16,
@@ -39,24 +39,24 @@
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "lockAll"
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "pauseMedia"
     },
     {
       "canvasId": "home",
-      "compositionId": "collection-home",
+      "itemId": "collection-home",
       "action": "setAudioMute",
       "mute": false
     }
   ],
   "invalidCommand": {
     "canvasId": "home",
-    "compositionId": "collection-home",
+    "itemId": "collection-home",
     "action": "setCoverCommand",
     "command": " open "
   },
@@ -135,8 +135,8 @@
     "schemaVersion": 1,
     "items": [
       {
-        "kind": "composition",
-        "id": "composition-home",
+        "kind": "combo",
+        "id": "combo-home",
         "layouts": {
           "sm": {
             "x": 0,
@@ -206,7 +206,7 @@
           }
         ],
         "presentation": {
-          "mode": "blueprint",
+          "mode": "fused",
           "blueprintId": "basic.device.collection.lights",
           "roles": {
             "lights": [

@@ -1,11 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://schemas.meowlink.app/dashboard-composition.v1.json",
+  "$id": "https://schemas.meowlink.app/dashboard-collection.v1.json",
   "definitions": {
     "collectionBlueprint": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["blueprintId", "inputs"],
+      "required": [
+        "blueprintId",
+        "inputs"
+      ],
       "description": "Normalized Collection Blueprint. Roles must have disjoint entity IDs. PROD requires a new ID for removed or renamed roles, removed patterns, tighter bounds, newly required roles, action additions or retargeting, and controlled-role expansion.",
       "properties": {
         "blueprintId": {
@@ -21,15 +24,28 @@
             "^[a-z][A-Za-z0-9_]*$": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["cardinality", "blueprintIds"],
+              "required": [
+                "cardinality",
+                "blueprintIds"
+              ],
               "properties": {
                 "cardinality": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["min"],
+                  "required": [
+                    "min"
+                  ],
                   "properties": {
-                    "min": {"type": "integer", "minimum": 0, "maximum": 2147483647},
-                    "max": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    }
                   }
                 },
                 "blueprintIds": {
@@ -40,14 +56,18 @@
                     "type": "string",
                     "maxLength": 512,
                     "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$",
-                    "not": {"pattern": "[.]collection[.]"}
+                    "not": {
+                      "pattern": "[.]collection[.]"
+                    }
                   }
                 }
               }
             }
           }
         },
-        "controls": {"$ref": "#/definitions/collectionControls"}
+        "controls": {
+          "$ref": "#/definitions/collectionControls"
+        }
       }
     },
     "collectionControls": {
@@ -116,7 +136,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -231,20 +251,20 @@
         }
       ]
     },
-    "ungroup": {
+    "split": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "canvasId",
         "expectedRevision",
-        "compositionId"
+        "comboId"
       ],
       "properties": {
         "canvasId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -254,11 +274,11 @@
           "minimum": 0,
           "maximum": 2147483646
         },
-        "compositionId": {
+        "comboId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "rootDraft": {
           "type": "object",
@@ -360,7 +380,7 @@
       "required": [
         "canvasId",
         "expectedRevision",
-        "compositionId",
+        "comboId",
         "layoutSize"
       ],
       "properties": {
@@ -368,7 +388,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -378,11 +398,11 @@
           "minimum": 0,
           "maximum": 2147483646
         },
-        "compositionId": {
+        "comboId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "layoutSize": {
           "enum": [
@@ -542,7 +562,7 @@
       "additionalProperties": false,
       "required": [
         "canvasId",
-        "compositionId",
+        "comboId",
         "expectedRevision",
         "mode"
       ],
@@ -551,16 +571,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
         },
-        "compositionId": {
+        "comboId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "expectedRevision": {
           "type": "integer",
@@ -570,7 +590,7 @@
         "mode": {
           "enum": [
             "grid",
-            "blueprint"
+            "fused"
           ]
         }
       }
@@ -582,7 +602,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "power"
           ],
@@ -591,16 +611,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setPower"
@@ -615,7 +635,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "brightness"
           ],
@@ -624,16 +644,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setBrightness"
@@ -650,7 +670,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "command"
           ],
@@ -659,16 +679,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setCoverCommand"
@@ -687,7 +707,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "position"
           ],
@@ -696,16 +716,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setCoverPosition"
@@ -722,7 +742,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action"
           ],
           "properties": {
@@ -730,16 +750,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "turnOffClimate"
@@ -751,7 +771,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "target",
             "temperature",
@@ -762,16 +782,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setClimateTemperature"
@@ -822,7 +842,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action"
           ],
           "properties": {
@@ -830,16 +850,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "lockAll"
@@ -851,7 +871,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action"
           ],
           "properties": {
@@ -859,16 +879,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "pauseMedia"
@@ -880,7 +900,7 @@
           "additionalProperties": false,
           "required": [
             "canvasId",
-            "compositionId",
+            "itemId",
             "action",
             "mute"
           ],
@@ -889,16 +909,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
             },
-            "compositionId": {
+            "itemId": {
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
             },
             "action": {
               "const": "setAudioMute"
@@ -920,7 +940,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 512,
-              "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
               "not": {
                 "const": "_"
               }
@@ -946,7 +966,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -991,7 +1011,31 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+                  "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "roomIds"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "rooms"
+                },
+                "roomIds": {
+                  "type": "array",
+                  "minItems": 2,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+                  }
                 }
               }
             }
@@ -1015,7 +1059,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+            "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
           }
         },
         "rootDraft": {
@@ -1143,7 +1187,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -1157,7 +1201,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "scope": {
           "anyOf": [
@@ -1190,7 +1234,31 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 512,
-                      "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+                      "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "roomIds"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "rooms"
+                    },
+                    "roomIds": {
+                      "type": "array",
+                      "minItems": 2,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+                      }
                     }
                   }
                 }
@@ -1221,7 +1289,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512,
-                "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+                "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
               }
             },
             {
@@ -1354,7 +1422,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
@@ -1368,7 +1436,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "rootDraft": {
           "anyOf": [
@@ -1488,7 +1556,7 @@
       "required": [
         "spaceId",
         "canvasId",
-        "compositionId",
+        "itemId",
         "outcome",
         "members"
       ],
@@ -1500,16 +1568,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$",
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
           "not": {
             "const": "_"
           }
         },
-        "compositionId": {
+        "itemId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[^\\s\\u0085\\uFEFF](?:[^\\r\\n\\u0085\\u2028\\u2029\\uFEFF]*[^\\s\\u0085\\uFEFF])?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "outcome": {
           "enum": [

@@ -113,7 +113,7 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
 
 pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProblem> {
     let mut warnings = Vec::new();
-    if target == "/app/dashboard/canvas/composition/command" {
+    if target == "/app/dashboard/canvas/collection/command" {
         for member in data["members"]
             .as_array()
             .into_iter()
@@ -129,7 +129,7 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
     } else if target == "/app/dashboard/canvas/content/get" {
         for (field, key) in [
             ("resolvedCollections", "collectionId"),
-            ("compositionStatus", "compositionId"),
+            ("comboStatus", "comboId"),
         ] {
             for (id, entry) in data[field].as_object().into_iter().flatten() {
                 if field == "resolvedCollections" {
@@ -157,9 +157,6 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
                             }
                         }
                     }
-                }
-                if field == "resolvedCollections" && entry["status"] != "unavailable" {
-                    continue;
                 }
                 if let Ok(mut problem) =
                     serde_json::from_value::<FacadeProblem>(entry["problem"].clone())

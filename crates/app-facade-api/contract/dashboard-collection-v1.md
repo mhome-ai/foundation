@@ -1,9 +1,9 @@
-# Canvas layout and card composition
+# Canvas layout and card combo
 
 ## Blueprint presentation and collection commands
 
-Composition items may carry `presentation: {mode, blueprintId, roles, gridSizes,
-fusionSizes}`. Roles bind exact `cardId`/`viewId` pairs covering every member once.
+Combo items may carry `presentation: {mode, blueprintId, roles, gridSizes,
+fusionSizes}`. Mode is `grid` or `fused`. Roles bind exact `cardId`/`viewId` pairs covering every member once.
 `gridSizes` and `fusionSizes` preserve independent sm/md/lg widths/heights; active
 root `layouts` remain the only placement authority. Grid members are validated
 against gridSizes while fusion is active. Missing presentation retains Grid.
@@ -11,17 +11,17 @@ The initial templates accept only ordinary logical-device Cards, excluding
 business Group Cards. Offline observations never change template selection.
 
 Creation always keeps ordinary Grid; a unique full-coverage match is offered
-as ready eligibility for explicit opt-in fusion. Explicit `/app/dashboard/canvas/composition/presentation/update`
-takes `{canvasId, compositionId, expectedRevision, mode}` and returns the ordinary
+as ready eligibility for explicit opt-in fusion. Explicit `/app/dashboard/canvas/combo/presentation/update`
+takes `{canvasId, comboId, expectedRevision, mode}` and returns the ordinary
 layout snapshot. Switching to Grid restores saved grid size at the current anchor,
-or finds a nearby free placement without moving other roots. Ungroup and one-leaf
+or finds a nearby free placement without moving other roots. Split and one-leaf
 cleanup use the same collision-safe recovery. Copy remaps Card references in roles;
 move keeps them. Changed primary views invalidate bindings. Missing templates or
 renderers show a generic member entry at the active size; reads never resize or
 rewrite saved Canvas layout. Re-entering fusion validates the current definitions.
 
-`/app/dashboard/canvas/composition/command` takes `{canvasId, compositionId,
-action: "setPower", power: boolean}` or `{canvasId, compositionId,
+`/app/dashboard/canvas/collection/command` takes `{canvasId, itemId,
+action: "setPower", power: boolean}` or `{canvasId, itemId,
 action: "setBrightness", brightness: number}` (1..100). It requires Space write
 authority but no Canvas expectedRevision: it snapshots and validates current
 membership/binding, permissions and supported commands before dispatch. The server
@@ -30,9 +30,9 @@ for brightness, never switched as a side effect. No business Group is created.
 The same endpoint accepts these strictly closed Batch 3 actions for ready static
 fused groups and ready dynamic scene cards (never changes Canvas revision):
 
-- `{canvasId, compositionId, action: "setCoverCommand", command: "open"|"close"|"stop"}`.
-- `{canvasId, compositionId, action: "setCoverPosition", position: number}`: finite 0..100 inclusive.
-- `{canvasId, compositionId, action: "turnOffClimate"}`: no other payload fields.
+- `{canvasId, itemId, action: "setCoverCommand", command: "open"|"close"|"stop"}`.
+- `{canvasId, itemId, action: "setCoverPosition", position: number}`: finite 0..100 inclusive.
+- `{canvasId, itemId, action: "turnOffClimate"}`: no other payload fields.
 
 Cover commands require primary pattern `basic.device.cover` and `coverControl`;
 known `supportedCommands` exclusions are skipped. Position uses `opening`, or
@@ -56,7 +56,7 @@ Authorization failure before dispatch rejects the call. After a dispatch, retain
 receipts and fail revoked and unstarted attempts as unauthorized. No automatic
 retry, persistent operation receipt or cross-device rollback is implied.
 
-Output is `{spaceId, canvasId, compositionId, outcome, members}`. Members carry
+Output is `{spaceId, canvasId, itemId, outcome, members}`. Members carry
 `{cardId, viewId, entityId, outcome: dispatched|failed|skipped, reason?}`.
 With any dispatch the outcome is `complete` unless a member failed (`partial`).
 With no dispatch, all skips yield `skipped`, any failure or no members yields
@@ -64,9 +64,9 @@ With no dispatch, all skips yield `skipped`, any failure or no members yields
 warning per failure. Complete and skipped return success. Household history
 records the action, target IDs, public parameters and outcome, excluding raw
 member errors. Canvas content retains useful cards with partial status and
-ID-scoped warnings for failed composition or collection projections.
+ID-scoped warnings for failed combo or collection projections.
 
-Canvas, composition, collection and excluded entity IDs have 1–512 Unicode
+Canvas, combo, collection and excluded entity IDs have 1–512 Unicode
 scalars with no outer whitespace or embedded CR, LF, U+0085, U+2028, U+2029 or
 U+FEFF. A canvas ID cannot be `_`, including recommendation requests.
 Expected revision is in 0–2147483646. `dispatched` means acceptance, not physical
@@ -88,9 +88,9 @@ never independent stored placement authorities. Physical Device parentage does
 not change this presentation model; arbitrary logical Cards can be composed.
 
 The layout schema is `schema/canvas-layout.v1.schema.json`. Root coordinates are
-Canvas-global; member coordinates are relative to their composition. Each item
+Canvas-global; member coordinates are relative to their combo. Each item
 has independent sm/md/lg layouts, limited to 2/4/6 columns respectively. Members
-are leaf Card references, never nested compositions. IDs are unique and leaves
+are leaf Card references, never nested combos. IDs are unique and leaves
 cannot be placed twice. Siblings cannot overlap; children must fit within their
 outer rectangle. Coordinates use nonnegative signed-32-bit integers. The UTF-8
 layout document is at most 256 KiB.
@@ -102,7 +102,7 @@ layout. Default dimensions are used only when creating a placement.
 
 ## Commands
 
-All three composition commands require current-Space write authorization and
+All three collection commands require current-Space write authorization and
 `expectedRevision`. They return `{spaceId, canvasId, revision, layoutDocument}`;
 creation also returns `createdItemId`. The backend owns validation and the whole
 operation. A stale revision changes nothing. An optional `rootDrafts` array includes unsaved root placement changes for up to
@@ -111,15 +111,15 @@ single profile; the two fields are mutually exclusive. Ordinary layout updates
 may include `rootDrafts` for profiles other than their main `layoutSize`; organize
 may include all edited profiles before arranging its selected profile.
 
-- `/app/dashboard/canvas/composition/create`: `itemIds` selects two or more roots.
-  Existing compositions flatten to leaves; leaf identities and current dimensions
+- `/app/dashboard/canvas/combo/create`: `itemIds` selects two or more roots.
+  Existing combos flatten to leaves; leaf identities and current dimensions
   remain. Fixed-pass first-fit packing compares original, area, height and width
   order across available widths. Choose smaller bounding area, then greater
   width, with deterministic ties. No rotations, resizing or optimality guarantee.
   Place the resulting outer rectangle near the selection without moving others.
-- `/app/dashboard/canvas/composition/ungroup`: `compositionId` expands members
+- `/app/dashboard/canvas/combo/split`: `comboId` expands members
   at outer-position plus local-position in every profile, preserving current size.
-- `/app/dashboard/canvas/composition/layout/update`: `compositionId`, `layoutSize`
+- `/app/dashboard/canvas/combo/layout/update`: `comboId`, `layoutSize`
   and all `members` replace that profile's local layout. Alternatively `reset:true`
   repacks within current outer width and height. Omit `members` when resetting.
 
@@ -130,14 +130,14 @@ Pure `organize:true` without drafts may omit it to arrange the latest saved layo
 a supplied revision is still checked. Clients retain drafts on a failed save and
 do not silently replace the original revision, merge, or retry a conflicting write.
 
-A composition layout update applies its root drafts and member changes to a
+A combo layout update applies its root drafts and member changes to a
 private document, then validates the complete final geometry before saving once.
 For example, a smaller outer rectangle and smaller members may be committed
 together even when either intermediate geometry would be invalid. Other individual
 layout operations remain strict; invalid final geometry never persists.
 
 Ordinary drag, resize and organize also save Canvas layout and advance revision.
-Organize treats a composition as one root, keeping its internal layout intact.
+Organize treats a combo as one root, keeping its internal layout intact.
 Group copy creates fresh container and Card IDs while retaining business refs;
 move preserves member identity and internal layout. Cross-Canvas move commits
 source and target Canvas documents together. Delete and resource cleanup prune
@@ -166,20 +166,20 @@ provider support. No replacement Canvas table is introduced.
 
 ## Dynamic vertical scene cards (collection)
 
-A `collection` is a root-only Canvas item, distinct from a static composition.
+A `collection` is a root-only Canvas item, distinct from a static combo.
 It saves `id: collection-<id>`, optional `title` (512 Unicode characters), all
 three `layouts`, a collection `blueprintId`, a closed `scope` union (`space`,
-or `room` with a nonblank `roomId`), and optional unique `excludeEntityIds`.
+or `room` with one `roomId`, or `rooms` with `roomIds`), and optional unique `excludeEntityIds`.
 Empty exclusions are omitted; writes sort them. Root and member identities share
 one uniqueness domain. Collections never nest, contain static Card IDs, create
 Card rows, or create a business Group. Schema version remains 1.
 
-The four `/app/dashboard/canvas/collection/` operations are
+The four Scene Card management operations under `/app/dashboard/canvas/collection/` are
 `recommendations/get` (SpaceRead), `create`, `update`, and `delete` (SpaceWrite).
 Writes require `canvasId` and `expectedRevision`, accept the existing mutually
 exclusive rootDraft/rootDrafts, and serialize under the Space Dashboard lock.
-Create additionally requires blueprintId and scope, validates the composition
-catalog definition and room, and returns LayoutSnapshot with createdItemId.
+Create additionally requires blueprintId and scope, validates the Collection Blueprint
+catalog definition and every selected room, and returns LayoutSnapshot with createdItemId.
 Initial sizes are sm 2×2, md/lg 2×3, clamped to columns and placed without moving
 other roots. Update takes collectionId and optional title/scope/excludeEntityIds;
 empty title clears it. Delete removes only the layout item, never Card rows.
@@ -193,24 +193,40 @@ are sorted by room order and Blueprint rank/ID, then whole-Space rank/ID. Option
 canvasId marks an existing blueprintId/scope pair as alreadyOnCanvas.
 
 `content/get.resolvedCollections` is omitted when empty. Each entry carries status
-ready/insufficient/unavailable, blueprintId, scope, optional roomName, role bindings,
+ready/insufficient/unavailable, blueprintId, scope, optional roomName, roomNames or missingRoomIds, role bindings,
 synthetic member Card definitions, availableDevices (including excluded devices),
 and an unavailable problem when applicable. Synthetic Card IDs are
 `collection-member::<collectionId>::<entityId>`; view ID is `primary`, with ordinary
 entity meta and Twin source. They are not top-level canvas.cards or persisted.
-Missing rooms report unavailable / Room no longer exists; catalog/read failures
+A missing single room reports unavailable / Room no longer exists; catalog/read failures
 remain local to that panel and do not mutate saved geometry. Authority failures
 remain request errors. Insufficient members retain their projections and editor
 candidates so scope/exclusions can recover them.
 
-Collection command dispatch reuses composition/command, Space write admission,
+The closed scope union is `{"kind":"space"}`, `{"kind":"room","roomId":"a"}` or
+`{"kind":"rooms","roomIds":["a","b"]}`. The latter requires at least two distinct
+valid IDs. Creation and explicit scope changes reject unknown rooms and persist
+IDs in Unicode scalar order. Recommendations only enumerate Space and single
+rooms. Compare both the Blueprint ID and the exact scope for alreadyOnCanvas.
+
+For multiple rooms, union existing room device IDs once before matching. Report
+`roomNames` by room index (then ID), and sorted `missingRoomIds`, omitting empty
+lists. Any unreadable device in the union makes the scene unavailable. If no
+rooms remain, return unavailable with `not_found` and "Selected rooms no longer
+exist", empty roles, members and available devices. If only some rooms were
+deleted, preserve ready or insufficient status with `partial_scope` and "Some
+rooms in this collection no longer exist". All problems produce a partial
+content response with a collectionId warning. Ready scenes remain controllable
+over surviving members. A plain insufficient result produces no warning.
+
+Collection command dispatch reuses collection/command, Space write admission,
 per-member authorization, primary-pattern command routing, capability checks and
 (entityId, command) deduplication. It requires a ready live binding and never
-changes Canvas revision. Grid presentation, internal composition layout and
-Ungroup reject collections. Root drag/resize/organize, copy with a fresh collection
+changes Canvas revision. Grid presentation, internal combo layout and
+Split reject collections. Root drag/resize/organize, copy with a fresh collection
 ID and same rule, and same-Space cross-Canvas move preserve the dynamic rule.
 
-A missing, disabled or deleted Blueprint or room has problem code `not_found`.
+A missing, disabled or deleted Blueprint or single room has problem code `not_found`.
 A transient read or catalog error has code `unavailable`. Both use the existing
 panel status `unavailable`. Ordinary active entities from any Integration may
 participate. Only display views are eligible.
@@ -221,9 +237,9 @@ Collection Blueprint metadata uses `kind: collection` and IDs such as
 `basic.device.collection.lights` or `basic.device.collection.energy`, following
 `<ownerIntegration>.collection.<name>`. The two-segment owner namespace identifies
 the publisher; input Blueprint IDs may come from other Integrations. This is
-unrelated to Composite capability packages. Canvas item `kind: "composition"`
+unrelated to Composite capability packages. Canvas item `kind: "combo"`
 continues to mean a static Card Group, and item `kind: "collection"` continues to
-mean a dynamic scoped Scene Card. Neither item kinds nor Facade routes change.
+mean a dynamic scoped Scene Card. Ready commands address either kind by `itemId`.
 Old Blueprint metadata kinds and IDs are not compatibility aliases. Source
 renaming does not publish the catalog or migrate saved runtime layouts/caches.
 
@@ -245,7 +261,7 @@ Bindings omit empty optional roles. Compare all nonempty roles exactly. Unpublis
 
 The same revision-free command route accepts these closed action payloads in
 addition to the existing controls. Each requires explicit `canvasId` and
-`compositionId`; no additional fields are accepted.
+`itemId`; no additional fields are accepted.
 
 - `{"action":"setClimateTemperature","target":"cooling","temperature":24,"unit":"C"}`
   uses role `devices`. `target` is `cooling` or `heating`, and `unit` is exactly

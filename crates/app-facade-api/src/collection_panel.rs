@@ -21,19 +21,45 @@ pub enum CollectionScope {
         #[serde(deserialize_with = "token")]
         room_id: String,
     },
+    Rooms {
+        #[serde(deserialize_with = "rooms")]
+        room_ids: Vec<String>,
+    },
+}
+fn rooms<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    canonical_rooms(&Vec::<String>::deserialize(d)?).map_err(serde::de::Error::custom)
+}
+fn canonical_rooms(ids: &[String]) -> Result<Vec<String>, String> {
+    let mut sorted = ids.to_vec();
+    sorted.sort();
+    if sorted.len() < 2
+        || sorted.windows(2).any(|pair| pair[0] == pair[1])
+        || sorted.iter().any(|id| !valid_token(id))
+    {
+        return Err("roomIds requires at least two distinct valid room IDs".into());
+    }
+    Ok(sorted)
 }
 impl CollectionScope {
     pub fn room_id(&self) -> Option<&str> {
         match self {
-            Self::Space {} => None,
+            Self::Space {} | Self::Rooms { .. } => None,
             Self::Room { room_id } => Some(room_id),
         }
     }
-    pub fn validate(&self) -> Result<(), String> {
-        if self.room_id().is_some_and(|id| !valid_token(id)) {
-            return Err("Invalid roomId".into());
+    pub fn room_ids(&self) -> &[String] {
+        match self {
+            Self::Space {} => &[],
+            Self::Room { room_id } => std::slice::from_ref(room_id),
+            Self::Rooms { room_ids } => room_ids,
         }
-        Ok(())
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::Room { room_id } if !valid_token(room_id) => Err("Invalid roomId".into()),
+            Self::Rooms { room_ids } => canonical_rooms(room_ids).map(|_| ()),
+            _ => Ok(()),
+        }
     }
 }
 fn valid_token(value: &str) -> bool {
@@ -305,6 +331,10 @@ pub struct ResolvedCollection<M = serde_json::Value> {
     pub scope: CollectionScope,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub room_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub room_names: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_room_ids: Vec<String>,
     pub roles: BTreeMap<String, Vec<MemberBinding>>,
     pub members: Vec<M>,
     pub available_devices: Vec<AvailableCollectionDevice>,

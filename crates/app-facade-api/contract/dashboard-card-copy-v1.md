@@ -1,6 +1,6 @@
 # Dashboard card copy
 
-`/app/dashboard/card/copy` is a direct Space-write operation. `cardIds` selects Card, composition or collection IDs. optional `toCanvasId` selects a destination, otherwise each selection stays on its original Canvas.
+`/app/dashboard/card/copy` is a direct Space-write operation. `cardIds` selects Card, combo or collection IDs. optional `toCanvasId` selects a destination, otherwise each selection stays on its original Canvas.
 
 Optional `operationId` contains 1–128 ASCII letters, digits, hyphens or underscores. Reuse the same value and input for a retry; a distinct user copy action uses a new value. The key is local to the authenticated Space and executing backend. Omitting it means a new copy command on every call. Full/Essential preserve the existing `spaceId` and ordered `copied` and `copiedCollections` results. Each copied Scene Card has `sourceCollectionId`, `collectionId` and `canvasId`. A scene-only copy returns an empty `copied` array. Replays retain the same IDs. No legacy field aliases are accepted.
 

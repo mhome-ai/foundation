@@ -1,9 +1,9 @@
 [
   {
-    "target": "/app/dashboard/canvas/composition/command",
+    "target": "/app/dashboard/canvas/collection/command",
     "input": {
       "canvasId": "c",
-      "compositionId": "group",
+      "itemId": "group",
       "action": "setPower",
       "power": true,
       "internal": "secret"
@@ -20,9 +20,9 @@
       }
     },
     "expected": {
-      "event": "dashboard.composition.command",
+      "event": "dashboard.collection.command",
       "canvasId": "c",
-      "compositionId": "group",
+      "itemId": "group",
       "action": "setPower",
       "power": true,
       "outcome": "partial",
