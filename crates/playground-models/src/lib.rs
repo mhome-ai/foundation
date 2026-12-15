@@ -1137,6 +1137,7 @@ pub fn project_discovery(
         ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
+        | "state.smokeDetectorSetting"
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute" => Ok(object_map(
             json!({"supportedStates":["alarmSeverity","faultState","serviceState","testState","testResult","muteState","sensitivity"],"availableSensitivities":["low","standard","high"],"availableMuteStates":["muted","unmuted"]}),
@@ -3345,7 +3346,11 @@ mod tests {
             &object_map(json!({"sensitivity":"high"})).unwrap(),
         )
         .unwrap();
-        let facts = project_discovery(model, &attrs, "state.smokeDetector", "$f1").unwrap();
+        let facts = project_discovery(model, &attrs, "state.smokeDetectorSetting", "$f1").unwrap();
+        assert_eq!(
+            project_state(model, &attrs, "data.smokeDetectorAttributes").unwrap(),
+            facts
+        );
         assert!(facts["supportedStates"]
             .as_array()
             .unwrap()
