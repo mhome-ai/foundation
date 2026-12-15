@@ -10,7 +10,6 @@ fn published_collection_corpus_exercises_the_command_contract() {
         serde_json::from_value::<CollectionCommandInput>(command.clone()).unwrap();
     }
     assert!(
-        serde_json::from_value::<CollectionCommandInput>(corpus["invalidCommand"].clone())
-            .is_err()
+        serde_json::from_value::<CollectionCommandInput>(corpus["invalidCommand"].clone()).is_err()
     );
 }
