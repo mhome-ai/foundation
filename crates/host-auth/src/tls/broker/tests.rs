@@ -131,6 +131,45 @@ async fn silent_peer_expires_without_blocking_another_signing_request() {
     broker.shutdown().await.unwrap();
 }
 
+#[cfg(windows)]
+#[tokio::test]
+async fn windows_broker_waits_for_delayed_fragments_but_rejects_a_short_reply() {
+    let dir = directory();
+    let path = dir.path().join("s");
+    let (_lease, mut listener) = windows::Listener::bind(&path).unwrap();
+    for complete in [true, false] {
+        let endpoint = path.clone();
+        let request = tokio::task::spawn_blocking(move || {
+            windows::request(&endpoint, &[7; 32], Instant::now() + TIMEOUT)
+        });
+        let mut pipe = listener.accept().await.unwrap().unwrap();
+        let mut frame = [0; 34];
+        pipe.read_exact(&mut frame).await.unwrap();
+        assert_eq!(&frame[..2], &[VERSION, 32]);
+        assert_eq!(&frame[2..], &[7; 32]);
+
+        // Exercise an empty, still connected pipe both before and during
+        // the fixed-length reply. No second signing request is necessary.
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        pipe.write_all(&[1; 19]).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        if complete {
+            pipe.write_all(&[2; 45]).await.unwrap();
+            let reply = request.await.unwrap().unwrap();
+            assert_eq!(&reply[..19], &[1; 19]);
+            assert_eq!(&reply[19..], &[2; 45]);
+        } else {
+            drop(pipe);
+            let error = tokio::time::timeout(Duration::from_secs(2), request)
+                .await
+                .expect("a disconnected pipe must not wait until the signing deadline")
+                .unwrap()
+                .unwrap_err();
+            assert_ne!(error.to_string(), "Host signing broker timed out");
+        }
+    }
+}
+
 #[tokio::test]
 async fn stalled_broker_response_is_bounded_without_an_async_runtime_in_the_client() {
     let dir = directory();

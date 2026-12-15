@@ -6,7 +6,7 @@ use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{File, OpenOptions},
-    io::{self, Read, Write},
+    io::{self, Write},
     os::windows::{ffi::OsStrExt, fs::OpenOptionsExt, io::AsRawHandle},
     path::Path,
     ptr,
@@ -15,7 +15,7 @@ use std::{
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use windows_sys::Win32::{
     Foundation::{ERROR_NO_DATA, ERROR_PIPE_BUSY},
-    Storage::FileSystem::SECURITY_IDENTIFICATION,
+    Storage::FileSystem::{ReadFile, SECURITY_IDENTIFICATION},
     System::{Pipes::*, RemoteDesktop::ProcessIdToSessionId, Threading::GetCurrentProcessId},
 };
 
@@ -149,12 +149,31 @@ pub(super) fn request(path: &Path, hash: &[u8], deadline: Instant) -> Result<[u8
     let mut raw = [0; 64];
     let mut read = 0;
     while read < raw.len() {
-        match stream.read(&mut raw[read..]) {
-            Ok(0) => anyhow::bail!("Host signing broker closed"),
-            Ok(n) => read += n,
-            Err(e) if e.raw_os_error() == Some(ERROR_NO_DATA as i32) => wait()?,
-            Err(e) => return Err(e.into()),
+        // File::read maps both ERROR_NO_DATA and ERROR_BROKEN_PIPE to EOF.
+        // Only the former means this PIPE_NOWAIT client should keep waiting.
+        let mut received = 0;
+        let remaining = &mut raw[read..];
+        // SAFETY: this is a synchronous handle. The output slice (at most 64
+        // bytes) and byte count stay writable for the duration of ReadFile.
+        let ok = unsafe {
+            ReadFile(
+                stream.as_raw_handle(),
+                remaining.as_mut_ptr(),
+                remaining.len() as u32,
+                &mut received,
+                ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() == Some(ERROR_NO_DATA as i32) {
+                wait()?;
+                continue;
+            }
+            return Err(error).context("Host signing broker read failed");
         }
+        ensure!(received != 0, "Host signing broker closed");
+        read += received as usize;
     }
     ensure!(Instant::now() < deadline, "Host signing broker timed out");
     Ok(raw)
