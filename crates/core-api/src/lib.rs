@@ -1,6 +1,7 @@
 #![allow(clippy::derivable_impls, clippy::should_implement_trait)]
 
 pub mod client_identity;
+pub mod client_object_id;
 mod delivery;
 pub mod execution_budget;
 pub mod extension_preview;

@@ -104,7 +104,7 @@ impl AuthenticatedClient {
     }
 }
 
-fn valid_id(value: &str) -> bool {
+pub(crate) fn valid_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 256
         && value.trim() == value

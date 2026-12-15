@@ -1,7 +1,11 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.93.0",
+  "contractVersion": "1.94.0",
   "protocols": {
+    "clientObjectId": {
+      "contract": "contract/client-object-id-v1.md",
+      "fixtures": "fixtures/client-object-id.conformance.json"
+    },
     "onboardTransport": {
       "contract": "contract/onboard-transport-v1.md",
       "openTarget": "/onboard/ble/open",

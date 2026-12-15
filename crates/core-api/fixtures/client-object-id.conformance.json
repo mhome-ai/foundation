@@ -1,0 +1,300 @@
+{
+  "valid": [
+    {
+      "kind": "app",
+      "tenant": "T",
+      "subject": "甲",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000015400000003e794b20000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I"
+    },
+    {
+      "kind": "app",
+      "tenant": "T",
+      "subject": "乙",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000015400000003e4b9990000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:ZUAjEpgHDq-YrYH4dbRW0SCuuCKLWqjoLj3DMSq4wE4"
+    },
+    {
+      "kind": "app",
+      "tenant": "X",
+      "subject": "甲",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000015800000003e794b20000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:EfK29CABXV8zdwCaJiyn8_9JTIKZ_tv0Ym_loK1apCY"
+    },
+    {
+      "kind": "app",
+      "tenant": "t",
+      "subject": "甲",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000017400000003e794b20000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:tr4UohtV101wtbG6gtfDruXJst1mFgzRudqw7wN1QUk"
+    },
+    {
+      "kind": "app",
+      "tenant": "甲",
+      "subject": "T",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000003e794b200000001540000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:VCJB8U2g9C0nw1fIhzzAFBtXrsvjlu4P_6w6fpbr-po"
+    },
+    {
+      "kind": "app",
+      "tenant": "ab",
+      "subject": "c",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000002616200000001630000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:wsxM8FzdOfAX0usfPvn8aboQR3nnutoCyBxJrLqBd5A"
+    },
+    {
+      "kind": "app",
+      "tenant": "a",
+      "subject": "bc",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000001610000000262630000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:B2jhtuTAplaQfdIGVN-r3XDSjlCSkH06MbBpcR782x0"
+    },
+    {
+      "kind": "app",
+      "tenant": "a:b",
+      "subject": "c",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000003613a6200000001630000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:6qZgxc_d9isflfi3EvcnOfVT9-kHexjTkB662KoDO-w"
+    },
+    {
+      "kind": "app",
+      "tenant": "a",
+      "subject": "b:c",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000016100000003623a630000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:uuVj0anth2bIqohiFflKjggMwl9PCPs-O-AVphv6xjU"
+    },
+    {
+      "kind": "app",
+      "tenant": "🌐",
+      "subject": "é",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000004f09f8c900000000365cc810000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:lWO-JY8yJ3UMdzA9MgdJlPHET3tBanaUt0n3sd2Ispg"
+    },
+    {
+      "kind": "app",
+      "tenant": "🌐",
+      "subject": "é",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f76310000000361707000000004f09f8c9000000002c3a90000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:I-dHBF8jBU1XVjH0taawGnzCQzu0MQqKAKQPAZ3MO14"
+    },
+    {
+      "kind": "app",
+      "tenant": "T",
+      "subject": "甲",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27016",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000015400000003e794b20000002463386237613330312d336238302d346266302d383032332d353636306661643237303136",
+      "id": "ac:XMlFMONCB-6BsoIGeUNskb8yZwIxNTPG51TdILRk778"
+    },
+    {
+      "kind": "app",
+      "tenant": "T",
+      "subject": "🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱",
+      "target": "c8b7a301-3b80-4bf0-8023-5660fad27015",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000003617070000000015400000100f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b1f09f90b10000002463386237613330312d336238302d346266302d383032332d353636306661643237303135",
+      "id": "ac:Bb7f1mYw1FMy388OIRUjhyHTO7Zqxr-GUF0Ghvrlj1o"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d31000000186d3a703a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:5JVRlOdfdpDym5ICwobL8oUzfOcU3fjFf5cbVeVPr0w"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90:Y2hhdA:dG9waWM",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d31000000186d3a703a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:5JVRlOdfdpDym5ICwobL8oUzfOcU3fjFf5cbVeVPr0w"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90:Y2hhdA:dG9waWMy",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d31000000186d3a703a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:5JVRlOdfdpDym5ICwobL8oUzfOcU3fjFf5cbVeVPr0w"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90Mg:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d310000001a6d3a703a74656c656772616d3a596d39304d673a593268686441",
+      "id": "mc:46abhrMsZeauJtEb0EwkVhdw1Ot3TDWcJELJ2G7FU0o"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90:Y2hhdDI",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d31000000196d3a703a74656c656772616d3a596d39303a59326868644449",
+      "id": "mc:cSvc6S3NjwxML83ewXAAZ4jQHKVkWzOoxqH_WQ5kriY"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:p:feishu:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d31000000166d3a703a6665697368753a596d39303a593268686441",
+      "id": "mc:yDX1bjqtlaq-r9xf0am3Rha1Fidt4bMyOWJJfGtlLtA"
+    },
+    {
+      "kind": "personal",
+      "tenant": "X",
+      "subject": "ref-1",
+      "target": "m:p:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000158000000057265662d31000000186d3a703a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:1s4ZHssjMVFzTf-wH3zomfGADEeodGQO_TZYhhkcOC0"
+    },
+    {
+      "kind": "personal",
+      "tenant": "T",
+      "subject": "ref-2",
+      "target": "m:p:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f763100000008706572736f6e616c0000000154000000057265662d32000000186d3a703a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:Ih486pOj3q89oqHWL6KSDzUNGsMxoz8X7vZvg5ocUTQ"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d31000000186d3a673a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:bKjY4MPKgnwZBzWP40LlzZJJhL-GsPMYkm53deBtMx0"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90:Y2hhdA:dG9waWM",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d31000000186d3a673a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:bKjY4MPKgnwZBzWP40LlzZJJhL-GsPMYkm53deBtMx0"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90:Y2hhdA:dG9waWMy",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d31000000186d3a673a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:bKjY4MPKgnwZBzWP40LlzZJJhL-GsPMYkm53deBtMx0"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90Mg:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d310000001a6d3a673a74656c656772616d3a596d39304d673a593268686441",
+      "id": "mc:mUF3_Gv4tQ4JJP0o7dHvjO0vWplRIflA4gElbn3W83k"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90:Y2hhdDI",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d31000000196d3a673a74656c656772616d3a596d39303a59326868644449",
+      "id": "mc:U7t2NpXaDLco57WbApN3waExhcV5kRh9PmbL90rBLaA"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-1",
+      "target": "m:g:feishu:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d31000000166d3a673a6665697368753a596d39303a593268686441",
+      "id": "mc:Zb-Av0_ggL_Mtrkt0CC8hw2T12txF7iuZA0P3kVVwRA"
+    },
+    {
+      "kind": "shared",
+      "tenant": "X",
+      "subject": "ref-1",
+      "target": "m:g:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000158000000057265662d31000000186d3a673a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:imJZACTbBarY7XN9js8kyJrU-ZC4yduP2KMASDjeitU"
+    },
+    {
+      "kind": "shared",
+      "tenant": "T",
+      "subject": "ref-2",
+      "target": "m:g:telegram:Ym90:Y2hhdA",
+      "frameHex": "000000156d656f776c696e6b2f636c69656e742d69642f7631000000067368617265640000000154000000057265662d32000000186d3a673a74656c656772616d3a596d39303a593268686441",
+      "id": "mc:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8"
+    }
+  ],
+  "invalidParts": [
+    "🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱🐱x",
+    "",
+    " ",
+    " x",
+    "x ",
+    "x\u0000y",
+    "xy",
+    " x",
+    "x　",
+    "x",
+    "x ",
+    "x\n"
+  ],
+  "invalidInstallations": [
+    "",
+    "C8B7A301-3B80-4BF0-8023-5660FAD27015",
+    "c8b7a3013b804bf080235660fad27015",
+    "c8b7a301-3b80-1bf0-8023-5660fad27015",
+    "c8b7a301-3b80-4bf0-c023-5660fad27015",
+    "c8b7a301-3b80-4bf0-8023-5660fad27015 ",
+    "c8b7a301-3b80-4bf0-8023-5660fad27015\n",
+    "a:c8b7a301-3b80-4bf0-8023-5660fad27015",
+    "{c8b7a301-3b80-4bf0-8023-5660fad27015}",
+    "c8b7a301-3b80-4bf0-8023-5660fad2701z",
+    "00000000-0000-0000-0000-000000000000",
+    "C:peer:socket"
+  ],
+  "invalidRecipients": [
+    "m:p:telegram:Ym90:wqB4",
+    "m:p:telegram:Ym90:YQBi",
+    "m:p:telegram:Ym90:Y2hhdA:wqB4",
+    "",
+    "a:device",
+    "n:camera:bm9kZTox",
+    "m:p:telegram:Ym90:Y2hhdA:",
+    "m:p:telegram:Ym90:Y2hhdA=",
+    "m:p:telegram::Y2hhdA",
+    "m:p:"
+  ],
+  "invalidIds": [
+    "",
+    "ac:",
+    "mc:",
+    "a:device",
+    "a:current",
+    "a:space",
+    "m:p:telegram:Ym90:Y2hhdA",
+    "m:g:telegram:Ym90:Y2hhdA",
+    "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I=",
+    "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5",
+    "ac:+fOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
+    "ac:/fOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
+    "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5B",
+    "AC:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
+    "ac:v2:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
+    "mc:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8=",
+    "mc:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec",
+    "mc:+5jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8",
+    "mc:/5jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8",
+    "mc:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8BzxecB",
+    "MC:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8",
+    "mc:v2:15jdEpKwGdsIFy9_uGrWptYpDCKt-UJNznYf8Bzxec8"
+  ]
+}
