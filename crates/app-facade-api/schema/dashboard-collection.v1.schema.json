@@ -9,7 +9,7 @@
         "blueprintId",
         "inputs"
       ],
-      "description": "Normalized Collection Blueprint. Roles must have disjoint entity IDs. PROD requires a new ID for removed or renamed roles, removed patterns, tighter bounds, newly required roles, action additions or retargeting, and controlled-role expansion.",
+      "description": "Normalized Collection Blueprint. Roles must have disjoint Blueprint IDs and total capacity for at least two members. PROD requires a new ID for removed or renamed roles, removed patterns, tighter bounds, newly required roles, action additions or retargeting, and controlled-role expansion.",
       "properties": {
         "blueprintId": {
           "type": "string",
@@ -1620,6 +1620,81 @@
               }
             }
           }
+        }
+      }
+    },
+    "collectionDeviceMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "blueprintId"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_]*$"
+        },
+        "blueprintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
+    "collectionDevice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityId",
+        "name",
+        "matches"
+      ],
+      "properties": {
+        "entityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/collectionDeviceMatch"
+          }
+        }
+      }
+    },
+    "availableCollectionDevice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityId",
+        "name",
+        "matches",
+        "excluded"
+      ],
+      "properties": {
+        "entityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/collectionDeviceMatch"
+          }
+        },
+        "excluded": {
+          "type": "boolean"
         }
       }
     }

@@ -19,28 +19,38 @@ fn view(card: &str, pattern: &str) -> MemberView {
 fn matching_is_full_coverage_unique_and_excludes_business_groups() {
     let lights = template(
         "lights",
-        json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light","basic.device.powerOnOff"]}}),
+        json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}}),
     );
-    let members = vec![view("a", "light"), view("b", "powerOnOff")];
+    let members = vec![view("a", "light"), view("b", "light")];
     let result = match_blueprints(std::slice::from_ref(&lights), &members).unwrap();
     assert_eq!(result.roles["lights"].len(), 2);
     assert_eq!(result.roles["lights"][1].view_id, "view-b");
     assert!(match_blueprints(
         std::slice::from_ref(&lights),
-        &[members.clone(), vec![view("c", "temperature")]].concat()
+        &[members.clone(), vec![view("c", "temp_humi")]].concat()
     )
     .is_none());
     let mut group = members.clone();
     group[0].group = true;
     assert!(match_blueprints(std::slice::from_ref(&lights), &group).is_none());
-    assert!(match_blueprints(&[lights.clone(),template("another",json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light","basic.device.powerOnOff"]}}))],&members).is_none());
+    assert!(match_blueprints(
+        &[
+            lights.clone(),
+            template(
+                "another",
+                json!({"lights":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}})
+            )
+        ],
+        &members
+    )
+    .is_none());
     assert!(match_blueprints(&[lights], &[view("a", "light"), view("a", "light")]).is_none());
 }
 #[test]
 fn overlapping_roles_are_invalid_even_when_cardinality_would_force_assignment() {
     let t = template(
         "overlap",
-        json!({"a":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.light","basic.device.temperature"]},"b":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]}}),
+        json!({"a":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.light","basic.device.temp_humi"]},"b":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]}}),
     );
     assert!(t.validate().is_err());
     assert!(match_blueprints(&[t], &[view("a", "light"), view("b", "light")]).is_none());
@@ -49,7 +59,7 @@ fn overlapping_roles_are_invalid_even_when_cardinality_would_force_assignment() 
 fn occupancy_accepts_presence_or_motion_and_sensors_accept_zero_of_either_measurement() {
     let occupancy = template(
         "light_occupancy",
-        json!({"lights":{"cardinality":{"min":1},"blueprintIds":["basic.device.light","basic.device.powerOnOff"]},"sensors":{"cardinality":{"min":1},"blueprintIds":["basic.device.presence","basic.device.motion"]}}),
+        json!({"lights":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]},"sensors":{"cardinality":{"min":1},"blueprintIds":["basic.device.presence","basic.device.motion"]}}),
     );
     for pattern in ["presence", "motion"] {
         assert!(match_blueprints(
@@ -60,9 +70,10 @@ fn occupancy_accepts_presence_or_motion_and_sensors_accept_zero_of_either_measur
     }
     let sensors = template(
         "temp_humi",
-        json!({"sensors":{"cardinality":{"min":2},"blueprintIds":["basic.device.temperature","basic.device.humidity","basic.device.temp_humi"]}}),
+        json!({"sensors":{"cardinality":{"min":2},"blueprintIds":["basic.device.temp_humi"]}}),
     );
-    for pattern in ["temperature", "humidity", "temp_humi"] {
+    {
+        let pattern = "temp_humi";
         assert!(match_blueprints(
             std::slice::from_ref(&sensors),
             &[view("a", pattern), view("b", pattern)]

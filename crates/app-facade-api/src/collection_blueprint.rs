@@ -99,6 +99,26 @@ impl CollectionBlueprint {
         self.role_index().map(|_| ())
     }
 
+    /// Dynamic collections can bind multiple views of a Card to one or more roles.
+    pub fn ready(&self, roles: &BTreeMap<String, Vec<MemberBinding>>) -> bool {
+        let mut all = HashSet::new();
+        for (role, input) in &self.inputs {
+            let cards: HashSet<_> = roles
+                .get(role)
+                .into_iter()
+                .flatten()
+                .map(|b| &b.card_id)
+                .collect();
+            if cards.len() < input.cardinality.min
+                || input.cardinality.max.is_some_and(|m| cards.len() > m)
+            {
+                return false;
+            }
+            all.extend(cards);
+        }
+        all.len() >= 2
+    }
+
     pub fn role_index(&self) -> Result<HashMap<&str, &str>, String> {
         let mut index = HashMap::new();
         let mut actions = HashSet::new();
@@ -141,6 +161,15 @@ impl CollectionBlueprint {
         }
         if !required {
             return Err("Combo needs a required role".into());
+        }
+        if self
+            .inputs
+            .values()
+            .map(|i| i.cardinality.max.unwrap_or(2).min(2))
+            .sum::<usize>()
+            < 2
+        {
+            return Err("Collection must support at least two members".into());
         }
         Ok(index)
     }

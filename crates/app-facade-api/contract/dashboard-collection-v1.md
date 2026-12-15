@@ -34,17 +34,17 @@ fused groups and ready dynamic scene cards (never changes Canvas revision):
 - `{canvasId, itemId, action: "setCoverPosition", position: number}`: finite 0..100 inclusive.
 - `{canvasId, itemId, action: "turnOffClimate"}`: no other payload fields.
 
-Cover commands require primary pattern `basic.device.cover` and `coverControl`;
+Cover commands require bound pattern `basic.device.cover` and `coverControl`;
 known `supportedCommands` exclusions are skipped. Position uses `opening`, or
 `tiltOpening` only when opening is absent and tilt is supported. Explicitly
 unsupported settings skip; absent attributes default to opening. Known min/max
 opening limits clamp each target independently. Travel `position` is never used.
-Thermostats (including `thermostat_fan`) send `setThermostatMode {hvacMode:"off"}`,
+Thermostats send `setThermostatMode {hvacMode:"off"}`,
 respecting known `supportedSettings` and `selectableHvacModes`. This changes HVAC
 only, matching the single-device HVAC control; it does not force an independent
 fan mode or shared setpoint. Standalone fans send `setFan {mode:"off"}` only when
 selectable, else `{speed:0}` only when writable speed is explicitly advertised;
-otherwise skip. Only supported primary patterns participate. Unsupported and
+otherwise skip. Only supported bound patterns participate. Unsupported and
 duplicate targets retain explicit member-scoped reasons. Immutable attributes come
 from the Twin. Mutable attributes use the provider data reader. An unreadable
 declared attribute prevents dispatch to that member. Temperature bounds support
@@ -185,10 +185,11 @@ other roots. Update takes collectionId and optional title/scope/excludeEntityIds
 empty title clears it. Delete removes only the layout item, never Card rows.
 
 Membership is resolved on live reads from ordinary logical devices, using their
-canonical primary Blueprint view. Only eligible role patterns enter the panel;
+surviving display Blueprint views in the authoritative owner catalog. Only eligible role patterns enter the panel;
 unrelated devices do not prevent recommendations. Exclusions are entity IDs.
-Role minima/maxima and full unique role assignment apply to included eligible
-devices; finite maxima do not silently discard arbitrary devices. Recommendations
+Readiness requires at least two distinct included entities globally. Each role counts
+distinct included entities across its bound views for both bounds. No eligible
+view may be dropped to satisfy a maximum. In particular, finite maxima do not silently discard arbitrary devices. Recommendations
 are sorted by room order and Blueprint rank/ID, then whole-Space rank/ID. Optional
 canvasId marks an existing blueprintId/scope pair as alreadyOnCanvas.
 
@@ -196,8 +197,18 @@ canvasId marks an existing blueprintId/scope pair as alreadyOnCanvas.
 ready/insufficient/unavailable, blueprintId, scope, optional roomName, roomNames or missingRoomIds, role bindings,
 synthetic member Card definitions, availableDevices (including excluded devices),
 and an unavailable problem when applicable. Synthetic Card IDs are
-`collection-member::<collectionId>::<entityId>`; view ID is `primary`, with ordinary
+`collection-member::<collectionId>::<entityId>`; each view ID is its Blueprint ID, with ordinary
 entity meta and Twin source. They are not top-level canvas.cards or persisted.
+Each recommendation and available device contains `entityId`, `name` and a
+nonempty `matches` array of `{role, blueprintId}` pairs, unique by Blueprint ID
+and sorted by ascending rank then Blueprint ID. Available devices also include
+`excluded`. Each included entity produces one Card with just those views in order.
+The first determines `primaryViewId`. Every match binds its exact `{cardId, viewId}`
+in the corresponding role. Dynamic commands select one bound view per entity in
+the controlled role, preferring thermostat over fan for climate off, then catalog
+order. Receipts identify each bound view, including skipped redundant bindings
+(`redundant_binding`). No additional command is issued for those bindings.
+
 A missing single room reports unavailable / Room no longer exists; catalog/read failures
 remain local to that panel and do not mutate saved geometry. Authority failures
 remain request errors. Insufficient members retain their projections and editor
@@ -220,7 +231,7 @@ content response with a collectionId warning. Ready scenes remain controllable
 over surviving members. A plain insufficient result produces no warning.
 
 Collection command dispatch reuses collection/command, Space write admission,
-per-member authorization, primary-pattern command routing, capability checks and
+per-member authorization, bound-view command routing, capability checks and
 (entityId, command) deduplication. It requires a ready live binding and never
 changes Canvas revision. Grid presentation, internal combo layout and
 Split reject collections. Root drag/resize/organize, copy with a fresh collection
@@ -243,8 +254,10 @@ mean a dynamic scoped Scene Card. Ready commands address either kind by `itemId`
 Old Blueprint metadata kinds and IDs are not compatibility aliases. Source
 renaming does not publish the catalog or migrate saved runtime layouts/caches.
 
-Collection inputs are disjoint sets of active entity Blueprint IDs. Each member
-has one role, and competing full matches are rejected. Collections cannot nest.
+Collection inputs are disjoint sets of active entity Blueprint IDs. Each Blueprint ID
+has one role. An entity may participate in several roles through different views.
+Combined role capacity must allow two members. Static Combo uses primary views
+only and rejects competing full assignments of two or more Cards. Collections cannot nest.
 Optional `controls: [{action: setPower, role: lamps}]` binds each platform action
 at most once to an existing input. An absent list grants no actions. Roles below
 are examples from the official catalog. Both static and dynamic dispatch consult

@@ -280,11 +280,39 @@ impl<'de> Deserialize<'de> for DeleteCollectionInput {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
+pub struct CollectionDeviceMatch {
+    pub role: String,
+    pub blueprint_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CollectionDevice {
     pub entity_id: String,
     pub name: String,
-    pub primary_pattern: String,
-    pub role: String,
+    /// Eligible display views in catalog (rank, blueprint ID) order.
+    #[serde(deserialize_with = "device_matches")]
+    pub matches: Vec<CollectionDeviceMatch>,
+}
+
+fn device_matches<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<CollectionDeviceMatch>, D::Error> {
+    let rows = Vec::<CollectionDeviceMatch>::deserialize(d)?;
+    let mut seen = BTreeSet::new();
+    if rows.is_empty()
+        || rows.iter().any(|m| {
+            m.role.is_empty()
+                || !valid_blueprint_id(&m.blueprint_id)
+                || !seen.insert(&m.blueprint_id)
+        })
+    {
+        return Err(serde::de::Error::custom(
+            "Expected distinct entity Blueprint matches",
+        ));
+    }
+    Ok(rows)
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -283,5 +283,24 @@
         ]
       }
     ]
+  },
+  "multiViewDevice": {
+    "entityId": "sensor-1",
+    "name": "Hall",
+    "matches": [
+      {
+        "role": "lights",
+        "blueprintId": "basic.device.light"
+      },
+      {
+        "role": "sensors",
+        "blueprintId": "basic.device.presence"
+      },
+      {
+        "role": "sensors",
+        "blueprintId": "basic.device.motion"
+      }
+    ],
+    "excluded": false
   }
 }
