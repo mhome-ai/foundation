@@ -224,6 +224,7 @@ No public HTTP/IPC route is registered by this table.
 | `authority.challenge` / `{proof}` | `authority.possession` / `{proof}` | Cloud challenge -> product root signer; product proof -> Cloud redemption |
 | `control.authorize` / `{proof}` | `control.authorized` / `{access}` | Cloud ControlGrant -> actual Client-session authorization |
 | `start` / `{plan,authorizationProof}` | `status` / `{status}` after durable acceptance | Authorized Client -> common engine; never directly to roles |
+| `wifi.input` / `{operationId,hubPublicPoint,hostPublicPoint,ssid,password}` | `status` / `{status}` | Current Client over protected Wi-Fi setup BLE to the firmware network owner |
 | `status.get` / `{operationId}` | `status` / `{status}`, or `empty` / `{}` | Authorized Client -> saved operation reader |
 | `result.get` / `{}` | `result` / `{onboarding:OperationResult}` | Only the authenticated selected Hub for its exact saved Plan, read-only |
 | `hub.authorize` / `{proof}` | `ok` / `{}` | Actual selected Hub key -> device control gate |
@@ -247,8 +248,40 @@ Before authorization only describe/trust/authorization.begin/authority.challenge
 and the appropriate authorize request are available. Mode 1/2 Clients cannot call
 Wave role messages. Mode 3 Hub cannot call user Start or choose a Plan. All grants
 and actual state/time/window/phase checks still apply after envelope validation.
-Wi-Fi user-input messages are frozen with the real network owner in M3 before
-exposing that additional capability; this M1 grammar exposes no Wi-Fi handler.
+## Initial Wi-Fi input
+
+Only the physical Wi-Fi setup BLE carrier (local or Relay) for a product-owned,
+LAN + BLE product may request this input. Public reads, ordinary LAN, pure BLE,
+Hub control and observation can never submit it. The device must have an
+eligible unconfigured network owner. A Host creating its first Hub needs its
+own separately authorized network permit and cannot use this join-Hub input.
+
+On successful continue-authorized Start, first persist the original pending
+network action with `needsInput` and reason `wifi_input_required`. Consume
+the physical window. Start consumes continue access, leaving observation
+and **one** input on this same authenticated session, fenced to this
+dispatch, unchanged Plan and the earlier of both expiries. Starting a new
+authorization, closing the session or restarting discards the input permission.
+An explicit retry uses fresh continue authority and the original Plan. Do
+not reopen initial pairing, replay a password or change carrier on ambiguity.
+
+The strict `wifi.input` body uses the exact saved operationId. Both public
+points are 65-byte uncompressed P-256 in lowercase hexadecimal. The Client
+obtains them from the selected authenticated Hub identity. Check the Hub
+thumbprint against the approved Plan. The Host point pins the TLS endpoint
+but never substitutes for the signed Hub proof. SSID is 1..32 UTF-8 bytes,
+password is 0..63 UTF-8 bytes, both NUL-free, without normalization or trimming.
+The firmware enforces supported network security and credential rules. Never
+log, echo, persist in the journal, or forward these credentials outside the
+protected channel and the actual firmware network owner. Clear temporary copies.
+
+Consume the permission before dispatch. Return the actual current Status,
+including running while the independent worker is active. Recheck eligibility,
+clock and deadline before effects. If dispatch fails or the trial fails, require
+explicit retry. An unknown commit requires reconciliation. After commit, retire
+the setup carrier and use the existing LAN attachment for this exact operation.
+A lost input reply never authorizes another trial. A successful transport ACK
+does not settle the operation. This wire body is not an additional App Facade.
 
 ## Wave admission possession and durable receipt
 

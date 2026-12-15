@@ -3,6 +3,45 @@
   "$id": "https://schemas.mhome.ai/onboard/v1",
   "title": "MeowLink product onboarding v1",
   "$defs": {
+    "wifiInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "hubPublicPoint",
+        "hostPublicPoint",
+        "ssid",
+        "password"
+      ],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "hubPublicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        },
+        "hostPublicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        },
+        "ssid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\u0000]*(?![\\s\\S])",
+          "description": "Also enforce the byte limit on decoded UTF-8."
+        },
+        "password": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 63,
+          "pattern": "^[^\\u0000]*(?![\\s\\S])",
+          "description": "Also enforce the byte limit on decoded UTF-8."
+        }
+      }
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,

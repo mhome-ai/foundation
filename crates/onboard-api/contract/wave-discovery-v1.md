@@ -61,7 +61,11 @@ observations and transport locators are not serializable as Add hints.
   actual firmware permission for a first trial on an unconfigured network.
   Recheck these facts before the trial. Offline, deleted grant and failed LAN
   discovery do not imply eligibility. After commit stop Wi-Fi setup advertising
-  and use the authenticated same-operation LAN handoff.
+  and use the authenticated same-operation LAN handoff. After authorized Start
+  consumes the physical window, an interrupted, still unconfigured network
+  action can advertise this same purpose for saved-operation control only.
+  Require the original Plan and fresh continue authority for another trial.
+  Never reopen initial pairing or accept a new Plan through that advertisement.
 * Pure BLE uses owner `none`, BLE and no LAN. Advertise onboarding for a
   trusted local window, then only as needed to finish or resume that operation.
   Enable operating discovery for the authorized operating proof and normal
