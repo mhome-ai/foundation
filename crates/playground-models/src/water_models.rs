@@ -38,7 +38,11 @@ pub fn defaults(m: &str) -> Map<String, Value> {
 fn metadata(m: &str, a: &Map<String, Value>) -> Result<Value> {
     Ok(match m {
         VALVE_V1 => {
-            json!({"supportedCommands":["open","close","stop"],"canSetPosition":true,"canGetPosition":true,"canGetFaults":true})
+            json!({
+                "supportedCommands": ["open", "close", "stop"],
+                "supportedStates": ["position", "faults"],
+                "supportedSettings": ["position"]
+            })
         }
         PUMP_V1 => {
             json!({"supportedStates":["state","speed","effectiveOperationMode","effectiveControlMode","operationMode","controlMode","level"],"supportedSettings":["operationMode","controlMode","level"],"operatingStates":["running","stopped"],"reportableOperationModes":["normal","minimum","maximum","local"],"selectableOperationModes":["normal","minimum","maximum"],"reportableControlModes":["constantPressure","constantSpeed","auto"],"selectableControlModes":["constantPressure","constantSpeed","auto"]})
@@ -327,6 +331,21 @@ fn validate_feedback(m: &str, meta: &Value, r: &Map<String, Value>) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn valve_discovery_only_exposes_simulated_controls_and_feedback() {
+        let attrs = defaults(VALVE_V1);
+        let observed = state(VALVE_V1, &attrs, "state.valve").unwrap();
+        let facts = discovery(VALVE_V1, &attrs, "data.valveAttributes").unwrap();
+        assert_eq!(facts["supportedStates"], json!(["position", "faults"]));
+        assert_eq!(facts["supportedSettings"], json!(["position"]));
+        for field in facts["supportedStates"].as_array().unwrap() {
+            assert!(observed.contains_key(field.as_str().unwrap()));
+        }
+        assert!(!capabilities(VALVE_V1)
+            .iter()
+            .any(|c| c.ends_with(".valveSetting")));
+    }
+
     #[test]
     fn commands_preserve_measured_feedback_and_reject_partial_changes() {
         let mut valve = defaults(VALVE_V1);
