@@ -173,9 +173,9 @@ pub struct ModelImportChunkResponse {
 /// Core-owned reference audio source supplied transiently to prepare or lazily
 /// regenerate a stateless LLM Node's `.safetensors` voice feature cache.
 ///
-/// MeowCore remains the sole owner of `VoiceProfile` identity, consent, Space
-/// scope, and the local-only raw reference recording Artifact; the LLM Node
-/// extracts regenerable acoustic tensors and never persists raw reference audio.
+/// MeowCore remains the sole owner of Person/voice identity, consent, Space
+/// scope, model voice mappings, and the local-only raw reference recording Artifact;
+/// the LLM Node extracts regenerable acoustic tensors and never persists raw reference audio.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsVoiceEnrollmentSource {

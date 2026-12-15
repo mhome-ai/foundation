@@ -240,8 +240,6 @@ its downstream producers, transports or consumers.
 
 `node::contracts::llm` also defines stateless voice-cloning cache operations
 (`/llm/tts/voice/prepare`, `/llm/tts/voice/purge`) and optional `cloneSource`
-regeneration inputs on `/llm/tts`. MeowCore owns `VoiceProfile` identity, Space
-authority, consent, speaker bindings and local-only raw reference audio Artifacts;
-LLM Nodes cache regenerable acoustic feature tensors only. `node::contracts::agent_gateway::ReplyRequest`
-additively supports ordered `sequence` and `isFinal` fields for multi-segment
-audio reply delivery while defaulting omitted fields to single-shot (`0`, `true`).
+regeneration inputs on `/llm/tts`. MeowCore owns Person/voice identity, Space
+authority, consent, model voice mappings and local-only raw reference audio Artifacts;
+LLM Nodes cache regenerable acoustic feature tensors only.
