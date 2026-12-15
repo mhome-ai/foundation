@@ -1139,7 +1139,7 @@ pub fn project_discovery(
         "state.smokeDetector"
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute" => Ok(object_map(
-            json!({"supportedStates":["alarmSeverity","faultState","serviceState","testState","testResult","muteState"],"availableSensitivities":["low","standard","high"],"availableMuteStates":["muted","unmuted"]}),
+            json!({"supportedStates":["alarmSeverity","faultState","serviceState","testState","testResult","muteState","sensitivity"],"availableSensitivities":["low","standard","high"],"availableMuteStates":["muted","unmuted"]}),
         )?),
         "state.carbonMonoxideDetector" | "command.setCarbonMonoxideDetectorMute" => Ok(object_map(
             json!({"supportedStates":["concentration","concentrationState","alarmState","alarmSeverity","faultState","serviceState","testState","testResult","muteState"],"concentrationStates":["low","medium","high","critical"],"availableMuteStates":["muted","unmuted"]}),
@@ -3345,6 +3345,11 @@ mod tests {
             &object_map(json!({"sensitivity":"high"})).unwrap(),
         )
         .unwrap();
+        let facts = project_discovery(model, &attrs, "state.smokeDetector", "$f1").unwrap();
+        assert!(facts["supportedStates"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("sensitivity")));
         assert_eq!(
             project_state(model, &attrs, "state.smokeDetectorSetting").unwrap()["sensitivity"],
             "high"

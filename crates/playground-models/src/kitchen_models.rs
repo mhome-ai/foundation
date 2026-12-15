@@ -49,7 +49,7 @@ pub fn defaults(m: &str) -> Map<String, Value> {
         DISHWASHER_V1 => (
             json!({"state":"idle","activeProgram":null,"phase":null,"remainingTime":duration(0.0),"progress":0}),
             json!({"program":"eco"}),
-            json!({"supportedStates":["activeProgram","phase","remainingTime","progress"],"supportedCommands":["start","pause","resume","stop"],"operatingStates":["idle","running","paused","stopped","completed","error"],"phaseStates":["prewash","wash","rinse","dry"],"reportablePrograms":["eco","normal","quick"],"selectablePrograms":["eco","normal"],"startablePrograms":["eco","normal"]}),
+            json!({"supportedStates":["activeProgram","phase","remainingTime","progress","program"],"supportedSettings":["program"],"supportedCommands":["start","pause","resume","stop"],"operatingStates":["idle","running","paused","stopped","completed","error"],"phaseStates":["prewash","wash","rinse","dry"],"reportablePrograms":["eco","normal","quick"],"selectablePrograms":["eco","normal"],"startablePrograms":["eco","normal"]}),
         ),
         REFRIGERATOR_V1 => (
             json!({"temperature":temperature(4.0,"C")}),
@@ -516,6 +516,13 @@ mod tests {
     #[test]
     fn completion_is_an_observation_and_feeding_does_not_silently_complete() {
         let mut a = defaults(DISHWASHER_V1);
+        assert_eq!(a["metadata"]["supportedSettings"], json!(["program"]));
+        for field in ["activeProgram", "program"] {
+            assert!(a["metadata"]["supportedStates"]
+                .as_array()
+                .unwrap()
+                .contains(&json!(field)));
+        }
         command(
             DISHWASHER_V1,
             &mut a,
