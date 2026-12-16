@@ -292,3 +292,34 @@ fn local_group_settings_require_the_original_client_and_an_explicit_apply_outcom
         assert_eq!(serde_json::to_value(parsed).unwrap(), receipt);
     }
 }
+
+#[test]
+fn local_lookup_uses_only_core_members_and_never_accepts_a_forged_scope() {
+    use core_api::messaging::HostMessagingClientQuery;
+    let id = original(true);
+    let mut request = HostMessagingClientQuery {
+        tenant_id: "T".into(),
+        space_id: "H".into(),
+        member_ids: vec!["U".into()],
+        query: query(&[&id], &["U"], true),
+    };
+    request
+        .validate_results(&[result(true), result(false)])
+        .unwrap();
+    assert!(request.validate_results(&[]).is_err());
+    let mut json = serde_json::to_value(&request).unwrap();
+    json["payload"] = json!("private");
+    assert!(serde_json::from_value::<HostMessagingClientQuery>(json).is_err());
+    request.member_ids.push("U".into());
+    assert!(request.validate().is_err());
+    request.member_ids.clear();
+    assert!(request.validate().is_err());
+    request.query.user_ids.clear();
+    request.validate().unwrap();
+    assert!(request.validate_results(&[result(true)]).is_err());
+    request
+        .validate_results(&[MessagingClientResult::NotFound { client_id: id }])
+        .unwrap();
+    request.space_id.clear();
+    assert!(request.validate().is_err());
+}

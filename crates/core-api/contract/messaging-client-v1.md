@@ -65,6 +65,21 @@ rules independently of provider storage or transport. The default tenant is T,
 the original relationship is ref-1, and a rebound uses ref-2. A revoked or
 unserved relationship is absent from the authorized selection.
 
+## Host and cloud discovery (external protocol 29)
+
+The local `messagingClientsRequested` event requires a response. The Core sends
+`HostMessagingClientQuery` with `tenantId`, `spaceId`, its verified `memberIds`
+and the nested `query`. A local Host reads its own accounts only. A missing
+selection is eligible for delivery. A missing link, revoked ingress or absent
+grant does not authorize a local client and cannot redirect that ID to the cloud.
+The Core validates both the selection and returned owners against its own members.
+
+The authenticated cloud request at `/bridge/messaging/clients/resolve` takes
+only the inner `MessagingClientQuery`. Lion obtains the membership from the
+authenticated Space. Neither request contains message content. Responses are
+arrays of `MessagingClientResult`. A successful empty response is distinct
+from a failed lookup. Neither response registers a new AppClient.
+
 ## Host membership removal
 
 External protocol 27 adds a one-way membership removal notice on the existing

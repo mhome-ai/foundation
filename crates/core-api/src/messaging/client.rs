@@ -21,6 +21,93 @@ pub struct MessagingClientQuery {
     pub include_space: bool,
 }
 
+/// A terminal transition is independent of the current recipient set. Mark the
+/// original request closed before looking up exact provider sessions. Never
+/// attach the question, answer, or user list to this control message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MessagingDialogClose {
+    pub tenant_id: String,
+    pub space_id: String,
+    pub dialog_id: String,
+    pub expires_at: i64,
+}
+
+impl MessagingDialogClose {
+    pub fn validate(&self) -> Result<(), MessagingModelError> {
+        if !valid_id(&self.tenant_id)
+            || !valid_id(&self.space_id)
+            || !valid_id(&self.dialog_id)
+            || self.expires_at <= 0
+        {
+            return Err(MessagingModelError("invalid Messaging dialog closure"));
+        }
+        Ok(())
+    }
+}
+
+/// A concrete dispatch pins both the binding generation and the actual
+/// delivery address (including its lane). Neither can stand for the other.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MessagingEndpoint {
+    pub client_id: String,
+    pub recipient: RecipientId,
+}
+
+/// Private payload of a Host notification/dialog delivery. Never interpreted
+/// by the ordinary conversation event path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MessagingProjection {
+    pub client_id: String,
+    pub space_name: String,
+    pub payload: String,
+}
+
+/// Private Core -> local Host envelope. The Core supplies the complete current
+/// membership of its authenticated Space. Never accept this envelope from a
+/// Facade client or use it to provide membership evidence to the cloud.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct HostMessagingClientQuery {
+    pub tenant_id: String,
+    pub space_id: String,
+    pub member_ids: Vec<String>,
+    pub query: MessagingClientQuery,
+}
+
+impl HostMessagingClientQuery {
+    pub fn validate(&self) -> Result<(), MessagingModelError> {
+        self.query.validate()?;
+        let mut members = HashSet::new();
+        if !valid_id(&self.tenant_id)
+            || !valid_id(&self.space_id)
+            || self
+                .member_ids
+                .iter()
+                .any(|id| !valid_id(id) || !members.insert(id))
+            || self.query.user_ids.iter().any(|id| !members.contains(id))
+        {
+            return Err(MessagingModelError("invalid messaging discovery scope"));
+        }
+        Ok(())
+    }
+
+    pub fn validate_results(
+        &self,
+        results: &[MessagingClientResult],
+    ) -> Result<(), MessagingModelError> {
+        self.validate()?;
+        self.query.validate_results(results)?;
+        let members: HashSet<_> = self.member_ids.iter().collect();
+        if results.iter().any(|result| matches!(result, MessagingClientResult::Personal { user_id, .. } if !members.contains(user_id))) {
+            return Err(MessagingModelError("messaging recipient is outside the source Space"));
+        }
+        Ok(())
+    }
+}
+
 impl MessagingClientQuery {
     pub fn validate(&self) -> Result<(), MessagingModelError> {
         if !self.include_space && self.client_ids.is_empty() && self.user_ids.is_empty() {

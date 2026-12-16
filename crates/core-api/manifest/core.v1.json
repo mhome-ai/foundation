@@ -91,7 +91,12 @@
       "contract": "contract/storage-v1.md"
     },
     "hostDelivery": {
-      "externalProtocolVersion": 28,
+      "externalProtocolVersion": 29,
+      "messagingClientDiscovery": {
+        "kind": "messagingClientsRequested",
+        "expectsResponse": true,
+        "contract": "contract/messaging-client-v1.md"
+      },
       "messagingMembershipRemoval": {
         "kind": "messagingRelationshipsRequested",
         "expectsResponse": false,
