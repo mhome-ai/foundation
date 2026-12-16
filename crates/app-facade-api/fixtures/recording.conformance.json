@@ -1357,7 +1357,7 @@
       "capabilityId": "basic.device.command.setCameraSetting",
       "request": {
         "device": "camera",
-        "monitoringMode": "record only",
+        "monitoringMode": "recordOnly",
         "internal": "private-request",
         "analysisDetail": "high",
         "watchStream": "internal-low",
@@ -1375,7 +1375,7 @@
       "capabilityId": "basic.device.command.setCameraSetting",
       "parameters": {
         "device": "camera",
-        "monitoringMode": "record only"
+        "monitoringMode": "recordOnly"
       },
       "status": "success"
     }

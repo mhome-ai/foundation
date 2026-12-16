@@ -9,7 +9,7 @@ pub fn supported(model: &str) -> bool {
 }
 pub fn defaults(model: &str) -> Map<String, Value> {
     if model == SENSOR_STATION_V1 {
-        object_map(json!({"online":true,"flow":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"not detected"})).unwrap()
+        object_map(json!({"online":true,"flow":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"notDetected"})).unwrap()
     } else {
         object_map(json!({"online":true,"position":"up","positions":["up","down"],"mode":"unlocked","reportableModes":["unlocked","locked"],"selectableModes":["unlocked","locked"],"identifySeconds":0})).unwrap()
     }
@@ -72,7 +72,7 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
             "state.freeze" => ensure!(
                 value
                     .as_str()
-                    .is_some_and(|s| ["detected", "not detected", "unknown"].contains(&s)),
+                    .is_some_and(|s| ["detected", "notDetected", "unknown"].contains(&s)),
                 "Invalid freeze state"
             ),
             "state.buttonPosition" => ensure_in_string_list(

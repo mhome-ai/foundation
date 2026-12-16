@@ -17,7 +17,20 @@ They have no native Agent, external CLI Skill, MCP or CLI entrypoint. Shared
   Device history Facade returns the complete retained matching business timeline.
   Both use the same pure retained-fact reader and source retention window. Series
   adds no per-capability count clipping and never triggers compaction or cache
-  repair; see history-v1.md.
+  repair. See history-v1.md.
+  Each selected series may include a display-only `valueOptions` map keyed by
+  the exact top-level payload field, for example
+  `{"lockState":[{"value":"notFullyLocked","title":"Not fully locked"}]}`.
+  The canonical capability determines the vocabulary. Use request fields for
+  command logs and response fields for state and event data. Resolve each
+  field's own dictionary, including dictionaries owned by a composite.
+  Return one entry per distinct observed String code with a known title,
+  sorted by code. Include elements of repeated String fields. Exclude other
+  fields, missing metadata and empty option lists. Prefer the current Space
+  language and fall back to English. Clients display the original value
+  when a title is absent and refresh open history on presentation changes.
+  Missing display metadata never suppresses a series. Original observations,
+  their order and repetitions, and the shared history API are unchanged.
 - `/app/presentation/device/online/list`, `{entityIds?: []}`:
   `{devices:[{entityId,state,observedAtSec?,changedAtSec?,updatedAtSec?,revision?,reason?}]}`. Normalizes and
   deduplicates selected IDs, preserves request order, and returns one row per selected

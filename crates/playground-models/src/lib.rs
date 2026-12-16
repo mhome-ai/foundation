@@ -256,7 +256,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "online": true,
             "lockState": "locked",
             "batteryLevel": 88,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         CONTACT_SENSOR_V1 => object_map(json!({
             "online": true,
@@ -266,28 +266,28 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         })),
         MOTION_SENSOR_V1 => object_map(json!({
             "online": true,
-            "motionState": "no motion",
+            "motionState": "noMotion",
             "batteryLevel": 84,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         ILLUMINANCE_SENSOR_V1 => object_map(json!({
             "online": true,
             "illuminanceLux": 120,
             "batteryLevel": 86,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         PRESENCE_SENSOR_V1 => object_map(json!({
             "online": true,
-            "presenceState": "not present",
+            "presenceState": "notPresent",
             "batteryLevel": 77,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         LEAK_SENSOR_V1 => object_map(json!({
             "online": true,
             "waterState": "dry",
             "batteryLevel": 93,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         AIR_MONITOR_V1 => object_map(json!({
@@ -320,7 +320,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "detectorMute": "unmuted",
             "smokeSensitivity": "standard",
             "batteryLevel": 96,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         THERMOSTAT_FAN_V1 => object_map(json!({
@@ -410,7 +410,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         BUTTON_SCENE_V1 => object_map(json!({
             "online": true,
             "batteryLevel": 82,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "supportedPressTypes": ["single", "double", "long"],
             "lastPressType": "single"
         })),
@@ -910,7 +910,7 @@ fn battery_state(model: &str, attrs: &Map<String, Value>) -> Result<Map<String, 
                     .as_str()
                     .is_some_and(|s| ["normal", "low"].contains(&s)),
                 _ => value.as_str().is_some_and(|s| {
-                    ["charging", "discharging", "full", "not charging"].contains(&s)
+                    ["charging", "discharging", "full", "notCharging"].contains(&s)
                 }),
             };
         if !valid {
@@ -3468,7 +3468,7 @@ mod battery_contract_tests {
             .unwrap();
             let state = project_state(model, &attrs, "state.battery").unwrap();
             assert_eq!(state["level"], value);
-            assert_eq!(state["chargingState"], "not charging");
+            assert_eq!(state["chargingState"], "notCharging");
         }
         for bad in [
             json!({"level":101}),
