@@ -297,9 +297,7 @@ impl TryFrom<RawCollectionDeviceMatch> for CollectionDeviceMatch {
     type Error = &'static str;
 
     fn try_from(raw: RawCollectionDeviceMatch) -> Result<Self, Self::Error> {
-        if !super::valid_role(&raw.role)
-            || !super::valid_entity_blueprint_id(&raw.blueprint_id)
-        {
+        if !super::valid_role(&raw.role) || !super::valid_entity_blueprint_id(&raw.blueprint_id) {
             return Err("Expected canonical role and entity Blueprint ID");
         }
         Ok(Self {
@@ -320,9 +318,7 @@ pub struct CollectionDevice {
     pub matches: Vec<CollectionDeviceMatch>,
 }
 
-fn non_empty_entity_id<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> Result<String, D::Error> {
+fn non_empty_entity_id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     let id = String::deserialize(d)?;
     if id.is_empty() {
         return Err(serde::de::Error::custom("Expected non-empty entityId"));

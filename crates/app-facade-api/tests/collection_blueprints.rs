@@ -827,8 +827,10 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
     ] {
         assert!(!accepts("other", id));
     }
-    let collection_schema: serde_json::Value =
-        serde_json::from_str(include_str!("../schema/dashboard-collection.v1.schema.json")).unwrap();
+    let collection_schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-collection.v1.schema.json"
+    ))
+    .unwrap();
     let layout_schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
     let layout_id = layout_schema["$id"].as_str().unwrap().to_string();
