@@ -1,6 +1,6 @@
 {
   "protocol": "storage.v1",
-  "contractVersion": "0.4.2",
+  "contractVersion": "0.5.0",
   "schema": "schema/storage.v1.schema.json",
   "definitions": [
     "decimalU64",

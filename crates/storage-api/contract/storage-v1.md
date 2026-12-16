@@ -81,11 +81,23 @@ A persistent deletion fence blocks new writes and descendant creation until
 cleanup is retried and finishes. The response is `{ "deleted": true }`; an
 already absent path returns false. `deleting` exposes incomplete cleanup.
 
-The catalog retains a private creation incarnation for object ownership and
-sessions, separate from the public path. Reusing a deleted path creates a new
-incarnation; old sessions cannot read, delete or write into it. A fresh management
-delete always addresses the current path, so callers inspect state after an
-uncertain response before retrying. Scope/Core removal stops ordinary access and
+In the user App Facade, get, list, create and set-limit return an opaque
+`incarnation` for each user-owned `home/` Folder. It identifies one creation
+of that path. For `recursive: true` send the selected root's exact value in
+`expectedIncarnation`. Omit this field otherwise. A missing or malformed
+selection is a bad request. The Hub checks the root inside the deletion
+transaction before marking anything for cleanup. A replacement returns
+`CONFLICT` with outcome `notApplied`. Never retry automatically or substitute
+a freshly read value. Review the replacement as a new Folder. This check
+does not freeze the contents of an existing Folder. An absent path still
+returns `deleted: false` for a valid request.
+
+The authenticated native Plugin management protocol remains path-based and
+restricted to the caller's own Plugin namespace. It neither receives this
+field nor supplies it on delete. Session renewal remains separate. Old sessions
+cannot read, delete or write into a recreated Folder.
+
+Scope/Core removal stops ordinary access and
 waits for all physical repositories, including offline repositories, to be cleaned.
 
 ## Placement and capacity
