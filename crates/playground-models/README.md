@@ -7,7 +7,11 @@ The registry includes sensors and controls, lighting, locks and covers, air and
 alarm devices, laundry and kitchen appliances, vacuum and consumables, water
 systems, energy management, media controls and camera controls/detections.
 `known_model_ids` lists the models and `capabilities` declares each model's native
-capabilities. Settings and operating feedback remain separate. Reportable choices
+capabilities. The RGB dimmer applies a fixed turn-on brightness only on an off-to-on
+transition. Its default and restore modes retain the last brightness. The
+deadbolt reports its sound setting without accepting volume writes. The
+thermostat screen unit is independent of measured and target temperatures.
+Settings and operating feedback remain separate. Reportable choices
 can include values that cannot be selected by commands. Invalid compound updates
 leave the fixture unchanged. State writes reject unknown fields and invalid values
 before committing; numeric commands reject out-of-range inputs rather than silently

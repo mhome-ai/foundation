@@ -65,6 +65,24 @@ pub(super) fn reading(
         "state.presence" => choice(state, &["present", "notPresent"])?,
         "state.water" => choice(state, &["dry", "wet"])?,
         "state.audioMute" => choice(state, &["mute", "unmute"])?,
+        "state.lightSetting" => {
+            ensure!(out.len() == 1, "Expected exactly one turn-on setting");
+            if let Some(level) = out.get("turnOnBrightness") {
+                number(level, 1., 100.)?;
+            } else {
+                choice(
+                    out.get("turnOnBrightnessMode")
+                        .ok_or_else(|| anyhow!("Missing turn-on mode"))?,
+                    &["deviceDefault", "restore"],
+                )?;
+            }
+        }
+        "state.doorLockSetting" => {
+            choice(&out["soundVolume"], &["silent", "low", "medium", "high"])?
+        }
+        "state.thermostatSetting" => {
+            choice(&out["displayTemperatureUnit"], &["celsius", "fahrenheit"])?
+        }
         "state.lightBrightness" => number(&out["brightness"], 0., 100.)?,
         "state.audioVolume" => number(&out["volume"], 0., 100.)?,
         "state.humidity" => number(&out["humidity"], 0., 100.)?,
@@ -175,6 +193,8 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         | "command.doorLock"
         | "command.setAudioMute"
         | "command.controlMediaPlayback" => &["command"],
+        "command.setLightSetting" => &["turnOnBrightness", "turnOnBrightnessMode"],
+        "command.thermostatSetting" => &["displayTemperatureUnit"],
         "command.setLightBrightness" => &["brightness", "transitionDuration"],
         "command.setLightColorTemperature" => &["colorTemperature", "transitionDuration"],
         "command.setLightColor" => &[

@@ -179,3 +179,161 @@ fn stopping_unknown_valve_feedback_and_restarting_jobs_do_not_reuse_false_observ
     assert_eq!(reading["progress"], 0);
     assert!(reading["remainingTime"].is_null());
 }
+
+#[test]
+fn turn_on_brightness_is_applied_on_the_next_power_transition_only() {
+    let id = LIGHT_RGB_DIMMER_V1;
+    let mut a = default_attributes(id).unwrap();
+    let set = "command.setLightSetting";
+    let power = "command.lightOnOff";
+    let on = json!({"command":"on"});
+    for bad in [
+        json!({}),
+        json!({"turnOnBrightness":101}),
+        json!({"turnOnBrightness":30,"turnOnBrightnessMode":"restore"}),
+        json!({"turnOnBrightnessMode":"off"}),
+    ] {
+        let old = a.clone();
+        assert!(handle_command(id, &mut a, set, bad.as_object().unwrap()).is_err());
+        assert_eq!(old, a);
+    }
+    let setting = json!({"turnOnBrightness":30});
+    handle_command(id, &mut a, set, setting.as_object().unwrap()).unwrap();
+    assert_eq!(a["brightness"], 55);
+    assert_eq!(a["on"], false);
+    let result = handle_command(id, &mut a, power, on.as_object().unwrap()).unwrap();
+    assert_eq!(a["brightness"], 30);
+    assert!(result
+        .events
+        .iter()
+        .any(|e| e.capability == "state.lightBrightness"));
+    handle_command(
+        id,
+        &mut a,
+        "command.setLightBrightness",
+        json!({"brightness":75}).as_object().unwrap(),
+    )
+    .unwrap();
+    handle_command(id, &mut a, power, on.as_object().unwrap()).unwrap();
+    assert_eq!(a["brightness"].as_f64(), Some(75.));
+    apply_observed_payload(
+        id,
+        &mut a,
+        "state.lightSetting",
+        json!({"turnOnBrightnessMode":"restore"})
+            .as_object()
+            .unwrap(),
+    )
+    .unwrap();
+    handle_command(
+        id,
+        &mut a,
+        power,
+        json!({"command":"off"}).as_object().unwrap(),
+    )
+    .unwrap();
+    handle_command(id, &mut a, power, on.as_object().unwrap()).unwrap();
+    assert_eq!(a["brightness"].as_f64(), Some(75.));
+}
+#[test]
+fn display_and_lock_sounds_leave_targets_and_operations_untouched() {
+    let id = THERMOSTAT_FAN_V1;
+    let mut a = default_attributes(id).unwrap();
+    let before = project_state(id, &a, "state.thermostat").unwrap();
+    let units = json!({"displayTemperatureUnit":"fahrenheit"});
+    handle_command(
+        id,
+        &mut a,
+        "command.thermostatSetting",
+        units.as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        project_state(id, &a, "state.thermostatSetting").unwrap(),
+        units.as_object().unwrap().clone()
+    );
+    assert_eq!(project_state(id, &a, "state.thermostat").unwrap(), before);
+    let id = LOCK_DEADBOLT_V1;
+    let mut a = default_attributes(id).unwrap();
+    let volume = json!({"soundVolume":"high"});
+    assert!(handle_command(
+        id,
+        &mut a,
+        "command.doorLockSetting",
+        volume.as_object().unwrap()
+    )
+    .is_err());
+    apply_observed_payload(
+        id,
+        &mut a,
+        "state.doorLockSetting",
+        volume.as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(a["lockState"], "locked");
+    assert_eq!(
+        project_state(id, &a, "state.doorLockSetting").unwrap()["soundVolume"],
+        "high"
+    );
+}
+
+#[test]
+fn saved_setting_catalogs_match_the_model_and_reject_partial_updates_atomically() {
+    for (model, state, data, write, read_only) in [
+        (
+            LIGHT_RGB_DIMMER_V1,
+            "state.lightSetting",
+            "data.lightSettingAttributes",
+            "command.setLightSetting",
+            false,
+        ),
+        (
+            THERMOSTAT_FAN_V1,
+            "state.thermostatSetting",
+            "data.thermostatAttributes",
+            "command.thermostatSetting",
+            false,
+        ),
+        (
+            LOCK_DEADBOLT_V1,
+            "state.doorLockSetting",
+            "data.doorLockAttributes",
+            "command.doorLockSetting",
+            true,
+        ),
+    ] {
+        let mut a = default_attributes(model).unwrap();
+        let catalog = project_state(model, &a, data).unwrap();
+        assert_eq!(catalog, project_discovery(model, &a, state, "$f1").unwrap());
+        assert_eq!(exposes_capability(model, write), !read_only);
+        if !read_only {
+            assert_eq!(catalog, project_discovery(model, &a, write, "$f1").unwrap());
+        }
+        let before = a.clone();
+        let invalid = match model {
+            LIGHT_RGB_DIMMER_V1 => json!({"turnOnBrightnessMode":"restore","turnOnBrightness":50}),
+            THERMOSTAT_FAN_V1 => json!({"displayTemperatureUnit":"kelvin"}),
+            _ => json!({"soundVolume":"loud"}),
+        };
+        assert!(
+            apply_observed_payload(model, &mut a, state, invalid.as_object().unwrap()).is_err()
+        );
+        assert_eq!(a, before);
+        if model == THERMOSTAT_FAN_V1 {
+            assert_eq!(
+                catalog["selectableDisplayTemperatureUnits"],
+                json!(["celsius", "fahrenheit"])
+            );
+            assert!(handle_command(
+                model,
+                &mut a,
+                write,
+                json!({"displayTemperatureUnit":"fahrenheit","temperatureOffset":{"value":1}})
+                    .as_object()
+                    .unwrap()
+            )
+            .is_err());
+            assert_eq!(a, before);
+        }
+    }
+}

@@ -219,6 +219,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "online": true,
             "on": false,
             "brightness": 55,
+            "turnOn": {"turnOnBrightnessMode":"deviceDefault"},
             "colorTemperature": 3200,
             "minColorTemperature": 2200,
             "maxColorTemperature": 6500,
@@ -255,6 +256,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         LOCK_DEADBOLT_V1 => object_map(json!({
             "online": true,
             "lockState": "locked",
+            "lockSoundVolume":"low",
             "batteryLevel": 88,
             "chargingState": "notCharging"
         })),
@@ -329,8 +331,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "hvacMode": "auto",
             "presetMode": "home",
             "runningState": "idle",
-            "thermostatSupportedStates": ["temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
-            "thermostatSupportedSettings": ["hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
+            "displayTemperatureUnit":"celsius",
+            "thermostatSupportedStates": ["displayTemperatureUnit", "temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
+            "thermostatSupportedSettings": ["displayTemperatureUnit", "hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
             "coolingSetpoint": temperature(25.0, "C"),
             "heatingSetpoint": temperature(20.0, "C"),
             "minCoolingSetpoint": temperature(18.0, "C"),
@@ -467,6 +470,10 @@ pub fn with_attribute_capabilities(mut capabilities: Vec<String>) -> Vec<String>
 
 const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
     (
+        "data.lightSettingAttributes",
+        &["state.lightSetting", "command.setLightSetting"],
+    ),
+    (
         "data.lightColorAttributes",
         &["state.lightColor", "command.setLightColor"],
     ),
@@ -503,6 +510,8 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         "data.thermostatAttributes",
         &[
             "state.thermostat",
+            "state.thermostatSetting",
+            "command.thermostatSetting",
             "command.setThermostatMode",
             "command.setThermostatTemperature",
         ],
@@ -510,7 +519,11 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
     ("data.coverAttributes", &["state.cover"]),
     (
         "data.doorLockAttributes",
-        &["state.doorLock", "command.doorLock"],
+        &[
+            "state.doorLock",
+            "command.doorLock",
+            "state.doorLockSetting",
+        ],
     ),
     (
         "data.airCompositionSensorAttributes",
@@ -618,6 +631,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
         LIGHT_RGB_DIMMER_V1 => &[
             "state.lightOnOff",
             "command.lightOnOff",
+            "state.lightSetting",
+            "command.setLightSetting",
             "state.lightBrightness",
             "command.setLightBrightness",
             "state.lightColorTemperature",
@@ -648,6 +663,7 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "state.contactSensor",
         ][..],
         LOCK_DEADBOLT_V1 => &[
+            "state.doorLockSetting",
             "state.doorLock",
             "state.battery",
             "command.doorLock",
@@ -683,6 +699,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
         ][..],
         THERMOSTAT_FAN_V1 => &[
             "state.thermostat",
+            "state.thermostatSetting",
+            "command.thermostatSetting",
             "command.setThermostatMode",
             "command.setThermostatTemperature",
             "state.fan",
@@ -974,6 +992,13 @@ pub fn project_state(
     }
 
     let report = match capability {
+        "state.lightSetting" => object_map(value_attr(attrs, "turnOn")?),
+        "state.doorLockSetting" => {
+            object_map(json!({"soundVolume":value_attr(attrs,"lockSoundVolume")?}))
+        }
+        "state.thermostatSetting" => object_map(
+            json!({"displayTemperatureUnit":value_attr(attrs,"displayTemperatureUnit")?}),
+        ),
         "state.lightOnOff" | "state.powerOnOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
         }))?),
@@ -1170,6 +1195,12 @@ pub fn project_discovery(
         "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
         }
+        "state.lightSetting" | "command.setLightSetting" => object_map(json!({
+            "supportedStates":["turnOnBrightness","turnOnBrightnessMode"],
+            "supportedSettings":["turnOnBrightness","turnOnBrightnessMode"],
+            "reportableTurnOnBrightnessModes":["deviceDefault","restore"],
+            "selectableTurnOnBrightnessModes":["deviceDefault","restore"]
+        })),
         "command.setLightBrightness" | "data.lightBrightnessAttributes" => {
             Ok(object_map(json!({"supportedSettings":[]}))?)
         }
@@ -1180,7 +1211,8 @@ pub fn project_discovery(
                 "max": number_attr(attrs, "maxColorTemperature")?
             }))?)
         }
-        "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
+        "state.doorLockSetting" | "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
+            "reportableSoundVolumes":["silent","low","medium","high"],
             "supportedCommands": ["lock", "unlock", "unlatch"],
             "canGetDoorState": false,
             "pinCodeRequirement": "unsupported"
@@ -1194,20 +1226,24 @@ pub fn project_discovery(
             "reportableOscillationModes": value_attr(attrs,"reportableFanOscillationModes")?,
             "selectableOscillationModes": value_attr(attrs,"selectableFanOscillationModes")?
         }))?),
-        "state.thermostat" | "command.setThermostatMode" | "command.setThermostatTemperature" => {
-            Ok(object_map(json!({
-                "supportedStates": value_attr(attrs, "thermostatSupportedStates")?,
-                "supportedSettings": value_attr(attrs, "thermostatSupportedSettings")?,
-                "minCoolingSetpoint": value_attr(attrs, "minCoolingSetpoint")?,
-                "maxCoolingSetpoint": value_attr(attrs, "maxCoolingSetpoint")?,
-                "minHeatingSetpoint": value_attr(attrs, "minHeatingSetpoint")?,
-                "maxHeatingSetpoint": value_attr(attrs, "maxHeatingSetpoint")?,
-                "reportableHvacModes": value_attr(attrs,"reportableHvacModes")?,
-                "selectableHvacModes": value_attr(attrs,"selectableHvacModes")?,
-                "reportablePresetModes": value_attr(attrs,"reportablePresetModes")?,
-                "selectablePresetModes": value_attr(attrs,"selectablePresetModes")?
-            }))?)
-        }
+        "command.thermostatSetting"
+        | "state.thermostatSetting"
+        | "state.thermostat"
+        | "command.setThermostatMode"
+        | "command.setThermostatTemperature" => Ok(object_map(json!({
+            "reportableDisplayTemperatureUnits":["celsius","fahrenheit"],
+            "selectableDisplayTemperatureUnits":["celsius","fahrenheit"],
+            "supportedStates": value_attr(attrs, "thermostatSupportedStates")?,
+            "supportedSettings": value_attr(attrs, "thermostatSupportedSettings")?,
+            "minCoolingSetpoint": value_attr(attrs, "minCoolingSetpoint")?,
+            "maxCoolingSetpoint": value_attr(attrs, "maxCoolingSetpoint")?,
+            "minHeatingSetpoint": value_attr(attrs, "minHeatingSetpoint")?,
+            "maxHeatingSetpoint": value_attr(attrs, "maxHeatingSetpoint")?,
+            "reportableHvacModes": value_attr(attrs,"reportableHvacModes")?,
+            "selectableHvacModes": value_attr(attrs,"selectableHvacModes")?,
+            "reportablePresetModes": value_attr(attrs,"reportablePresetModes")?,
+            "selectablePresetModes": value_attr(attrs,"selectablePresetModes")?
+        }))?),
         "event.buttonPress" => Ok(object_map(json!({
             "supportedPressTypes": value_attr(attrs, "supportedPressTypes")?
         }))?),
@@ -1330,6 +1366,10 @@ fn apply_observed_payload_inner(
             capability
         ));
     }
+    if capability == "state.lightSetting" {
+        attrs.insert("turnOn".into(), Value::Object(payload.clone()));
+        return Ok(());
+    }
     let fields = project_state(model_id, attrs, capability)?;
     ensure!(
         !payload.is_empty() && payload.keys().all(|key| fields.contains_key(key)),
@@ -1386,6 +1426,15 @@ fn apply_observed_payload_inner(
             );
             attrs.insert("on".to_string(), Value::Bool(value == "on"));
         }
+        "state.doorLockSetting" => {
+            copy_payload_field(attrs, payload, "soundVolume", "lockSoundVolume")?
+        }
+        "state.thermostatSetting" => copy_payload_field(
+            attrs,
+            payload,
+            "displayTemperatureUnit",
+            "displayTemperatureUnit",
+        )?,
         "state.lightBrightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
         "state.lightColorTemperature" => {
             copy_payload_field(attrs, payload, "colorTemperature", "colorTemperature")?
@@ -1643,7 +1692,31 @@ fn handle_command_inner(
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute"
         | "command.setCarbonMonoxideDetectorMute" => detector_command(attrs, capability, request),
-        "command.lightOnOff" => set_on_off(attrs, request, "state.lightOnOff"),
+        "command.setLightSetting" => {
+            let mut setting = request.clone();
+            setting.remove("device");
+            attrs.insert("turnOn".into(), Value::Object(setting));
+            projected_event(attrs, "state.lightSetting")
+        }
+        "command.thermostatSetting" => {
+            copy_payload_field(
+                attrs,
+                request,
+                "displayTemperatureUnit",
+                "displayTemperatureUnit",
+            )?;
+            projected_event(attrs, "state.thermostatSetting")
+        }
+        "command.lightOnOff" => {
+            if request.get("command").and_then(Value::as_str) == Some("on")
+                && !bool_attr(attrs, "on")?
+            {
+                if let Some(level) = attrs["turnOn"].get("turnOnBrightness").cloned() {
+                    attrs.insert("brightness".into(), level);
+                }
+            }
+            set_on_off(attrs, request, "state.lightOnOff")
+        }
         "command.powerOnOff" => set_on_off(attrs, request, "state.powerOnOff"),
         "command.setLightBrightness" => set_brightness(attrs, request),
         "command.setLightColorTemperature" => set_color_temperature(attrs, request),
@@ -2537,7 +2610,7 @@ mod tests {
             .iter()
             .any(|s| s == "state.lock" || s == "command.lockUnlock"));
         let facts = project_discovery(LOCK_DEADBOLT_V1, &attrs, "state.doorLock", "$f1").unwrap();
-        assert_eq!(facts,object_map(json!({"supportedCommands":["lock","unlock","unlatch"],"canGetDoorState":false,"pinCodeRequirement":"unsupported"})).unwrap());
+        assert_eq!(facts,object_map(json!({"supportedCommands":["lock","unlock","unlatch"],"reportableSoundVolumes":["silent","low","medium","high"],"canGetDoorState":false,"pinCodeRequirement":"unsupported"})).unwrap());
         assert_eq!(
             project_state(LOCK_DEADBOLT_V1, &attrs, "data.doorLockAttributes").unwrap(),
             facts
