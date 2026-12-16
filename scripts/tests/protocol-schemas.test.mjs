@@ -161,6 +161,21 @@ test("facade approval fields follow the selected control mode", () => {
   );
 });
 
+test("personal route updates select a Space or patch delivery settings under strict AJV", () => {
+  const config = PROTOCOL_PACKAGES.appFacade;
+  const crate = path.join(root, config.crateDir);
+  const validate = compiler().compile(readJson(path.join(crate, config.schemas.frame)));
+  const frame = readJson(path.join(crate, "fixtures/route-update.request.json"));
+  const { projections, ...route } = frame.body;
+  const accepts = (fields) => validate({ ...frame, body: { ...route, ...fields } });
+  assert.equal(accepts({ projections }), true);
+  assert.equal(accepts({ spaceId: "office" }), true);
+  assert.equal(accepts({ spaceId: "office", projections }), false);
+  assert.equal(accepts({}), false);
+  assert.equal(accepts({ spaceId: null }), false);
+  assert.equal(accepts({ projections: null }), false);
+});
+
 test("Pod completion retains its client mode rules under strict AJV", () => {
   const config = PROTOCOL_PACKAGES.appFacade;
   const crate = path.join(root, config.crateDir);

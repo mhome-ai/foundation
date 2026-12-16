@@ -851,8 +851,8 @@
             "routeId"
           ],
           "oneOf": [
-            { "required": ["spaceId"] },
-            { "required": ["projections"] }
+            { "properties": { "spaceId": {} }, "required": ["spaceId"] },
+            { "properties": { "projections": {} }, "required": ["projections"] }
           ],
           "properties": {
             "audience": {
