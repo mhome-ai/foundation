@@ -782,6 +782,29 @@ fn rooms_are_closed_canonical_and_warn_without_losing_members() {
 
 #[test]
 fn device_matches_require_unique_entity_views_and_canonical_roles() {
+    assert!(serde_json::from_value::<CollectionDeviceMatch>(json!({
+        "role": "motion_2",
+        "blueprintId": "basic.device.motion"
+    }))
+    .is_ok());
+    for (role, id) in [
+        ("", "basic.device.motion"),
+        ("Motion", "basic.device.motion"),
+        ("lights", "basic.device.collection"),
+        ("lights", "basic.device.collection.lights"),
+    ] {
+        assert!(serde_json::from_value::<CollectionDeviceMatch>(json!({
+            "role": role,
+            "blueprintId": id
+        }))
+        .is_err());
+    }
+    assert!(serde_json::from_value::<CollectionDevice>(json!({
+        "entityId": "",
+        "name": "Device",
+        "matches": [{"role": "lights", "blueprintId": "basic.device.light"}]
+    }))
+    .is_err());
     let accepts = |role: &str, blueprint_id: &str| {
         serde_json::from_value::<CollectionDevice>(json!({
             "entityId":"e", "name":"Device", "matches":[
@@ -803,5 +826,45 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
         "basic.0bad.x",
     ] {
         assert!(!accepts("other", id));
+    }
+    let collection_schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/dashboard-collection.v1.schema.json")).unwrap();
+    let layout_schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/canvas-layout.v1.schema.json")).unwrap();
+    let layout_id = layout_schema["$id"].as_str().unwrap().to_string();
+    let collection_id = collection_schema["$id"].as_str().unwrap().to_string();
+    for def in ["collectionDevice", "availableCollectionDevice"] {
+        let wrapped = json!({
+            "$ref": format!("{collection_id}#/definitions/{def}")
+        });
+        let validator = jsonschema::draft7::options()
+            .with_resource(
+                layout_id.clone(),
+                jsonschema::Resource::from_contents(layout_schema.clone()).unwrap(),
+            )
+            .with_resource(
+                collection_id.clone(),
+                jsonschema::Resource::from_contents(collection_schema.clone()).unwrap(),
+            )
+            .build(&wrapped)
+            .expect("valid Draft-07 schema");
+        let mut ok = json!({
+            "entityId": "e",
+            "name": "Lamp",
+            "matches": [
+                {"role": "lights", "blueprintId": "basic.device.light"},
+                {"role": "motion_2", "blueprintId": "basic.device.motion"}
+            ]
+        });
+        if def == "availableCollectionDevice" {
+            ok["excluded"] = json!(false);
+        }
+        assert!(validator.is_valid(&ok));
+        let mut bad_col = ok.clone();
+        bad_col["matches"][1]["blueprintId"] = json!("basic.device.collection");
+        assert!(!validator.is_valid(&bad_col));
+        let mut bad_id = ok.clone();
+        bad_id["entityId"] = json!("");
+        assert!(!validator.is_valid(&bad_id));
     }
 }

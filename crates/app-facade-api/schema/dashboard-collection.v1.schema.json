@@ -57,7 +57,7 @@
                     "maxLength": 512,
                     "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$",
                     "not": {
-                      "pattern": "[.]collection[.]"
+                      "pattern": "[.]collection([.]|$)"
                     }
                   }
                 }
@@ -1639,7 +1639,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^(?!.*\\.collection(?:\\.|$))[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)+$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$",
+          "not": {
+            "pattern": "[.]collection([.]|$)"
+          }
         }
       }
     },
@@ -1661,9 +1664,9 @@
         },
         "matches": {
           "type": "array",
+          "description": "Eligible display views in catalog (rank, blueprint ID) order. Each item must reference a distinct blueprintId (enforced by runtime deserializers and validators).",
           "minItems": 1,
           "uniqueItems": true,
-          "uniqueItemProperties": ["blueprintId"],
           "items": {
             "$ref": "#/definitions/collectionDeviceMatch"
           }
@@ -1689,9 +1692,9 @@
         },
         "matches": {
           "type": "array",
+          "description": "Eligible display views in catalog (rank, blueprint ID) order. Each item must reference a distinct blueprintId (enforced by runtime deserializers and validators).",
           "minItems": 1,
           "uniqueItems": true,
-          "uniqueItemProperties": ["blueprintId"],
           "items": {
             "$ref": "#/definitions/collectionDeviceMatch"
           }

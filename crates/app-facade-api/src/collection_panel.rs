@@ -279,16 +279,40 @@ impl<'de> Deserialize<'de> for DeleteCollectionInput {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(try_from = "RawCollectionDeviceMatch")]
 pub struct CollectionDeviceMatch {
     pub role: String,
     pub blueprint_id: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawCollectionDeviceMatch {
+    role: String,
+    blueprint_id: String,
+}
+
+impl TryFrom<RawCollectionDeviceMatch> for CollectionDeviceMatch {
+    type Error = &'static str;
+
+    fn try_from(raw: RawCollectionDeviceMatch) -> Result<Self, Self::Error> {
+        if !super::valid_role(&raw.role)
+            || !super::valid_entity_blueprint_id(&raw.blueprint_id)
+        {
+            return Err("Expected canonical role and entity Blueprint ID");
+        }
+        Ok(Self {
+            role: raw.role,
+            blueprint_id: raw.blueprint_id,
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CollectionDevice {
+    #[serde(deserialize_with = "non_empty_entity_id")]
     pub entity_id: String,
     pub name: String,
     /// Eligible display views in catalog (rank, blueprint ID) order.
@@ -296,18 +320,22 @@ pub struct CollectionDevice {
     pub matches: Vec<CollectionDeviceMatch>,
 }
 
+fn non_empty_entity_id<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<String, D::Error> {
+    let id = String::deserialize(d)?;
+    if id.is_empty() {
+        return Err(serde::de::Error::custom("Expected non-empty entityId"));
+    }
+    Ok(id)
+}
+
 fn device_matches<'de, D: serde::Deserializer<'de>>(
     d: D,
 ) -> Result<Vec<CollectionDeviceMatch>, D::Error> {
     let rows = Vec::<CollectionDeviceMatch>::deserialize(d)?;
     let mut seen = BTreeSet::new();
-    if rows.is_empty()
-        || rows.iter().any(|m| {
-            !super::valid_role(&m.role)
-                || !super::valid_entity_blueprint_id(&m.blueprint_id)
-                || !seen.insert(&m.blueprint_id)
-        })
-    {
+    if rows.is_empty() || rows.iter().any(|m| !seen.insert(&m.blueprint_id)) {
         return Err(serde::de::Error::custom(
             "Expected distinct entity Blueprint matches",
         ));
