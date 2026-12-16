@@ -121,6 +121,7 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         // JVM conformance uses the same bytes as the packaged Foundation fixtures.
         for (const [key, fixturePath] of [
           ["messagingRedemption", "fixtures/messaging-redemption.json"],
+          ["messagingMembershipRemoval", "fixtures/messaging-membership-removal.json"],
           ["messagingClient", "fixtures/messaging-client.conformance.json"],
         ]) {
           assert.equal(staged.descriptor.fixtures[key], fixturePath);

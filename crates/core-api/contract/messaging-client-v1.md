@@ -64,3 +64,25 @@ The [shared cases](../fixtures/messaging-client.conformance.json) describe these
 rules independently of provider storage or transport. The default tenant is T,
 the original relationship is ref-1, and a rebound uses ref-2. A revoked or
 unserved relationship is absent from the authorized selection.
+
+## Host membership removal
+
+External protocol 27 adds a one-way membership removal notice on the existing
+`messagingRelationshipsRequested` channel. See the
+[canonical event](../fixtures/messaging-membership-removal.json).
+
+- An acknowledged account snapshot still carries `MessagingRelationshipApply`
+  and requires a response. Its registration and acknowledgement rules are unchanged.
+- A removal notice has `expectsResponse: false` and exactly one payload field,
+  `removedMemberships`. Its value is a nonempty array of `SpaceMembership` entries
+  from one tenant and one Space. The authenticated Core emits at most one batch
+  for a committed change of the Space member list. No notice is produced by a
+  role change, a replay, a failed transaction or a failed read.
+- The Host validates the batch before use and checks the current membership.
+  Only a confirmed denial clears the matching user's selection and expires that
+  user's outstanding private controls there. An unavailable check leaves state
+  intact. Never remove the account link, group binding or receive preferences.
+- The notice is advisory. Core does not wait for Host completion before
+  acknowledging the member list. Missing a departure during a failure can
+  preserve the original selection and controls after a rejoin. Delivery and
+  operations continue to require current authorization.

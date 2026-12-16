@@ -220,3 +220,35 @@ fn no_inferred_group_no_duplicate_route_and_no_thread_as_base() {
     };
     assert!(all.validate_results(&[result(true), duplicate]).is_err());
 }
+
+#[test]
+fn membership_removal_is_a_one_way_batch_of_typed_space_memberships() {
+    let example: Value = serde_json::from_str(include_str!(
+        "../fixtures/messaging-membership-removal.json"
+    ))
+    .unwrap();
+    let event: core_api::ExternalCoreEvent = serde_json::from_value(example.clone()).unwrap();
+    assert_eq!(
+        event.kind,
+        core_api::ExternalCoreEventKind::MessagingRelationshipsRequested
+    );
+    assert!(!event.expects_response);
+    assert_eq!(event.payload.as_object().unwrap().len(), 1);
+    let removed: Vec<core_api::SpaceMembership> =
+        serde_json::from_value(event.payload["removedMemberships"].clone()).unwrap();
+    assert_eq!(
+        removed,
+        ["alice", "bob"].map(|user| core_api::SpaceMembership {
+            tenant_id: "tenant".into(),
+            space_id: "office".into(),
+            user_id: user.into(),
+        })
+    );
+    assert!(
+        serde_json::from_value::<core_api::messaging::MessagingRelationshipApply>(
+            event.payload.clone()
+        )
+        .is_err()
+    );
+    assert_eq!(serde_json::to_value(event).unwrap(), example);
+}
