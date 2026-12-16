@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{AuthRequest, AuthenticatedSession, ServiceCoreInput, ServiceCoreOutput};
+use crate::{AuthenticatedSession, ServiceCoreInput, ServiceCoreOutput};
 use std::collections::HashMap;
 
 pub const EXTERNAL_CORE_PROTOCOL_VERSION: u32 = 29;
@@ -130,10 +130,13 @@ pub struct HandleCoreInputResponse {
     pub output: ServiceCoreOutput,
 }
 
+/// Endpoint identity comes exclusively from the authenticated session.
+/// Registration must not resend the login token or installation UUID.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RegisterLocalAppClientRequest {
     pub ws_id: String,
-    pub auth_request: AuthRequest,
+    pub client_source: String,
     pub session: AuthenticatedSession,
 }
 

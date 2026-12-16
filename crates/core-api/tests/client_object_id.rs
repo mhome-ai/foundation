@@ -14,9 +14,10 @@ fn derives_canonical_ids_across_languages_and_preserves_the_delivery_lane() {
         let tenant = case["tenant"].as_str().unwrap();
         let subject = case["subject"].as_str().unwrap();
         let target = case["target"].as_str().unwrap();
-        let app = case["kind"] == "app";
+        let app = case["kind"] == "app" || case["kind"] == "space-app";
         let id = match case["kind"].as_str().unwrap() {
             "app" => app_client_id(tenant, subject, target),
+            "space-app" => space_app_client_id(tenant, subject, target),
             kind => {
                 let recipient: RecipientId = target.parse().unwrap();
                 let (derive, wrong) = match kind {
@@ -57,6 +58,9 @@ fn rejects_invalid_parts_addresses_and_noncanonical_ids() {
         let part = part.as_str().unwrap();
         assert_eq!(app_client_id(part, "U", installation), invalid);
         assert_eq!(app_client_id("T", part, installation), invalid);
+        assert_eq!(space_app_client_id(part, "S", "key"), invalid);
+        assert_eq!(space_app_client_id("T", part, "key"), invalid);
+        assert_eq!(space_app_client_id("T", "S", part), invalid);
         for (derive, address) in [
             (
                 personal_messaging_client_id as Derive,

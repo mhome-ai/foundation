@@ -263,6 +263,16 @@ impl MwsSource {
     pub const WEB: &'static str = "web";
     pub const MESSAGING: &'static str = "messaging";
 
+    /// Native sources permitted to register a durable application endpoint.
+    pub fn native_device_type(source: &str) -> Option<&'static str> {
+        match source {
+            Self::IOS | Self::ANDROID => Some("phone"),
+            Self::MAC | Self::WINDOWS | Self::LINUX => Some("desktop"),
+            "pod" => Some("pod"),
+            _ => None,
+        }
+    }
+
     pub fn is_desktop(source: &str) -> bool {
         matches!(source, Self::MAC | Self::WINDOWS | Self::LINUX)
     }
@@ -1304,7 +1314,7 @@ impl Default for AuthConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AuthRequest {
     pub token: String,
     pub source: String,

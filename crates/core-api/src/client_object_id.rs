@@ -8,20 +8,37 @@ use conversation_api::ConversationSurface;
 use sha2::{Digest, Sha256};
 use uuid::{Uuid, Variant, Version};
 
+pub fn is_installation_id(input: &str) -> bool {
+    Uuid::parse_str(input).is_ok_and(|uuid| {
+        uuid.get_variant() == Variant::RFC4122
+            && uuid.get_version() == Some(Version::Random)
+            && uuid.to_string() == input
+    })
+}
+
 /// A personal installation keeps its identity across connections and Space changes.
 pub fn app_client_id(
     tenant_id: &str,
     user_id: &str,
     installation_id: &str,
 ) -> Result<String, ClientIdentityError> {
-    let uuid = Uuid::parse_str(installation_id).map_err(|_| InvalidIdentifier)?;
-    if uuid.get_variant() != Variant::RFC4122
-        || uuid.get_version() != Some(Version::Random)
-        || uuid.to_string() != installation_id
-    {
+    if !is_installation_id(installation_id) {
         return Err(InvalidIdentifier);
     }
     derive("ac:", "app", tenant_id, user_id, installation_id)
+}
+
+/// An enrolled Space endpoint keeps its identity while its device key is unchanged.
+/// Issuers validate the device's public key before supplying the fingerprint.
+pub fn space_app_client_id(
+    tenant_id: &str,
+    space_id: &str,
+    fingerprint: &str,
+) -> Result<String, ClientIdentityError> {
+    if !valid_id(fingerprint) {
+        return Err(InvalidIdentifier);
+    }
+    derive("ac:", "space-app", tenant_id, space_id, fingerprint)
 }
 
 /// Supply the authoritative link ID, before encoding any management handle.
@@ -132,7 +149,7 @@ mod tests {
         for case in fixtures["valid"].as_array().unwrap() {
             let kind = case["kind"].as_str().unwrap();
             let target = case["target"].as_str().unwrap();
-            let base = if kind == "app" {
+            let base = if matches!(kind, "app" | "space-app") {
                 target.to_owned()
             } else {
                 target.split(':').take(5).collect::<Vec<_>>().join(":")
