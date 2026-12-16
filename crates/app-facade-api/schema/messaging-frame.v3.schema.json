@@ -850,6 +850,10 @@
             "placement",
             "routeId"
           ],
+          "oneOf": [
+            { "required": ["spaceId"] },
+            { "required": ["projections"] }
+          ],
           "properties": {
             "audience": {
               "const": "personal"

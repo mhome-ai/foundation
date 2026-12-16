@@ -385,6 +385,25 @@ fn every_management_target_has_typed_request_and_response_fixtures() {
 }
 
 #[test]
+fn personal_selection_and_delivery_settings_are_distinct_operations() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/messaging-frame.v3.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let mut frame: Value =
+        serde_json::from_str(include_str!("../fixtures/route-update.request.json")).unwrap();
+    for placement in ["cloud", "local"] {
+        frame["body"]["placement"] = Value::from(placement);
+        assert!(validator.is_valid(&frame));
+        let mut combined = frame.clone();
+        combined["body"]["spaceId"] = Value::from("office");
+        assert!(!validator.is_valid(&combined));
+        combined["body"].as_object_mut().unwrap().remove("projections");
+        assert!(validator.is_valid(&combined));
+        assert!(serde_json::from_value::<RouteUpdateRequest>(combined["body"].clone()).is_ok());
+    }
+}
+
+#[test]
 fn routes_reject_activation_fields_in_requests_and_responses() {
     let schema: Value =
         serde_json::from_str(include_str!("../schema/messaging-frame.v3.schema.json")).unwrap();
@@ -394,6 +413,10 @@ fn routes_reject_activation_fields_in_requests_and_responses() {
             "target": "/app/messaging/route/update", "direction": "request",
             "body": {"audience": audience, "provider": "telegram", "placement": "local", "routeId": "route"}
         });
+        if audience == "personal" {
+            assert!(!validator.is_valid(&frame));
+            frame["body"]["spaceId"] = Value::from("office");
+        }
         assert!(validator.is_valid(&frame));
         assert!(serde_json::from_value::<RouteUpdateRequest>(frame["body"].clone()).is_ok());
         frame["body"]["enabled"] = Value::Bool(false);

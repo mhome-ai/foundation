@@ -1,5 +1,14 @@
 # Messaging route update outcomes
 
+A personal update supplies exactly one of `spaceId` (change the active
+conversation Space) and `projections` (patch delivery settings for the
+authenticated request Space and the current linked client). Reject a combined
+request before writing either. In personal list and update results, `spaceId`
+describes the conversation selection, while `projections` describes the
+request Space. Changing selection preserves delivery settings and existing
+business dialogs in every Space. A settings-only change does not register a
+conversation in that Space or change ordinary conversation routing.
+
 The route is authoritative. Save the new Space/settings before changing derived
 delivery registrations. A rejected save leaves the old registrations and actions
 untouched. Local route changes and old action invalidation share the existing
