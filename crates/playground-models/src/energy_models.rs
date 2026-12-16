@@ -218,14 +218,12 @@ pub fn command(
                 "Unsupported power/duration combination"
             );
             let s = seconds(&r["duration"])?;
-            let now = a["clockSeconds"]
-                .as_f64()
-                .ok_or_else(|| anyhow!("Invalid simulation clock"))?;
+            let deadline = clock_after(a, s)?;
             next.insert(
                 "adjustment".into(),
                 json!({"activity":"active","power":r["power"],"remainingDuration":duration(s)}),
             );
-            next.insert("adjustmentDeadline".into(), json!(now + s));
+            next.insert("adjustmentDeadline".into(), json!(deadline.as_secs_f64()));
             "state.powerAdjustment"
         }
         "command.cancelPowerAdjustment" => {
@@ -266,23 +264,21 @@ pub fn command(
     *a = next;
     Ok(out)
 }
+fn clock_after(a: &Map<String, Value>, elapsed: f64) -> Result<std::time::Duration> {
+    simulation_duration(required_number(a, "clockSeconds")?)?
+        .checked_add(simulation_duration(elapsed)?)
+        .ok_or_else(|| anyhow!("Simulation clock overflow"))
+}
+
 /// Advance only this fixture's time. Callers publish the returned complete state reports.
 pub fn advance(a: &mut Map<String, Value>, elapsed: f64) -> Result<CommandOutcome> {
-    ensure!(
-        elapsed.is_finite() && elapsed >= 0.0,
-        "Invalid simulation time advance"
-    );
-    let now = a["clockSeconds"]
-        .as_f64()
-        .ok_or_else(|| anyhow!("Invalid simulation clock"))?
-        + elapsed;
-    ensure!(now.is_finite(), "Simulation clock overflow");
+    let now = clock_after(a, elapsed)?;
     let mut next = a.clone();
-    next.insert("clockSeconds".into(), json!(now));
+    next.insert("clockSeconds".into(), json!(now.as_secs_f64()));
     let out = if let Some(end) = a.get("adjustmentDeadline").and_then(Value::as_f64) {
-        let left = (end - now).max(0.0);
-        next.get_mut("adjustment").unwrap()["remainingDuration"] = duration(left);
-        if left == 0.0 {
+        let left = simulation_duration(end)?.saturating_sub(now);
+        next.get_mut("adjustment").unwrap()["remainingDuration"] = duration(left.as_secs_f64());
+        if left.is_zero() {
             next.get_mut("adjustment").unwrap()["activity"] = json!("idle");
             next.get_mut("adjustment").unwrap()["power"] = Value::Null;
             next.remove("adjustmentDeadline");

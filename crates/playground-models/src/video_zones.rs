@@ -216,10 +216,9 @@ pub fn command(a: &mut Fields, c: &str, r: &Fields) -> Result<CommandOutcome> {
             "Expected replacement vertices"
         );
     } else {
+        let disabling = r.get("enabledState").is_some_and(|v| v == "disabled");
         ensure!(
-            !r.contains_key("vertices")
-                && !(r.get("enabledState").is_some_and(|v| v == "disabled")
-                    && r.contains_key("sensitivity")),
+            !(r.contains_key("vertices") || disabling && r.contains_key("sensitivity")),
             "Invalid detection setting"
         );
     }

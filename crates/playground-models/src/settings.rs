@@ -190,6 +190,26 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
     Ok(())
 }
 
+pub fn reconcile_light_report(
+    previous: &Map<String, Value>,
+    next: &mut Map<String, Value>,
+    capability: &str,
+) {
+    // An effect can itself change the output. A static preset, however,
+    // no longer describes the light once the reported output changes.
+    let changed = |key: &str| previous[key].as_f64() != next[key].as_f64();
+    let output_changed = match capability {
+        "state.lightOnOff" if next["on"] == false => return clear_lighting_mode(next),
+        "state.lightBrightness" => changed("brightness"),
+        "state.lightColorTemperature" => changed("colorTemperature"),
+        "state.lightColor" => changed("colorHue") || changed("colorSaturation"),
+        _ => false,
+    };
+    if output_changed && !next["preset"].is_null() {
+        next.insert("preset".into(), Value::Null);
+    }
+}
+
 pub fn clear_lighting_mode(a: &mut Map<String, Value>) {
     a.insert("preset".into(), Value::Null);
     a.insert("effect".into(), json!({"state":"inactive","effect":null}));
@@ -240,10 +260,10 @@ pub fn command(
 }
 
 pub fn advance_motion(a: &mut Map<String, Value>, elapsed: f64) -> Result<CommandOutcome> {
-    ensure!(elapsed.is_finite() && elapsed >= 0., "Invalid elapsed time");
-    let remaining = (required_number(a, "remainingSeconds")? - elapsed).max(0.);
-    let expired = a.get("motionState").is_some_and(|s| s == "motion") && remaining == 0.;
-    a.insert("remainingSeconds".into(), json!(remaining));
+    let remaining = simulation_duration(required_number(a, "remainingSeconds")?)?
+        .saturating_sub(simulation_duration(elapsed)?);
+    let expired = a.get("motionState").is_some_and(|s| s == "motion") && remaining.is_zero();
+    a.insert("remainingSeconds".into(), json!(remaining.as_secs_f64()));
     if expired {
         a.insert("motionState".into(), json!("noMotion"));
         projected_event(a, "state.motion")

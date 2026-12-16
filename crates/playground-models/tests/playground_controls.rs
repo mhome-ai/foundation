@@ -410,6 +410,7 @@ fn motion_and_privacy_have_distinct_settings_and_never_share_reused_names() {
             json!({"zone":motion,"vertices":vertices}),
         );
     }
+    reject(m, &mut a, set, json!({"zone":motion,"vertices":points}));
     assert_eq!(query(&a, state, &motion), before);
     write(
         m,
@@ -454,4 +455,175 @@ fn motion_and_privacy_have_distinct_settings_and_never_share_reused_names() {
     for r in [json!({}), json!({"zone":id}), json!({"zone":"Street"})] {
         assert!(project_state_request(m, &a, state, &fields(r)).is_err());
     }
+}
+
+#[test]
+fn stream_reports_can_change_shape_without_accepting_invalid_metadata() {
+    let m = SPEAKER_MEDIA_BROADCAST_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.playStream",
+        json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true}),
+    );
+    let cap = "state.mediaTrack";
+    for report in [
+        json!({"mediaSource":"stream","title":"Morning"}),
+        json!({"artist":"DJ","albumArt":{"uri":"meow-artifact://cover"}}),
+        json!({"title":"Evening","artist":null}),
+    ] {
+        apply_observed_payload(m, &mut a, cap, &fields(report.clone())).unwrap();
+        assert_eq!(read(m, &a, cap), report);
+    }
+    let before = a.clone();
+    for bad in [
+        json!({}),
+        json!({"title":9}),
+        json!({"albumArt":{}}),
+        json!({"title":"A","extra":"B"}),
+    ] {
+        assert!(apply_observed_payload(m, &mut a, cap, &fields(bad)).is_err());
+        assert_eq!(a, before);
+    }
+}
+
+#[test]
+fn light_feedback_invalidates_a_changed_preset_but_keeps_matching_reports() {
+    let m = LIGHT_RGB_DIMMER_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.selectLightPreset",
+        json!({"preset":"reading"}),
+    );
+    for (cap, report) in [
+        ("state.lightBrightness", json!({"brightness":85.0})),
+        (
+            "state.lightColorTemperature",
+            json!({"colorTemperature":4000.0}),
+        ),
+        ("state.lightOnOff", json!({"state":"on"})),
+    ] {
+        apply_observed_payload(m, &mut a, cap, &fields(report)).unwrap();
+        assert_eq!(read(m, &a, "state.lightPreset")["preset"], "reading");
+    }
+    let mut invalid = a.clone();
+    assert!(apply_observed_payload(
+        m,
+        &mut invalid,
+        "state.lightBrightness",
+        &fields(json!({"brightness":110}))
+    )
+    .is_err());
+    assert_eq!(invalid, a);
+    for (cap, report) in [
+        ("state.lightBrightness", json!({"brightness":17})),
+        (
+            "state.lightColorTemperature",
+            json!({"colorTemperature":3200}),
+        ),
+        ("state.lightColor", json!({"hue":60,"saturation":20})),
+        ("state.lightOnOff", json!({"state":"off"})),
+    ] {
+        let mut changed = a.clone();
+        apply_observed_payload(m, &mut changed, cap, &fields(report)).unwrap();
+        assert_eq!(
+            read(m, &changed, "state.lightPreset")["preset"],
+            Value::Null,
+            "{cap}"
+        );
+    }
+    write(
+        m,
+        &mut a,
+        "command.setLightEffect",
+        json!({"effect":"pulse"}),
+    );
+    apply_observed_payload(
+        m,
+        &mut a,
+        "state.lightBrightness",
+        &fields(json!({"brightness":17})),
+    )
+    .unwrap();
+    assert_eq!(read(m, &a, "state.lightEffect")["state"], "active");
+    apply_observed_payload(
+        m,
+        &mut a,
+        "state.lightOnOff",
+        &fields(json!({"state":"off"})),
+    )
+    .unwrap();
+    assert_eq!(read(m, &a, "state.lightEffect")["state"], "inactive");
+}
+
+#[test]
+fn fractional_ticks_expire_motion_once_at_the_deadline() {
+    let m = MOTION_SENSOR_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.occupancySetting",
+        json!({"holdDuration":"1sec"}),
+    );
+    apply_observed_payload(
+        m,
+        &mut a,
+        "state.motion",
+        &fields(json!({"state":"motion"})),
+    )
+    .unwrap();
+    check_fractional_ticks(m, a, "state.motion", 10);
+}
+
+#[test]
+fn fractional_ticks_expire_power_adjustment_once_at_the_deadline() {
+    let m = ENERGY_MANAGER_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.requestPowerAdjustment",
+        json!({"power":1000,"duration":{"_type":"Duration","value":10,"unit":"sec"}}),
+    );
+    check_fractional_ticks(m, a, "state.powerAdjustment", 100);
+}
+
+fn check_fractional_ticks(m: &str, mut a: Fields, cap: &str, ticks: usize) {
+    for invalid in [-0.1, f64::NAN, f64::INFINITY, f64::MAX] {
+        let before = a.clone();
+        assert!(advance_simulated_time(m, &mut a, invalid).is_err());
+        assert_eq!(a, before);
+    }
+    let mut just_before = a.clone();
+    advance_simulated_time(m, &mut just_before, ticks as f64 / 10. - 0.000_001).unwrap();
+    let mut once = a.clone();
+    let expected = advance_simulated_time(m, &mut once, ticks as f64 / 10.).unwrap();
+    assert_eq!(expected.events.len(), 1);
+    let final_state = read(m, &once, cap);
+    if m == MOTION_SENSOR_V1 {
+        assert_eq!(final_state["state"], "noMotion");
+    } else {
+        assert_eq!(final_state["activity"], "idle");
+        assert_eq!(final_state["remainingDuration"]["value"], 0.0);
+    }
+    assert_ne!(read(m, &just_before, cap), final_state);
+    advance_simulated_time(m, &mut just_before, 0.000_001).unwrap();
+    assert_eq!(read(m, &just_before, cap), final_state);
+    for _ in 1..ticks {
+        advance_simulated_time(m, &mut a, 0.1).unwrap();
+        assert_ne!(read(m, &a, cap), final_state);
+    }
+    let actual = advance_simulated_time(m, &mut a, 0.1).unwrap();
+    assert_eq!(actual.events.len(), 1, "{m}");
+    assert_eq!(actual.events[0].capability, cap);
+    assert_eq!(actual.events[0].payload, expected.events[0].payload);
+    assert_eq!(read(m, &a, cap), final_state);
+    assert!(advance_simulated_time(m, &mut a, 0.1)
+        .unwrap()
+        .events
+        .is_empty());
 }

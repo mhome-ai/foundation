@@ -1439,6 +1439,9 @@ pub fn apply_observed_payload(
     );
     let mut next = attrs.clone();
     apply_observed_payload_inner(model_id, &mut next, capability, payload)?;
+    if model_id == LIGHT_RGB_DIMMER_V1 {
+        settings::reconcile_light_report(attrs, &mut next, capability);
+    }
     validate_attributes(model_id, &next)?;
     *attrs = next;
     Ok(())
@@ -1516,6 +1519,13 @@ fn apply_observed_payload_inner(
         attrs.insert("turnOn".into(), Value::Object(payload.clone()));
         return Ok(());
     }
+    if capability == "state.mediaTrack" {
+        // A track is a new snapshot. Its optional fields are checked by the
+        // model validator, independently of which fields the last track had.
+        ensure!(!payload.is_empty(), "Empty media track");
+        attrs.insert("track".into(), Value::Object(payload.clone()));
+        return Ok(());
+    }
     let fields = project_state(model_id, attrs, capability)?;
     ensure!(
         !payload.is_empty() && payload.keys().all(|key| fields.contains_key(key)),
@@ -1555,9 +1565,6 @@ fn apply_observed_payload_inner(
                     ("totalTime", "totalTime"),
                 ],
             );
-        }
-        "state.mediaTrack" => {
-            attrs.insert("track".to_string(), Value::Object(payload.clone()));
         }
         "data.mediaBrowse" => {
             if let Some(value) = payload.get("items") {
@@ -3846,6 +3853,12 @@ pub fn project_discovery_request(
     } else {
         project_discovery(model_id, attrs, capability, alias)
     }
+}
+
+// Keep the public clock in seconds, but do timer arithmetic in integer
+// seconds and nanoseconds so fractional ticks can reach an exact deadline.
+fn simulation_duration(seconds: f64) -> Result<std::time::Duration> {
+    std::time::Duration::try_from_secs_f64(seconds).map_err(|_| anyhow!("Invalid simulation time"))
 }
 
 /// Advance a Playground fixture clock without changing wall-clock time.
