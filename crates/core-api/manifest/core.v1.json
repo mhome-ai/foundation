@@ -1,7 +1,12 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.94.1",
+  "contractVersion": "1.95.0",
   "protocols": {
+    "spacePreferenceReport": {
+      "target": "/space/preference/reportUpdate",
+      "contract": "contract/space-preference-report-v1.md",
+      "fixtures": "fixtures/space-preference-report.conformance.json"
+    },
     "clientObjectId": {
       "contract": "contract/client-object-id-v1.md",
       "fixtures": "fixtures/client-object-id.conformance.json"

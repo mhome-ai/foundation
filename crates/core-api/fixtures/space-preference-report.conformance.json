@@ -1,0 +1,14 @@
+[
+  {
+    "spaceId": "s",
+    "type": "sd",
+    "target": "/space/preference/reportUpdate",
+    "payload": "{\"fields\":[\"language\",\"temperatureUnit\"]}"
+  },
+  {
+    "spaceId": "s",
+    "type": "sd",
+    "target": "/space/preference/reportUpdate",
+    "payload": "{\"fields\":[]}"
+  }
+]
