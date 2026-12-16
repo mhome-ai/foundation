@@ -339,3 +339,98 @@ fn saved_setting_catalogs_match_the_model_and_reject_partial_updates_atomically(
         }
     }
 }
+
+#[test]
+fn switching_fades_patch_one_direction_without_resetting_the_level_or_changing_the_output() {
+    let id = LIGHT_RGB_DIMMER_V1;
+    let mut a = default_attributes(id).unwrap();
+    let set = "command.setLightSetting";
+    let fields = project_discovery(id, &a, set, "$f1").unwrap();
+    assert_eq!(
+        fields["supportedSettings"],
+        json!([
+            "turnOnBrightness",
+            "turnOnBrightnessMode",
+            "fadeInDuration",
+            "fadeOutDuration"
+        ])
+    );
+    let d = |ms| json!({"_type":"Duration","unit":"ms","value":ms});
+    for patch in [
+        json!({"turnOnBrightness":25,"fadeOutDuration":d(2400)}),
+        json!({"fadeInDuration":d(0)}),
+    ] {
+        let out = handle_command(id, &mut a, set, patch.as_object().unwrap()).unwrap();
+        assert_eq!(out.events.len(), 1);
+        assert_eq!(out.events[0].capability, "state.lightSetting");
+    }
+    assert_eq!(a["on"], false);
+    assert_eq!(a["brightness"], 55);
+    assert_eq!(
+        a["turnOn"],
+        json!({"turnOnBrightness":25,"fadeOutDuration":d(2400),"fadeInDuration":d(0)})
+    );
+    for patch in [
+        json!({"fadeDuration":d(1)}),
+        json!({"fadeInDuration":4}),
+        json!({"fadeOutDuration":d(-1),"turnOnBrightness":20}),
+        json!({"fadeInDuration":{"_type":"Duration","unit":"none","value":2}}),
+    ] {
+        let old = a.clone();
+        assert!(handle_command(id, &mut a, set, patch.as_object().unwrap()).is_err());
+        assert_eq!(old, a);
+    }
+    apply_observed_payload(
+        id,
+        &mut a,
+        "state.lightSetting",
+        json!({"turnOnBrightnessMode":"restore"})
+            .as_object()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        a["turnOn"],
+        json!({"turnOnBrightnessMode":"restore","fadeOutDuration":d(2400),"fadeInDuration":d(0)})
+    );
+}
+
+#[test]
+fn cover_feedback_keeps_target_separate_from_position_until_stop_and_fault_clear() {
+    for id in [COVER_SHADE_V1, COVER_GARAGE_DOOR_V1] {
+        let mut a = default_attributes(id).unwrap();
+        let cap = "state.cover";
+        let state = json!({"opening":20,"motionState":"opening","openingState":"partially open","targetOpening":80,
+            "remainingTime":{"_type":"Duration","unit":"sec","value":4},"errors":["obstructed","safetyStop"]});
+        apply_observed_payload(id, &mut a, cap, state.as_object().unwrap()).unwrap();
+        assert_eq!(
+            project_state(id, &a, cap).unwrap(),
+            *state.as_object().unwrap()
+        );
+        for bad in [
+            json!({"targetOpening":-1}),
+            json!({"remainingTime":4}),
+            json!({"errors":["obstructed",""]}),
+            json!({"errors":null}),
+            json!({"opening":35,"targetOpening":101}),
+        ] {
+            let old = a.clone();
+            assert!(apply_observed_payload(id, &mut a, cap, bad.as_object().unwrap()).is_err());
+            assert_eq!(a, old);
+        }
+        let stopped = handle_command(
+            id,
+            &mut a,
+            "command.coverControl",
+            json!({"command":"stop"}).as_object().unwrap(),
+        )
+        .unwrap();
+        let report = &stopped.events[0].payload;
+        assert_eq!(report["opening"], 20);
+        assert_eq!(report["targetOpening"], Value::Null);
+        assert_eq!(report["remainingTime"]["value"], 0);
+        assert_eq!(report["errors"], state["errors"]);
+        apply_observed_payload(id, &mut a, cap, json!({"errors":[]}).as_object().unwrap()).unwrap();
+        assert_eq!(project_state(id, &a, cap).unwrap()["errors"], json!([]));
+    }
+}

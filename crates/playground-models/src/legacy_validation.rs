@@ -66,7 +66,22 @@ pub(super) fn reading(
         "state.water" => choice(state, &["dry", "wet"])?,
         "state.audioMute" => choice(state, &["mute", "unmute"])?,
         "state.lightSetting" => {
-            ensure!(out.len() == 1, "Expected exactly one turn-on setting");
+            ensure!(
+                out.contains_key("turnOnBrightness") != out.contains_key("turnOnBrightnessMode")
+                    && out.keys().all(|k| matches!(
+                        k.as_str(),
+                        "turnOnBrightness"
+                            | "turnOnBrightnessMode"
+                            | "fadeInDuration"
+                            | "fadeOutDuration"
+                    )),
+                "Expected one brightness choice and optional directional fades"
+            );
+            for field in ["fadeInDuration", "fadeOutDuration"] {
+                if let Some(value) = out.get(field) {
+                    observed_duration(value)?;
+                }
+            }
             if let Some(level) = out.get("turnOnBrightness") {
                 number(level, 1., 100.)?;
             } else {
@@ -268,7 +283,12 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
             "duration",
             "isLive",
         ],
-        "command.setLightSetting" => &["turnOnBrightness", "turnOnBrightnessMode"],
+        "command.setLightSetting" => &[
+            "turnOnBrightness",
+            "turnOnBrightnessMode",
+            "fadeInDuration",
+            "fadeOutDuration",
+        ],
 
         "command.setLightBrightness" => &["brightness", "transitionDuration"],
         "command.setLightColorTemperature" => &["colorTemperature", "transitionDuration"],

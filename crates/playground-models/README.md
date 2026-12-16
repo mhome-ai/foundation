@@ -24,6 +24,10 @@ preserve the same selection. Vacuum map JSON is a private Provider result;
 the Playground Core adapter stores it through the existing Artifact service and
 returns the canonical File reference using the selected Device's identity.
 
+Normal switching stores separate on and off fades. Light output changes immediately in this fixture.
+Shade and garage devices accept in-flight destinations, remaining time and faults as observations.
+Stopping clears the destination and retains current position and active faults.
+
 Lighting presets and effects are mutually exclusive. Saved startup settings
 do not change current output or normal turn-on behavior. Stream playback simulates
 track and timeline changes without fetching media. The infrared fixture stores a

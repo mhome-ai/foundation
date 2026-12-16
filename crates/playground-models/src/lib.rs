@@ -243,7 +243,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "startup":{"onOffBehavior":"restore","brightnessMode":"restore","colorTemperatureMode":"restore"},
             "preset":null,
             "effect":{"state":"inactive","effect":null},
-            "turnOn": {"turnOnBrightnessMode":"deviceDefault"},
+            "turnOn": {"turnOnBrightnessMode":"deviceDefault",
+                "fadeInDuration":{"_type":"Duration","unit":"sec","value":0},
+                "fadeOutDuration":{"_type":"Duration","unit":"sec","value":0}},
             "colorTemperature": 3200,
             "minColorTemperature": 2200,
             "maxColorTemperature": 6500,
@@ -264,6 +266,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "coverState": "closed",
             "coverMotionState": "stopped",
             "coverPosition": 0,
+            "coverTarget": null,
+            "coverRemaining": null,
+            "coverErrors": [],
             "coverDeviceType": "shade",
             "canSetPosition": true,
             "canGetPosition": true
@@ -273,6 +278,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "coverState": "closed",
             "coverMotionState": "stopped",
             "coverPosition": 0,
+            "coverTarget": null,
+            "coverRemaining": null,
+            "coverErrors": [],
             "coverDeviceType": "garageDoor",
             "canSetPosition": true,
             "canGetPosition": true,
@@ -1304,8 +1312,8 @@ pub fn project_discovery(
             Ok(object_map(light_color::attributes(false, None))?)
         }
         "state.lightSetting" | "command.setLightSetting" => object_map(json!({
-            "supportedStates":["turnOnBrightness","turnOnBrightnessMode"],
-            "supportedSettings":["turnOnBrightness","turnOnBrightnessMode"],
+            "supportedStates":["turnOnBrightness","turnOnBrightnessMode","fadeInDuration","fadeOutDuration"],
+            "supportedSettings":["turnOnBrightness","turnOnBrightnessMode","fadeInDuration","fadeOutDuration"],
             "reportableTurnOnBrightnessModes":["deviceDefault","restore"],
             "selectableTurnOnBrightnessModes":["deviceDefault","restore"]
         })),
@@ -1540,7 +1548,7 @@ fn apply_observed_payload_inner(
         return settings::observe(attrs, capability, payload);
     }
     if capability == "state.lightSetting" {
-        attrs.insert("turnOn".into(), Value::Object(payload.clone()));
+        patch_light_setting(attrs, payload)?;
         return Ok(());
     }
     if capability == "state.mediaTrack" {
@@ -1625,7 +1633,13 @@ fn apply_observed_payload_inner(
         "state.energy" => copy_payload_field(attrs, payload, "importedEnergy", "importedEnergy")?,
         "state.cover" => {
             let mut next = attrs.clone();
-            let mut allowed = vec!["openingState", "motionState"];
+            let mut allowed = vec![
+                "openingState",
+                "motionState",
+                "targetOpening",
+                "remainingTime",
+                "errors",
+            ];
             if bool_attr(attrs, "canGetPosition")? {
                 allowed.push("opening");
             }
@@ -1640,6 +1654,9 @@ fn apply_observed_payload_inner(
                     ("openingState", "coverState"),
                     ("motionState", "coverMotionState"),
                     ("opening", "coverPosition"),
+                    ("targetOpening", "coverTarget"),
+                    ("remainingTime", "coverRemaining"),
+                    ("errors", "coverErrors"),
                 ],
             );
             cover_snapshot(&next)?;
@@ -1907,9 +1924,7 @@ fn handle_command_inner(
         }
         "command.playStream" => speaker_play_stream(attrs, request),
         "command.setLightSetting" => {
-            let mut setting = request.clone();
-            setting.remove("device");
-            attrs.insert("turnOn".into(), Value::Object(setting));
+            patch_light_setting(attrs, request)?;
             projected_event(attrs, "state.lightSetting")
         }
         "command.thermostatSetting" => {
@@ -2055,6 +2070,51 @@ fn set_color(
     projected_event(attrs, "state.lightColor")
 }
 
+fn patch_light_setting(attrs: &mut Map<String, Value>, request: &Map<String, Value>) -> Result<()> {
+    let mut saved = object_map(value_attr(attrs, "turnOn")?)?;
+    ensure!(request.keys().any(|k| k != "device"), "Empty light setting");
+    if request.contains_key("turnOnBrightness") {
+        saved.remove("turnOnBrightnessMode");
+    }
+    if request.contains_key("turnOnBrightnessMode") {
+        saved.remove("turnOnBrightness");
+    }
+    saved.extend(
+        request
+            .iter()
+            .filter(|(k, _)| k.as_str() != "device")
+            .map(|(k, v)| (k.clone(), v.clone())),
+    );
+    attrs.insert("turnOn".into(), Value::Object(saved));
+    Ok(())
+}
+
+fn observed_duration(v: &Value) -> Result<()> {
+    ensure!(
+        v["_type"] == "Duration"
+            && matches!(
+                v["unit"].as_str(),
+                Some("ms" | "sec" | "min" | "hour" | "day")
+            )
+            && duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.),
+        "Invalid duration"
+    );
+    Ok(())
+}
+
+const COVER_ERRORS: [&str; 10] = [
+    "obstructed",
+    "safetyStop",
+    "motorJammed",
+    "overheated",
+    "positionFailure",
+    "interlockActive",
+    "maintenanceRequired",
+    "powerFault",
+    "hardwareFault",
+    "otherFault",
+];
+
 fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
     let mut report = Map::new();
     for (field, attr, choices) in [
@@ -2087,11 +2147,35 @@ fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
         );
         report.insert("opening".into(), value);
     }
+    let target = value_attr(attrs, "coverTarget")?;
+    if !target.is_null() {
+        legacy_validation::number(&target, 0., 100.)?;
+    }
+    report.insert("targetOpening".into(), target);
+    let remaining = value_attr(attrs, "coverRemaining")?;
+    if !remaining.is_null() {
+        observed_duration(&remaining)?;
+    }
+    report.insert("remainingTime".into(), remaining);
+    let errors = value_attr(attrs, "coverErrors")?;
+    for error in errors
+        .as_array()
+        .ok_or_else(|| anyhow!("Invalid cover errors"))?
+    {
+        legacy_validation::choice(error, &COVER_ERRORS)?;
+    }
+    report.insert("errors".into(), errors);
     Ok(report)
 }
 
 fn cover_discovery(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
-    let mut states = vec!["openingState", "motionState"];
+    let mut states = vec![
+        "openingState",
+        "motionState",
+        "targetOpening",
+        "remainingTime",
+        "errors",
+    ];
     if bool_attr(attrs, "canGetPosition")? {
         states.push("opening");
     }
@@ -2102,6 +2186,7 @@ fn cover_discovery(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
         "requiredSettings": [],
         "openingStates": ["open", "closed", "partially open"],
         "motionStates": ["opening", "closing", "stopped"],
+        "reportableErrors":COVER_ERRORS,
         "deviceType": string_attr(attrs,"coverDeviceType")?
     }))
 }
@@ -2180,6 +2265,12 @@ fn control_cover(
             );
         }
     }
+    // This fixture completes immediately. Only injected in-flight observations carry a destination.
+    next.insert("coverTarget".into(), Value::Null);
+    next.insert(
+        "coverRemaining".into(),
+        json!({"_type":"Duration","unit":"sec","value":0}),
+    );
     next.insert("coverMotionState".into(), json!("stopped"));
     cover_snapshot(&next)?;
     let outcome = projected_event(&next, "state.cover")?;
@@ -3004,7 +3095,7 @@ mod tests {
                 project_discovery(model, &attrs, "state.cover", "$f1").unwrap()
             );
             let payload = object_map(
-                json!({"openingState":"partially open","motionState":"closing","opening":35.5}),
+                json!({"openingState":"partially open","motionState":"closing","opening":35.5,"targetOpening":0,"remainingTime":{"_type":"Duration","unit":"sec","value":4},"errors":[]}),
             )
             .unwrap();
             apply_observed_payload(model, &mut attrs, "state.cover", &payload).unwrap();
@@ -3013,7 +3104,7 @@ mod tests {
                 payload
             );
             let cleared =
-                object_map(json!({"openingState":null,"motionState":null,"opening":null})).unwrap();
+                object_map(json!({"openingState":null,"motionState":null,"opening":null,"targetOpening":null,"remainingTime":null,"errors":[]})).unwrap();
             apply_observed_payload(model, &mut attrs, "state.cover", &cleared).unwrap();
             assert_eq!(
                 project_state(model, &attrs, "state.cover").unwrap(),
@@ -3022,7 +3113,7 @@ mod tests {
             let outcome = handle_command(model, &mut attrs, "command.coverControl", &object_map(json!({"opening":52.25,"transitionDuration":{"_type":"Duration","unit":"ms","value":0}})).unwrap()).unwrap();
             assert_eq!(
                 outcome.events[0].payload,
-                json!({"openingState":"partially open","motionState":"stopped","opening":52.25})
+                json!({"openingState":"partially open","motionState":"stopped","opening":52.25,"targetOpening":null,"remainingTime":{"_type":"Duration","unit":"sec","value":0},"errors":[]})
             );
             let before = attrs.clone();
             for request in [
@@ -3054,7 +3145,13 @@ mod tests {
             let facts = project_discovery(model, &attrs, "state.cover", "$f1").unwrap();
             assert_eq!(
                 facts["supportedStates"],
-                json!(["openingState", "motionState"])
+                json!([
+                    "openingState",
+                    "motionState",
+                    "targetOpening",
+                    "remainingTime",
+                    "errors"
+                ])
             );
             assert_eq!(facts["supportedSettings"], json!(["opening"]));
             assert!(!project_state(model, &attrs, "state.cover")
