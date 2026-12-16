@@ -1,5 +1,5 @@
 //! Dynamic root-only scene cards. No persisted Card or business Group ownership.
-use super::{valid_blueprint_id, MemberBinding};
+use super::{valid_collection_blueprint_id, MemberBinding};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -116,7 +116,7 @@ pub fn validate_collection_rule(
     scope: &CollectionScope,
     excluded: &[String],
 ) -> Result<(), String> {
-    if !valid_blueprint_id(blueprint_id) || blueprint_id.chars().count() > 512 {
+    if !valid_collection_blueprint_id(blueprint_id) {
         return Err("Invalid Blueprint ID".into());
     }
     scope.validate()?;

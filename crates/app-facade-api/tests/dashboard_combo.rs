@@ -125,6 +125,17 @@ fn every_collection_request_has_a_closed_conformant_schema() {
         let mut bad = value.clone();
         bad["surprise"] = json!(true);
         assert!(!validator.is_valid(&bad));
+        if name == "collectionCreate" {
+            for id in [
+                "basic.device.light",
+                "basic.device.collection",
+                "basic.device.x.collection.light",
+            ] {
+                let mut bad = value.clone();
+                bad["blueprintId"] = json!(id);
+                assert!(!validator.is_valid(&bad));
+            }
+        }
         if name == "collectionRecommendations" {
             continue;
         }

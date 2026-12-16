@@ -177,6 +177,13 @@ fn dynamic_scope_is_closed_and_exclusions_are_exact_identity_sets() {
         &[]
     )
     .is_ok());
+    for id in [
+        "basic.device.light",
+        "basic.device.collection",
+        "basic.device.x.collection.light",
+    ] {
+        assert!(validate_collection_rule(id, &CollectionScope::Space {}, &[]).is_err());
+    }
     assert!(validate_collection_rule("bad", &CollectionScope::Space {}, &[]).is_err());
     for target in [COLLECTION_CREATE, COLLECTION_UPDATE, COLLECTION_DELETE] {
         assert_eq!(

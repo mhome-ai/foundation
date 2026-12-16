@@ -980,7 +980,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
         },
         "scope": {
           "oneOf": [

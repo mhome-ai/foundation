@@ -130,11 +130,7 @@ impl CollectionBlueprint {
                 ));
             }
         }
-        if !valid_blueprint_id(&self.blueprint_id)
-            || self.blueprint_id.split('.').nth(2) != Some("collection")
-            || self.blueprint_id.split('.').nth(3).is_none()
-            || self.inputs.is_empty()
-        {
+        if !valid_collection_blueprint_id(&self.blueprint_id) || self.inputs.is_empty() {
             return Err("Invalid Collection Blueprint identity or inputs".into());
         }
         let mut required = false;
@@ -173,6 +169,12 @@ impl CollectionBlueprint {
 fn valid_role(role: &str) -> bool {
     role.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+pub fn valid_collection_blueprint_id(id: &str) -> bool {
+    valid_blueprint_id(id)
+        && id.split('.').nth(2) == Some("collection")
+        && id.split('.').nth(3).is_some()
 }
 
 fn valid_entity_blueprint_id(id: &str) -> bool {

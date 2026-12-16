@@ -181,7 +181,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
         },
         "roles": {
           "type": "object",
@@ -446,7 +446,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
         },
         "scope": {
           "$ref": "#/definitions/collectionScope"
