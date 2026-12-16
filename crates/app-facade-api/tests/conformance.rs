@@ -397,7 +397,10 @@ fn personal_selection_and_delivery_settings_are_distinct_operations() {
         let mut combined = frame.clone();
         combined["body"]["spaceId"] = Value::from("office");
         assert!(!validator.is_valid(&combined));
-        combined["body"].as_object_mut().unwrap().remove("projections");
+        combined["body"]
+            .as_object_mut()
+            .unwrap()
+            .remove("projections");
         assert!(validator.is_valid(&combined));
         assert!(serde_json::from_value::<RouteUpdateRequest>(combined["body"].clone()).is_ok());
     }
