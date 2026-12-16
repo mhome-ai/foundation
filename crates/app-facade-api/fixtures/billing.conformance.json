@@ -1,13 +1,15 @@
 {
   "summary": {
     "userId": "fictional-user",
-    "currentTier": "V2",
-    "refreshTier": "V2",
+    "currentTier": "Plus",
+    "refreshTier": "Plus",
     "stripeSubscriptionStatus": "active",
-    "totalBalance": 300000,
-    "usedAutomation": 100,
-    "usedChat": 200,
-    "usedIntegration": 300,
+    "allowanceTokens": 3000.0,
+    "usedTokens": 6.0,
+    "remainingTokens": 2994.0,
+    "usedAutomationTokens": 1.0,
+    "usedChatTokens": 2.0,
+    "usedIntegrationTokens": 3.0,
     "nextRefreshTimestamp": 1796083200000
   },
   "payments": {
@@ -120,22 +122,24 @@
     "url": "https://checkout.stripe.com/c/pay/cs_test_fictional"
   },
   "subscription": {
-    "currentTier": "V2",
+    "currentTier": "Plus",
     "cancelAtPeriodEnd": false,
     "currentPeriodEndTimestamp": 1796083200000,
-    "scheduledTier": "V1",
+    "scheduledTier": "Go",
     "scheduledTierStartTimestamp": 1796083200000
   },
   "essential": {
     "summary": {
       "userId": "fictional-user",
-      "currentTier": "V2",
-      "refreshTier": "V2",
+      "currentTier": "Plus",
+      "refreshTier": "Plus",
       "stripeSubscriptionStatus": "active",
-      "totalBalance": 300000,
-      "usedAutomation": 100,
-      "usedChat": 200,
-      "usedIntegration": 300,
+      "allowanceTokens": 3000.0,
+      "usedTokens": 6.0,
+      "remainingTokens": 2994.0,
+      "usedAutomationTokens": 1.0,
+      "usedChatTokens": 2.0,
+      "usedIntegrationTokens": 3.0,
       "nextRefreshTimestamp": "2026-12-01 00:00:00 +00:00 (UTC)"
     },
     "payments": {
@@ -163,10 +167,10 @@
       ]
     },
     "subscription": {
-      "currentTier": "V2",
+      "currentTier": "Plus",
       "cancelAtPeriodEnd": false,
       "currentPeriodEndTimestamp": "2026-12-01 00:00:00 +00:00 (UTC)",
-      "scheduledTier": "V1",
+      "scheduledTier": "Go",
       "scheduledTierStartTimestamp": "2026-12-01 00:00:00 +00:00 (UTC)"
     },
     "checkout": {

@@ -4,28 +4,31 @@ All three read App Facades run in the cloud under UserRead, using the authentica
 
 | Target | Input | Business output |
 | --- | --- | --- |
-| `/app/billing/summary/get` | `{}` | Current plan, subscription status, balance and used credits (`Summary`) |
+| `/app/billing/summary/get` | `{}` | Current plan, subscription status, allowance, used and remaining product tokens (`Summary`) |
 | `/app/billing/payment/list` | `{}` | `{payments}` ordered newest first; signed currency minor units and Unix milliseconds |
 | `/app/billing/credit/usage` | `{fromDate?,toDate?}` | Personal payer's UTC daily credits by source, including tracking coverage |
 
 Summary retains the existing consistent plan/balance read; it does not query payments or daily history. Payment list retains successful invoices and refunds. Daily usage defaults to the 30 days ending today in UTC, permits ordered ranges of at most 366 inclusive days, and clamps the start to tracking availability. Errors are not replaced with zero usage. The existing `/app/agent/credit/usage` is Space-wide and remains distinct.
 
-## Account units and plan codes
+## Account units and public plans
 
-`totalBalance` is the period's credit allowance, not the remaining balance. The
-remaining credits are `totalBalance - usedAutomation - usedChat - usedIntegration`.
-These four summary fields and daily `rows[].credits` are raw account credit units:
-**100 credits = 1 product token displayed by the App**. For example, `100000`
-credits is 1000 product tokens; 100 used credits is 1 used product token. These
-product tokens are not an LLM's input/output tokens. Keep the wire values intact;
-convert only when explaining the product-token amounts to a user.
+Summary uses App product tokens. Read `remainingTokens` directly. The Facade
+adds the three usage counters and subtracts that sum from the effective period
+allowance in integer credits, then converts each amount once (100 credits per
+token). `allowanceTokens`, `usedTokens`, `remainingTokens`, `usedAutomationTokens`,
+`usedChatTokens` and `usedIntegrationTokens` may have hundredths. The remainder
+is signed, including when paid access is paused. It does not authorize spending.
+The daily `rows[].credits` and private balance push still use integer credits.
+App product tokens are distinct from LLM input and output tokens.
 
-The current tier codes are `E` (Internal), `T` (shown as Free), `V0` (Free), `V1`
-(Go), and `V2` (Plus). `currentTier` describes the current plan; `refreshTier`
-describes the plan at the next refresh. Either field and
-`stripeSubscriptionStatus` can be null; null means unavailable/absent, not a
-confirmed Free plan or active subscription. `nextRefreshTimestamp` is Unix
-milliseconds. Product names such as `plus` are not tier codes.
+Summary and subscription receipts use public plan names in `currentTier`,
+`refreshTier` and `scheduledTier` where present. E maps to Internal, T and V0
+to Free, V1 to Go and V2 to Plus. Missing and unrecognized plans map to null.
+A null subscription status or plan is unknown. Summary describes the funded
+account. A subscription receipt describes the latest observed subscription
+and does not establish that an upgrade has funded the account.
+Full uses Unix milliseconds. Essential renders positive declared timestamps
+in UTC and preserves the zero sentinel for an unscheduled transition.
 
 Payment `amount` uses Stripe invoice/refund minor units for the returned
 `currency`, independently of account credits. Preserve the refund sign. Follow
@@ -33,7 +36,7 @@ Payment `amount` uses Stripe invoice/refund minor units for the returned
 decimal currencies and the ISK/UGX two-decimal API exceptions; do not assume USD
 or divide all amounts by 100.
 
-Full returns the business DTO. Essential encodes the same DTO as YAML without extra reads. UI, Agent, MCP and CLI use these same targets and identity rules. Schemas and fictional examples are in `schema/billing.v1.schema.json` and `fixtures/billing.conformance.json`.
+Full returns the business DTO. Essential renders the same business fields in YAML with the time presentation above without extra reads. UI, Agent, MCP and CLI use these same targets and identity rules. Schemas and fictional examples are in `schema/billing.v1.schema.json` and `fixtures/billing.conformance.json`.
 
 ## Subscription commands
 

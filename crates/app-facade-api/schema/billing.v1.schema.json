@@ -35,16 +35,10 @@
           "type": "string"
         },
         "currentTier": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "$ref": "#/$defs/publicTier"
         },
         "refreshTier": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "$ref": "#/$defs/publicTier"
         },
         "stripeSubscriptionStatus": {
           "type": [
@@ -52,17 +46,23 @@
             "null"
           ]
         },
-        "totalBalance": {
-          "type": "integer"
+        "allowanceTokens": {
+          "type": "number"
         },
-        "usedAutomation": {
-          "type": "integer"
+        "usedTokens": {
+          "type": "number"
         },
-        "usedChat": {
-          "type": "integer"
+        "remainingTokens": {
+          "type": "number"
         },
-        "usedIntegration": {
-          "type": "integer"
+        "usedAutomationTokens": {
+          "type": "number"
+        },
+        "usedChatTokens": {
+          "type": "number"
+        },
+        "usedIntegrationTokens": {
+          "type": "number"
         },
         "nextRefreshTimestamp": {
           "type": "integer"
@@ -73,10 +73,12 @@
         "currentTier",
         "refreshTier",
         "stripeSubscriptionStatus",
-        "totalBalance",
-        "usedAutomation",
-        "usedChat",
-        "usedIntegration",
+        "allowanceTokens",
+        "usedTokens",
+        "remainingTokens",
+        "usedAutomationTokens",
+        "usedChatTokens",
+        "usedIntegrationTokens",
         "nextRefreshTimestamp"
       ]
     },
@@ -202,10 +204,7 @@
       "additionalProperties": false,
       "properties": {
         "currentTier": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "$ref": "#/$defs/publicTier"
         },
         "cancelAtPeriodEnd": {
           "type": "boolean"
@@ -214,10 +213,7 @@
           "type": "integer"
         },
         "scheduledTier": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "$ref": "#/$defs/publicTier"
         },
         "scheduledTierStartTimestamp": {
           "type": "integer"
@@ -229,6 +225,15 @@
         "currentPeriodEndTimestamp",
         "scheduledTier",
         "scheduledTierStartTimestamp"
+      ]
+    },
+    "publicTier": {
+      "enum": [
+        "Free",
+        "Go",
+        "Plus",
+        "Internal",
+        null
       ]
     }
   }

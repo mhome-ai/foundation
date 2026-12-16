@@ -106,6 +106,24 @@ fn billing_schema_and_fixture_inputs_agree() {
 }
 
 #[test]
+fn public_summary_uses_product_tokens_and_rejects_ledger_fields() {
+    let fixtures: Value =
+        serde_json::from_str(include_str!("../fixtures/billing.conformance.json")).unwrap();
+    let mut sample = fixtures["summary"].clone();
+    let summary: Summary = serde_json::from_value(sample.clone()).unwrap();
+    assert_eq!(summary.current_tier, Some(PublicTier::Plus));
+    assert_eq!(summary.remaining_tokens, 2994.0);
+    sample["currentTier"] = Value::Null;
+    sample["remainingTokens"] = serde_json::json!(0.01);
+    assert!(serde_json::from_value::<Summary>(sample.clone()).is_ok());
+    sample["currentTier"] = serde_json::json!("V2");
+    assert!(serde_json::from_value::<Summary>(sample.clone()).is_err());
+    sample["currentTier"] = serde_json::json!("Free");
+    sample["totalBalance"] = serde_json::json!(300000);
+    assert!(serde_json::from_value::<Summary>(sample).is_err());
+}
+
+#[test]
 fn subscription_commands_are_user_writes_in_cloud_with_shared_results() {
     let f: Value =
         serde_json::from_str(include_str!("../fixtures/billing.conformance.json")).unwrap();
