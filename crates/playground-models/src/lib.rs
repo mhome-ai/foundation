@@ -1345,7 +1345,6 @@ pub fn project_discovery(
         "state.doorLockSetting" | "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
             "reportableSoundVolumes":["silent","low","medium","high"],
             "supportedCommands": ["lock", "unlock", "unlatch"],
-            "canGetDoorState": false,
             "pinCodeRequirement": "unsupported"
         }))?),
         "state.cover" | "command.coverControl" => cover_discovery(attrs),
@@ -2864,7 +2863,15 @@ mod tests {
             .iter()
             .any(|s| s == "state.lock" || s == "command.lockUnlock"));
         let facts = project_discovery(LOCK_DEADBOLT_V1, &attrs, "state.doorLock", "$f1").unwrap();
-        assert_eq!(facts,object_map(json!({"supportedCommands":["lock","unlock","unlatch"],"reportableSoundVolumes":["silent","low","medium","high"],"canGetDoorState":false,"pinCodeRequirement":"unsupported"})).unwrap());
+        assert_eq!(
+            facts,
+            object_map(json!({
+                "supportedCommands": ["lock", "unlock", "unlatch"],
+                "reportableSoundVolumes": ["silent", "low", "medium", "high"],
+                "pinCodeRequirement": "unsupported"
+            }))
+            .unwrap()
+        );
         assert_eq!(
             project_state(LOCK_DEADBOLT_V1, &attrs, "data.doorLockAttributes").unwrap(),
             facts
