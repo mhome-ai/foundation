@@ -40,3 +40,11 @@ unconfirmed/transport failure, reread the actual route without replaying the wri
 Directory indexes discover route IDs; resolve those IDs from the authoritative
 primary rows before displaying their current Space. A response from an abandoned
 UI session must not change the new session or display its mutation result.
+
+For a group served by a local Host, the cloud owns the binding and settings.
+Report success only after the Host confirms the saved settings on the same
+binding. If the cloud committed but the Host could not confirm application,
+return `partial` with the saved route and `applicationProblem.code` equal to
+`MESSAGING_GROUP_SYNC_PENDING`. The consumer should display the saved but
+unconfirmed state and reload, without submitting the patch again. This
+acknowledgement covers local enforcement, independent of provider UI edits.

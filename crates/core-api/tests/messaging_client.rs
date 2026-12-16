@@ -252,3 +252,43 @@ fn membership_removal_is_a_one_way_batch_of_typed_space_memberships() {
     );
     assert_eq!(serde_json::to_value(event).unwrap(), example);
 }
+
+#[test]
+fn local_group_settings_require_the_original_client_and_an_explicit_apply_outcome() {
+    use core_api::messaging::{
+        IngressBindingUpdate, IngressBindingUpdateResult, MessagingGroupBinding,
+        MessagingIngressOperation,
+    };
+    let id = shared_messaging_client_id("tenant", "binding", &address(false, "base")).unwrap();
+    let mut input = json!({"resourceId":"r","spaceId":"space","userId":"owner",
+        "conversationId":"group","projections":{"dialog":{"enabled":false}}});
+    assert!(serde_json::from_value::<IngressBindingUpdate>(input.clone()).is_err());
+    input["clientId"] = json!(id);
+    let operation =
+        MessagingIngressOperation::BindingUpdate(serde_json::from_value(input.clone()).unwrap());
+    assert_eq!(
+        serde_json::from_str::<Value>(&operation.payload().unwrap()).unwrap(),
+        input
+    );
+
+    let mut group = json!({"bindingId":"binding","conversationId":"group","tenantId":"tenant",
+        "spaceId":"space","boundByUserId":"owner","createdAtMs":1,"projections":{}});
+    for invalid in [Value::Null, json!(-1), json!("1")] {
+        group["dialogGeneration"] = invalid;
+        assert!(serde_json::from_value::<MessagingGroupBinding>(group.clone()).is_err());
+    }
+    group["dialogGeneration"] = json!(2);
+    let parsed: MessagingGroupBinding = serde_json::from_value(group).unwrap();
+    assert_eq!(parsed.dialog_generation, 2);
+
+    let projections = json!({"dialog":{"enabled":false}});
+    assert!(serde_json::from_value::<IngressBindingUpdateResult>(
+        json!({"projections":projections})
+    )
+    .is_err());
+    for refreshed in [false, true] {
+        let receipt = json!({"projections":projections, "refreshed":refreshed});
+        let parsed: IngressBindingUpdateResult = serde_json::from_value(receipt.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), receipt);
+    }
+}

@@ -422,7 +422,7 @@ pub struct RouteListResponse {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RouteUpdateResponse {
     pub route: MessagingRoute,
-    /// The route was saved, but its current delivery registration could not be applied.
+    /// The route was saved, but delivery registration or local Host application is unconfirmed.
     /// This is an operation receipt, not a persisted route lifecycle state.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub application_problem: Option<crate::FacadeProblem>,

@@ -86,3 +86,22 @@ External protocol 27 adds a one-way membership removal notice on the existing
   acknowledging the member list. Missing a departure during a failure can
   preserve the original selection and controls after a rejoin. Delivery and
   operations continue to require current authorization.
+
+## Local group settings (external protocol 28)
+
+A binding update carries the original group `clientId` (`mc:…`) and the base
+conversation ID. Lion must match both under the route lock before saving. A
+replacement binding at the same address is a different client. Every committed change
+of the dialog enabled flag advances `dialogGeneration` on that binding. Re-enabling
+or restoring defaults must not reset it. Notification edits leave it unchanged.
+A Host applying a different generation expires old group dialogs transactionally
+even when its first new snapshot already shows enabled. Replaying the same
+enabled snapshot preserves new dialogs.
+
+After a successful cloud write Core attempts a foreground relationship refresh
+and returns `{projections, refreshed}` to the Host. The Host confirms its active
+ingress, client identity and installed settings before reporting success. A
+failed cloud write keeps its original error. A committed write without local
+confirmation returns a saved receipt with a pending application problem. Read
+again to reconcile. Do not replay the mutation. Normal message delivery and
+membership removal do not wait for this refresh.
