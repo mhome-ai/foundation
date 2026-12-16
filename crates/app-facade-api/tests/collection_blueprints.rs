@@ -779,3 +779,29 @@ fn rooms_are_closed_canonical_and_warn_without_losing_members() {
         assert_eq!(out["data"], data);
     }
 }
+
+#[test]
+fn device_matches_require_unique_entity_views_and_canonical_roles() {
+    let accepts = |role: &str, blueprint_id: &str| {
+        serde_json::from_value::<CollectionDevice>(json!({
+            "entityId":"e", "name":"Device", "matches":[
+                {"role":"lights", "blueprintId":"basic.device.light"},
+                {"role":role, "blueprintId":blueprint_id}
+            ]
+        }))
+        .is_ok()
+    };
+    assert!(accepts("motion_2", "basic.device.motion"));
+    for role in ["", "Motion", "_alarm", "role-x", "kind ", "role\n"] {
+        assert!(!accepts(role, "basic.device.motion"));
+    }
+    for id in [
+        "basic.device.light",
+        "basic.device.collection",
+        "basic.device.collection.lights",
+        "basic.device",
+        "basic.0bad.x",
+    ] {
+        assert!(!accepts("other", id));
+    }
+}

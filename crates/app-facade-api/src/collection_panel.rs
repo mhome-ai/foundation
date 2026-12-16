@@ -303,8 +303,8 @@ fn device_matches<'de, D: serde::Deserializer<'de>>(
     let mut seen = BTreeSet::new();
     if rows.is_empty()
         || rows.iter().any(|m| {
-            m.role.is_empty()
-                || !valid_blueprint_id(&m.blueprint_id)
+            !super::valid_role(&m.role)
+                || !super::valid_entity_blueprint_id(&m.blueprint_id)
                 || !seen.insert(&m.blueprint_id)
         })
     {

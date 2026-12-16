@@ -139,9 +139,7 @@ impl CollectionBlueprint {
         }
         let mut required = false;
         for (role, input) in &self.inputs {
-            if role.is_empty()
-                || !role.as_bytes()[0].is_ascii_lowercase()
-                || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            if !valid_role(role)
                 || input.cardinality.min > i32::MAX as usize
                 || input
                     .cardinality
@@ -149,9 +147,7 @@ impl CollectionBlueprint {
                     .is_some_and(|max| max < input.cardinality.min || max > i32::MAX as usize)
                 || input.blueprint_ids.is_empty()
                 || input.blueprint_ids.iter().any(|id| {
-                    !valid_blueprint_id(id)
-                        || id.contains(".collection.")
-                        || id.ends_with(".collection")
+                    !valid_entity_blueprint_id(id)
                         || index.insert(id.as_str(), role.as_str()).is_some()
                 })
             {
@@ -174,6 +170,15 @@ impl CollectionBlueprint {
         Ok(index)
     }
 }
+fn valid_role(role: &str) -> bool {
+    role.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn valid_entity_blueprint_id(id: &str) -> bool {
+    valid_blueprint_id(id) && !id.contains(".collection.") && !id.ends_with(".collection")
+}
+
 pub fn valid_blueprint_id(id: &str) -> bool {
     if id.chars().count() > 512 {
         return false;
