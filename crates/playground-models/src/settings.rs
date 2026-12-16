@@ -1,0 +1,253 @@
+//! Saved defaults and active lighting modes are independent observations.
+use super::*;
+use anyhow::bail;
+use legacy_validation::{choice, number};
+
+const POWER: &[&str] = &["on", "off", "restore", "reversePrevious"];
+const PRESETS: &[&str] = &["reading", "relax"];
+const EFFECTS: &[&str] = &["candle", "pulse"];
+fn seconds(n: f64) -> Value {
+    json!({"_type":"Duration","value":n,"unit":"sec"})
+}
+
+pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
+    object_map(match c {
+        "state.powerStartupSetting" | "command.setPowerStartupSetting" => json!({
+            "supportedStates":["onOffBehavior"],"supportedSettings":["onOffBehavior"],
+            "reportableOnOffBehaviors":POWER,"selectableOnOffBehaviors":POWER
+        }),
+        "state.lightStartupSetting" | "command.setLightStartupSetting" => {
+            let fields = [
+                "onOffBehavior",
+                "brightness",
+                "brightnessMode",
+                "colorTemperature",
+                "colorTemperatureMode",
+            ];
+            json!({"supportedStates":fields,"supportedSettings":fields,
+                "reportableOnOffBehaviors":POWER,"selectableOnOffBehaviors":POWER,
+                "reportableBrightnessModes":["restore","minimum"],"selectableBrightnessModes":["restore","minimum"],
+                "reportableColorTemperatureModes":["restore"],"selectableColorTemperatureModes":["restore"],
+                "minColorTemperature":a["minColorTemperature"],"maxColorTemperature":a["maxColorTemperature"]})
+        }
+        "state.lightPreset" | "command.selectLightPreset" => {
+            json!({"supportedStates":["preset"],"supportedSettings":["preset"],"reportablePresets":PRESETS,"selectablePresets":PRESETS})
+        }
+        "state.lightEffect" | "command.setLightEffect" => {
+            json!({"supportedStates":["effect"],"supportedSettings":["effect"],"supportedCommands":["stop"],"reportableEffects":EFFECTS,"selectableEffects":EFFECTS})
+        }
+        "state.occupancySetting" | "command.occupancySetting" => {
+            json!({"supportedStates":["holdDuration"],"supportedSettings":["holdDuration"],"minHoldDuration":seconds(1.),"maxHoldDuration":seconds(3600.)})
+        }
+        _ => bail!("Unknown setting"),
+    })
+}
+
+fn validate_startup(a: &Map<String, Value>, s: &Map<String, Value>, light: bool) -> Result<()> {
+    ensure!(!s.is_empty(), "Missing startup setting");
+    for (key, value) in s {
+        match key.as_str() {
+            "onOffBehavior" => choice(value, POWER)?,
+            "brightness" if light => number(value, 1., 100.)?,
+            "brightnessMode" if light => choice(value, &["restore", "minimum"])?,
+            "colorTemperature" if light => number(
+                value,
+                required_number(a, "minColorTemperature")?,
+                required_number(a, "maxColorTemperature")?,
+            )?,
+            "colorTemperatureMode" if light => choice(value, &["restore"])?,
+            _ => bail!("Unknown startup field {key}"),
+        }
+    }
+    for (value, mode) in [
+        ("brightness", "brightnessMode"),
+        ("colorTemperature", "colorTemperatureMode"),
+    ] {
+        ensure!(
+            !(s.contains_key(value) && s.contains_key(mode)),
+            "Choose {value} or {mode}"
+        );
+    }
+    Ok(())
+}
+
+fn operation(r: &Map<String, Value>) -> Result<()> {
+    ensure!(
+        r.keys()
+            .all(|k| matches!(k.as_str(), "operation" | "result" | "source" | "reason")),
+        "Unknown operation field"
+    );
+    choice(&value_attr(r, "operation")?, &["lock", "unlock", "unlatch"])?;
+    choice(&value_attr(r, "result")?, &["succeeded", "failed"])?;
+    if let Some(v) = r.get("source") {
+        choice(v, &["manual", "remote", "keypad"])?;
+    }
+    if let Some(v) = r.get("reason") {
+        ensure!(
+            r["result"] == "failed",
+            "Only a failed operation can have a reason"
+        );
+        choice(v, &["invalidCredential", "jammed"])?;
+    }
+    Ok(())
+}
+
+pub fn read(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
+    match c {
+        "state.powerStartupSetting" | "state.lightStartupSetting" => {
+            let s = object_attr(a, "startup")?;
+            validate_startup(a, &s, c == "state.lightStartupSetting")?;
+            Ok(s)
+        }
+        "state.lightPreset" => {
+            let preset = value_attr(a, "preset")?;
+            if !preset.is_null() {
+                choice(&preset, PRESETS)?;
+                ensure!(
+                    a["effect"]["state"] == "inactive",
+                    "Preset and effect conflict"
+                );
+            }
+            object_map(json!({"preset":preset}))
+        }
+        "state.lightEffect" => {
+            let effect = object_attr(a, "effect")?;
+            let name = value_attr(&effect, "effect")?;
+            ensure!(effect.len() == 2, "Invalid effect fields");
+            match required_string(&effect, "state")?.as_str() {
+                "inactive" => ensure!(name.is_null(), "Inactive effect must be null"),
+                "active" => choice(&name, EFFECTS)?,
+                _ => bail!("Invalid light effect state"),
+            }
+            Ok(effect)
+        }
+        "state.occupancySetting" => {
+            number(&value_attr(a, "holdSeconds")?, 1., 3600.)?;
+            number(&value_attr(a, "remainingSeconds")?, 0., 3600.)?;
+            object_map(json!({"holdDuration":seconds(required_number(a,"holdSeconds")?)}))
+        }
+        "event.doorLockOperation" => {
+            let r = object_attr(a, "lastOperation")?;
+            operation(&r)?;
+            Ok(r)
+        }
+        _ => bail!("Unknown setting"),
+    }
+}
+
+pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> Result<()> {
+    match c {
+        "state.lightStartupSetting" | "state.powerStartupSetting" => {
+            validate_startup(a, r, c == "state.lightStartupSetting")?;
+            let mut s = object_attr(a, "startup")?;
+            for (value, mode) in [
+                ("brightness", "brightnessMode"),
+                ("colorTemperature", "colorTemperatureMode"),
+            ] {
+                if r.contains_key(value) {
+                    s.remove(mode);
+                }
+                if r.contains_key(mode) {
+                    s.remove(value);
+                }
+            }
+            s.extend(r.clone());
+            a.insert("startup".into(), json!(s));
+        }
+        "state.occupancySetting" => {
+            ensure!(r.len() == 1, "Expected holdDuration");
+            let delay = duration_seconds(r.get("holdDuration"))
+                .ok_or_else(|| anyhow!("Invalid holdDuration"))?;
+            ensure!(
+                (1.0..=3600.0).contains(&delay),
+                "Hold duration outside range"
+            );
+            a.insert("holdSeconds".into(), json!(delay));
+        }
+        "state.lightPreset" => {
+            ensure!(r.len() == 1, "Expected preset");
+            let preset = value_attr(r, "preset")?;
+            if !preset.is_null() {
+                clear_lighting_mode(a);
+            }
+            a.insert("preset".into(), preset);
+        }
+        "state.lightEffect" => {
+            if r.get("state").is_some_and(|v| v == "active") {
+                a.insert("preset".into(), Value::Null);
+            }
+            let mut effect = r.clone();
+            if effect.get("state").is_some_and(|s| s == "inactive") {
+                effect.entry("effect").or_insert(Value::Null);
+            }
+            a.insert("effect".into(), json!(effect));
+        }
+        "event.doorLockOperation" => {
+            a.insert("lastOperation".into(), json!(r));
+        }
+        _ => bail!("Unknown setting"),
+    }
+    Ok(())
+}
+
+pub fn clear_lighting_mode(a: &mut Map<String, Value>) {
+    a.insert("preset".into(), Value::Null);
+    a.insert("effect".into(), json!({"state":"inactive","effect":null}));
+}
+
+pub fn command(
+    a: &mut Map<String, Value>,
+    c: &str,
+    r: &Map<String, Value>,
+) -> Result<CommandOutcome> {
+    let state = match c {
+        "command.selectLightPreset" => {
+            let (brightness, kelvin) = match required_string(r, "preset")?.as_str() {
+                "reading" => (85, 4000),
+                "relax" => (35, 2700),
+                _ => bail!("Unknown preset"),
+            };
+            observe(a, "state.lightPreset", r)?;
+            a.insert("brightness".into(), json!(brightness));
+            a.insert("colorTemperature".into(), json!(kelvin));
+            apply_power(a, true);
+            "state.lightPreset"
+        }
+        "command.setLightEffect" => {
+            ensure!(r.len() == 1, "Select a single effect or stop");
+            let effect = if r.get("command").is_some_and(|v| v == "stop") {
+                json!({"state":"inactive","effect":null})
+            } else {
+                let name = required_string(r, "effect")?;
+                apply_power(a, true);
+                json!({"state":"active","effect":name})
+            };
+            observe(a, "state.lightEffect", effect.as_object().unwrap())?;
+            "state.lightEffect"
+        }
+        _ => {
+            let state = match c {
+                "command.setLightStartupSetting" => "state.lightStartupSetting",
+                "command.setPowerStartupSetting" => "state.powerStartupSetting",
+                "command.occupancySetting" => "state.occupancySetting",
+                _ => bail!("Unsupported setting"),
+            };
+            observe(a, state, r)?;
+            state
+        }
+    };
+    projected_event(a, state)
+}
+
+pub fn advance_motion(a: &mut Map<String, Value>, elapsed: f64) -> Result<CommandOutcome> {
+    ensure!(elapsed.is_finite() && elapsed >= 0., "Invalid elapsed time");
+    let remaining = (required_number(a, "remainingSeconds")? - elapsed).max(0.);
+    let expired = a.get("motionState").is_some_and(|s| s == "motion") && remaining == 0.;
+    a.insert("remainingSeconds".into(), json!(remaining));
+    if expired {
+        a.insert("motionState".into(), json!("noMotion"));
+        projected_event(a, "state.motion")
+    } else {
+        Ok(CommandOutcome::no_response())
+    }
+}

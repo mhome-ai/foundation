@@ -10,7 +10,13 @@ pub fn supported(m: &str) -> bool {
 }
 pub fn capabilities(m: &str) -> Vec<String> {
     let c: &[&str] = match m {
-        VALVE_V1 => &["state.valve", "data.valveAttributes", "command.setValve"],
+        VALVE_V1 => &[
+            "state.valve",
+            "state.valveSetting",
+            "data.valveAttributes",
+            "command.setValve",
+            "command.valveSetting",
+        ],
         PUMP_V1 => &[
             "state.pump",
             "state.pumpSetting",
@@ -30,7 +36,7 @@ pub fn capabilities(m: &str) -> Vec<String> {
 }
 pub fn defaults(m: &str) -> Map<String, Value> {
     object_map(match m {
- VALVE_V1=>json!({"online":true,"state":"closed","position":0,"faults":[]}),
+ VALVE_V1=>json!({"online":true,"state":"closed","position":0,"faults":[],"defaultOpening":100,"targetPosition":null}),
  PUMP_V1=>json!({"online":true,"state":"stopped","speed":0,"effectiveOperationMode":"normal","effectiveControlMode":"constantPressure","operationMode":"normal","controlMode":"constantPressure","level":50}),
  WATER_TANK_V1=>json!({"online":true,"level":75,"state":"normal","installed":true,"purpose":"supply"}),
  _=>json!({"online":true,"temperature":temperature(45.0,"C"),"heatingState":"idle","boostState":"inactive","hotWaterPercentage":70,"mode":"auto","targetTemperature":temperature(55.0,"C"),"awayState":"disabled"})}).unwrap()
@@ -40,8 +46,9 @@ fn metadata(m: &str, a: &Map<String, Value>) -> Result<Value> {
         VALVE_V1 => {
             json!({
                 "supportedCommands": ["open", "close", "stop"],
-                "supportedStates": ["position", "faults"],
-                "supportedSettings": ["position"]
+                "supportedStates": ["position", "faults", "defaultOpening"],
+                "supportedSettings": ["position", "defaultOpening"],
+                "selectableDefaultOpenings": [25,50,75,100]
             })
         }
         PUMP_V1 => {
@@ -73,6 +80,7 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
         return discovery(m, a, cap);
     };
     let fields: &[&str] = match cap {
+        "state.valveSetting" => &["defaultOpening"],
         "state.valve" => &["state", "position", "faults"],
         "state.pump" => &[
             "state",
@@ -147,6 +155,13 @@ pub fn command(
     let mut next = a.clone();
     let meta = metadata(m, a)?;
     let report = match cap {
+        "command.valveSetting" => {
+            ensure!(r.len() == 1, "Only defaultOpening is supported");
+            let opening = required_number(r, "defaultOpening")?;
+            ensure!(opening.fract() == 0.0, "Invalid default opening");
+            next.insert("defaultOpening".into(), json!(opening as u64));
+            "state.valveSetting"
+        }
         "command.setValve" => {
             ensure!(r.len() == 1, "Select one valve target or action");
             if let Some(p) = r.get("position") {
@@ -156,6 +171,14 @@ pub fn command(
             } else {
                 let action = required_string(r, "command")?;
                 choice(&json!(action), &meta["supportedCommands"])?;
+                next.insert(
+                    "targetPosition".into(),
+                    match action.as_str() {
+                        "open" => value_attr(a, "defaultOpening")?,
+                        "close" => json!(0),
+                        _ => Value::Null,
+                    },
+                );
                 let state = match action.as_str() {
                     "open" => json!("opening"),
                     "close" => json!("closing"),
@@ -273,6 +296,17 @@ pub fn observe(
 }
 fn validate_feedback(m: &str, meta: &Value, r: &Map<String, Value>) -> Result<()> {
     for (k, v) in r {
+        if k == "defaultOpening" {
+            ensure!(
+                v.as_f64().is_some_and(|x| meta["selectableDefaultOpenings"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|n| n.as_f64() == Some(x))),
+                "Invalid valve default"
+            );
+            continue;
+        }
         ensure!(k != "faults" || v.is_array(), "Faults must be an array");
         if !v.is_null() {
             match k.as_str() {
@@ -334,16 +368,22 @@ mod tests {
     #[test]
     fn valve_discovery_only_exposes_simulated_controls_and_feedback() {
         let attrs = defaults(VALVE_V1);
-        let observed = state(VALVE_V1, &attrs, "state.valve").unwrap();
+        let mut observed = state(VALVE_V1, &attrs, "state.valve").unwrap();
+        observed.extend(state(VALVE_V1, &attrs, "state.valveSetting").unwrap());
         let facts = discovery(VALVE_V1, &attrs, "data.valveAttributes").unwrap();
-        assert_eq!(facts["supportedStates"], json!(["position", "faults"]));
-        assert_eq!(facts["supportedSettings"], json!(["position"]));
+        assert_eq!(
+            facts["supportedStates"],
+            json!(["position", "faults", "defaultOpening"])
+        );
+        assert_eq!(
+            facts["supportedSettings"],
+            json!(["position", "defaultOpening"])
+        );
         for field in facts["supportedStates"].as_array().unwrap() {
             assert!(observed.contains_key(field.as_str().unwrap()));
         }
-        assert!(!capabilities(VALVE_V1)
-            .iter()
-            .any(|c| c.ends_with(".valveSetting")));
+        assert_eq!(facts["selectableDefaultOpenings"], json!([25, 50, 75, 100]));
+        assert!(capabilities(VALVE_V1).contains(&"command.valveSetting".into()));
     }
 
     #[test]

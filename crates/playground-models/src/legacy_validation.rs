@@ -11,7 +11,7 @@ pub(super) fn number(value: &Value, min: f64, max: f64) -> Result<()> {
     );
     Ok(())
 }
-fn choice(value: &Value, options: &[&str]) -> Result<()> {
+pub(super) fn choice(value: &Value, options: &[&str]) -> Result<()> {
     ensure!(
         value.as_str().is_some_and(|v| options.contains(&v)),
         "Invalid state: {value}"
@@ -193,6 +193,30 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         | "command.doorLock"
         | "command.setAudioMute"
         | "command.controlMediaPlayback" => &["command"],
+        "command.selectLightPreset" => &["preset"],
+        "command.setLightEffect" => &["effect", "command"],
+        "command.setLightStartupSetting" => &[
+            "onOffBehavior",
+            "brightness",
+            "brightnessMode",
+            "colorTemperature",
+            "colorTemperatureMode",
+        ],
+        "command.setPowerStartupSetting" => &["onOffBehavior"],
+        "command.occupancySetting" => &["holdDuration"],
+        "command.doorLockSetting" => &["soundVolume"],
+        "command.playStream" => &[
+            "url",
+            "mediaKind",
+            "mimeType",
+            "protocolInfo",
+            "title",
+            "artist",
+            "album",
+            "thumbnailUrl",
+            "duration",
+            "isLive",
+        ],
         "command.setLightSetting" => &["turnOnBrightness", "turnOnBrightnessMode"],
         "command.thermostatSetting" => &["displayTemperatureUnit"],
         "command.setLightBrightness" => &["brightness", "transitionDuration"],

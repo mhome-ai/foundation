@@ -4,6 +4,15 @@ use anyhow::bail;
 pub const CAMERA_V1: &str = "playground.camera.controls.v1";
 pub fn capabilities() -> Vec<String> {
     [
+        "data.videoZones",
+        "data.videoZoneAttributes",
+        "data.videoZoneCreationAttributes",
+        "command.createVideoZone",
+        "command.updateVideoZone",
+        "command.removeVideoZone",
+        "command.setVideoZoneDetection",
+        "event.videoZoneDetection",
+        "state.videoZoneSetting",
         "command.capturePrivacy",
         "command.imageSetting",
         "command.microphoneSetting",
@@ -28,7 +37,7 @@ pub fn capabilities() -> Vec<String> {
     .collect()
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off"},"microphone":{"muteState":"unmute","volume":65},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
+    object_map(json!({"online":true,"videoZones":video_zones::defaults(),"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off"},"microphone":{"muteState":"unmute","volume":65},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
 }
 fn group(c: &str) -> Result<&'static str> {
     Ok(match c {
@@ -104,6 +113,11 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
         "data.audioDetectionAttributes" | "event.audioDetection" => {
             json!({"supportedDetectionTypes":["glassBreak","smokeAlarm","babyCry"]})
         }
+        "data.videoZones"
+        | "command.createVideoZone"
+        | "command.updateVideoZone"
+        | "command.removeVideoZone"
+        | "command.setVideoZoneDetection" => json!({}),
         _ => bail!("Unsupported camera metadata"),
     })
 }
@@ -142,6 +156,9 @@ fn viewport(r: &Map<String, Value>) -> Result<()> {
     Ok(())
 }
 pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
+    if c == "data.videoZones" {
+        return video_zones::catalog(a);
+    }
     if c.starts_with("data.") {
         return discovery(c);
     }
@@ -213,6 +230,15 @@ pub fn command(
         capabilities().iter().any(|v| v == c) && c.starts_with("command."),
         "Unsupported camera command"
     );
+    if matches!(
+        c,
+        "command.createVideoZone"
+            | "command.updateVideoZone"
+            | "command.removeVideoZone"
+            | "command.setVideoZoneDetection"
+    ) {
+        return video_zones::command(a, c, r);
+    }
     let mut next = a.clone();
     let report = match c {
         "command.ptzControl" => {
@@ -307,6 +333,9 @@ pub fn command(
     Ok(out)
 }
 pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> Result<()> {
+    if video_zones::parameterized(c) {
+        return video_zones::observe(a, c, r);
+    }
     ensure!(!r.is_empty(), "Empty camera observation");
     let mut next = a.clone();
     if c == "state.objectDetection" {

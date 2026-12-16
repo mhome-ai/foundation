@@ -9,7 +9,8 @@ systems, energy management, media controls and camera controls/detections.
 `known_model_ids` lists the models and `capabilities` declares each model's native
 capabilities. The RGB dimmer applies a fixed turn-on brightness only on an off-to-on
 transition. Its default and restore modes retain the last brightness. The
-deadbolt reports its sound setting without accepting volume writes. The
+deadbolt reports its sound setting without accepting volume writes. The configurable lock accepts
+volume writes and reports operation attempts independently of bolt state. The
 thermostat screen unit is independent of measured and target temperatures.
 Settings and operating feedback remain separate. Reportable choices
 can include values that cannot be selected by commands. Invalid compound updates
@@ -23,7 +24,18 @@ preserve the same selection. Vacuum map JSON is a private Provider result;
 the Playground Core adapter stores it through the existing Artifact service and
 returns the canonical File reference using the selected Device's identity.
 
-Power-adjustment time advances explicitly through `advance_simulated_time`.
+Lighting presets and effects are mutually exclusive. Saved startup settings
+do not change current output or normal turn-on behavior. Stream playback simulates
+track and timeline changes without fetching media. The infrared fixture stores a
+pending command only after a matching `captured` observation. Sending a command
+records the emission without changing a simulated appliance.
+
+The controls camera supports device-scoped motion regions and privacy masks.
+Select the native ID from `data.videoZones` as `zone` in HTTP requests. Only
+enabled motion regions produce detection events. Deleting a region invalidates
+its ID, even when a later region reuses the name.
+
+Power-adjustment and motion hold time advance explicitly through `advance_simulated_time`.
 The HTTP Provider exposes this as the authenticated `advanceTime` operation with
 `deviceId` and `payload: {"seconds": 30}`; it does not change the system clock.
 Commands that initiate work do not fabricate successful job completion or measured
