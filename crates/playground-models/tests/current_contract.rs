@@ -240,7 +240,9 @@ fn display_and_lock_sounds_leave_targets_and_operations_untouched() {
     let id = THERMOSTAT_FAN_V1;
     let mut a = default_attributes(id).unwrap();
     let before = project_state(id, &a, "state.thermostat").unwrap();
+    let mut expected = project_state(id, &a, "state.thermostatSetting").unwrap();
     let units = json!({"displayTemperatureUnit":"fahrenheit"});
+    expected.insert("displayTemperatureUnit".into(), json!("fahrenheit"));
     handle_command(
         id,
         &mut a,
@@ -250,7 +252,7 @@ fn display_and_lock_sounds_leave_targets_and_operations_untouched() {
     .unwrap();
     assert_eq!(
         project_state(id, &a, "state.thermostatSetting").unwrap(),
-        units.as_object().unwrap().clone()
+        expected
     );
     assert_eq!(project_state(id, &a, "state.thermostat").unwrap(), before);
     let id = LOCK_DEADBOLT_V1;

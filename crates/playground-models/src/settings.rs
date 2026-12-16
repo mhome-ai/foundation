@@ -92,6 +92,65 @@ fn operation(r: &Map<String, Value>) -> Result<()> {
     Ok(())
 }
 
+pub(super) const ALARMS: &[&str] = &[
+    "tamper",
+    "lockJammed",
+    "doorAjar",
+    "forcedOpen",
+    "invalidCodeLimitReached",
+    "duress",
+];
+pub(super) const LOCK_MODES: &[&str] = &["normal", "vacation"];
+pub(super) const LIGHT_MODES: &[&str] = &["off", "exceptAccessGranted", "allEvents"];
+const LOCK_FIELDS: &[(&str, &str)] = &[
+    ("soundVolume", "lockSoundVolume"),
+    ("operatingMode", "operatingMode"),
+    ("operationLightMode", "operationLightMode"),
+    ("privacyButton", "privacyButton"),
+    ("oneTouchLocking", "oneTouchLocking"),
+    ("insideStatusLight", "insideStatusLight"),
+];
+const CLIMATE_FIELDS: &[(&str, &str)] = &[
+    ("displayTemperatureUnit", "displayTemperatureUnit"),
+    ("heatingLowerLimit", "minHeatingSetpoint"),
+    ("heatingUpperLimit", "maxHeatingSetpoint"),
+    ("coolingLowerLimit", "minCoolingSetpoint"),
+    ("coolingUpperLimit", "maxCoolingSetpoint"),
+    ("unoccupiedHeatingSetpoint", "unoccupiedHeatingSetpoint"),
+    ("unoccupiedCoolingSetpoint", "unoccupiedCoolingSetpoint"),
+];
+fn config_fields(c: &str) -> &'static [(&'static str, &'static str)] {
+    if c == "state.doorLockSetting" {
+        LOCK_FIELDS
+    } else {
+        CLIMATE_FIELDS
+    }
+}
+pub(super) fn read_configuration(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
+    config_fields(c)
+        .iter()
+        .filter(|(key, _)| {
+            c != "state.doorLockSetting" || *key == "soundVolume" || a.contains_key("lastOperation")
+        })
+        .map(|&(key, attr)| Ok((key.into(), value_attr(a, attr)?)))
+        .collect()
+}
+pub(super) fn patch_configuration(
+    a: &mut Map<String, Value>,
+    c: &str,
+    r: &Map<String, Value>,
+) -> Result<()> {
+    let fields = config_fields(c);
+    ensure!(
+        r.keys().any(|name| name != "device")
+            && r.keys()
+                .all(|name| name == "device" || fields.iter().any(|&(key, _)| key == name)),
+        "Invalid configuration patch"
+    );
+    copy_optional_payload_fields(a, r, fields);
+    Ok(())
+}
+
 pub fn read(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
     match c {
         "state.powerStartupSetting" | "state.lightStartupSetting" => {
@@ -125,6 +184,12 @@ pub fn read(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
             number(&value_attr(a, "holdSeconds")?, 1., 3600.)?;
             number(&value_attr(a, "remainingSeconds")?, 0., 3600.)?;
             object_map(json!({"holdDuration":seconds(required_number(a,"holdSeconds")?)}))
+        }
+        "event.doorLockAlarm" => {
+            let r = object_attr(a, "lastLockAlarm")?;
+            ensure!(r.len() == 1, "Expected one alarm");
+            choice(&value_attr(&r, "alarm")?, ALARMS)?;
+            Ok(r)
         }
         "event.doorLockOperation" => {
             let r = object_attr(a, "lastOperation")?;
@@ -181,6 +246,9 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
                 effect.entry("effect").or_insert(Value::Null);
             }
             a.insert("effect".into(), json!(effect));
+        }
+        "event.doorLockAlarm" => {
+            a.insert("lastLockAlarm".into(), json!(r));
         }
         "event.doorLockOperation" => {
             a.insert("lastOperation".into(), json!(r));

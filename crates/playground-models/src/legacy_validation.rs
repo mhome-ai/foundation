@@ -78,10 +78,43 @@ pub(super) fn reading(
             }
         }
         "state.doorLockSetting" => {
-            choice(&out["soundVolume"], &["silent", "low", "medium", "high"])?
+            choice(&out["soundVolume"], &["silent", "low", "medium", "high"])?;
+            if a.contains_key("lastOperation") {
+                choice(&out["operatingMode"], settings::LOCK_MODES)?;
+                choice(&out["operationLightMode"], settings::LIGHT_MODES)?;
+                for key in ["privacyButton", "oneTouchLocking", "insideStatusLight"] {
+                    choice(&out[key], &["enabled", "disabled"])?;
+                }
+            }
         }
         "state.thermostatSetting" => {
-            choice(&out["displayTemperatureUnit"], &["celsius", "fahrenheit"])?
+            choice(&out["displayTemperatureUnit"], &["celsius", "fahrenheit"])?;
+            for (low, high, target, min, max) in [
+                (
+                    "heatingLowerLimit",
+                    "heatingUpperLimit",
+                    "unoccupiedHeatingSetpoint",
+                    5.,
+                    32.,
+                ),
+                (
+                    "coolingLowerLimit",
+                    "coolingUpperLimit",
+                    "unoccupiedCoolingSetpoint",
+                    16.,
+                    35.,
+                ),
+            ] {
+                for key in [low, high] {
+                    temperature_range(&out[key], &temperature(min, "C"), &temperature(max, "C"))?;
+                }
+                temperature_range(&out[target], &out[low], &out[high])?;
+            }
+            ensure!(
+                celsius(&out["unoccupiedHeatingSetpoint"])?
+                    <= celsius(&out["unoccupiedCoolingSetpoint"])? + 0.0001,
+                "Unoccupied setpoints overlap"
+            );
         }
         "state.lightBrightness" => number(&out["brightness"], 0., 100.)?,
         "state.audioVolume" => number(&out["volume"], 0., 100.)?,
@@ -96,6 +129,24 @@ pub(super) fn reading(
             required_number(a, "maxColorTemperature")?,
         )?,
         "state.thermostat" => {
+            celsius(&out["outdoorTemperature"])?;
+            choice(&out["occupancyState"], &["occupied", "unoccupied"])?;
+            for fault in out["errors"]
+                .as_array()
+                .ok_or_else(|| anyhow!("Expected a fault list"))?
+            {
+                choice(
+                    fault,
+                    &[
+                        "coolingCircuitFault",
+                        "indoorSensorFault",
+                        "outdoorSensorFault",
+                        "coilSensorFault",
+                        "fanFault",
+                        "otherFault",
+                    ],
+                )?;
+            }
             for (field, options) in [
                 ("hvacMode", "reportableHvacModes"),
                 ("presetMode", "reportablePresetModes"),
@@ -204,7 +255,7 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         ],
         "command.setPowerStartupSetting" => &["onOffBehavior"],
         "command.occupancySetting" => &["holdDuration"],
-        "command.doorLockSetting" => &["soundVolume"],
+        "command.doorLockSetting" | "command.thermostatSetting" => return Ok(()), // Patch validated against the model fields before mutation.
         "command.playStream" => &[
             "url",
             "mediaKind",
@@ -218,7 +269,7 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
             "isLive",
         ],
         "command.setLightSetting" => &["turnOnBrightness", "turnOnBrightnessMode"],
-        "command.thermostatSetting" => &["displayTemperatureUnit"],
+
         "command.setLightBrightness" => &["brightness", "transitionDuration"],
         "command.setLightColorTemperature" => &["colorTemperature", "transitionDuration"],
         "command.setLightColor" => &[

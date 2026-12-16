@@ -225,6 +225,11 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         BLASTER_V1 => blaster::defaults(),
         LOCK_CONFIGURABLE_V1 => {
             let mut attrs = default_attributes(LOCK_DEADBOLT_V1)?;
+            attrs.extend(object_map(json!({
+                "remoteOperationState":"enabled","oneTouchLocking":"enabled","privacyButton":"disabled",
+                "insideStatusLight":"enabled","operatingMode":"normal","operationLightMode":"allEvents",
+                "lastLockAlarm":{"alarm":"doorAjar"}
+            }))?);
             attrs.insert(
                 "lastOperation".into(),
                 json!({"operation":"lock","result":"succeeded","source":"manual"}),
@@ -354,8 +359,10 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "presetMode": "home",
             "runningState": "idle",
             "displayTemperatureUnit":"celsius",
-            "thermostatSupportedStates": ["displayTemperatureUnit", "temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
-            "thermostatSupportedSettings": ["displayTemperatureUnit", "hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
+            "outdoorTemperature":temperature(8.0,"C"), "occupancyState":"occupied","errors":[],
+            "unoccupiedHeatingSetpoint":temperature(16.0,"C"),"unoccupiedCoolingSetpoint":temperature(28.0,"C"),
+            "thermostatSupportedStates": ["outdoorTemperature","occupancyState","errors","heatingLowerLimit","heatingUpperLimit","coolingLowerLimit","coolingUpperLimit","unoccupiedHeatingSetpoint","unoccupiedCoolingSetpoint","displayTemperatureUnit", "temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
+            "thermostatSupportedSettings": ["heatingLowerLimit","heatingUpperLimit","coolingLowerLimit","coolingUpperLimit","unoccupiedHeatingSetpoint","unoccupiedCoolingSetpoint","displayTemperatureUnit", "hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
             "coolingSetpoint": temperature(25.0, "C"),
             "heatingSetpoint": temperature(20.0, "C"),
             "minCoolingSetpoint": temperature(18.0, "C"),
@@ -691,6 +698,7 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             capabilities.extend([
                 "command.doorLockSetting".to_owned(),
                 "event.doorLockOperation".to_owned(),
+                "event.doorLockAlarm".to_owned(),
             ]);
             return Ok(capabilities);
         }
@@ -1082,14 +1090,12 @@ pub fn project_state(
         | "state.lightPreset"
         | "state.lightEffect"
         | "state.occupancySetting"
+        | "event.doorLockAlarm"
         | "event.doorLockOperation" => settings::read(attrs, capability),
         "state.lightSetting" => object_map(value_attr(attrs, "turnOn")?),
-        "state.doorLockSetting" => {
-            object_map(json!({"soundVolume":value_attr(attrs,"lockSoundVolume")?}))
+        "state.doorLockSetting" | "state.thermostatSetting" => {
+            settings::read_configuration(attrs, capability)
         }
-        "state.thermostatSetting" => object_map(
-            json!({"displayTemperatureUnit":value_attr(attrs,"displayTemperatureUnit")?}),
-        ),
         "state.lightOnOff" | "state.powerOnOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
         }))?),
@@ -1110,9 +1116,14 @@ pub fn project_state(
         "state.contactSensor" => Ok(object_map(json!({
             "state": string_attr(attrs, "contactState")?
         }))?),
-        "state.doorLock" => Ok(object_map(json!({
-            "lockState": string_attr(attrs, "lockState")?
-        }))?),
+        "state.doorLock" => {
+            let mut state = object_map(json!({"lockState":string_attr(attrs,"lockState")?}))?;
+            if let Some(v) = attrs.get("remoteOperationState") {
+                legacy_validation::choice(v, &["enabled", "disabled"])?;
+                state.insert("remoteOperationState".into(), v.clone());
+            }
+            Ok(state)
+        }
         "state.battery" => battery_state(model_id, attrs),
         "state.tamper" => Ok(object_map(json!({
             "state": string_attr(attrs, "tamperState")?
@@ -1162,6 +1173,9 @@ pub fn project_state(
         )?),
         "state.fan" => fan_state(attrs),
         "state.thermostat" => Ok(object_map(json!({
+            "outdoorTemperature":value_attr(attrs,"outdoorTemperature")?,
+            "occupancyState":value_attr(attrs,"occupancyState")?,
+            "errors":value_attr(attrs,"errors")?,
             "temperature": value_attr(attrs, "temperature")?,
             "hvacMode": string_attr(attrs, "hvacMode")?,
             "presetMode": string_attr(attrs, "presetMode")?,
@@ -1319,6 +1333,7 @@ pub fn project_discovery(
         | "command.doorLockSetting"
         | "state.doorLock"
         | "command.doorLock"
+        | "event.doorLockAlarm"
         | "event.doorLockOperation"
             if model_id == LOCK_CONFIGURABLE_V1 =>
         {
@@ -1331,6 +1346,13 @@ pub fn project_discovery(
                 "reportableOperations".into(),
                 meta["supportedCommands"].clone(),
             );
+            meta.extend(object_map(json!({
+                "supportedStates":["remoteOperationState","oneTouchLocking","insideStatusLight","privacyButton"],
+                "supportedSettings":["oneTouchLocking","insideStatusLight","privacyButton"],
+                "reportableOperatingModes":settings::LOCK_MODES,"selectableOperatingModes":settings::LOCK_MODES,
+                "reportableOperationLightModes":settings::LIGHT_MODES,"selectableOperationLightModes":settings::LIGHT_MODES,
+                "reportableAlarms":settings::ALARMS
+            }))?);
             meta.insert("operationResults".into(), json!(["succeeded", "failed"]));
             meta.insert(
                 "operationSources".into(),
@@ -1361,6 +1383,8 @@ pub fn project_discovery(
         | "state.thermostat"
         | "command.setThermostatMode"
         | "command.setThermostatTemperature" => Ok(object_map(json!({
+            "hardwareMinCoolingSetpoint":temperature(16.0,"C"), "hardwareMaxCoolingSetpoint":temperature(35.0,"C"),
+            "hardwareMinHeatingSetpoint":temperature(5.0,"C"), "hardwareMaxHeatingSetpoint":temperature(32.0,"C"),
             "reportableDisplayTemperatureUnits":["celsius","fahrenheit"],
             "selectableDisplayTemperatureUnits":["celsius","fahrenheit"],
             "supportedStates": value_attr(attrs, "thermostatSupportedStates")?,
@@ -1510,6 +1534,7 @@ fn apply_observed_payload_inner(
             | "state.lightPreset"
             | "state.lightEffect"
             | "state.occupancySetting"
+            | "event.doorLockAlarm"
             | "event.doorLockOperation"
     ) {
         return settings::observe(attrs, capability, payload);
@@ -1578,15 +1603,10 @@ fn apply_observed_payload_inner(
             );
             attrs.insert("on".to_string(), Value::Bool(value == "on"));
         }
-        "state.doorLockSetting" => {
-            copy_payload_field(attrs, payload, "soundVolume", "lockSoundVolume")?
+        "state.doorLockSetting" | "state.thermostatSetting" => {
+            settings::patch_configuration(attrs, capability, payload)?
         }
-        "state.thermostatSetting" => copy_payload_field(
-            attrs,
-            payload,
-            "displayTemperatureUnit",
-            "displayTemperatureUnit",
-        )?,
+
         "state.lightBrightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
         "state.lightColorTemperature" => {
             copy_payload_field(attrs, payload, "colorTemperature", "colorTemperature")?
@@ -1626,7 +1646,14 @@ fn apply_observed_payload_inner(
             *attrs = next;
         }
         "state.contactSensor" => copy_payload_field(attrs, payload, "state", "contactState")?,
-        "state.doorLock" => copy_payload_field(attrs, payload, "lockState", "lockState")?,
+        "state.doorLock" => copy_optional_payload_fields(
+            attrs,
+            payload,
+            &[
+                ("lockState", "lockState"),
+                ("remoteOperationState", "remoteOperationState"),
+            ],
+        ),
         "state.battery" => {
             let mut staged = attrs.clone();
             let fields = battery_fields(model_id);
@@ -1702,6 +1729,9 @@ fn apply_observed_payload_inner(
                 payload,
                 &[
                     ("temperature", "temperature"),
+                    ("outdoorTemperature", "outdoorTemperature"),
+                    ("errors", "errors"),
+                    ("occupancyState", "occupancyState"),
                     ("hvacMode", "hvacMode"),
                     ("presetMode", "presetMode"),
                     ("runningState", "runningState"),
@@ -1872,7 +1902,7 @@ fn handle_command_inner(
         | "command.setPowerStartupSetting"
         | "command.occupancySetting" => settings::command(attrs, capability, request),
         "command.doorLockSetting" => {
-            copy_payload_field(attrs, request, "soundVolume", "lockSoundVolume")?;
+            settings::patch_configuration(attrs, "state.doorLockSetting", request)?;
             projected_event(attrs, "state.doorLockSetting")
         }
         "command.playStream" => speaker_play_stream(attrs, request),
@@ -1883,12 +1913,7 @@ fn handle_command_inner(
             projected_event(attrs, "state.lightSetting")
         }
         "command.thermostatSetting" => {
-            copy_payload_field(
-                attrs,
-                request,
-                "displayTemperatureUnit",
-                "displayTemperatureUnit",
-            )?;
+            settings::patch_configuration(attrs, "state.thermostatSetting", request)?;
             projected_event(attrs, "state.thermostatSetting")
         }
         "command.lightOnOff" => {
@@ -2171,6 +2196,12 @@ fn door_lock(
         "This door lock does not accept operation PINs"
     );
     let command = required_string(request, "command")?;
+    ensure!(
+        attrs
+            .get("remoteOperationState")
+            .is_none_or(|v| v != "disabled"),
+        "Remote operation is disabled"
+    );
     let lock_state = match command.as_str() {
         "lock" => "locked",
         "unlock" => "unlocked",
@@ -3060,6 +3091,99 @@ mod tests {
         );
         attrs.remove("supportedPressTypes");
         assert!(project_discovery(BUTTON_SCENE_V1, &attrs, "event.buttonPress", "$f1").is_err());
+    }
+
+    #[test]
+    fn configurable_lock_keeps_feedback_alarm_and_control_independent() {
+        let model = LOCK_CONFIGURABLE_V1;
+        let mut attrs = default_attributes(model).unwrap();
+        let alarm = "event.doorLockAlarm";
+        assert!(!exposes_capability(LOCK_DEADBOLT_V1, alarm));
+        let facts = project_discovery(model, &attrs, alarm, "$f1").unwrap();
+        let before = attrs.clone();
+        for kind in facts["reportableAlarms"].as_array().unwrap() {
+            let r = object_map(json!({"alarm":kind})).unwrap();
+            apply_observed_payload(model, &mut attrs, alarm, &r).unwrap();
+            assert_eq!(project_state(model, &attrs, alarm).unwrap(), r);
+        }
+        assert!(apply_observed_payload(
+            model,
+            &mut attrs,
+            alarm,
+            &object_map(json!({"alarm":"invalidCredential"})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs["lastOperation"], before["lastOperation"]);
+        assert_eq!(attrs["lockState"], before["lockState"]);
+        let result = handle_command(
+            model,
+            &mut attrs,
+            "command.doorLockSetting",
+            &object_map(json!({"privacyButton":"enabled"})).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(result.events.len(), 1);
+        assert_eq!(attrs["privacyButton"], "enabled");
+        assert_eq!(attrs["lockSoundVolume"], before["lockSoundVolume"]);
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            "state.doorLock",
+            &object_map(json!({"remoteOperationState":"disabled"})).unwrap(),
+        )
+        .unwrap();
+        assert!(handle_command(
+            model,
+            &mut attrs,
+            "command.doorLock",
+            &object_map(json!({"command":"unlock"})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs["lockState"], "locked");
+        assert_eq!(attrs["operatingMode"], "normal");
+        let previous = attrs.clone();
+        assert!(handle_command(
+            model,
+            &mut attrs,
+            "command.doorLockSetting",
+            &object_map(json!({"soundVolume":"low","privacyButton":true})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs, previous);
+    }
+
+    #[test]
+    fn thermostat_patch_changes_effective_bounds_only_and_rejects_partial_failures() {
+        let model = THERMOSTAT_FAN_V1;
+        let mut attrs = default_attributes(model).unwrap();
+        let command = "command.thermostatSetting";
+        let patch = |v| object_map(v).unwrap();
+        handle_command(model,&mut attrs,command,&patch(json!({"heatingUpperLimit":temperature(23.,"C"),"unoccupiedHeatingSetpoint":temperature(59.,"F")}))).unwrap();
+        let facts = project_discovery(model, &attrs, command, "$f1").unwrap();
+        assert_eq!(facts["hardwareMaxHeatingSetpoint"], temperature(32., "C"));
+        assert_eq!(facts["maxHeatingSetpoint"], temperature(23., "C"));
+        assert_eq!(attrs["heatingSetpoint"], temperature(20., "C"));
+        assert_eq!(attrs["displayTemperatureUnit"], "celsius");
+        let previous = attrs.clone();
+        for invalid in [
+            json!({}),
+            json!({"heatingUpperLimit":temperature(35.,"C")}),
+            json!({"displayTemperatureUnit":"fahrenheit","heatingLowerLimit":temperature(19.,"C")}),
+            json!({"unoccupiedHeatingSetpoint":temperature(23.,"C"),"unoccupiedCoolingSetpoint":temperature(20.,"C")}),
+        ] {
+            assert!(handle_command(model, &mut attrs, command, &patch(invalid)).is_err());
+            assert_eq!(attrs, previous);
+        }
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            "state.thermostat",
+            &patch(
+                json!({"occupancyState":"unoccupied","errors":["fanFault","outdoorSensorFault"]}),
+            ),
+        )
+        .unwrap();
+        assert_eq!(attrs["errors"], json!(["fanFault", "outdoorSensorFault"]));
     }
 
     #[test]
