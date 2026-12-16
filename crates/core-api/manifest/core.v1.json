@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.95.0",
+  "contractVersion": "1.96.0",
   "protocols": {
     "spacePreferenceReport": {
       "target": "/space/preference/reportUpdate",
@@ -79,6 +79,8 @@
       "agentReplyTarget": "/audiobridge/agent/reply"
     },
     "messaging": {
+      "clientContract": "contract/messaging-client-v1.md",
+      "clientFixtures": "fixtures/messaging-client.conformance.json",
       "normalizedInboundSchema": "schema/normalized-inbound.v4.schema.json",
       "commandsSchema": "schema/messaging-commands.v1.schema.json",
       "gatewayBehaviorFixtures": "fixtures/messaging-gateway-behavior.conformance.json"

@@ -1,0 +1,23 @@
+{
+  "contract": "mhome.messaging.client.v1",
+  "deliveryCases": [
+    {"id":"private-current","personal":true,"active":"H","member":true,"space":"H","receive":true,"operate":true},
+    {"id":"private-elsewhere","personal":true,"active":"W","member":true,"space":"H","receive":true,"operate":false},
+    {"id":"private-no-selection","personal":true,"member":true,"space":"H","receive":true,"operate":false},
+    {"id":"private-no-relationship","personal":true,"active":"H","member":true,"revoked":true,"space":"H","receive":false,"operate":false},
+    {"id":"private-former-member","personal":true,"active":"H","member":false,"groupGrant":true,"space":"H","receive":false,"operate":false},
+    {"id":"private-grant-elsewhere","personal":true,"active":"H","member":true,"groupGrant":false,"space":"W","receive":true,"operate":false},
+    {"id":"private-tenant-mismatch","personal":true,"active":"H","member":true,"space":"H","tenant":"X","receive":false,"operate":false},
+    {"id":"private-outside-host","personal":true,"active":"W","member":true,"served":false,"space":"W","receive":false,"operate":false},
+    {"id":"private-relinked","personal":true,"active":"H","member":true,"rebound":true,"space":"H","receive":false,"operate":false},
+    {"id":"group-bound","personal":false,"bound":"H","groupGrant":true,"space":"H","receive":true,"operate":true},
+    {"id":"group-elsewhere","personal":false,"bound":"H","groupGrant":true,"space":"W","receive":false,"operate":false},
+    {"id":"group-grant-revoked","personal":false,"bound":"H","member":true,"groupGrant":false,"space":"H","receive":false,"operate":false},
+    {"id":"group-rebound","personal":false,"bound":"H","groupGrant":true,"rebound":true,"space":"H","receive":false,"operate":false},
+    {"id":"group-tenant-mismatch","personal":false,"bound":"H","groupGrant":true,"tenant":"X","space":"H","receive":false,"operate":false}
+  ],
+  "recipientCases": [
+    {"id":"private-lanes","base":"m:p:telegram:Ym90:Y2hhdA","first":"m:p:telegram:Ym90:Y2hhdA:NDI","second":"m:p:telegram:Ym90:Y2hhdA:NDM"},
+    {"id":"group-lanes","base":"m:g:telegram:Ym90:Y2hhdA","first":"m:g:telegram:Ym90:Y2hhdA:NDI","second":"m:g:telegram:Ym90:Y2hhdA:NDM"}
+  ]
+}

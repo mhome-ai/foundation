@@ -1,0 +1,66 @@
+# Messaging client discovery v1
+
+This contract defines internal discovery and relationship checks. It does not register
+a transport target. An authenticated envelope supplies the tenant, source Space and
+service boundary. Do not accept tenant, Space, credentials or a destination Host
+from a discovery body. Only ask the service hosting the account. No Host relays
+to another Host.
+
+## Identity and eligibility
+
+Use [client-object-id-v1](client-object-id-v1.md) with the original personal link ID
+or shared binding ID and the canonical base conversation. A thread has the same
+object ID as its base. A re-created relationship has a new ID, even at the same
+address. Keep a trusted full recipient for delivery and replies. Never infer a
+thread from the most recent message.
+
+- Account ownership governs onboarding. For any bot, a personal client needs a
+  live link, its verified private address and current membership in the source
+  Space. Group grants grant no personal rights. A first successful private Space
+  selection registers the address. A link alone, including one redeemed in a
+  group, cannot establish it. Later selections do not write a recipient list.
+- The personal active Space may be absent. It gates ordinary chat and Agent
+  approvals only. Clearing it on Space removal preserves delivery elsewhere.
+  Unlinking invalidates that generation everywhere.
+- A shared client needs the current binding to the source Space and a current
+  account grant. Revoking a group grant does not revoke personal links.
+- A missing or out-of-service relationship is ineligible. Propagate failed reads.
+  Check the actual actor for inbound actions, and recheck the object ID, address,
+  membership or grant, channel support and per-Space settings before dispatch.
+  A business control also needs its original live request, source Space, object
+  generation and full recipient. It cannot select an active Space or approve an
+  Agent operation.
+
+## Batch discovery
+
+All three fields of `MessagingClientQuery` are required. `clientIds` contains unique
+canonical `mc:` IDs, `userIds` unique verified members, and `includeSpace` explicitly
+selects a Space broadcast. Reject an empty selection. Union selectors, validate
+every explicit selector even alongside a broadcast and return each client once.
+A user match selects only personal clients. Do not expose other Spaces, active
+selections, tokens or provider secrets. The owning backend verifies membership,
+ownership and identity. Wire checks alone do not prove these facts.
+
+Each result has a `clientId` and a `status`. No additional fields are allowed
+except those specified below.
+
+| Status | Additional fields | Meaning |
+| --- | --- | --- |
+| `personal` | `userId`, `recipient` | Verified member and base private address |
+| `shared` | `recipient` | Verified shared base address |
+| `not_hosted` | none | Explicit ID absent from the queried service's complete local index. Only this outcome permits a local-to-cloud lookup |
+| `not_found` | none | Explicit selection has no current eligible relationship in this Space. Never fall through to another service |
+| `unavailable` | none | An authorized individual item could not be verified. Never treat it as absent |
+
+Return an outcome for every explicit ID. A duplicate base address under different
+IDs is an error. Authentication, mandatory enumeration and shared read failures
+fail the request. A missing, unreadable or mismatched explicit target cannot
+establish a history audience. A confirmed member or Space audience can be stored
+independently of optional broadcast discovery. No empty target list implies a
+broadcast. Deduplicate concrete deliveries by full recipient, preserving separate
+threads even alongside a Space broadcast.
+
+The [shared cases](../fixtures/messaging-client.conformance.json) describe these
+rules independently of provider storage or transport. The default tenant is T,
+the original relationship is ref-1, and a rebound uses ref-2. A revoked or
+unserved relationship is absent from the authorized selection.

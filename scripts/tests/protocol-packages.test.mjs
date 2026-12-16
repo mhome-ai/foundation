@@ -118,14 +118,18 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
       assert.ok(fs.statSync(path.join(tempRoot, packed.filename)).isFile());
       const packedFiles = new Set(packed.files.map((file) => file.path));
       if (name === "core") {
-        // The JVM conformance test loads this fixture directly from the npm package.
-        const fixturePath = "fixtures/messaging-redemption.json";
-        assert.equal(staged.descriptor.fixtures.messagingRedemption, fixturePath);
-        assert.ok(packedFiles.has(fixturePath), `${fixturePath} missing from npm package`);
-        assert.deepEqual(
-          JSON.parse(execFileSync("tar", ["-xOf", path.join(tempRoot, packed.filename), `package/${fixturePath}`], { encoding: "utf8" })),
-          JSON.parse(fs.readFileSync(new URL(`../../${config.crateDir}/${fixturePath}`, import.meta.url), "utf8"))
-        );
+        // JVM conformance uses the same bytes as the packaged Foundation fixtures.
+        for (const [key, fixturePath] of [
+          ["messagingRedemption", "fixtures/messaging-redemption.json"],
+          ["messagingClient", "fixtures/messaging-client.conformance.json"],
+        ]) {
+          assert.equal(staged.descriptor.fixtures[key], fixturePath);
+          assert.ok(packedFiles.has(fixturePath), `${fixturePath} missing from npm package`);
+          assert.deepEqual(
+            execFileSync("tar", ["-xOf", path.join(tempRoot, packed.filename), `package/${fixturePath}`]),
+            fs.readFileSync(new URL(`../../${config.crateDir}/${fixturePath}`, import.meta.url))
+          );
+        }
       }
       if (name === "appFacade" || name === "core") {
         const contractRoot = fileURLToPath(new URL(`../../${config.crateDir}/contract/`, import.meta.url));
