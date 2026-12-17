@@ -1,6 +1,6 @@
 [package]
 name = "mhome-os-permissions"
-version = "1.5.34"
+version = "1.5.35"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true

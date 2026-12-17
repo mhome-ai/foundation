@@ -1,4 +1,4 @@
-name: Windows Host identity
+name: Windows Host identity and permissions
 on:
   workflow_call:
 
@@ -16,6 +16,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: clippy
+      - name: Check native permission observations
+        run: |
+          cargo clippy --locked --no-deps -p mhome-os-permissions --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p mhome-os-permissions
       - name: Check the Host and independent child signing features
         run: |
           cargo check --locked -p mhome-host-auth --features tls-broker

@@ -168,18 +168,23 @@ fn linux_bluetooth_hint(status: &str, groups: &str, passwd: &str) -> Option<Stri
     })
 }
 
+#[cfg(any(target_os = "linux", windows, test))]
+fn no_app_consent(permission: &PermissionKey) -> PermissionObservation {
+    observation(
+        permission.clone(),
+        PermissionState::NotRequired,
+        PermissionEvidence::Platform,
+        Some(now_ms()),
+        None,
+    )
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn linux_status(permission: &PermissionKey) -> PermissionObservation {
     match permission {
         PermissionKey::LocalNetwork {}
         | PermissionKey::Bluetooth {}
-        | PermissionKey::Microphone {} => observation(
-            permission.clone(),
-            PermissionState::NotRequired,
-            PermissionEvidence::Platform,
-            Some(now_ms()),
-            None,
-        ),
+        | PermissionKey::Microphone {} => no_app_consent(permission),
         PermissionKey::Reminders {} | PermissionKey::Automation { .. } => observation(
             permission.clone(),
             PermissionState::Unsupported,
@@ -441,6 +446,9 @@ mod platform {
         #[cfg(target_os = "windows")]
         {
             match permission {
+                // Native desktop sockets have no app-consent prompt. Windows
+                // Firewall may still block inbound connections independently.
+                PermissionKey::LocalNetwork {} => no_app_consent(permission),
                 PermissionKey::Bluetooth {} => windows_bluetooth_status(),
                 _ => unsupported(
                     permission,
@@ -481,13 +489,7 @@ mod platform {
             CloseHandle(radio);
             BluetoothFindRadioClose(find);
         }
-        observation(
-            PermissionKey::Bluetooth {},
-            PermissionState::NotRequired,
-            PermissionEvidence::Platform,
-            Some(now_ms()),
-            None,
-        )
+        no_app_consent(&PermissionKey::Bluetooth {})
     }
 
     pub fn request(_permission: &PermissionKey) -> Result<(), String> {
@@ -584,6 +586,20 @@ mod tests {
         assert!(linux_bluetooth_hint(&user(0, 0, "0"), groups, passwd).is_none());
         let unnamed = linux_bluetooth_hint(&user(1500, 1500, ""), groups, passwd).unwrap();
         assert!(unnamed.contains("sudo usermod -aG bluetooth $USER"));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_desktop_lan_discovery_needs_no_app_consent() {
+        let key = PermissionKey::LocalNetwork {};
+        let observed = status(&key);
+        assert_eq!(observed.permission, key);
+        assert_eq!(observed.process_id, std::process::id());
+        assert_eq!(observed.state, PermissionState::NotRequired);
+        assert_eq!(observed.evidence, PermissionEvidence::Platform);
+        assert!(observed.observed_at_ms.is_some());
+        assert!(observed.is_satisfied());
+        assert!(!status(&PermissionKey::Microphone {}).is_satisfied());
     }
 
     #[test]
