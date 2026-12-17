@@ -36,23 +36,24 @@ pub fn capabilities(m: &str) -> Vec<String> {
 }
 pub fn defaults(m: &str) -> Map<String, Value> {
     object_map(match m {
- VALVE_V1=>json!({"online":true,"state":"closed","position":0,"faults":[],"defaultOpening":100,"targetPosition":null}),
- PUMP_V1=>json!({"online":true,"state":"stopped","speed":0,"effectiveOperationMode":"normal","effectiveControlMode":"constantPressure","operationMode":"normal","controlMode":"constantPressure","level":50}),
+ VALVE_V1=>json!({"online":true,"state":"closed","position":0,"faults":[],"defaultOpening":100,"targetPosition":null,"targetState":null,"timeUntilAutoClose":null}),
+ PUMP_V1=>json!({"online":true,"state":"stopped","speed":0,"totalRunTime":{"_type":"Duration","unit":"sec","value":0},"errors":[],"effectiveOperationMode":"normal","effectiveControlMode":"constantPressure","operationMode":"normal","controlMode":"constantPressure","level":50}),
  WATER_TANK_V1=>json!({"online":true,"level":75,"state":"normal","installed":true,"purpose":"supply"}),
- _=>json!({"online":true,"temperature":temperature(45.0,"C"),"heatingState":"idle","boostState":"inactive","hotWaterPercentage":70,"mode":"auto","targetTemperature":temperature(55.0,"C"),"awayState":"disabled"})}).unwrap()
+ _=>json!({"online":true,"temperature":temperature(45.0,"C"),"heatingState":"idle","boostState":"inactive","hotWaterPercentage":70,"estimatedHeatRequired":null,"mode":"auto","targetTemperature":temperature(55.0,"C"),"awayState":"disabled"})}).unwrap()
 }
 fn metadata(m: &str, a: &Map<String, Value>) -> Result<Value> {
     Ok(match m {
         VALVE_V1 => {
             json!({
                 "supportedCommands": ["open", "close", "stop"],
-                "supportedStates": ["position", "faults", "defaultOpening"],
+                "supportedStates": ["position", "targetState", "targetPosition", "timeUntilAutoClose", "faults", "defaultOpening"],
                 "supportedSettings": ["position", "defaultOpening"],
+                "reportableTargetStates": ["open", "closed"],
                 "selectableDefaultOpenings": [25,50,75,100]
             })
         }
         PUMP_V1 => {
-            json!({"supportedStates":["state","speed","effectiveOperationMode","effectiveControlMode","operationMode","controlMode","level"],"supportedSettings":["operationMode","controlMode","level"],"operatingStates":["running","stopped"],"reportableOperationModes":["normal","minimum","maximum","local"],"selectableOperationModes":["normal","minimum","maximum"],"reportableControlModes":["constantPressure","constantSpeed","auto"],"selectableControlModes":["constantPressure","constantSpeed","auto"]})
+            json!({"supportedStates":["state","speed","totalRunTime","errors","effectiveOperationMode","effectiveControlMode","operationMode","controlMode","level"],"supportedSettings":["operationMode","controlMode","level"],"reportableErrors":["equipmentFault","supplyFault"],"operatingStates":["running","stopped"],"reportableOperationModes":["normal","minimum","maximum","local"],"selectableOperationModes":["normal","minimum","maximum"],"reportableControlModes":["constantPressure","constantSpeed","auto"],"selectableControlModes":["constantPressure","constantSpeed","auto"]})
         }
         WATER_TANK_V1 => {
             let purpose = value_attr(a, "purpose")?;
@@ -60,7 +61,7 @@ fn metadata(m: &str, a: &Map<String, Value>) -> Result<Value> {
             json!({"supportedStates":["level","state","installed"],"purpose":purpose})
         }
         _ => {
-            json!({"supportedStates":["temperature","heatingState","boostState","hotWaterPercentage","mode","targetTemperature","awayState"],"supportedSettings":["mode","targetTemperature","awayState"],"supportedCommands":["startBoost","cancelBoost"],"availableModes":["off","auto","eco"],"minTargetTemperature":temperature(10.0,"C"),"maxTargetTemperature":temperature(80.0,"C"),"boostDurationRequirement":"unsupported","canSetBoostTargetTemperature":true,"minBoostTargetTemperature":temperature(10.0,"C"),"maxBoostTargetTemperature":temperature(80.0,"C"),"tankCapacity":150})
+            json!({"supportedStates":["temperature","heatingState","boostState","hotWaterPercentage","estimatedHeatRequired","mode","targetTemperature","awayState"],"supportedSettings":["mode","targetTemperature","awayState"],"supportedCommands":["startBoost","cancelBoost"],"availableModes":["off","auto","eco"],"minTargetTemperature":temperature(10.0,"C"),"maxTargetTemperature":temperature(80.0,"C"),"boostDurationRequirement":"unsupported","canSetBoostTargetTemperature":true,"minBoostTargetTemperature":temperature(10.0,"C"),"maxBoostTargetTemperature":temperature(80.0,"C"),"tankCapacity":150})
         }
     })
 }
@@ -81,10 +82,19 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
     };
     let fields: &[&str] = match cap {
         "state.valveSetting" => &["defaultOpening"],
-        "state.valve" => &["state", "position", "faults"],
+        "state.valve" => &[
+            "state",
+            "position",
+            "targetState",
+            "targetPosition",
+            "timeUntilAutoClose",
+            "faults",
+        ],
         "state.pump" => &[
             "state",
             "speed",
+            "totalRunTime",
+            "errors",
             "effectiveOperationMode",
             "effectiveControlMode",
         ],
@@ -95,6 +105,7 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
             "heatingState",
             "boostState",
             "hotWaterPercentage",
+            "estimatedHeatRequired",
         ],
         "state.waterHeaterSetting" => &["mode", "targetTemperature", "awayState"],
         _ => bail!("Not a readable water state"),
@@ -190,6 +201,12 @@ pub fn command(
                 };
                 next.insert("state".into(), json!(state));
             }
+            let target =
+                next["targetPosition"]
+                    .as_f64()
+                    .map(|n| if n == 0.0 { "closed" } else { "open" });
+            next.insert("targetState".into(), json!(target));
+            next.insert("timeUntilAutoClose".into(), Value::Null);
             "state.valve"
         }
         "command.pumpSetting" => {
@@ -256,9 +273,12 @@ pub fn command(
         }
         _ => bail!("Unsupported water-system command"),
     };
-    let response = state(m, &next, report)?;
     let settings_changed = cap == "command.waterHeaterControl"
         && next.get("targetTemperature") != a.get("targetTemperature");
+    if m == WATER_HEATER_V1 && next.get("targetTemperature") != a.get("targetTemperature") {
+        next.insert("estimatedHeatRequired".into(), Value::Null);
+    }
+    let response = state(m, &next, report)?;
     let mut outcome = CommandOutcome::with_event(report, json!(response));
     if settings_changed {
         outcome.events.push(CommandEvent {
@@ -284,11 +304,34 @@ pub fn observe(
     for (k, v) in r {
         next.insert(k.clone(), v.clone());
     }
+    if m == VALVE_V1
+        && matches!(
+            r.get("state").and_then(Value::as_str),
+            Some("open" | "closed")
+        )
+    {
+        for field in ["targetState", "targetPosition"] {
+            if !r.contains_key(field) {
+                next.insert(field.into(), Value::Null);
+            }
+        }
+        if r["state"] == "closed" && !r.contains_key("timeUntilAutoClose") {
+            next.insert("timeUntilAutoClose".into(), Value::Null);
+        }
+    }
     // An externally observed boost completion also ends the saved-target lifetime.
     if m == WATER_HEATER_V1 && r.get("boostState").is_some_and(|v| v == "inactive") {
         if let Some(saved) = next.remove("savedTargetTemperature") {
             next.insert("targetTemperature".into(), saved);
         }
+    }
+    if m == WATER_HEATER_V1
+        && !r.contains_key("estimatedHeatRequired")
+        && (next.get("temperature") != a.get("temperature")
+            || next.get("hotWaterPercentage") != a.get("hotWaterPercentage")
+            || next.get("targetTemperature") != a.get("targetTemperature"))
+    {
+        next.insert("estimatedHeatRequired".into(), Value::Null);
     }
     state(m, &next, cap)?;
     *a = next;
@@ -307,13 +350,23 @@ fn validate_feedback(m: &str, meta: &Value, r: &Map<String, Value>) -> Result<()
             );
             continue;
         }
+        if k == "errors" {
+            let errors = v.as_array().ok_or_else(|| anyhow!("Invalid pump faults"))?;
+            for (i, error) in errors.iter().enumerate() {
+                choice(error, &meta["reportableErrors"])?;
+                ensure!(!errors[..i].contains(error), "Duplicate pump fault");
+            }
+            continue;
+        }
         ensure!(k != "faults" || v.is_array(), "Faults must be an array");
         if !v.is_null() {
             match k.as_str() {
-                "level" | "position" | "hotWaterPercentage" => {
+                "level" | "position" | "targetPosition" | "hotWaterPercentage" => {
                     number(v, 0.0, 100.0)?;
                 }
-                "speed" => {
+                "targetState" => choice(v, &meta["reportableTargetStates"])?,
+                "totalRunTime" | "timeUntilAutoClose" => observed_duration(v)?,
+                "estimatedHeatRequired" | "speed" => {
                     number(v, 0.0, f64::MAX)?;
                 }
                 "installed" => ensure!(v.is_boolean(), "Invalid installed reading"),
@@ -373,7 +426,14 @@ mod tests {
         let facts = discovery(VALVE_V1, &attrs, "data.valveAttributes").unwrap();
         assert_eq!(
             facts["supportedStates"],
-            json!(["position", "faults", "defaultOpening"])
+            json!([
+                "position",
+                "targetState",
+                "targetPosition",
+                "timeUntilAutoClose",
+                "faults",
+                "defaultOpening"
+            ])
         );
         assert_eq!(
             facts["supportedSettings"],
@@ -384,6 +444,130 @@ mod tests {
         }
         assert_eq!(facts["selectableDefaultOpenings"], json!([25, 50, 75, 100]));
         assert!(capabilities(VALVE_V1).contains(&"command.valveSetting".into()));
+    }
+
+    #[test]
+    fn water_feedback_is_discovered_observed_and_validated_atomically() {
+        for (model, cap, data, good, bad) in [
+            (
+                VALVE_V1,
+                "state.valve",
+                "data.valveAttributes",
+                json!({"targetPosition":40, "targetState":"open", "timeUntilAutoClose":{"_type":"Duration","unit":"sec","value":30}}),
+                vec![
+                    json!({"targetPosition":101}),
+                    json!({"targetState":"moving"}),
+                    json!({"timeUntilAutoClose":30}),
+                ],
+            ),
+            (
+                PUMP_V1,
+                "state.pump",
+                "data.pumpAttributes",
+                json!({"errors":["equipmentFault","supplyFault"],"totalRunTime":{"_type":"Duration","value":80,"unit":"hour"}}),
+                vec![
+                    json!({"speed":200,"errors":["other"]}),
+                    json!({"errors":null}),
+                    json!({"errors":["equipmentFault","equipmentFault"]}),
+                    json!({"totalRunTime":{"_type":"Duration","unit":"sec","value":-1}}),
+                ],
+            ),
+            (
+                WATER_HEATER_V1,
+                "state.waterHeater",
+                "data.waterHeaterAttributes",
+                json!({"estimatedHeatRequired":2.35}),
+                vec![
+                    json!({"estimatedHeatRequired":-0.001}),
+                    json!({"estimatedHeatRequired":"1"}),
+                ],
+            ),
+        ] {
+            let mut attrs = defaults(model);
+            let catalog = discovery(model, &attrs, data).unwrap();
+            observe(model, &mut attrs, cap, good.as_object().unwrap()).unwrap();
+            let snapshot = state(model, &attrs, cap).unwrap();
+            for (name, value) in good.as_object().unwrap() {
+                assert!(catalog["supportedStates"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(name)));
+                assert_eq!(snapshot[name], *value);
+            }
+            let before = attrs.clone();
+            for invalid in bad {
+                assert!(observe(model, &mut attrs, cap, invalid.as_object().unwrap()).is_err());
+                assert_eq!(attrs, before);
+            }
+        }
+    }
+
+    #[test]
+    fn valve_target_is_separate_from_position_and_cleared_on_completion_or_stop() {
+        let mut a = defaults(VALVE_V1);
+        for (req, expected) in [
+            (json!({"command":"open"}), json!("open")),
+            (json!({"position":0}), json!("closed")),
+            (json!({"command":"stop"}), Value::Null),
+        ] {
+            command(
+                VALVE_V1,
+                &mut a,
+                "command.setValve",
+                req.as_object().unwrap(),
+            )
+            .unwrap();
+            assert_eq!(a["targetState"], expected);
+            assert_eq!(a["position"], 0);
+        }
+        command(
+            VALVE_V1,
+            &mut a,
+            "command.setValve",
+            json!({"position":70}).as_object().unwrap(),
+        )
+        .unwrap();
+        observe(
+            VALVE_V1,
+            &mut a,
+            "state.valve",
+            json!({"state":"open","position":70}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert!(a["targetState"].is_null() && a["targetPosition"].is_null());
+    }
+
+    #[test]
+    fn boost_and_temperature_changes_invalidate_only_stale_estimates() {
+        let mut a = defaults(WATER_HEATER_V1);
+        let observe_heat = |a: &mut Map<String, Value>, v: Value| {
+            observe(
+                WATER_HEATER_V1,
+                a,
+                "state.waterHeater",
+                v.as_object().unwrap(),
+            )
+            .unwrap()
+        };
+        observe_heat(&mut a, json!({"estimatedHeatRequired":1.25}));
+        let out = command(
+            WATER_HEATER_V1,
+            &mut a,
+            "command.waterHeaterControl",
+            json!({"command":"startBoost","temporaryTargetTemperature":temperature(70.0,"C")})
+                .as_object()
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(out.events[0].payload["estimatedHeatRequired"].is_null());
+        observe_heat(&mut a, json!({"estimatedHeatRequired":3.5}));
+        observe_heat(&mut a, json!({"boostState":"inactive"}));
+        assert!(a["estimatedHeatRequired"].is_null());
+        observe_heat(
+            &mut a,
+            json!({"estimatedHeatRequired":0,"temperature":temperature(55.0,"C")}),
+        );
+        assert_eq!(a["estimatedHeatRequired"], 0);
     }
 
     #[test]
