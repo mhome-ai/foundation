@@ -27,7 +27,8 @@
             "enabled": true
           }
         },
-        "providerData": {}
+        "providerData": {},
+        "clientId": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       },
       {
         "provider": "feishu",
@@ -49,7 +50,8 @@
             "enabled": false
           }
         },
-        "providerData": {}
+        "providerData": {},
+        "clientId": "mc:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
       }
     ]
   }

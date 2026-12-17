@@ -18,10 +18,6 @@ use std::collections::BTreeSet;
 
 const VALID_FIXTURES: &[(&str, &str)] = &[
     (
-        "route-update-partial.response.json",
-        include_str!("../fixtures/route-update-partial.response.json"),
-    ),
-    (
         "unbind.request.json",
         include_str!("../fixtures/unbind.request.json"),
     ),
@@ -394,40 +390,54 @@ fn personal_selection_and_delivery_settings_are_distinct_operations() {
     for placement in ["cloud", "local"] {
         frame["body"]["placement"] = Value::from(placement);
         assert!(validator.is_valid(&frame));
-        let mut combined = frame.clone();
-        combined["body"]["spaceId"] = Value::from("office");
-        assert!(!validator.is_valid(&combined));
-        combined["body"]
-            .as_object_mut()
-            .unwrap()
-            .remove("projections");
-        assert!(validator.is_valid(&combined));
-        assert!(serde_json::from_value::<RouteUpdateRequest>(combined["body"].clone()).is_ok());
+        assert!(serde_json::from_value::<RouteUpdateRequest>(frame["body"].clone()).is_ok());
+        for forbidden in [
+            serde_json::json!({"projections":{"dialog":{"enabled":false}}}),
+            serde_json::json!({"audience":"shared"}),
+            serde_json::json!({"enabled":true}),
+            serde_json::json!({"clientId":"mc:forged"}),
+        ] {
+            let mut bad = frame.clone();
+            bad["body"]
+                .as_object_mut()
+                .unwrap()
+                .extend(forbidden.as_object().unwrap().clone());
+            assert!(!validator.is_valid(&bad));
+            assert!(serde_json::from_value::<RouteUpdateRequest>(bad["body"].clone()).is_err());
+        }
+        frame["body"].as_object_mut().unwrap().remove("spaceId");
+        assert!(!validator.is_valid(&frame));
+        assert!(serde_json::from_value::<RouteUpdateRequest>(frame["body"].clone()).is_err());
+        frame["body"]["spaceId"] = Value::from("office");
     }
 }
 
 #[test]
-fn routes_reject_activation_fields_in_requests_and_responses() {
+fn route_identity_is_required_even_without_a_personal_selection() {
     let schema: Value =
         serde_json::from_str(include_str!("../schema/messaging-frame.v3.schema.json")).unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
-    for audience in ["personal", "shared"] {
-        let mut frame = serde_json::json!({
-            "target": "/app/messaging/route/update", "direction": "request",
-            "body": {"audience": audience, "provider": "telegram", "placement": "local", "routeId": "route"}
-        });
-        if audience == "personal" {
-            assert!(!validator.is_valid(&frame));
-            frame["body"]["spaceId"] = Value::from("office");
-        }
-        assert!(validator.is_valid(&frame));
-        assert!(serde_json::from_value::<RouteUpdateRequest>(frame["body"].clone()).is_ok());
-        frame["body"]["enabled"] = Value::Bool(false);
-        assert!(!validator.is_valid(&frame));
-        assert!(serde_json::from_value::<RouteUpdateRequest>(frame["body"].clone()).is_err());
-    }
     let mut frame: Value =
         serde_json::from_str(include_str!("../fixtures/route-list.response.json")).unwrap();
+    frame["body"]["routes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("spaceId");
+    assert!(validator.is_valid(&frame));
+    let list: RouteListResponse = serde_json::from_value(frame["body"].clone()).unwrap();
+    assert_eq!(serde_json::to_value(list).unwrap(), frame["body"]);
+    for index in 0..2 {
+        let mut bad = frame.clone();
+        bad["body"]["routes"][index]
+            .as_object_mut()
+            .unwrap()
+            .remove("clientId");
+        assert!(!validator.is_valid(&bad));
+        assert!(serde_json::from_value::<RouteListResponse>(bad["body"].clone()).is_err());
+        bad["body"]["routes"][index]["clientId"] = Value::from("mc:invalid");
+        assert!(!validator.is_valid(&bad));
+        assert!(serde_json::from_value::<RouteListResponse>(bad["body"].clone()).is_err());
+    }
     for index in 0..2 {
         frame["body"]["routes"][index]["enabled"] = Value::Bool(true);
         assert!(!validator.is_valid(&frame));
@@ -994,15 +1004,10 @@ fn user_profile_is_a_cloud_account_domain() {
 }
 
 #[test]
-fn saved_messaging_route_keeps_partial_receipt_in_full_and_essential() {
-    let frame: Value = serde_json::from_str(include_str!(
-        "../fixtures/route-update-partial.response.json"
-    ))
-    .unwrap();
-    let body = frame["body"].clone();
-    let typed: RouteUpdateResponse = serde_json::from_value(body.clone()).unwrap();
-    assert!(typed.application_problem.is_some());
-    assert_eq!(serde_json::to_value(typed).unwrap(), body);
+fn switching_active_has_no_delivery_registration_receipt() {
+    let frame: Value =
+        serde_json::from_str(include_str!("../fixtures/route-update.response.json")).unwrap();
+    let mut body = frame["body"].clone();
     for detail in [
         app_facade_api::ResponseDetail::Full,
         app_facade_api::ResponseDetail::Essential,
@@ -1012,11 +1017,14 @@ fn saved_messaging_route_keeps_partial_receipt_in_full_and_essential() {
                 .unwrap(),
         )
         .unwrap();
-        assert_eq!(result["status"], "partial");
-        assert_eq!(
-            result["warnings"][0]["code"],
-            "MESSAGING_ROUTE_REGISTRATION_FAILED"
-        );
-        assert!(result["data"].to_string().contains("scope-1"));
+        assert_eq!(result["status"], "success");
+        let route_data = match result["data"].as_str() {
+            Some(yaml) => serde_yaml::from_str::<Value>(yaml).unwrap(),
+            None => result["data"].clone(),
+        };
+        assert_eq!(route_data["route"]["spaceId"], "scope-1");
+        assert_eq!(route_data["route"]["clientId"], body["route"]["clientId"]);
     }
+    body["applicationProblem"] = serde_json::json!({"code":"OBSOLETE","message":"old"});
+    assert!(serde_json::from_value::<RouteUpdateResponse>(body).is_err());
 }

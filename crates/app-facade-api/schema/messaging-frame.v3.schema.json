@@ -139,43 +139,6 @@
         }
       }
     },
-    "notificationProjectionUpdate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "levels": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/$defs/notificationProjectionLevel"
-          }
-        }
-      }
-    },
-    "dialogProjectionUpdate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        }
-      }
-    },
-    "routeProjectionSettingsUpdate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "notification": {
-          "$ref": "#/$defs/notificationProjectionUpdate"
-        },
-        "dialog": {
-          "$ref": "#/$defs/dialogProjectionUpdate"
-        }
-      }
-    },
     "managementOperation": {
       "enum": [
         "provider_account.list",
@@ -422,12 +385,12 @@
             "provider",
             "placement",
             "routeId",
+            "clientId",
             "accountId",
             "conversationId",
             "externalActorId",
             "tenantId",
             "userId",
-            "spaceId",
             "projections",
             "providerData"
           ],
@@ -470,6 +433,10 @@
             },
             "userId": {
               "$ref": "#/$defs/id"
+            },
+            "clientId": {
+              "type": "string",
+              "pattern": "^mc:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
             }
           }
         },
@@ -481,6 +448,7 @@
             "provider",
             "placement",
             "routeId",
+            "clientId",
             "accountId",
             "conversationId",
             "tenantId",
@@ -525,6 +493,10 @@
             },
             "boundByUserId": {
               "$ref": "#/$defs/id"
+            },
+            "clientId": {
+              "type": "string",
+              "pattern": "^mc:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
             }
           }
         }
@@ -840,69 +812,32 @@
       }
     },
     "routeUpdateBody": {
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "audience",
-            "provider",
-            "placement",
-            "routeId"
-          ],
-          "oneOf": [
-            { "properties": { "spaceId": {} }, "required": ["spaceId"] },
-            { "properties": { "projections": {} }, "required": ["projections"] }
-          ],
-          "properties": {
-            "audience": {
-              "const": "personal"
-            },
-            "provider": {
-              "$ref": "#/$defs/providerId"
-            },
-            "placement": {
-              "$ref": "#/$defs/placement"
-            },
-            "routeId": {
-              "$ref": "#/$defs/id"
-            },
-            "spaceId": {
-              "$ref": "#/$defs/id"
-            },
-            "projections": {
-              "$ref": "#/$defs/routeProjectionSettingsUpdate"
-            }
-          }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audience",
+        "provider",
+        "placement",
+        "routeId",
+        "spaceId"
+      ],
+      "properties": {
+        "audience": {
+          "const": "personal"
         },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "audience",
-            "provider",
-            "placement",
-            "routeId"
-          ],
-          "properties": {
-            "audience": {
-              "const": "shared"
-            },
-            "provider": {
-              "$ref": "#/$defs/providerId"
-            },
-            "placement": {
-              "$ref": "#/$defs/placement"
-            },
-            "routeId": {
-              "$ref": "#/$defs/id"
-            },
-            "projections": {
-              "$ref": "#/$defs/routeProjectionSettingsUpdate"
-            }
-          }
+        "provider": {
+          "$ref": "#/$defs/providerId"
+        },
+        "placement": {
+          "$ref": "#/$defs/placement"
+        },
+        "routeId": {
+          "$ref": "#/$defs/id"
+        },
+        "spaceId": {
+          "$ref": "#/$defs/id"
         }
-      ]
+      }
     },
     "setupStartBody": {
       "type": "object",
@@ -1487,23 +1422,6 @@
           "properties": {
             "route": {
               "$ref": "#/$defs/messagingRoute"
-            },
-            "applicationProblem": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "code",
-                "message"
-              ],
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                },
-                "details": {}
-              }
             }
           }
         }

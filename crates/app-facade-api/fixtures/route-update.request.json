@@ -6,17 +6,6 @@
     "provider": "telegram",
     "placement": "cloud",
     "routeId": "route-1",
-    "projections": {
-      "notification": {
-        "enabled": true,
-        "levels": [
-          "alert",
-          "notify"
-        ]
-      },
-      "dialog": {
-        "enabled": true
-      }
-    }
+    "spaceId": "scope-1"
   }
 }
