@@ -21,7 +21,19 @@ Developer draft overrides belong to developer tooling, not ordinary App display.
 `capabilities` uses the shared CapabilityDescriptor, including full IDs and
 visibility. No scripts, entity instances, live states or connection data are read.
 
-Collections are always present and empty when the model has no corresponding
+The optional display maps are omitted when empty. For state, event, data,
+command and named object fields, look up the exact field path in
+`optionLabelRefs` (same paths as `fieldLabels`, e.g.
+`data.vacuumAttributes.response.supportedModes`). Use that opaque reference
+to index `valueOptions`. Each referenced canonical or composite vocabulary
+appears once per response as a list of distinct `{value, title}` pairs sorted
+by code in Unicode scalar order. Titles use the Space language, then English,
+then the original code. Missing metadata or unknown values display the
+unaltered code. Never infer supported options from this display map. Render
+only observed or explicitly advertised values and submit only original codes.
+Refresh presentation on language or schema changes. No provider reads occur.
+
+Other collections are always present and empty when the model has no corresponding
 metadata. Optional empty names/icons are omitted. Upstream failures propagate;
 existing metadata cache refresh policies remain in effect. No installation,
 entity synchronization or business writes are performed.

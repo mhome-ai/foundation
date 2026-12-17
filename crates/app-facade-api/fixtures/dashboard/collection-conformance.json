@@ -533,7 +533,27 @@
     "undeclaredAction": "lockAll",
     "error": "BAD_REQUEST"
   },
+  "nativeCommands": [
+    {"action": "setPower", "pattern": "basic.device.light", "attributes": {}, "command": "lightOnOff", "payload": {"command": "on"}},
+    {"action": "setBrightness", "pattern": "basic.device.light", "attributes": {}, "command": "setLightBrightness", "payload": {"brightness": 1}},
+    {"action": "setCoverCommand", "pattern": "basic.device.cover", "attributes": {"supportedCommands": ["open"]}, "command": "coverControl", "payload": {"command": "open"}},
+    {"action": "setCoverPosition", "pattern": "basic.device.cover", "attributes": {"supportedSettings": ["opening"], "requiredSettings": []}, "command": "coverControl", "payload": {"opening": 0}},
+    {"action": "turnOffClimate", "pattern": "basic.device.thermostat", "attributes": {"supportedSettings": ["hvacMode"], "selectableHvacModes": ["off"]}, "command": "setThermostatMode", "payload": {"hvacMode": "off"}},
+    {"action": "setClimateTemperature", "pattern": "basic.device.thermostat", "attributes": {}, "command": "setThermostatTemperature", "payload": {"coolingSetpoint": {"_type": "Temperature", "unit": "C", "value": 16}}},
+    {"action": "lockAll", "pattern": "basic.device.lockUnlock", "attributes": {"pinCodeRequirement": "unsupported", "supportedCommands": ["lock"]}, "command": "doorLock", "payload": {"command": "lock"}},
+    {"action": "pauseMedia", "pattern": "basic.device.media", "attributes": {"supportedCommands": ["pause"]}, "command": "controlMediaPlayback", "payload": {"command": "pause"}},
+    {"action": "setAudioMute", "pattern": "basic.device.media", "attributes": {}, "command": "setAudioMute", "payload": {"command": "unmute"}}
+  ],
   "commandAdmission": [
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": ["command.coverControl", "data.coverAttributes"],
+      "visibleCapabilities": ["command.coverControl"],
+      "attributes": {"supportedSettings": ["opening"]},
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
     {
       "action": "setPower",
       "pattern": "basic.device.light",

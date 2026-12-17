@@ -382,3 +382,20 @@ test("Host provisioning ownership fields stay paired under strict AJV", () => {
     }
   }
 });
+
+test("integration display dictionaries preserve exact codes and reject invalid choices", () => {
+  const load = name => readJson(path.join(root, "crates/app-facade-api/schema", name + ".v1.schema.json"));
+  const schema = load("integration-presentation");
+  const validate = compiler().addSchema(load("capability-descriptor")).addSchema(schema)
+    .getSchema(schema.$id + "#/$defs/output");
+  const data = { integrationId: "basic.device", integrationNames: {}, integrationIconUrls: {},
+    fieldLabels: {}, typeNames: {}, twinNames: {}, typeKinds: {}, groupSupported: {}, capabilities: [] };
+  assert.ok(validate(data));
+  data.optionLabelRefs = { "state.device.response.mode": "provider.device#mode" };
+  data.valueOptions = { "provider.device#mode": [{ value: "ecoPlus", title: "Eco +" }] };
+  assert.ok(validate(data));
+  for (const choices of [[], [{ value: 1, title: "A" }], [{ value: "a" }],
+    [{ value: "ecoPlus", title: "Eco +", supported: true }]]) {
+    assert.equal(validate({ ...data, valueOptions: { ref: choices } }), false);
+  }
+});

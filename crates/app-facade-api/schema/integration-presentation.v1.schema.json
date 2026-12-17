@@ -52,6 +52,28 @@
             "type": "string"
           }
         },
+        "optionLabelRefs": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "valueOptions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "title"],
+              "properties": {
+                "value": { "type": "string" },
+                "title": { "type": "string" }
+              }
+            }
+          }
+        },
         "typeNames": {
           "type": "object",
           "additionalProperties": {

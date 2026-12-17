@@ -59,3 +59,7 @@ providers, change Twin lifecycle or initialize new business resources.
 The backend adapters own visibility, unique render-anchor validation and existing
 series filtering. Managers, persistence tables, group aggregation, generated
 Automations and push protocols are unchanged. Only the namespaced UI routes are registered.
+
+Use the [Integration presentation dictionary](integration-presentation-v1.md)
+for current state codes and discovery choices. Share this metadata across
+devices in the same Space and Integration. History retains its observed-only projection.
