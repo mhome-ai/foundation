@@ -1072,6 +1072,9 @@ pub enum ServiceCoreInput {
         tenant_id: String,
         space_id: String,
         actor_user_id: String,
+        /// Required exactly for a Messaging surface. This is the authenticated
+        /// relationship generation, never the return address or a provider ID.
+        messaging_client_id: Option<String>,
         surface_id: String,
         is_test: bool,
     },
