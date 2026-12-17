@@ -394,6 +394,9 @@ test("integration display dictionaries preserve exact codes and reject invalid c
   data.optionLabelRefs = { "state.device.response.mode": "provider.device#mode" };
   data.valueOptions = { "provider.device#mode": [{ value: "ecoPlus", title: "Eco +" }] };
   assert.ok(validate(data));
+  assert.equal(validate({ ...data, optionLabelRefs: {} }), false);
+  assert.equal(validate({ ...data, valueOptions: {} }), false);
+  assert.equal(validate({ ...data, optionLabelRefs: { "state.device.response.mode": "" } }), false);
   for (const choices of [[], [{ value: 1, title: "A" }], [{ value: "a" }],
     [{ value: "ecoPlus", title: "Eco +", supported: true }]]) {
     assert.equal(validate({ ...data, valueOptions: { ref: choices } }), false);

@@ -1008,3 +1008,24 @@ fn collection_definition_is_closed_inside_an_extensible_canvas_response() {
     value["collectionDefinitions"][id]["extra"] = json!(true);
     assert!(serde_json::from_value::<Canvas>(value).is_err());
 }
+
+#[test]
+fn native_command_witnesses_cover_exactly_the_control_matrix_actions() {
+    use std::collections::BTreeSet;
+    let matrix: serde_json::Value = serde_json::from_str(COLLECTION_CONTROLS_JSON).unwrap();
+    let corpus: serde_json::Value = serde_json::from_str(COLLECTION_CONFORMANCE_JSON).unwrap();
+    let actions = matrix["actions"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect::<BTreeSet<_>>();
+    let witnesses = corpus["nativeCommands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["action"].as_str().unwrap())
+        .collect::<BTreeSet<_>>();
+    assert!(!actions.is_empty());
+    assert_eq!(witnesses, actions);
+}

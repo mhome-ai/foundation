@@ -1,6 +1,6 @@
 use app_facade_api::{
     integration_presentation::{
-        GetIntegrationPresentationInput, IntegrationPresentation, GET_TARGET,
+        DisplayOption, GetIntegrationPresentationInput, IntegrationPresentation, GET_TARGET,
     },
     ResponseDetail,
 };
@@ -45,13 +45,23 @@ fn contract_schema_and_rust_agree_on_ui_metadata() {
             );
         }
     }
-    let data = fixtures["output"]["valid"][0].clone();
+    let mut data = fixtures["output"]["valid"][0].clone();
+    let reference = "provider.device#mode";
+    data["optionLabelRefs"] = json!({"state.device.response.mode": reference});
+    data["valueOptions"] = json!({(reference): [{"value":"ecoPlus","title":"Eco +"}]});
     assert!(validator("output").is_valid(&data));
     for invalid in fixtures["output"]["invalid"].as_array().unwrap() {
         assert!(!validator("output").is_valid(invalid));
         assert!(serde_json::from_value::<IntegrationPresentation>(invalid.clone()).is_err());
     }
     let typed: IntegrationPresentation = serde_json::from_value(data.clone()).unwrap();
+    assert_eq!(
+        typed.option_label_refs["state.device.response.mode"],
+        reference
+    );
+    let choice: &DisplayOption = &typed.value_options[reference][0];
+    assert_eq!(choice.value, "ecoPlus");
+    assert_eq!(choice.title, "Eco +");
     for capability in &typed.capabilities {
         capability.validate().unwrap();
     }
