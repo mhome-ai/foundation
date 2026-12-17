@@ -33,7 +33,7 @@
         "properties": {
           "appClientId": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^ac:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
           },
           "sessionId": {
             "type": "string",
@@ -41,9 +41,7 @@
           },
           "source": {
             "type": "string",
-            "not": {
-              "const": "messaging"
-            }
+            "enum": ["web", "android", "ios", "macos", "windows", "linux", "pod"]
           },
           "deviceType": {
             "type": "string"
@@ -84,7 +82,7 @@
           "properties": {
             "deviceType": {
               "not": {
-                "const": "web"
+                "enum": ["web", "pwa", "messaging"]
               }
             }
           }

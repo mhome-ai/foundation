@@ -26,7 +26,6 @@ operation is provided. `background` is the public name; opacity is retained for
 Classic backgrounds while `cardOpacityApplied` is false. Presets come from the
 target Client's discovery rather than a second backend catalog.
 
-A persistent appearance subscription resolves `a:current` before calculating its
-endpoint and storing its request. The first resolution is retained in condition
-memory, so both re-evaluation and recovery reuse the concrete Client identity
-without requiring the creator's transient connection context.
+A persistent appearance subscription requires a concrete Base `AppClient`
+EntityRef. Endpoint calculation, re-evaluation and recovery use its `ac:`
+identity independently of the caller's current connection.

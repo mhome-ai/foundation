@@ -161,14 +161,19 @@ test("facade approval fields follow the selected control mode", () => {
   );
 });
 
-test("personal route updates select a Space or patch delivery settings under strict AJV", () => {
+test("personal route updates only select a Space under strict AJV", () => {
   const config = PROTOCOL_PACKAGES.appFacade;
   const crate = path.join(root, config.crateDir);
   const validate = compiler().compile(readJson(path.join(crate, config.schemas.frame)));
   const frame = readJson(path.join(crate, "fixtures/route-update.request.json"));
-  const { projections, ...route } = frame.body;
+  const { spaceId, ...route } = frame.body;
+  const projections = { notificationEnabled: false };
   const accepts = (fields) => validate({ ...frame, body: { ...route, ...fields } });
-  assert.equal(accepts({ projections }), true);
+  assert.equal(accepts({ spaceId }), true, JSON.stringify(validate.errors));
+  assert.equal(accepts({ projections }), false);
+  assert.equal(accepts({ spaceId, audience: "shared" }), false);
+  assert.equal(accepts({ spaceId, notificationEnabled: false }), false);
+  assert.equal(accepts({ spaceId: "" }), false);
   assert.equal(accepts({ spaceId: "office" }), true);
   assert.equal(accepts({ spaceId: "office", projections }), false);
   assert.equal(accepts({}), false);

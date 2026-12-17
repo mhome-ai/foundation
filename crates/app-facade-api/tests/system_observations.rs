@@ -46,7 +46,33 @@ fn system_sessions_distinguish_web_tabs_from_registered_endpoints() {
         .unwrap()
         .remove("appClientId");
     assert!(!validator.is_valid(&data));
-    data["sessions"][0]["appClientId"] = "a:phone".into();
+    let native = "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I";
+    for invalid in [
+        "a:phone",
+        "a",
+        "C:peer:session",
+        "ac:bad",
+        "mc:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
+        "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5J",
+    ] {
+        data["sessions"][0]["appClientId"] = invalid.into();
+        assert!(!validator.is_valid(&data), "{invalid}");
+    }
+    data["sessions"][0]["appClientId"] = native.into();
+    for source in ["android", "ios", "macos", "windows", "linux", "pod"] {
+        data["sessions"][0]["source"] = source.into();
+        assert!(validator.is_valid(&data), "{source}");
+    }
+    for source in ["other", "pwa", "native", "app"] {
+        data["sessions"][0]["source"] = source.into();
+        assert!(!validator.is_valid(&data), "{source}");
+    }
+    data["sessions"][0]["source"] = "ios".into();
+    for device in ["pwa", "messaging"] {
+        data["sessions"][0]["deviceType"] = device.into();
+        assert!(!validator.is_valid(&data), "{device}");
+    }
+    data["sessions"][0]["deviceType"] = "phone".into();
     assert!(validator.is_valid(&data));
     data["sessions"][0]["source"] = "messaging".into();
     assert!(!validator.is_valid(&data));
@@ -89,9 +115,9 @@ fn typed_system_responses_match_the_public_schemas() {
             space_id: "s".into(),
             observed_at_ms: 10,
             sessions: vec![ClientSession {
-                app_client_id: Some("a".into()),
+                app_client_id: Some("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I".into()),
                 session_id: "c".into(),
-                source: "app".into(),
+                source: "ios".into(),
                 device_type: "phone".into(),
                 is_current: true,
                 route_kind: None,

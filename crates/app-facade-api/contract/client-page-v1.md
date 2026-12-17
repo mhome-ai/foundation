@@ -18,8 +18,9 @@ when the target is observed active; timeout does not prove navigation was
 cancelled. State reporting converges to the latest snapshot after reconnect;
 it is not a durable log of every intermediate transition.
 
-Persistent subscriptions bind `a:current` to a concrete Client before endpoint
-hashing. Deploy the manifest, both runtimes and Client page host together.
+Persistent subscriptions require a concrete Base `AppClient` EntityRef. The
+endpoint and subscription use its `ac:` identity across reconnects. Session
+routes and notification selectors cannot be stored as AppClient references.
 
 ## Current-client operations
 
