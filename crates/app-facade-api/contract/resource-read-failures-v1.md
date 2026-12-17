@@ -114,3 +114,21 @@ device IDs. Only a successful empty read confirms no matching activity.
   Card/Automation definitions remain useful and the outcome is partial, not empty.
 
 The Device static view uses the same Card/Widget projection boundary and diagnostics.
+
+## Notifications and Dialogs
+
+The Space retains Notifications for 24 hours from the source timestamp. Dialogs
+are retained while pending and for three days after their terminal transition.
+There is no count cutoff. List returns every retained record visible to the
+caller. `/app/dialog/detail` takes `dialogIds` and `/app/notification/detail`
+takes `notificationIds`. Each takes one nonempty array of nonblank strings.
+Trim and deduplicate IDs in first-seen order before lookup. Each selected item
+uses `requestedId`, `found`, and either `resource` or a scoped reason as above.
+Audience-invisible and expired-out-of-retention records are absent in this view.
+
+A Dialog whose owner cannot be verified is unavailable, never actionable.
+When this affects a list, retain the usable `dialogs` and add `items` with
+one receipt per visible ID (definitions stay in `dialogs`). All unavailable
+returns error.details.items. A partial list cannot establish absence for an
+unavailable ID. A known closed owner expires pending input without replaying
+defaults. Reply validates the live owner independently and never retries.

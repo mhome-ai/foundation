@@ -30,6 +30,15 @@
       "history.*.timestamp"
     ]
   },
+  "/app/notification/detail": {
+    "ms": ["items.*.resource.timestamp"]
+  },
+  "/app/dialog/detail": {
+    "ms": ["items.*.resource.createdAt", "items.*.resource.expiresAt", "items.*.resource.statusUpdatedAt"]
+  },
+  "/app/dialog/reply": {
+    "ms": ["dialog.createdAt", "dialog.expiresAt", "dialog.statusUpdatedAt"]
+  },
   "/app/notification/list": {
     "ms": [
       "notifications.*.timestamp"

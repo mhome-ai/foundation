@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.238.0",
+  "contractVersion": "1.239.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -98,7 +98,7 @@
     "/app/device/refresh": "spaceWrite",
     "/app/device/source/resolve": "spaceRead",
     "/app/device/state/get": "spaceRead",
-    "/app/dialog/get": "spaceRead",
+    "/app/dialog/detail": "spaceRead",
     "/app/dialog/list": "spaceRead",
     "/app/dialog/reply": "spaceWrite",
     "/app/entity/detail/get": "spaceRead",
@@ -188,7 +188,7 @@
     "/app/nfc/list": "spaceRead",
     "/app/nfc/sources/list": "spaceRead",
     "/app/nfc/update": "spaceWrite",
-    "/app/notification/get": "spaceRead",
+    "/app/notification/detail": "spaceRead",
     "/app/notification/list": "spaceRead",
     "/app/now/attention/list": "spaceRead",
     "/app/object-storage/folders/create": "spaceWrite",
