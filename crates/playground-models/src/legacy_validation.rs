@@ -303,7 +303,7 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
             "transitionDuration",
         ],
         "command.coverControl" => &["command", "opening", "transitionDuration"],
-        "command.setFan" => &["mode", "speed", "oscillation"],
+        "command.setFan" => &["mode", "speed", "oscillation", "windMode"],
         "command.setThermostatMode" => &["hvacMode", "presetMode"],
         "command.setThermostatTemperature" => &["coolingSetpoint", "heatingSetpoint"],
         "command.setAudioVolume" => &["volume"],

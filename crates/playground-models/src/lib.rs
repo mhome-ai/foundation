@@ -385,6 +385,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "fanSpeed": 35,
             "reportableFanModes": ["auto", "low", "medium", "high"],
             "selectableFanModes": ["auto", "low", "medium", "high"],
+            "fanWindMode": "normal",
+            "reportableFanWindModes": ["normal","sleep","natural"],
+            "selectableFanWindModes": ["normal","sleep","natural"],
             "fanOscillation": "off",
             "reportableFanOscillationModes": ["off","on"],
             "selectableFanOscillationModes": ["off","on"]
@@ -396,6 +399,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "fanSpeed": 30,
             "reportableFanModes": ["auto", "sleep", "low", "medium", "high", "turbo"],
             "selectableFanModes": ["auto", "sleep", "low", "medium", "high", "turbo"],
+            "fanWindMode": "normal",
+            "reportableFanWindModes": ["normal","sleep","natural"],
+            "selectableFanWindModes": ["normal","sleep","natural"],
             "fanOscillation": "off",
             "reportableFanOscillationModes": ["off","on"],
             "selectableFanOscillationModes": ["off","on"],
@@ -1381,8 +1387,10 @@ pub fn project_discovery(
         "state.fan" | "command.setFan" => Ok(object_map(json!({
             "reportableModes": value_attr(attrs,"reportableFanModes")?,
             "selectableModes": value_attr(attrs,"selectableFanModes")?,
-            "supportedStates": ["mode","speed","oscillation"],
-            "supportedSettings": ["mode","speed","oscillation"],
+            "supportedStates": ["mode","speed","oscillation","windMode"],
+            "supportedSettings": ["mode","speed","oscillation","windMode"],
+            "reportableWindModes": value_attr(attrs,"reportableFanWindModes")?,
+            "selectableWindModes": value_attr(attrs,"selectableFanWindModes")?,
             "reportableOscillationModes": value_attr(attrs,"reportableFanOscillationModes")?,
             "selectableOscillationModes": value_attr(attrs,"selectableFanOscillationModes")?
         }))?),
@@ -1725,7 +1733,7 @@ fn apply_observed_payload_inner(
                 !payload.is_empty()
                     && payload
                         .keys()
-                        .all(|k| ["mode", "speed", "oscillation"].contains(&k.as_str())),
+                        .all(|k| ["mode", "speed", "oscillation", "windMode"].contains(&k.as_str())),
                 "Invalid fan observation"
             );
             copy_optional_payload_fields(
@@ -1734,6 +1742,7 @@ fn apply_observed_payload_inner(
                 &[
                     ("mode", "fanMode"),
                     ("speed", "fanSpeed"),
+                    ("windMode", "fanWindMode"),
                     ("oscillation", "fanOscillation"),
                 ],
             );
@@ -2320,6 +2329,7 @@ fn fan_state(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
     for (field, key, catalog) in [
         ("mode", "fanMode", Some("reportableFanModes")),
         ("speed", "fanSpeed", None),
+        ("windMode", "fanWindMode", Some("reportableFanWindModes")),
         (
             "oscillation",
             "fanOscillation",
@@ -2351,27 +2361,17 @@ fn set_fan(attrs: &mut Map<String, Value>, request: &Map<String, Value>) -> Resu
     ensure!(request.len() == 1, "Specify exactly one fan setting");
     let (field, value) = request.iter().next().unwrap();
     let (key, next) = match field.as_str() {
-        "mode" | "oscillation" => {
+        "mode" | "oscillation" | "windMode" => {
+            let (key, choices) = match field.as_str() {
+                "mode" => ("fanMode", "selectableFanModes"),
+                "windMode" => ("fanWindMode", "selectableFanWindModes"),
+                _ => ("fanOscillation", "selectableFanOscillationModes"),
+            };
             let name = value
                 .as_str()
                 .ok_or_else(|| anyhow!("Fan setting requires a string"))?;
-            ensure_in_string_list(
-                attrs,
-                if field == "mode" {
-                    "selectableFanModes"
-                } else {
-                    "selectableFanOscillationModes"
-                },
-                name,
-            )?;
-            (
-                if field == "mode" {
-                    "fanMode"
-                } else {
-                    "fanOscillation"
-                },
-                value.clone(),
-            )
+            ensure_in_string_list(attrs, choices, name)?;
+            (key, value.clone())
         }
         "speed" => {
             let n = value
@@ -3464,6 +3464,7 @@ mod tests {
             json!({"speed":"50"}),
             json!({"speed":50,"mode":"auto"}),
             json!({"oscillation":"other"}),
+            json!({"windMode":"other"}),
         ] {
             assert!(handle_command(
                 FAN_PURIFIER_V1,
@@ -3482,6 +3483,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(out.events[0].payload["oscillation"], "on");
+        let out = handle_command(
+            FAN_PURIFIER_V1,
+            &mut attrs,
+            "command.setFan",
+            json!({"windMode":"natural"}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(out.events[0].payload["windMode"], "natural");
+        assert_eq!(out.events[0].payload["oscillation"], "on");
+        assert_eq!(attrs["fanMode"], before["fanMode"]);
         assert_eq!(attrs["fanSpeed"], before["fanSpeed"]);
         apply_observed_payload(
             FAN_PURIFIER_V1,

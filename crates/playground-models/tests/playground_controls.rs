@@ -627,3 +627,52 @@ fn check_fractional_ticks(m: &str, mut a: Fields, cap: &str, ticks: usize) {
         .events
         .is_empty());
 }
+
+#[test]
+fn selected_area_jobs_publish_ordered_progress_and_skip_once() {
+    let m = VACUUM_V1;
+    let mut attrs = default_attributes(m).unwrap();
+    let areas = read(m, &attrs, "data.vacuumAreas");
+    let (first, second) = (&areas["areas"][1], &areas["areas"][0]);
+    let progress = "state.vacuumAreaProgress";
+    let clean = write(
+        m,
+        &mut attrs,
+        "command.vacuumCleanAreas",
+        json!({"areas":[first["id"],second["id"]]}),
+    );
+    assert!(clean
+        .events
+        .iter()
+        .any(|e| e.capability == progress && e.payload["cleaningAreas"] == json!([first])));
+    let skip = write(
+        m,
+        &mut attrs,
+        "command.vacuumSkipArea",
+        json!({"area":first["id"]}),
+    );
+    let events = skip
+        .events
+        .iter()
+        .filter(|e| e.capability == progress)
+        .collect::<Vec<_>>();
+    assert_eq!(events.len(), 1);
+    assert_eq!(
+        events[0].payload,
+        json!({"cleaningAreas":[second],"pendingAreas":[],"skippedAreas":[first]})
+    );
+    assert!(handle_command(
+        m,
+        &mut attrs,
+        "command.vacuumSkipArea",
+        &fields(json!({"area":first["id"]}))
+    )
+    .is_err());
+    write(
+        m,
+        &mut attrs,
+        "command.vacuumSkipArea",
+        json!({"area":second["id"]}),
+    );
+    assert_eq!(read(m, &attrs, "state.vacuum")["state"], "idle");
+}

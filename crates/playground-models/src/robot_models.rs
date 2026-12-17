@@ -10,11 +10,13 @@ pub fn capabilities() -> Vec<String> {
         "state.vacuum",
         "state.vacuumSetting",
         "state.vacuumPose",
+        "state.vacuumAreaProgress",
         "data.vacuumAttributes",
         "data.vacuumAreas",
         "data.vacuumMap",
         "command.vacuumControl",
         "command.vacuumSetting",
+        "command.vacuumSkipArea",
         "command.vacuumCleanAreas",
         "data.consumables",
         "data.consumableAttributes",
@@ -29,10 +31,10 @@ pub fn parameterized(cap: &str) -> bool {
     matches!(cap, "state.consumable" | "data.consumableAttributes")
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"vacuumState":"docked","errors":[],"cleaningMode":"vacuum","program":"auto","suction":"normal","waterFlow":"off","areas":[{"id":"living","name":"Living room"},{"id":"kitchen","name":"Kitchen"}],"selectedAreas":[],"consumables":{"hepaFilter":{"remaining":75,"state":"normal","installed":true},"activatedCarbonFilter":{"remaining":20,"state":"warning","installed":true}},"pose":{"localization":"unlocalized","receivedAt":{"_type":"Timestamp","value":1796688000000_u64}},"mapContent":{"schemaVersion":1,"deviceUid":"","mapId":"playground-map","frameId":"playground-frame","coordinateSystem":{"unit":"m","xAxis":"right","yAxis":"up","angleUnit":"rad","angleDirection":"counterclockwise","angleZeroAxis":"+x"},"requiredLayerIds":["rooms"],"layers":[{"id":"rooms","kind":"regions","data":{"regions":[]}}]}})).unwrap()
+    object_map(json!({"online":true,"vacuumState":"docked","errors":[],"cleaningMode":"vacuum","program":"auto","suction":"normal","waterFlow":"off","areas":[{"id":"living","name":"Living room"},{"id":"kitchen","name":"Kitchen"}],"selectedAreas":[],"skippedAreas":[],"consumables":{"hepaFilter":{"remaining":75,"state":"normal","installed":true},"activatedCarbonFilter":{"remaining":20,"state":"warning","installed":true}},"pose":{"localization":"unlocalized","receivedAt":{"_type":"Timestamp","value":1796688000000_u64}},"mapContent":{"schemaVersion":1,"deviceUid":"","mapId":"playground-map","frameId":"playground-frame","coordinateSystem":{"unit":"m","xAxis":"right","yAxis":"up","angleUnit":"rad","angleDirection":"counterclockwise","angleZeroAxis":"+x"},"requiredLayerIds":["rooms"],"layers":[{"id":"rooms","kind":"regions","data":{"regions":[]}}]}})).unwrap()
 }
 fn catalog() -> Value {
-    json!({"supportedStates":["errors","cleaningMode","program","suction","waterFlow"],"supportedCommands":["start","cleanAll","pause","stop","returnToDock","locate"],"supportedSettings":["cleaningMode","program","suction","waterFlow"],"availableCleaningModes":["vacuum","mop","vacuumAndMop"],"availablePrograms":["auto","edge"],"availableSuctionLevels":["quiet","normal","turbo"],"availableWaterFlowLevels":["off","low","high"]})
+    json!({"supportedStates":["errors","cleaningAreas","pendingAreas","skippedAreas","cleaningMode","program","suction","waterFlow"],"supportedCommands":["start","cleanAll","pause","stop","returnToDock","locate"],"supportedSettings":["cleaningMode","program","suction","waterFlow"],"availableCleaningModes":["vacuum","mop","vacuumAndMop"],"availablePrograms":["auto","edge"],"availableSuctionLevels":["quiet","normal","turbo"],"availableWaterFlowLevels":["off","low","high"]})
 }
 fn consumable<'a>(
     attrs: &'a Map<String, Value>,
@@ -53,6 +55,7 @@ pub fn discovery(
     match cap {
         "state.vacuum"
         | "state.vacuumSetting"
+        | "state.vacuumAreaProgress"
         | "command.vacuumControl"
         | "command.vacuumSetting"
         | "data.vacuumAttributes" => object_map(catalog()),
@@ -62,6 +65,40 @@ pub fn discovery(
         _ => Ok(Map::new()),
     }
 }
+// In the simulator the first unfinished area is active. Physical location and
+// completion times are deliberately not inferred from the selection.
+fn area_progress(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
+    let catalog = read(attrs, "data.vacuumAreas", &Map::new())?;
+    let rows = catalog["areas"].as_array().unwrap();
+    let lookup = |id: &Value| {
+        rows.iter()
+            .find(|row| row["id"] == *id)
+            .cloned()
+            .ok_or_else(|| anyhow!("Unknown or stale-map cleaning area"))
+    };
+    let skipped = attrs["skippedAreas"]
+        .as_array()
+        .ok_or_else(|| anyhow!("Invalid skipped areas"))?
+        .iter()
+        .map(lookup)
+        .collect::<Result<Vec<_>>>()?;
+    let mut queue = Vec::new();
+    if matches!(attrs["vacuumState"].as_str(), Some("cleaning" | "paused")) {
+        let selection = attrs["selectedAreas"]
+            .as_array()
+            .ok_or_else(|| anyhow!("Invalid selection"))?;
+        queue = if selection.is_empty() {
+            rows.clone()
+        } else {
+            selection.iter().map(lookup).collect::<Result<Vec<_>>>()?
+        };
+        queue.retain(|row| !skipped.contains(row));
+    }
+    let active = usize::from(attrs["vacuumState"] == "cleaning" && !queue.is_empty());
+    let (cleaning, pending) = queue.split_at(active);
+    object_map(json!({"cleaningAreas":cleaning,"pendingAreas":pending,"skippedAreas":skipped}))
+}
+
 pub fn read(
     attrs: &Map<String, Value>,
     cap: &str,
@@ -82,6 +119,7 @@ pub fn read(
                 .collect::<Vec<_>>();
             object_map(json!({"areas":areas}))
         }
+        "state.vacuumAreaProgress" => area_progress(attrs),
         "data.vacuumMap" => object_map(json!({"mapContent":value_attr(attrs,"mapContent")?})),
         "state.vacuum" => object_map(
             json!({"state":value_attr(attrs,"vacuumState")?,"errors":value_attr(attrs,"errors")?}),
@@ -225,8 +263,32 @@ pub fn command(
                     "Unknown, stale-map or duplicate area"
                 );
             }
+            next.insert("skippedAreas".into(), json!([]));
             next.insert("selectedAreas".into(), json!(values));
             next.insert("vacuumState".into(), json!("cleaning"));
+            "state.vacuum"
+        }
+        "command.vacuumSkipArea" => {
+            ensure!(
+                request.len() == 1 && attrs["vacuumState"] == "cleaning",
+                "Expected a running area job"
+            );
+            let target = required_string(request, "area")?;
+            let progress = area_progress(attrs)?;
+            let available = ["cleaningAreas", "pendingAreas"]
+                .into_iter()
+                .flat_map(|field| progress[field].as_array().unwrap().iter());
+            ensure!(
+                available.clone().any(|row| row["id"] == target),
+                "Area is not in this job or was already skipped"
+            );
+            next.get_mut("skippedAreas")
+                .and_then(Value::as_array_mut)
+                .ok_or_else(|| anyhow!("Invalid skipped areas"))?
+                .push(json!(target));
+            if available.count() == 1 {
+                next.insert("vacuumState".into(), json!("idle"));
+            }
             "state.vacuum"
         }
         "command.vacuumControl" => {
@@ -250,7 +312,12 @@ pub fn command(
                 }
                 _ => bail!("Unsupported vacuum action"),
             };
-            if action == "cleanAll" {
+            if action == "cleanAll"
+                || (action == "start"
+                    && attrs["vacuumState"] != "paused"
+                    && attrs["vacuumState"] != "cleaning")
+            {
+                next.insert("skippedAreas".into(), json!([]));
                 next.insert("selectedAreas".into(), json!([]));
             }
             next.insert("vacuumState".into(), json!(state));
@@ -490,6 +557,52 @@ fn validate_pose(input: &Map<String, Value>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn job_queue_skips_only_live_areas_and_never_restarts_when_exhausted() {
+        let mut attrs = defaults();
+        let rows = read(&attrs, "data.vacuumAreas", &Map::new()).unwrap();
+        let a = &rows["areas"][0];
+        let b = &rows["areas"][1];
+        let skip = |attrs: &mut Map<String, Value>, row: &Value| {
+            command(
+                attrs,
+                "command.vacuumSkipArea",
+                json!({"area":row["id"]}).as_object().unwrap(),
+            )
+        };
+        assert!(skip(&mut attrs, a).is_err());
+        command(
+            &mut attrs,
+            "command.vacuumCleanAreas",
+            json!({"areas":[b["id"],a["id"]]}).as_object().unwrap(),
+        )
+        .unwrap();
+        let progress = read(&attrs, "state.vacuumAreaProgress", &Map::new()).unwrap();
+        assert_eq!(progress["cleaningAreas"], json!([b]));
+        assert_eq!(progress["pendingAreas"], json!([a]));
+        skip(&mut attrs, b).unwrap();
+        let before = attrs.clone();
+        for bad in [b, &json!({"id":"stale"})] {
+            assert!(skip(&mut attrs, bad).is_err());
+        }
+        assert_eq!(attrs, before);
+        let progress = area_progress(&attrs).unwrap();
+        assert_eq!(progress["cleaningAreas"], json!([a]));
+        assert_eq!(progress["skippedAreas"], json!([b]));
+        skip(&mut attrs, a).unwrap();
+        assert_eq!(attrs["vacuumState"], "idle");
+        command(
+            &mut attrs,
+            "command.vacuumControl",
+            json!({"command":"cleanAll"}).as_object().unwrap(),
+        )
+        .unwrap();
+        skip(&mut attrs, b).unwrap();
+        assert_eq!(area_progress(&attrs).unwrap()["cleaningAreas"], json!([a]));
+        attrs["mapContent"]["mapId"] = json!("another");
+        assert!(skip(&mut attrs, a).is_err());
+    }
+
     #[test]
     fn area_labels_can_repeat_and_change_but_map_identity_cannot() {
         let mut attrs = defaults();
