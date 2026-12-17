@@ -1018,31 +1018,6 @@ pub struct SpaceMembership {
     pub user_id: String,
 }
 
-/// A service-owned AppClient materialized from an authoritative external model.
-/// This boundary intentionally carries no acting user: authorization belongs to
-/// the service that owns the source model, while Core validates the projection.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ServiceAppClientProjection {
-    pub tenant_id: String,
-    pub space_id: String,
-    pub app_client_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user_id: Option<String>,
-    pub source: String,
-    pub device_type: String,
-    #[serde(default)]
-    pub space_owned: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ServiceAppClientProjectionKey {
-    pub tenant_id: String,
-    pub space_id: String,
-    pub app_client_id: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ServiceCoreInput {
     MessagingCloudRequest {
@@ -1086,14 +1061,6 @@ pub enum ServiceCoreInput {
     /// Lists authoritative scope memberships for a trusted headless principal.
     SpaceMembershipList {
         request: SpaceMembershipListRequest,
-    },
-    /// Idempotently materializes a trusted service-owned AppClient.
-    AppClientProjectionPut {
-        projection: ServiceAppClientProjection,
-    },
-    /// Idempotently removes a trusted service-owned AppClient.
-    AppClientProjectionDelete {
-        key: ServiceAppClientProjectionKey,
     },
     NodeAuth {
         request: NodeAuthRequest,
@@ -1169,9 +1136,6 @@ pub enum ServiceCoreResponse {
     },
     SpaceMembershipList {
         memberships: Vec<SpaceMembership>,
-    },
-    AppClientProjection {
-        applied: bool,
     },
     NodeAuth(NodeAuthResponse),
     HubConnectionProof(HubConnectionProofResponse),
