@@ -275,3 +275,102 @@ fn changed_related_states_have_reports_without_duplicate_or_fabricated_transitio
         );
     }
 }
+
+#[test]
+fn charger_operation_limit_is_independent_of_saved_limit_and_charger_feedback() {
+    let m = energy_models::EV_CHARGER_V1;
+    let mut attrs = default_attributes(m).unwrap();
+    let data = project_discovery(m, &attrs, "state.evCharger", "$f1").unwrap();
+    assert_eq!(data["supportedSettings"], json!(["mode", "currentLimit"]));
+    let changes = json!({"vehicleBatteryCapacity":62.5,"nextChargeStartAt":{"_type":"Timestamp","value":1800000000000_u64},
+        "nextChargeEnergyToAdd":null,"nextChargeTargetBatteryLevel":80,"sessionDischargedEnergy":3.25});
+    apply_observed_payload(
+        m,
+        &mut attrs,
+        "state.evCharger",
+        changes.as_object().unwrap(),
+    )
+    .unwrap();
+    for (key, v) in changes.as_object().unwrap() {
+        assert!(data["supportedStates"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(key)));
+        assert_eq!(attrs["ev"].get(key), Some(v));
+    }
+    let before = attrs.clone();
+    for invalid in [
+        json!({"nextChargeTargetBatteryLevel":101}),
+        json!({"nextChargeStartAt":1800000000}),
+        json!({"sessionDischargedEnergy":-1}),
+    ] {
+        assert!(apply_observed_payload(
+            m,
+            &mut attrs,
+            "state.evCharger",
+            invalid.as_object().unwrap()
+        )
+        .is_err());
+        assert!(handle_command(
+            m,
+            &mut attrs,
+            "command.evChargerSetting",
+            invalid.as_object().unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs, before);
+    }
+    let out = handle_command(
+        m,
+        &mut attrs,
+        "command.evChargerControl",
+        json!({"command":"enableCharging","currentLimit":12.5})
+            .as_object()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(out.events.len(), 1);
+    assert_eq!(attrs["ev"]["effectiveChargeCurrentLimit"], 12.5);
+    assert_eq!(attrs["settings"]["currentLimit"], 16);
+    handle_command(
+        m,
+        &mut attrs,
+        "command.evChargerSetting",
+        json!({"currentLimit":24}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(attrs["ev"]["effectiveChargeCurrentLimit"], 12.5);
+    handle_command(
+        m,
+        &mut attrs,
+        "command.evChargerControl",
+        json!({"command":"disable"}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(attrs["ev"]["effectiveChargeCurrentLimit"], 24);
+    assert_eq!(attrs["settings"]["currentLimit"], 24);
+}
+#[test]
+fn plug_observations_keep_signed_quantities_separate_from_active_power() {
+    let mut plug = default_attributes(PLUG_ENERGY_V1).unwrap();
+    let report = json!({"reactivePower":-6.5,"apparentPower":null});
+    apply_observed_payload(
+        PLUG_ENERGY_V1,
+        &mut plug,
+        "state.power",
+        report.as_object().unwrap(),
+    )
+    .unwrap();
+    let v = project_state(PLUG_ENERGY_V1, &plug, "state.power").unwrap();
+    assert_eq!(v["power"].as_f64(), Some(0.0));
+    assert_eq!(v["reactivePower"], -6.5);
+    assert!(v["apparentPower"].is_null());
+    let mut light = default_attributes(LIGHT_RGB_DIMMER_V1).unwrap();
+    assert!(apply_observed_payload(
+        LIGHT_RGB_DIMMER_V1,
+        &mut light,
+        "state.power",
+        report.as_object().unwrap()
+    )
+    .is_err());
+}

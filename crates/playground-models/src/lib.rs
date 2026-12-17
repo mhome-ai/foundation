@@ -259,6 +259,8 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "online": true,
             "on": false,
             "power": 0,
+            "reactivePower": 0,
+            "apparentPower": 0,
             "importedEnergy": 1.2
         })),
         COVER_SHADE_V1 => object_map(json!({
@@ -1159,9 +1161,16 @@ pub fn project_state(
             "colorTemperature": number_attr(attrs, "colorTemperature")?
         }))?),
         "state.lightColor" => Ok(object_map(color_snapshot(attrs)?)?),
-        "state.power" => Ok(object_map(json!({
-            "power": nullable_meter(attrs, "power", false)?
-        }))?),
+        "state.power" => {
+            let mut readings =
+                object_map(json!({"power": nullable_meter(attrs, "power", false)?}))?;
+            if model_id == PLUG_ENERGY_V1 {
+                for name in ["reactivePower", "apparentPower"] {
+                    readings.insert(name.into(), nullable_meter(attrs, name, false)?);
+                }
+            }
+            Ok(readings)
+        }
         "state.energy" => Ok(object_map(json!({
             "importedEnergy": nullable_meter(attrs, "importedEnergy", true)?
         }))?),
@@ -1331,9 +1340,11 @@ pub fn project_discovery(
         "state.carbonMonoxideDetector" | "command.setCarbonMonoxideDetectorMute" => Ok(object_map(
             json!({"supportedStates":["concentration","concentrationState","alarmState","alarmSeverity","faultState","serviceState","testState","testResult","muteState"],"concentrationStates":["low","medium","high","critical"],"availableMuteStates":["muted","unmuted"]}),
         )?),
-        "state.power" => Ok(object_map(
-            json!({"supportedMeasurements":["activePower"]}),
-        )?),
+        "state.power" => object_map(if model_id == PLUG_ENERGY_V1 {
+            json!({"supportedMeasurements":["activePower","reactivePower","apparentPower"]})
+        } else {
+            json!({"supportedMeasurements":["activePower"]})
+        }),
         "state.energy" => Ok(object_map(json!({"supportedCounters":["importedEnergy"]}))?),
         "state.airCompositionSensor" | "state.airQualitySensor" => {
             let fields = air_sensor_fields(model_id, capability);
@@ -1682,7 +1693,7 @@ fn apply_observed_payload_inner(
             attrs.insert("colorSaturation".into(), json!(color.saturation));
             attrs.insert("colorSnapshot".into(), color.snapshot());
         }
-        "state.power" => copy_payload_field(attrs, payload, "power", "power")?,
+        "state.power" => attrs.extend(payload.clone()),
         "state.energy" => copy_payload_field(attrs, payload, "importedEnergy", "importedEnergy")?,
         "state.cover" => {
             let mut next = attrs.clone();
@@ -2052,6 +2063,10 @@ fn apply_power(attrs: &mut Map<String, Value>, on: bool) {
     attrs.insert("on".to_string(), Value::Bool(on));
     if attrs.contains_key("power") {
         attrs.insert("power".to_string(), json!(if on { 8.0 } else { 0.0 }));
+    }
+    if attrs.contains_key("reactivePower") {
+        attrs.insert("reactivePower".into(), json!(if on { 6.0 } else { 0.0 }));
+        attrs.insert("apparentPower".into(), json!(if on { 10.0 } else { 0.0 }));
     }
 }
 
@@ -3994,7 +4009,12 @@ mod tests {
             );
             assert_eq!(
                 project_discovery(model, &attrs, "state.power", "$f1").unwrap(),
-                object_map(json!({"supportedMeasurements":["activePower"]})).unwrap()
+                object_map(if model == PLUG_ENERGY_V1 {
+                    json!({"supportedMeasurements":["activePower","reactivePower","apparentPower"]})
+                } else {
+                    json!({"supportedMeasurements":["activePower"]})
+                })
+                .unwrap()
             );
             for value in [json!(12.5), json!(0), json!(0.25), Value::Null] {
                 apply_observed_payload(

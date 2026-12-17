@@ -42,14 +42,20 @@ pub fn capabilities(m: &str) -> Vec<String> {
 }
 pub fn defaults(m: &str) -> Map<String, Value> {
     object_map(match m {
- EV_CHARGER_V1=>json!({"online":true,"ev":{"state":"waiting","permissionState":"disabled","vehicleBatteryLevel":45.5,"sessionChargedEnergy":0,"sessionDuration":duration(0.0),"errors":[]},"settings":{"mode":"manual","currentLimit":16}}),
+ EV_CHARGER_V1=>json!({"online":true,"ev":{"state":"waiting","permissionState":"disabled","vehicleBatteryLevel":45.5,"vehicleBatteryCapacity":80,
+    "sessionChargedEnergy":0,"sessionDischargedEnergy":0,
+    "effectiveChargeCurrentLimit":16,"effectiveDischargeCurrentLimit":0,
+    "nextChargeStartAt":null,"nextChargeTargetEndAt":null,
+    "nextChargeEnergyToAdd":null,"nextChargeTargetBatteryLevel":null,"sessionDuration":duration(0.0),"errors":[]},"settings":{"mode":"manual","currentLimit":16}}),
  ENERGY_MANAGER_V1=>json!({"online":true,"clockSeconds":0,"adjustment":{"activity":"idle","power":null,"remainingDuration":duration(0.0)},"preferences":{"balance":"balanced","lowPowerSensitivity":"normal"},"plan":{"stages":[{"name":"Preheat","duration":duration(300.0),"power":2000},{"name":"Maintain","duration":duration(900.0),"power":500}]}}),
  _=>json!({"online":true,"price":{"price":125,"priceDecimalPlaces":3,"currency":"USD","priceLevel":2,"description":"Simulated import tariff"},"carbon":{"gridIntensity":320.5,"gridLevel":"medium","localIntensity":150.25,"localLevel":"low"},"meter":{"meterType":"private","serialNumber":"PLAYGROUND-001","deliveryPoint":"Playground supply"}})}).unwrap()
 }
 fn meta(cap: &str) -> Result<Value> {
     Ok(match cap {
         "data.evChargerAttributes" => {
-            json!({"supportedStates":["permissionState","vehicleBatteryLevel","sessionChargedEnergy","sessionDuration","errors","mode","currentLimit"],"supportedSettings":["mode","currentLimit"],"supportedCommands":["enableCharging","disable"],"operatingStates":["unplugged","waiting","charging","faulted"],"permissionStates":["enabled","disabled"],"reportableModes":["manual","solar","local"],"selectableModes":["manual","solar"],"enableChargingCurrentLimitRequirement":"optional","minCurrentLimit":6,"maxCurrentLimit":32})
+            json!({"supportedStates":["permissionState","vehicleBatteryLevel","vehicleBatteryCapacity","sessionChargedEnergy","sessionDischargedEnergy",
+                 "effectiveChargeCurrentLimit","effectiveDischargeCurrentLimit","nextChargeStartAt","nextChargeTargetEndAt",
+                 "nextChargeEnergyToAdd","nextChargeTargetBatteryLevel","sessionDuration","errors","mode","currentLimit"],"supportedSettings":["mode","currentLimit"],"supportedCommands":["enableCharging","disable"],"operatingStates":["unplugged","waiting","charging","faulted"],"permissionStates":["enabled","disabled"],"reportableModes":["manual","solar","local"],"selectableModes":["manual","solar"],"enableChargingCurrentLimitRequirement":"optional","minCurrentLimit":6,"maxCurrentLimit":32})
         }
         "data.powerAdjustmentAttributes" => {
             json!({"supportedStates":["power","remainingDuration"],"activityStates":["idle","active"],"ranges":[{"minPower":500,"maxPower":1500,"minDuration":duration(10.0),"maxDuration":duration(60.0)},{"minPower":2000,"maxPower":3000,"minDuration":duration(120.0),"maxDuration":duration(600.0)}]})
@@ -198,7 +204,9 @@ pub fn command(
                 );
                 if let Some(v) = r.get("currentLimit") {
                     number(v, 6.0, 32.0)?;
-                    next.get_mut("settings").unwrap()["currentLimit"] = v.clone();
+                    next.insert("operationCurrentLimit".into(), v.clone());
+                } else {
+                    next.remove("operationCurrentLimit");
                 }
                 next.get_mut("ev").unwrap()["permissionState"] =
                     json!(if action == "enableCharging" {
@@ -254,13 +262,17 @@ pub fn command(
         }
         _ => bail!("Unsupported energy command"),
     };
-    let mut out = CommandOutcome::with_event(report, json!(read(m, &next, report, &Map::new())?));
-    if cap == "command.evChargerControl" && next["settings"] != a["settings"] {
-        out.events.push(CommandEvent {
-            capability: "state.evChargerSetting".into(),
-            payload: next["settings"].clone(),
-        });
+    if m == EV_CHARGER_V1 && (cap == "command.evChargerControl" || r.contains_key("currentLimit")) {
+        // The simulated connector respects both the user's saved limit and the
+        // current enable operation. A permission change never edits the setting.
+        let saved = &next["settings"]["currentLimit"];
+        let effective = match (saved.as_f64(), next.get("operationCurrentLimit")) {
+            (Some(limit), Some(op)) if op.as_f64().is_some_and(|n| n < limit) => op.clone(),
+            _ => saved.clone(),
+        };
+        next.get_mut("ev").unwrap()["effectiveChargeCurrentLimit"] = effective;
     }
+    let out = CommandOutcome::with_event(report, json!(read(m, &next, report, &Map::new())?));
     *a = next;
     Ok(out)
 }
@@ -378,10 +390,26 @@ fn validated_state(
                     v,
                     &meta("data.energyPreferenceAttributes")?,
                 )?,
-                "vehicleBatteryLevel" => {
+                "vehicleBatteryLevel" | "nextChargeTargetBatteryLevel" => {
                     number(v, 0.0, 100.0)?;
                 }
-                "sessionChargedEnergy" | "currentLimit" => {
+                "nextChargeStartAt" | "nextChargeTargetEndAt" => {
+                    ensure!(
+                        v["_type"] == "Timestamp"
+                            && v["value"].as_f64().is_some_and(|n| n.is_finite()
+                                && n >= 0.
+                                && n.fract() == 0.
+                                && n <= 9007199254740991.),
+                        "Invalid charge timestamp"
+                    );
+                }
+                "vehicleBatteryCapacity"
+                | "sessionChargedEnergy"
+                | "sessionDischargedEnergy"
+                | "effectiveChargeCurrentLimit"
+                | "effectiveDischargeCurrentLimit"
+                | "nextChargeEnergyToAdd"
+                | "currentLimit" => {
                     number(v, 0.0, f64::MAX)?;
                 }
                 "sessionDuration" | "remainingDuration" => {
