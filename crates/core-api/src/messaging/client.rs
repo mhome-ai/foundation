@@ -144,6 +144,14 @@ impl MessagingClientQuery {
             if !is_messaging_client_id(id) || !seen.insert(id) {
                 return Err(MessagingModelError("invalid or duplicate messaging result"));
             }
+            if item.support().is_some_and(|support| {
+                support.display_name.trim().is_empty()
+                    || support.display_name.chars().any(char::is_control)
+            }) {
+                return Err(MessagingModelError(
+                    "invalid Messaging provider display name",
+                ));
+            }
             let explicit = pending.remove(id);
             let selected = match item {
                 MessagingClientResult::Personal {
@@ -187,6 +195,15 @@ fn is_base(recipient: &RecipientId, shared: bool) -> bool {
     })
 }
 
+/// The owner supplies current provider metadata, independent of any per-Space mute setting.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MessagingClientSupport {
+    pub display_name: String,
+    pub notification: bool,
+    pub dialog: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "status",
@@ -198,11 +215,13 @@ pub enum MessagingClientResult {
     Personal {
         client_id: String,
         recipient: RecipientId,
+        support: MessagingClientSupport,
         user_id: String,
     },
     Shared {
         client_id: String,
         recipient: RecipientId,
+        support: MessagingClientSupport,
     },
     NotFound {
         client_id: String,
@@ -217,6 +236,12 @@ pub enum MessagingClientResult {
 }
 
 impl MessagingClientResult {
+    pub fn support(&self) -> Option<&MessagingClientSupport> {
+        match self {
+            Self::Personal { support, .. } | Self::Shared { support, .. } => Some(support),
+            _ => None,
+        }
+    }
     pub fn client_id(&self) -> &str {
         match self {
             Self::Personal { client_id, .. }

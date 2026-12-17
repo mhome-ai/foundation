@@ -108,17 +108,50 @@ fn query(clients: &[&str], users: &[&str], broadcast: bool) -> MessagingClientQu
         .unwrap()
 }
 
+fn support() -> core_api::messaging::MessagingClientSupport {
+    core_api::messaging::MessagingClientSupport {
+        display_name: "Telegram".into(),
+        notification: true,
+        dialog: false,
+    }
+}
+
+#[test]
+fn successful_rows_require_explicit_channel_support_without_inferring_from_the_provider() {
+    for personal in [true, false] {
+        let expected = result(personal);
+        let mut wire = serde_json::to_value(&expected).unwrap();
+        assert_eq!(
+            wire["support"],
+            json!({"displayName":"Telegram","notification":true,"dialog":false})
+        );
+        assert_eq!(
+            serde_json::from_value::<MessagingClientResult>(wire.clone()).unwrap(),
+            expected
+        );
+        let key = original(personal);
+        wire["support"]["displayName"] = json!("  ");
+        assert!(query(&[&key], &[], false)
+            .validate_results(&[serde_json::from_value(wire.clone()).unwrap()])
+            .is_err());
+        wire.as_object_mut().unwrap().remove("support");
+        assert!(serde_json::from_value::<MessagingClientResult>(wire).is_err());
+    }
+}
+
 fn result(personal: bool) -> MessagingClientResult {
     let client_id = original(personal);
     let recipient = address(personal, "base");
     if personal {
         MessagingClientResult::Personal {
+            support: support(),
             client_id,
             recipient,
             user_id: "U".into(),
         }
     } else {
         MessagingClientResult::Shared {
+            support: support(),
             client_id,
             recipient,
         }
@@ -193,19 +226,23 @@ fn no_inferred_group_no_duplicate_route_and_no_thread_as_base() {
             client_id: "bad".into(),
         },
         MessagingClientResult::Shared {
+            support: support(),
             client_id: original(false),
             recipient: address(true, "base"),
         },
         MessagingClientResult::Shared {
+            support: support(),
             client_id: original(false),
             recipient: address(false, "first"),
         },
         MessagingClientResult::Personal {
+            support: support(),
             client_id: original(true),
             recipient: address(true, "first"),
             user_id: "U".into(),
         },
         MessagingClientResult::Personal {
+            support: support(),
             client_id: original(true),
             recipient: address(true, "base"),
             user_id: "".into(),
@@ -214,6 +251,7 @@ fn no_inferred_group_no_duplicate_route_and_no_thread_as_base() {
         assert!(all.validate_results(&[item]).is_err());
     }
     let duplicate = MessagingClientResult::Personal {
+        support: support(),
         client_id: original(false),
         recipient: address(true, "base"),
         user_id: "V".into(),
