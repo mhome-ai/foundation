@@ -19,7 +19,7 @@ script expansion is performed. Missing display names remain empty; the UI owns
 its fallback label. Both response detail modes preserve these business fields.
 
 This is a selected-reference resolver, not a replacement for the domain catalogs
-of special entities such as AppClient or Location. It does not enumerate them.
+of special entities such as AppClient, MessagingClient or Location. It does not enumerate them.
 
 ## Entity renderer aggregate
 

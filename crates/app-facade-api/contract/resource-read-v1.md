@@ -54,7 +54,7 @@ Device state supports visible physical devices and Device groups. General Entity
 also requires entityType, supports same-type Groups and respects source visibility;
 saved Locations read their Twin observations, including retained weather matching
 the saved coordinates. Weather from an old address is omitted without refreshing
-the source. Known AppClient endpoints return empty latest without querying Twin. Automation status
+the source. Known AppClient and MessagingClient endpoints return empty latest without querying Twin. Automation status
 accepts user program IDs, including retained one-time programs, not groups or internal
 Twin programs. Widget value supports Data, Button and Circadian resources. JSON null
 is a value, not a missing resource. Button values may be null.
