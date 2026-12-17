@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.235.0",
+  "contractVersion": "1.236.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -511,6 +511,8 @@
     "dashboardCollection": {
       "layoutSchema": "schema/canvas-layout.v1.schema.json",
       "commandSchema": "schema/dashboard-collection.v1.schema.json",
+      "controlMatrix": "contract/collection-controls.v1.json",
+      "conformance": "fixtures/dashboard/collection-conformance.json",
       "contract": "contract/dashboard-collection-v1.md",
       "requestTargets": [
         "/app/dashboard/canvas/combo/create",

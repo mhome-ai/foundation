@@ -150,6 +150,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       person: "schema/person.v1.schema.json",
     }),
     fixtures: Object.freeze({
+      collectionConformance: "fixtures/dashboard/collection-conformance.json",
       dashboardPacking: "fixtures/dashboard/combo-packing.json",
       attention: "fixtures/attention/conformance.json",
       suggestion: "fixtures/suggestion.conformance.json",

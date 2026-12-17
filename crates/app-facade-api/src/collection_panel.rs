@@ -1,5 +1,7 @@
 //! Dynamic root-only scene cards. No persisted Card or business Group ownership.
-use super::{valid_collection_blueprint_id, MemberBinding};
+use super::{
+    valid_collection_blueprint_id, CollectionControlBinding, CollectionInput, MemberBinding,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -358,7 +360,27 @@ pub struct CollectionRecommendation {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CollectionBlueprintDefinition {
+    pub inputs: BTreeMap<String, CollectionInput>,
+    pub controls: Vec<CollectionControlBinding>,
+}
+
+pub type CollectionDefinitions = BTreeMap<String, CollectionBlueprintDefinition>;
+
+/// Response-only collection fields on a Canvas content read. Flatten alongside the
+/// engine's own Canvas and Card types. Never flatten into a layout document.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasContentCollections {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub collection_definitions: CollectionDefinitions,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CollectionRecommendationsOutput {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub collection_definitions: CollectionDefinitions,
     pub space_id: String,
     pub recommendations: Vec<CollectionRecommendation>,
 }

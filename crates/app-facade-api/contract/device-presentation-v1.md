@@ -1,5 +1,7 @@
 # Device UI presentation
 
+[Canonical capability compatibility](capability-compatibility-v1.md) governs schema evolution and write admission.
+
 Device-specific UI adapters use `/app/presentation/device/*`. All three are
 read-only, use the standard App Facade envelope and follow Space-mode execution:
 cloud Spaces execute in the cloud; local Spaces execute on their selected Hub.

@@ -1,5 +1,7 @@
 # Canvas layout and card combo
 
+[Canonical capability compatibility](capability-compatibility-v1.md) governs schema evolution and write admission.
+
 ## Blueprint presentation and collection commands
 
 Combo items may carry `presentation: {mode, blueprintId, roles, gridSizes,
@@ -34,11 +36,12 @@ fused groups and ready dynamic scene cards (never changes Canvas revision):
 - `{canvasId, itemId, action: "setCoverPosition", position: number}`: finite 0..100 inclusive.
 - `{canvasId, itemId, action: "turnOffClimate"}`: no other payload fields.
 
-Cover commands require bound pattern `basic.device.cover` and `coverControl`;
-known `supportedCommands` exclusions are skipped. Position uses `opening`, or
-`tiltOpening` only when opening is absent and tilt is supported. Explicitly
-unsupported settings skip; absent attributes default to opening. Known min/max
-opening limits clamp each target independently. Travel `position` is never used.
+Cover commands require the bound cover pattern, visible `command.coverControl`
+and positive discovery evidence. Require an advertised command or setting.
+Prefer `opening`, then `tiltOpening` when only tilt is supported. The single-axis
+action must satisfy every `requiredSettings` entry. Unknown requirements, a
+required second axis or missing evidence prevent dispatch. Clamp known limits
+per member. Travel `position` is never used.
 Thermostats send `setThermostatMode {hvacMode:"off"}`,
 respecting known `supportedSettings` and `selectableHvacModes`. This changes HVAC
 only, matching the single-device HVAC control; it does not force an independent
@@ -59,8 +62,10 @@ retry, persistent operation receipt or cross-device rollback is implied.
 Output is `{spaceId, canvasId, itemId, outcome, members}`. Members carry
 `{cardId, viewId, entityId, outcome: dispatched|failed|skipped, reason?}`.
 With any dispatch the outcome is `complete` unless a member failed (`partial`).
-With no dispatch, all skips yield `skipped`, any failure or no members yields
-`failed`. The outer status for partial and failed results is `partial`, with one
+With no dispatch, any failure yields `failed` and all skips yield `skipped`.
+A declared action on a ready item with an empty optional target role returns
+`{outcome:"skipped",members:[]}` with outer success and zero warnings.
+An undeclared action is `BAD_REQUEST` even if its target would be empty. The outer status for partial and failed results is `partial`, with one
 warning per failure. Complete and skipped return success. Household history
 records the action, target IDs, public parameters and outcome, excluding raw
 member errors. Canvas content retains useful cards with partial status and
@@ -242,6 +247,16 @@ A transient read or catalog error has code `unavailable`. Both use the existing
 panel status `unavailable`. Ordinary active entities from any Integration may
 participate. Only display views are eligible.
 
+## Response-local definitions
+
+Recommendations and Canvas content may include `collectionDefinitions`, keyed
+by referenced Collection Blueprint ID, each value containing `inputs` and
+`controls` from the same catalog snapshot. Omit an empty map. Never persist it
+in a layout. Resolve static and dynamic roles from these definitions, grouping
+bound views once per entity per role. An entity can participate in other roles.
+Missing evidence grants no control. Reject creation with any missing referenced
+Entity Blueprint. Mark existing items unavailable and preserve saved rules.
+
 ## Blueprint metadata identity
 
 Collection Blueprint metadata uses `kind: collection` and IDs such as
@@ -262,6 +277,16 @@ Optional `controls: [{action: setPower, role: lamps}]` binds each platform actio
 at most once to an existing input. An absent list grants no actions. Roles below
 are examples from the official catalog. Both static and dynamic dispatch consult
 the current definition, never the role name alone.
+
+The [control matrix](collection-controls.v1.json) is authoritative for each
+action and pattern. Payloads remain defined in the Dashboard schema. A controlled
+role must allow positive capacity and at least one actionable pattern. Every
+other input needs an explicit disposition. Reject any unlisted pair. Require
+the selected native command in `visibleCapabilities`. For one entity, prefer an
+actionable view over a skip-only view, then the action's preferred pattern, then
+catalog order. Keep ordered `redundant_binding` receipts for other views.
+The [conformance corpus](../fixtures/dashboard/collection-conformance.json)
+specifies admission, precedence, optional-role and authoring examples.
 
 For an active PROD ID, publish a new ID for role removal/rename, input removal,
 tighter cardinalities, a new required role, action addition/retargeting or adding

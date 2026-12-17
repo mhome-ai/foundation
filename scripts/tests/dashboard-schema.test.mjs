@@ -10,7 +10,7 @@ test("Dashboard definitions resolve through their canonical schema IDs", () => {
   const commands = load("dashboard-collection");
   const ajv = new Ajv({ strict: false }).addSchema(layout).addSchema(commands);
   const names = Object.keys(commands.definitions);
-  assert.equal(names.length, 16);
+  assert.ok(names.includes("collectionDefinitions"));
   for (const name of names) {
     assert.equal(typeof ajv.getSchema(commands.$id + "#/definitions/" + name), "function", name);
   }
@@ -48,5 +48,55 @@ test("device matches use canonical roles and entity views under strict Draft-07"
     for (const id of ["basic.device.collection", "basic.device.collection.lights",
       "basic.1dev.light", "basic.device", "basic.device.a b"]) assert.equal(accepts("other", id), false);
     assert.equal(accepts("lights", "basic.device.light"), false);
+  }
+});
+
+test("response-local definitions and empty optional command outcomes", () => {
+  const load = path => JSON.parse(readFileSync(new URL("../../crates/app-facade-api/"+path, import.meta.url)));
+  const schema = load("schema/dashboard-collection.v1.schema.json");
+  const ajv = new Ajv({strict:false}).addSchema(load("schema/canvas-layout.v1.schema.json")).addSchema(schema);
+  const check = name => ajv.getSchema(schema.$id + "#/definitions/" + name);
+  const {blueprint, response} = load("fixtures/dashboard/collection-conformance.json").emptyOptionalRole;
+  assert.ok(check("commandOutput")(response));
+  assert.equal(check("commandOutput")({...response, outcome:"failed"}),false);
+  const {blueprintId, ...definition} = blueprint;
+  for (const name of ["collectionRecommendationsOutput","canvasContentCollections"]) {
+    const value = {spaceId:"space", recommendations:[]};
+    assert.ok(check(name)(value));
+    assert.ok(check(name)({...value, collectionDefinitions:{[blueprintId]:definition}}));
+    assert.equal(check(name)({...value, collectionDefinitions:{"basic.device.light":definition}}),false);
+  }
+});
+
+test("the staged control policy accounts for every precedence and write admission witness", () => {
+  const load = name => JSON.parse(readFileSync(new URL("../../crates/app-facade-api/"+name, import.meta.url)));
+  const entry = load("manifest/app-facade.v1.json").domains.dashboardCollection;
+  const policy = load(entry.controlMatrix);
+  const corpus = load(entry.conformance);
+  assert.deepEqual(policy.selection, ["actionable","preferredPattern","catalogOrder"]);
+  assert.equal(policy.commandAdmission, "visibleCapabilities");
+  assert.equal(policy.discoveryAdmission, "capabilities");
+  assert.deepEqual(Object.keys(policy.actions).sort(), corpus.commands.map(c => c.action).sort());
+  for (const row of corpus.sameEntitySelection) {
+    const rule = policy.actions[row.action];
+    const eligible = row.views.filter(id => Object.hasOwn(rule.actionable,id));
+    const selected = eligible.includes(rule.preferredPattern) ? rule.preferredPattern : eligible[0];
+    assert.equal(selected,row.selected);
+    assert.equal(row.otherReason,policy.redundantReason);
+  }
+  for (const row of corpus.commandAdmission) {
+    const route = policy.actions[row.action].actionable[row.pattern];
+    assert.ok(row.capabilities.includes(route.command));
+    if (!row[policy.commandAdmission].includes(route.command)) {
+      assert.equal(row.dispatch,false);
+      assert.equal(row.reason,route.unsupportedReason);
+    } else {
+      assert.equal(row.action,"setCoverPosition");
+      assert.ok(row[policy.discoveryAdmission].includes(route.discovery));
+      const {supportedSettings,requiredSettings} = row.attributes;
+      const axis = ["opening","tiltOpening"].find(key => supportedSettings.includes(key));
+      assert.equal(row.dispatch, Boolean(axis) && requiredSettings.every(key => key===axis));
+      if (!row.dispatch) assert.equal(row.reason,"required_settings_unmet");
+    }
   }
 });

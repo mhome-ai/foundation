@@ -1,5 +1,7 @@
 # Resource read boundaries
 
+[Canonical capability compatibility](capability-compatibility-v1.md) governs schema evolution and write admission.
+
 Business reads separate persisted definitions/configuration from current observations,
 chronological history, and one-hop resource relationships. Tenant and Space are taken
 from authenticated request context. All targets require Space read authority and

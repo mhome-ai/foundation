@@ -1621,7 +1621,26 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "members": {
+                "type": "array",
+                "maxItems": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "const": "skipped"
+              }
+            }
+          }
+        }
+      ]
     },
     "collectionDeviceMatch": {
       "type": "object",
@@ -1701,6 +1720,93 @@
         },
         "excluded": {
           "type": "boolean"
+        }
+      }
+    },
+    "collectionBlueprintDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputs",
+        "controls"
+      ],
+      "properties": {
+        "inputs": {
+          "$ref": "#/definitions/collectionBlueprint/properties/inputs"
+        },
+        "controls": {
+          "$ref": "#/definitions/collectionBlueprint/properties/controls"
+        }
+      }
+    },
+    "collectionDefinitions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/definitions/collectionBlueprint/properties/blueprintId"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/collectionBlueprintDefinition"
+      }
+    },
+    "canvasContentCollections": {
+      "type": "object",
+      "description": "Response-only fields alongside the Canvas definition.",
+      "properties": {
+        "collectionDefinitions": {
+          "$ref": "#/definitions/collectionDefinitions"
+        }
+      }
+    },
+    "collectionRecommendationsOutput": {
+      "type": "object",
+      "required": [
+        "spaceId",
+        "recommendations"
+      ],
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "blueprintId",
+              "scope",
+              "matchedDevices",
+              "suggestedTitle",
+              "alreadyOnCanvas"
+            ],
+            "properties": {
+              "blueprintId": {
+                "$ref": "#/definitions/collectionBlueprint/properties/blueprintId"
+              },
+              "scope": {
+                "$ref": "https://schemas.meowlink.app/canvas-layout.v1.json#/definitions/collectionScope"
+              },
+              "suggestedTitle": {
+                "type": "string"
+              },
+              "alreadyOnCanvas": {
+                "type": "boolean"
+              },
+              "roomName": {
+                "type": "string"
+              },
+              "matchedDevices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/collectionDevice"
+                }
+              }
+            }
+          }
+        },
+        "collectionDefinitions": {
+          "$ref": "#/definitions/collectionDefinitions"
         }
       }
     }

@@ -5,6 +5,38 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 pub const PRESENTATION_UPDATE: &str = "/app/dashboard/canvas/combo/presentation/update";
 pub const COMMAND: &str = "/app/dashboard/canvas/collection/command";
 
+/// Closed action admission policy. The command schema alone owns payload shapes.
+pub const COLLECTION_CONTROLS_JSON: &str = include_str!("../contract/collection-controls.v1.json");
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NativeControl {
+    pub command: String,
+    pub discovery: Option<String>,
+    pub unsupported_reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ControlDisposition {
+    pub actionable: BTreeMap<String, NativeControl>,
+    pub skipped: BTreeMap<String, String>,
+    pub preferred_pattern: Option<String>,
+}
+
+pub fn collection_controls() -> &'static HashMap<CollectionActionKind, ControlDisposition> {
+    #[derive(Deserialize)]
+    struct Table {
+        actions: HashMap<CollectionActionKind, ControlDisposition>,
+    }
+    static TABLE: std::sync::OnceLock<Table> = std::sync::OnceLock::new();
+    &TABLE
+        .get_or_init(|| {
+            serde_json::from_str(COLLECTION_CONTROLS_JSON).expect("embedded control policy")
+        })
+        .actions
+}
+
 /// Canonical collection cases shared by registry-only consumers.
 pub const COLLECTION_CONFORMANCE_JSON: &str =
     include_str!("../fixtures/dashboard/collection-conformance.json");
@@ -128,6 +160,24 @@ impl CollectionBlueprint {
                     "Duplicate action or unknown role: {:?}",
                     binding.action
                 ));
+            }
+            let input = &self.inputs[&binding.role];
+            if input.cardinality.max == Some(0) {
+                return Err("Controlled role has zero capacity".into());
+            }
+            let policy = collection_controls()
+                .get(&binding.action)
+                .ok_or("Missing action policy")?;
+            let mut actionable = false;
+            for id in &input.blueprint_ids {
+                if policy.actionable.contains_key(id) {
+                    actionable = true;
+                } else if !policy.skipped.contains_key(id) {
+                    return Err(format!("Forbidden control {:?} for {id}", binding.action));
+                }
+            }
+            if !actionable {
+                return Err("Controlled role has no actionable pattern".into());
             }
         }
         if !valid_collection_blueprint_id(&self.blueprint_id) || self.inputs.is_empty() {
@@ -636,3 +686,24 @@ impl<'de> Deserialize<'de> for CollectionCommandInput {
 #[path = "collection_panel.rs"]
 mod collection_panel;
 pub use collection_panel::*;
+
+impl CommandOutcome {
+    /// For an admitted action only. An empty optional role has no work to dispatch.
+    pub fn from_members(members: impl IntoIterator<Item = MemberOutcome>) -> Self {
+        let mut dispatched = false;
+        let mut failed = false;
+        for outcome in members {
+            match outcome {
+                MemberOutcome::Dispatched => dispatched = true,
+                MemberOutcome::Failed => failed = true,
+                MemberOutcome::Skipped => {}
+            }
+        }
+        match (dispatched, failed) {
+            (true, true) => Self::Partial,
+            (true, false) => Self::Complete,
+            (false, true) => Self::Failed,
+            (false, false) => Self::Skipped,
+        }
+    }
+}

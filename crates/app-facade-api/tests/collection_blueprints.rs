@@ -695,7 +695,10 @@ fn normalized_collection_schema_and_registry_agree() {
         item["controls"] = json!([{"action":action,"role":"lamps"}]);
         assert!(schema.is_valid(&item));
         let parsed: CollectionBlueprint = serde_json::from_value(item.clone()).unwrap();
-        assert!(parsed.validate().is_ok());
+        assert_eq!(
+            parsed.validate().is_ok(),
+            matches!(action.as_str(), Some("setPower" | "setBrightness"))
+        );
     }
     item["controls"] = json!([{"action":"unlockAll","role":"lamps"}]);
     assert!(!schema.is_valid(&item));
@@ -876,4 +879,102 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
         bad_id["entityId"] = json!("");
         assert!(!validator.is_valid(&bad_id));
     }
+}
+
+#[test]
+fn every_control_needs_positive_capacity_and_an_explicit_actionable_pattern() {
+    let corpus: serde_json::Value = serde_json::from_str(COLLECTION_CONFORMANCE_JSON).unwrap();
+    let policy = collection_controls();
+    let patterns: std::collections::BTreeSet<_> = policy
+        .values()
+        .flat_map(|rule| rule.actionable.keys().chain(rule.skipped.keys()))
+        .collect();
+    let valid = |action: &serde_json::Value, ids: serde_json::Value, max: &serde_json::Value| {
+        let mut blueprint = template(
+            "test",
+            json!({
+                "required":{"cardinality":{"min":2},"blueprintIds":["basic.device.motion"]},
+                "controlled":{"cardinality":{"min":0,"max":max},"blueprintIds":ids}
+            }),
+        );
+        blueprint
+            .controls
+            .push(serde_json::from_value(json!({"action":action,"role":"controlled"})).unwrap());
+        blueprint.validate().is_ok()
+    };
+    assert_eq!(policy.len(), corpus["commands"].as_array().unwrap().len());
+    for command in corpus["commands"].as_array().unwrap() {
+        let action = &command["action"];
+        let kind: CollectionActionKind = serde_json::from_value(action.clone()).unwrap();
+        let rule = &policy[&kind];
+        let first = rule.actionable.keys().next().unwrap();
+        assert!(!valid(action, json!([first]), &json!(0)));
+        for id in &patterns {
+            let active = rule.actionable.contains_key(*id);
+            let skip = rule.skipped.contains_key(*id);
+            assert!(!(active && skip));
+            assert_eq!(valid(action, json!([id]), &json!(null)), active);
+            if first != *id {
+                assert_eq!(
+                    valid(action, json!([first, id]), &json!(null)),
+                    active || skip
+                );
+            }
+        }
+    }
+    for case in corpus["controlledRoles"].as_array().unwrap() {
+        assert_eq!(
+            valid(&case["action"], case["patterns"].clone(), &case["max"]),
+            case["valid"],
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn empty_optional_role_is_a_successful_noop_for_declared_actions_only() {
+    let corpus: serde_json::Value = serde_json::from_str(COLLECTION_CONFORMANCE_JSON).unwrap();
+    let row = &corpus["emptyOptionalRole"];
+    let blueprint: CollectionBlueprint = serde_json::from_value(row["blueprint"].clone()).unwrap();
+    blueprint.validate().unwrap();
+    assert!(blueprint.ready(&serde_json::from_value(row["bindings"].clone()).unwrap()));
+    let input: CollectionCommandInput = serde_json::from_value(row["request"].clone()).unwrap();
+    assert_eq!(blueprint.role_for_action(&input.command), Some("lamps"));
+    assert_eq!(
+        blueprint.role_for_action(&CollectionAction::LockAll {}),
+        None
+    );
+    assert_eq!(
+        json!(CommandOutcome::from_members([])),
+        row["response"]["outcome"]
+    );
+    let response = json!(app_facade_api::response::outcome(
+        COMMAND,
+        row["response"].clone()
+    ));
+    assert_eq!(response["status"], row["status"]);
+    assert!(response
+        .get("warnings")
+        .is_none_or(|w| w == &row["warnings"]));
+    for case in corpus["outcomes"].as_array().unwrap() {
+        let members: Vec<MemberOutcome> = serde_json::from_value(case["members"].clone()).unwrap();
+        assert_eq!(json!(CommandOutcome::from_members(members)), case["result"]);
+    }
+    let mut output: CollectionRecommendationsOutput =
+        serde_json::from_value(json!({"spaceId":"s","recommendations":[]})).unwrap();
+    assert!(json!(output).get("collectionDefinitions").is_none());
+    output.collection_definitions.insert(
+        blueprint.blueprint_id,
+        CollectionBlueprintDefinition {
+            inputs: blueprint.inputs,
+            controls: blueprint.controls,
+        },
+    );
+    let canvas = CanvasContentCollections {
+        collection_definitions: output.collection_definitions.clone(),
+    };
+    assert_eq!(
+        json!(canvas)["collectionDefinitions"],
+        json!(output)["collectionDefinitions"]
+    );
 }
