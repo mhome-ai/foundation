@@ -71,7 +71,11 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
     d.insert("supportedStates".into(), json!(fields));
     d.insert("supportedSettings".into(), json!(fields));
     d.retain(|k, _| {
-        !k.contains("Hardware") && !k.contains("NightVision") && !k.contains("Illumination")
+        !k.contains("Hdr")
+            && !k.contains("Rotation")
+            && !k.contains("Hardware")
+            && !k.contains("NightVision")
+            && !k.contains("Illumination")
     });
     Ok(d)
 }

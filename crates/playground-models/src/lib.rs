@@ -1253,8 +1253,8 @@ pub fn project_state(
         }))?),
         "state.mediaPlayback" => Ok(object_map(json!({
             "state": string_attr(attrs, "playbackState")?,
-            "elapsedTime": number_attr(attrs, "elapsedTime")?,
-            "totalTime": number_attr(attrs, "totalTime")?
+            "elapsedTime": {"_type":"Duration","unit":"sec","value":number_attr(attrs,"elapsedTime")?},
+            "totalTime": {"_type":"Duration","unit":"sec","value":number_attr(attrs,"totalTime")?}
         }))?),
         "state.mediaTrack" => object_attr(attrs, "track"),
         "data.mediaBrowse" => Ok(object_map(json!({
@@ -1284,7 +1284,7 @@ pub fn project_discovery(
         return camera_media::discovery(capability);
     }
     if model_id == CAMERA_V1 {
-        return camera_model::discovery(capability);
+        return camera_model::attributes(attrs, capability);
     }
     if model_id == BLASTER_V1 {
         return blaster::discovery(attrs, capability, _alias);
@@ -1328,7 +1328,7 @@ pub fn project_discovery(
 
     match capability {
         "data.mediaAttributes" => object_map(
-            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
         ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
@@ -1362,7 +1362,7 @@ pub fn project_discovery(
         }
 
         "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
-            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
         ),
         "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
@@ -1652,15 +1652,15 @@ fn apply_observed_payload_inner(
             attrs.insert("muted".to_string(), Value::Bool(value == "mute"));
         }
         "state.mediaPlayback" => {
-            copy_optional_payload_fields(
-                attrs,
-                payload,
-                &[
-                    ("state", "playbackState"),
-                    ("elapsedTime", "elapsedTime"),
-                    ("totalTime", "totalTime"),
-                ],
-            );
+            if let Some(v) = payload.get("state") {
+                attrs.insert("playbackState".into(), v.clone());
+            }
+            for k in ["elapsedTime", "totalTime"] {
+                if let Some(v) = payload.get(k) {
+                    observed_duration(v)?;
+                    attrs.insert(k.into(), json!(duration_seconds(Some(v)).unwrap()));
+                }
+            }
         }
         "data.mediaBrowse" => {
             if let Some(value) = payload.get("items") {

@@ -226,7 +226,7 @@ pub(super) fn reading(
                 &["playing", "paused", "stopped", "loading", "buffering"],
             )?;
             for field in ["elapsedTime", "totalTime"] {
-                number(&out[field], 0., f64::MAX)?;
+                observed_duration(&out[field])?;
             }
         }
         "state.mediaTrack" => {

@@ -17,6 +17,15 @@ pub fn capabilities() -> Vec<String> {
         "command.imageSetting",
         "command.microphoneSetting",
         "command.ptzControl",
+        "command.createPtzPreset",
+        "command.replacePtzPreset",
+        "command.removePtzPreset",
+        "command.statusLightSetting",
+        "state.statusLightSetting",
+        "data.statusLightAttributes",
+        "command.localRecordingSetting",
+        "state.localRecordingSetting",
+        "data.localRecordingAttributes",
         "command.setVideoViewport",
         "data.audioDetectionAttributes",
         "data.capturePrivacyAttributes",
@@ -37,11 +46,13 @@ pub fn capabilities() -> Vec<String> {
     .collect()
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"videoZones":video_zones::defaults(),"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off"},"microphone":{"muteState":"unmute","volume":65},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
+    object_map(json!({"online":true,"videoZones":video_zones::defaults(),"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off","hdrMode":"off","rotation":0},"statusLight":{"mode":"on","brightnessLevel":"medium"},"localRecording":{"videoRecordingMode":"off","snapshotRecordingMode":"off"},"nextPreset":1,"presets":[{"id":"home","name":"Home","position":{"pan":0,"tilt":0,"zoom":1}},{"id":"door","name":"Door","position":{"pan":45,"tilt":-10,"zoom":2}}],"microphone":{"muteState":"unmute","volume":65},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
 }
 fn group(c: &str) -> Result<&'static str> {
     Ok(match c {
         "state.capturePrivacy" | "command.capturePrivacy" => "privacy",
+        "state.statusLightSetting" | "command.statusLightSetting" => "statusLight",
+        "state.localRecordingSetting" | "command.localRecordingSetting" => "localRecording",
         "state.imageSetting" | "command.imageSetting" => "image",
         "state.microphoneSetting" | "command.microphoneSetting" => "microphone",
         "state.videoViewport" | "command.setVideoViewport" => "viewport",
@@ -52,6 +63,8 @@ fn group(c: &str) -> Result<&'static str> {
 fn choices(key: &str) -> Value {
     match key {
         "nightVisionMode" | "illuminationMode" => json!(["off", "on", "auto"]),
+        "brightnessLevel" => json!(["auto", "low", "medium", "high"]),
+        "rotation" => json!([0, 90, 180, 270]),
         "muteState" => json!(["mute", "unmute"]),
         _ => json!(["off", "on"]),
     }
@@ -76,6 +89,30 @@ fn catalog(fields: &[&str], writable: &[&str]) -> Value {
     }
     meta
 }
+pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
+    let mut result = discovery(c)?;
+    if matches!(
+        c,
+        "data.ptzAttributes"
+            | "command.ptzControl"
+            | "command.replacePtzPreset"
+            | "command.removePtzPreset"
+    ) {
+        let rows = a
+            .get("presets")
+            .and_then(Value::as_array)
+            .ok_or_else(|| anyhow!("Invalid preset list"))?;
+        result.insert(
+            "presets".into(),
+            Value::Array(
+                rows.iter()
+                    .map(|p| json!({"id":p["id"],"name":p["name"]}))
+                    .collect(),
+            ),
+        );
+    }
+    Ok(result)
+}
 pub fn discovery(c: &str) -> Result<Map<String, Value>> {
     object_map(match c {
         "data.capturePrivacyAttributes" | "state.capturePrivacy" | "command.capturePrivacy" => {
@@ -84,25 +121,36 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
                 &["mode", "liveMode", "recordingMode"],
             )
         }
-        "data.imageSettingAttributes" | "state.imageSetting" | "command.imageSetting" => catalog(
-            &[
+        "data.imageSettingAttributes" | "state.imageSetting" | "command.imageSetting" => {
+            let fields = &[
                 "nightVisionMode",
                 "illuminationMode",
                 "mirrorMode",
                 "flipMode",
-            ],
-            &[
-                "nightVisionMode",
-                "illuminationMode",
-                "mirrorMode",
-                "flipMode",
-            ],
+                "hdrMode",
+                "rotation",
+            ];
+            catalog(fields, fields)
+        }
+        "data.statusLightAttributes"
+        | "state.statusLightSetting"
+        | "command.statusLightSetting" => {
+            catalog(&["mode", "brightnessLevel"], &["mode", "brightnessLevel"])
+        }
+        "data.localRecordingAttributes"
+        | "state.localRecordingSetting"
+        | "command.localRecordingSetting" => catalog(
+            &["videoRecordingMode", "snapshotRecordingMode"],
+            &["videoRecordingMode", "snapshotRecordingMode"],
         ),
         "data.microphoneAttributes" | "state.microphoneSetting" | "command.microphoneSetting" => {
             catalog(&["muteState", "volume"], &["muteState", "volume"])
         }
-        "data.ptzAttributes" | "command.ptzControl" => {
-            json!({"supportedCommands":["stop","left","right","up","down","leftUp","leftDown","rightUp","rightDown","zoomIn","zoomOut"],"presets":[{"id":"home","name":"Home"},{"id":"door","name":"Door"}],"supportedFeatures":[]})
+        "data.ptzAttributes"
+        | "command.ptzControl"
+        | "command.replacePtzPreset"
+        | "command.removePtzPreset" => {
+            json!({"supportedCommands":["stop","left","right","up","down","leftUp","leftDown","rightUp","rightDown","zoomIn","zoomOut"],"supportedFeatures":[]})
         }
         "data.videoViewportAttributes" | "state.videoViewport" | "command.setVideoViewport" => {
             json!({"minWidth":10,"minHeight":10})
@@ -114,6 +162,7 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
             json!({"supportedDetectionTypes":["glassBreak","smokeAlarm","babyCry"]})
         }
         "data.videoZones"
+        | "command.createPtzPreset"
         | "command.createVideoZone"
         | "command.updateVideoZone"
         | "command.removeVideoZone"
@@ -133,7 +182,11 @@ fn valid_field(k: &str, v: &Value) -> Result<()> {
         );
     } else {
         ensure!(
-            choices(k).as_array().unwrap().contains(v),
+            choices(k)
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|choice| choice == v || (choice.is_number() && choice.as_f64() == v.as_f64())),
             "Invalid camera setting value"
         );
     }
@@ -160,7 +213,7 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
         return video_zones::catalog(a);
     }
     if c.starts_with("data.") {
-        return discovery(c);
+        return attributes(a, c);
     }
     if c == "state.objectDetection" {
         let v = value_attr(a, "detections")?;
@@ -241,19 +294,48 @@ pub fn command(
     }
     let mut next = a.clone();
     let report = match c {
+        "command.createPtzPreset" | "command.replacePtzPreset" | "command.removePtzPreset" => {
+            ensure!(r.len() == 1, "Expected one preset argument");
+            let mut rows = a["presets"]
+                .as_array()
+                .cloned()
+                .ok_or_else(|| anyhow!("Invalid presets"))?;
+            if c == "command.createPtzPreset" {
+                let name = required_string(r, "name")?;
+                ensure!(!name.trim().is_empty(), "Missing preset name");
+                let n = a["nextPreset"]
+                    .as_u64()
+                    .ok_or_else(|| anyhow!("Invalid preset sequence"))?;
+                rows.push(json!({"id":format!("preset-{n}"),"name":name,"position":a["ptz"]}));
+                next.insert(
+                    "nextPreset".into(),
+                    json!(n.checked_add(1).ok_or_else(|| anyhow!("Preset limit"))?),
+                );
+            } else {
+                let id = required_string(r, "preset")?;
+                let i = rows
+                    .iter()
+                    .position(|p| p["id"] == id)
+                    .ok_or_else(|| anyhow!("Unknown preset"))?;
+                if c == "command.removePtzPreset" {
+                    rows.remove(i);
+                } else {
+                    rows[i]["position"] = a["ptz"].clone();
+                }
+            }
+            next.insert("presets".into(), json!(rows));
+            *a = next;
+            return Ok(CommandOutcome::no_response());
+        }
         "command.ptzControl" => {
-            ensure!(r.len()==1,"This PTZ fixture accepts one bounded command or preset; variable speed and duration are unsupported");
+            ensure!(r.len() == 1, "Expected a command or preset");
             let mut ptz = object_attr(a, "ptz")?;
             if let Some(p) = r.get("preset") {
-                ensure!(
-                    [json!("home"), json!("door")].contains(p),
-                    "Unknown PTZ preset"
-                );
-                ptz = object_map(if p == "home" {
-                    json!({"pan":0,"tilt":0,"zoom":1})
-                } else {
-                    json!({"pan":45,"tilt":-10,"zoom":2})
-                })?;
+                let row = a["presets"]
+                    .as_array()
+                    .and_then(|rows| rows.iter().find(|row| &row["id"] == p))
+                    .ok_or_else(|| anyhow!("Unknown preset"))?;
+                ptz = object_map(row["position"].clone())?;
             } else {
                 let cmd = required_string(r, "command")?;
                 ensure!(
@@ -324,6 +406,8 @@ pub fn command(
             match c {
                 "command.capturePrivacy" => "state.capturePrivacy",
                 "command.imageSetting" => "state.imageSetting",
+                "command.statusLightSetting" => "state.statusLightSetting",
+                "command.localRecordingSetting" => "state.localRecordingSetting",
                 _ => "state.microphoneSetting",
             }
         }

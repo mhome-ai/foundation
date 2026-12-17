@@ -284,7 +284,10 @@ fn streams_replace_track_metadata_and_validate_before_mutation() {
     )
     .events;
     assert!(events.iter().any(|e| e.capability == "state.mediaTrack"));
-    assert_eq!(read(m, &a, "state.mediaPlayback")["totalTime"], 120.0);
+    assert_eq!(
+        read(m, &a, "state.mediaPlayback")["totalTime"],
+        json!({"_type":"Duration","value":120.0,"unit":"sec"})
+    );
     for bad in [
         json!({"url":"file:///tmp/test","mediaKind":"audio"}),
         json!({"url":url}),
@@ -740,4 +743,95 @@ fn saved_warning_output_is_independent_of_one_shot_activation() {
     ] {
         reject(m, &mut a, "command.sirenSetting", bad);
     }
+}
+
+#[test]
+fn timeline_uses_typed_offsets_and_rejects_invalid_skips_atomically() {
+    let m = TV_V1;
+    let mut a = default_attributes(m).unwrap();
+    a.insert("totalTime".into(), json!(120));
+    write(
+        m,
+        &mut a,
+        "command.seekMediaPlayback",
+        json!({"position":{"_type":"Duration","unit":"min","value":1}}),
+    );
+    write(
+        m,
+        &mut a,
+        "command.controlMediaPlayback",
+        json!({"command":"skipBackward","skipDuration":{"_type":"Duration","unit":"ms","value":500}}),
+    );
+    assert_eq!(
+        read(m, &a, "state.mediaPlayback")["elapsedTime"]["value"],
+        59.5
+    );
+    reject(
+        m,
+        &mut a,
+        "command.seekMediaPlayback",
+        json!({"position":1}),
+    );
+    reject(
+        m,
+        &mut a,
+        "command.seekMediaPlayback",
+        json!({"position":{"_type":"Duration","value":2,"unit":"min"}}),
+    );
+    reject(
+        m,
+        &mut a,
+        "command.controlMediaPlayback",
+        json!({"command":"skipForward"}),
+    );
+    write(
+        m,
+        &mut a,
+        "command.controlMediaPlayback",
+        json!({"command":"rewind"}),
+    );
+    assert_eq!(read(m, &a, "state.mediaPlayback")["playbackSpeed"], -2);
+}
+#[test]
+fn camera_settings_and_mutable_presets_use_identity() {
+    let m = CAMERA_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.imageSetting",
+        json!({"hdrMode":"on","rotation":90.0}),
+    );
+    reject(m, &mut a, "command.imageSetting", json!({"rotation":91}));
+    write(
+        m,
+        &mut a,
+        "command.statusLightSetting",
+        json!({"brightnessLevel":"high"}),
+    );
+    write(
+        m,
+        &mut a,
+        "command.localRecordingSetting",
+        json!({"videoRecordingMode":"on"}),
+    );
+    assert_eq!(
+        read(m, &a, "state.localRecordingSetting")["snapshotRecordingMode"],
+        "off"
+    );
+    write(m, &mut a, "command.createPtzPreset", json!({"name":"Door"}));
+    let selected = read(m, &a, "data.ptzAttributes")["presets"][2].clone();
+    assert_eq!(selected["name"], "Door");
+    assert_ne!(selected["id"], "door");
+    let target = json!({"preset":selected["id"]});
+    write(m, &mut a, "command.ptzControl", json!({"preset":"door"}));
+    write(m, &mut a, "command.replacePtzPreset", target.clone());
+    write(m, &mut a, "command.ptzControl", json!({"preset":"home"}));
+    write(m, &mut a, "command.ptzControl", target.clone());
+    assert_eq!(a["ptz"]["pan"], 45);
+    write(m, &mut a, "command.removePtzPreset", target.clone());
+    reject(m, &mut a, "command.ptzControl", target.clone());
+    write(m, &mut a, "command.createPtzPreset", json!({"name":"Door"}));
+    reject(m, &mut a, "command.replacePtzPreset", target.clone());
+    reject(m, &mut a, "command.removePtzPreset", target);
 }
