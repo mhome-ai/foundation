@@ -6,6 +6,13 @@ use legacy_validation::{choice, number};
 const POWER: &[&str] = &["on", "off", "restore", "reversePrevious"];
 const PRESETS: &[&str] = &["reading", "relax"];
 const EFFECTS: &[&str] = &["candle", "pulse"];
+fn sensitivity(v: Option<&Value>) -> Result<u8> {
+    let level = v
+        .and_then(Value::as_f64)
+        .filter(|v| v.fract() == 0.0 && (1.0..=3.0).contains(v))
+        .ok_or_else(|| anyhow!("Expected sensitivity level 1, 2 or 3"))?;
+    Ok(level as u8)
+}
 fn seconds(n: f64) -> Value {
     json!({"_type":"Duration","value":n,"unit":"sec"})
 }
@@ -36,8 +43,20 @@ pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>>
         "state.lightEffect" | "command.setLightEffect" => {
             json!({"supportedStates":["effect"],"supportedSettings":["effect"],"supportedCommands":["stop"],"reportableEffects":EFFECTS,"selectableEffects":EFFECTS})
         }
-        "state.occupancySetting" | "command.occupancySetting" => {
-            json!({"supportedStates":["holdDuration"],"supportedSettings":["holdDuration"],"minHoldDuration":seconds(1.),"maxHoldDuration":seconds(3600.)})
+        "state.contactSensorSetting"
+        | "command.contactSensorSetting"
+        | "state.waterDetectionSetting"
+        | "command.waterDetectionSetting"
+        | "state.occupancySetting"
+        | "command.occupancySetting" => {
+            let mut data = json!({"supportedStates":["sensitivity"],"supportedSettings":["sensitivity"],"reportableSensitivities":[1,2,3],"selectableSensitivities":[1,2,3],"defaultSensitivity":2});
+            if c.ends_with(".occupancySetting") && a.contains_key("holdSeconds") {
+                data["supportedStates"] = json!(["holdDuration", "sensitivity"]);
+                data["supportedSettings"] = json!(["holdDuration", "sensitivity"]);
+                data["minHoldDuration"] = seconds(1.);
+                data["maxHoldDuration"] = seconds(3600.);
+            }
+            data
         }
         _ => bail!("Unknown setting"),
     })
@@ -180,10 +199,14 @@ pub fn read(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
             }
             Ok(effect)
         }
-        "state.occupancySetting" => {
-            number(&value_attr(a, "holdSeconds")?, 1., 3600.)?;
-            number(&value_attr(a, "remainingSeconds")?, 0., 3600.)?;
-            object_map(json!({"holdDuration":seconds(required_number(a,"holdSeconds")?)}))
+        "state.occupancySetting" | "state.contactSensorSetting" | "state.waterDetectionSetting" => {
+            let mut v = json!({"sensitivity":sensitivity(a.get("detectionSensitivity"))?});
+            if c == "state.occupancySetting" && a.contains_key("holdSeconds") {
+                number(&value_attr(a, "holdSeconds")?, 1., 3600.)?;
+                number(&value_attr(a, "remainingSeconds")?, 0., 3600.)?;
+                v["holdDuration"] = seconds(required_number(a, "holdSeconds")?);
+            }
+            object_map(v)
         }
         "event.doorLockAlarm" => {
             let r = object_attr(a, "lastLockAlarm")?;
@@ -219,15 +242,31 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
             s.extend(r.clone());
             a.insert("startup".into(), json!(s));
         }
-        "state.occupancySetting" => {
-            ensure!(r.len() == 1, "Expected holdDuration");
-            let delay = duration_seconds(r.get("holdDuration"))
-                .ok_or_else(|| anyhow!("Invalid holdDuration"))?;
+        "state.occupancySetting" | "state.contactSensorSetting" | "state.waterDetectionSetting" => {
             ensure!(
-                (1.0..=3600.0).contains(&delay),
-                "Hold duration outside range"
+                !r.is_empty()
+                    && r.keys().all(|k| k == "sensitivity"
+                        || (k == "holdDuration"
+                            && c == "state.occupancySetting"
+                            && a.contains_key("holdSeconds"))),
+                "Expected supported detection settings"
             );
-            a.insert("holdSeconds".into(), json!(delay));
+            let level = r
+                .get("sensitivity")
+                .map(|v| sensitivity(Some(v)))
+                .transpose()?;
+            if let Some(value) = r.get("holdDuration") {
+                let delay =
+                    duration_seconds(Some(value)).ok_or_else(|| anyhow!("Invalid holdDuration"))?;
+                ensure!(
+                    (1.0..=3600.0).contains(&delay),
+                    "Hold duration outside range"
+                );
+                a.insert("holdSeconds".into(), json!(delay));
+            }
+            if let Some(level) = level {
+                a.insert("detectionSensitivity".into(), json!(level));
+            }
         }
         "state.lightPreset" => {
             ensure!(r.len() == 1, "Expected preset");
@@ -317,6 +356,8 @@ pub fn command(
             let state = match c {
                 "command.setLightStartupSetting" => "state.lightStartupSetting",
                 "command.setPowerStartupSetting" => "state.powerStartupSetting",
+                "command.contactSensorSetting" => "state.contactSensorSetting",
+                "command.waterDetectionSetting" => "state.waterDetectionSetting",
                 "command.occupancySetting" => "state.occupancySetting",
                 _ => bail!("Unsupported setting"),
             };

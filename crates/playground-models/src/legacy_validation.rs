@@ -269,7 +269,8 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
             "colorTemperatureMode",
         ],
         "command.setPowerStartupSetting" => &["onOffBehavior"],
-        "command.occupancySetting" => &["holdDuration"],
+        "command.occupancySetting" => &["holdDuration", "sensitivity"],
+        "command.contactSensorSetting" | "command.waterDetectionSetting" => &["sensitivity"],
         "command.doorLockSetting" | "command.thermostatSetting" => return Ok(()), // Patch validated against the model fields before mutation.
         "command.playStream" => &[
             "url",

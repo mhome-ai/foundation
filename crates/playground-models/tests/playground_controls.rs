@@ -676,3 +676,68 @@ fn selected_area_jobs_publish_ordered_progress_and_skip_once() {
     );
     assert_eq!(read(m, &attrs, "state.vacuum")["state"], "idle");
 }
+
+#[test]
+fn distinct_sensors_offer_only_their_own_controls_and_reject_invalid_patches_atomically() {
+    for (m, name) in [
+        (MOTION_SENSOR_V1, "occupancy"),
+        (PRESENCE_SENSOR_V1, "occupancy"),
+        (CONTACT_SENSOR_V1, "contactSensor"),
+        (LEAK_SENSOR_V1, "waterDetection"),
+    ] {
+        let mut a = default_attributes(m).unwrap();
+        let set = format!("command.{name}Setting");
+        let state = format!("state.{name}Setting");
+        let facts = read(m, &a, &format!("data.{name}Attributes"));
+        assert_eq!(facts["selectableSensitivities"], json!([1, 2, 3]));
+        assert_eq!(facts["maxHoldDuration"].is_object(), m == MOTION_SENSOR_V1);
+        assert_eq!(read(m, &a, &state)["sensitivity"], 2);
+        for bad in [
+            json!({}),
+            json!({"sensitivity":0}),
+            json!({"sensitivity":3.1}),
+            json!({"sensitivity":2.5,"holdDuration":"4sec"}),
+            json!({"sensitivity":1,"holdDuration":"0sec"}),
+        ] {
+            reject(m, &mut a, &set, bad);
+        }
+        write(m, &mut a, &set, json!({"sensitivity":3.0}));
+        assert_eq!(read(m, &a, &state)["sensitivity"], 3);
+        if m == MOTION_SENSOR_V1 {
+            assert_eq!(a["holdSeconds"], 30.0);
+            write(m, &mut a, &set, json!({"holdDuration":"5sec"}));
+            assert_eq!(read(m, &a, &state)["sensitivity"], 3);
+        } else {
+            reject(m, &mut a, &set, json!({"holdDuration":"5sec"}));
+        }
+    }
+}
+
+#[test]
+fn saved_warning_output_is_independent_of_one_shot_activation() {
+    let m = SIREN_V1;
+    let mut a = default_attributes(m).unwrap();
+    write(
+        m,
+        &mut a,
+        "command.sirenControl",
+        json!({"command":"light"}),
+    );
+    write(
+        m,
+        &mut a,
+        "command.sirenSetting",
+        json!({"alarmOutput":"disabled"}),
+    );
+    assert_eq!(read(m, &a, "state.siren")["mode"], "light");
+    write(m, &mut a, "command.sirenControl", json!({"command":"off"}));
+    assert_eq!(read(m, &a, "state.sirenSetting")["alarmOutput"], "disabled");
+    for bad in [
+        json!({}),
+        json!({"alarmOutput":"on"}),
+        json!({"alarmOutput":null}),
+        json!({"alarmOutput":"sound","volume":1}),
+    ] {
+        reject(m, &mut a, "command.sirenSetting", bad);
+    }
+}

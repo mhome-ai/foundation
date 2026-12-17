@@ -6,6 +6,7 @@ pub const SIREN_V1: &str = "playground.alarm.siren.v1";
 pub const SECURITY_SYSTEM_V1: &str = "playground.security.system.v1";
 const CONDITIONS: &[&str] = &["waterDrainFault", "doorFault"];
 const SECURITY_COMMANDS: &[&str] = &["armHome", "armAway", "armNight", "disarm", "trigger"];
+const OUTPUTS: &[&str] = &["disabled", "sound", "light", "soundAndLight"];
 const SIREN_COMMANDS: &[&str] = &["on", "off", "sound", "light", "soundAndLight"];
 fn object(value: Value) -> Result<Map<String, Value>> {
     value
@@ -16,7 +17,7 @@ fn object(value: Value) -> Result<Map<String, Value>> {
 pub fn defaults(model: &str) -> Option<Map<String, Value>> {
     Some(match model {
     DEVICE_ALARM_V1=>json!({"online":true,"alarmStates":{"waterDrainFault":"clear","doorFault":"clear"},"alarmSeverities":{},"enabledAlarms":CONDITIONS,"acknowledgedAlarms":[]}),
-    SIREN_V1=>json!({"online":true,"sirenState":"off","sirenMode":"sound","sirenActivationMode":"sound","sirenTone":"alarm","sirenVolume":80,"availableSirenTones":["alarm","warning"]}),
+    SIREN_V1=>json!({"online":true,"alarmOutput":"sound","sirenState":"off","sirenMode":"sound","sirenActivationMode":"sound","sirenTone":"alarm","sirenVolume":80,"availableSirenTones":["alarm","warning"]}),
     SECURITY_SYSTEM_V1=>json!({"online":true,"securitySystemState":"disarmed"}),
     _=>return None,
 }.as_object().unwrap().clone())
@@ -34,6 +35,8 @@ pub fn capabilities(model: &str) -> Option<&'static [&'static str]> {
         SIREN_V1 => Some(&[
             "state.siren",
             "command.sirenControl",
+            "state.sirenSetting",
+            "command.sirenSetting",
             "data.sirenAttributes",
         ]),
         SECURITY_SYSTEM_V1 => Some(&[
@@ -127,6 +130,8 @@ pub fn state(
         "state.alarm" => alarm_snapshot(attrs),
         "state.alarmSetting" => valid_list(attrs.get("enabledAlarms"), CONDITIONS)
             .and_then(|values| object(json!({"enabledAlarms":values}))),
+        "state.sirenSetting" => state_value(attrs.get("alarmOutput"), OUTPUTS)
+            .and_then(|v| object(json!({"alarmOutput":v}))),
         "state.siren" => (|| {
             let state = state_value(attrs.get("sirenState"), &["on", "off"])?;
             let mode = state_value(attrs.get("sirenMode"), &["sound", "light", "soundAndLight"])?;
@@ -204,7 +209,7 @@ pub fn discovery(
         SIREN_V1 => {
             let tones = siren_tones(attrs)?;
             object(
-                json!({"supportedStates":["mode"],"supportedCommands":SIREN_COMMANDS,"supportedSettings":["tone","volume"],"availableTones":tones}),
+                json!({"supportedStates":["mode","alarmOutput"],"supportedCommands":SIREN_COMMANDS,"supportedSettings":["tone","volume","alarmOutput"],"reportableAlarmOutputs":OUTPUTS,"selectableAlarmOutputs":OUTPUTS,"availableTones":tones}),
             )
         }
         SECURITY_SYSTEM_V1 => {
@@ -269,6 +274,11 @@ pub fn observe(
             "state.alarmSetting" => {
                 valid_list(payload.get("enabledAlarms"), CONDITIONS)?;
                 staged.insert("enabledAlarms".into(), payload["enabledAlarms"].clone());
+            }
+            "state.sirenSetting" => {
+                ensure!(payload.len() == 1, "Expected only alarmOutput");
+                let v = state_value(payload.get("alarmOutput"), OUTPUTS)?;
+                staged.insert("alarmOutput".into(), v);
             }
             "state.siren" => {
                 staged.insert(
@@ -372,6 +382,14 @@ pub fn command(
                     attrs.insert("acknowledgedAlarms".into(), json!(selected));
                     Ok(CommandOutcome::no_response())
                 }
+            }
+            "command.sirenSetting" => {
+                ensure!(
+                    req.len() == 1 && req.get("alarmOutput").is_some_and(Value::is_string),
+                    "Expected a saved alarm output"
+                );
+                observe(model, attrs, "state.sirenSetting", req).unwrap()?;
+                Ok(CommandOutcome::with_event("state.sirenSetting", json!(req)))
             }
             "command.sirenControl" => {
                 ensure!(

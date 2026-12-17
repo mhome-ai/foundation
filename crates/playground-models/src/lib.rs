@@ -294,12 +294,14 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "chargingState": "notCharging"
         })),
         CONTACT_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "contactState": "closed",
             "batteryLevelState": "normal",
             "tamperState": "clear"
         })),
         MOTION_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "motionState": "noMotion",
             "holdSeconds": 30.0,
@@ -315,12 +317,14 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "chargingState": "notCharging"
         })),
         PRESENCE_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "presenceState": "notPresent",
             "batteryLevel": 77,
             "chargingState": "notCharging"
         })),
         LEAK_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "waterState": "dry",
             "batteryLevel": 93,
@@ -544,6 +548,17 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         &["state.lightPreset", "command.selectLightPreset"],
     ),
     (
+        "data.contactSensorAttributes",
+        &["state.contactSensorSetting", "command.contactSensorSetting"],
+    ),
+    (
+        "data.waterDetectionAttributes",
+        &[
+            "state.waterDetectionSetting",
+            "command.waterDetectionSetting",
+        ],
+    ),
+    (
         "data.occupancyAttributes",
         &["state.occupancySetting", "command.occupancySetting"],
     ),
@@ -642,7 +657,12 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
     ("data.alarmControlAttributes", &["command.alarmControl"]),
     (
         "data.sirenAttributes",
-        &["state.siren", "command.sirenControl"],
+        &[
+            "state.siren",
+            "command.sirenControl",
+            "state.sirenSetting",
+            "command.sirenSetting",
+        ],
     ),
     (
         "data.securitySystemAttributes",
@@ -765,7 +785,13 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "command.doorLock",
             "data.doorLockAttributes",
         ][..],
-        CONTACT_SENSOR_V1 => &["state.contactSensor", "state.battery", "state.tamper"][..],
+        CONTACT_SENSOR_V1 => &[
+            "state.contactSensorSetting",
+            "command.contactSensorSetting",
+            "state.contactSensor",
+            "state.battery",
+            "state.tamper",
+        ][..],
         MOTION_SENSOR_V1 => &[
             "state.occupancySetting",
             "command.occupancySetting",
@@ -774,8 +800,19 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "state.tamper",
         ][..],
         ILLUMINANCE_SENSOR_V1 => &["state.illuminance", "state.battery"][..],
-        PRESENCE_SENSOR_V1 => &["state.presence", "state.battery"][..],
-        LEAK_SENSOR_V1 => &["state.water", "state.battery", "state.tamper"][..],
+        PRESENCE_SENSOR_V1 => &[
+            "state.occupancySetting",
+            "command.occupancySetting",
+            "state.presence",
+            "state.battery",
+        ][..],
+        LEAK_SENSOR_V1 => &[
+            "state.waterDetectionSetting",
+            "command.waterDetectionSetting",
+            "state.water",
+            "state.battery",
+            "state.tamper",
+        ][..],
         AIR_MONITOR_V1 => &[
             "state.temperature",
             "state.humidity",
@@ -1103,6 +1140,8 @@ pub fn project_state(
         | "state.powerStartupSetting"
         | "state.lightPreset"
         | "state.lightEffect"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting"
         | "state.occupancySetting"
         | "event.doorLockAlarm"
         | "event.doorLockOperation" => settings::read(attrs, capability),
@@ -1341,7 +1380,11 @@ pub fn project_discovery(
         | "command.selectLightPreset"
         | "state.lightEffect"
         | "command.setLightEffect"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting"
         | "state.occupancySetting"
+        | "command.contactSensorSetting"
+        | "command.waterDetectionSetting"
         | "command.occupancySetting" => settings::attributes(attrs, capability),
         "state.doorLockSetting"
         | "command.doorLockSetting"
@@ -1549,6 +1592,8 @@ fn apply_observed_payload_inner(
             | "state.powerStartupSetting"
             | "state.lightPreset"
             | "state.lightEffect"
+            | "state.contactSensorSetting"
+            | "state.waterDetectionSetting"
             | "state.occupancySetting"
             | "event.doorLockAlarm"
             | "event.doorLockOperation"
@@ -1926,6 +1971,8 @@ fn handle_command_inner(
         | "command.setLightEffect"
         | "command.setLightStartupSetting"
         | "command.setPowerStartupSetting"
+        | "command.contactSensorSetting"
+        | "command.waterDetectionSetting"
         | "command.occupancySetting" => settings::command(attrs, capability, request),
         "command.doorLockSetting" => {
             settings::patch_configuration(attrs, "state.doorLockSetting", request)?;
