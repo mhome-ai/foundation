@@ -1091,22 +1091,24 @@ pub enum ServiceCoreInput {
         status: Box<node::status::StatusPayload>,
     },
     ClientResponse {
+        session: AuthenticatedSession,
         message: MwsMessage,
     },
     NodeResponse {
         message: MwsMessage,
     },
+    /// Return only the credential of this authenticated local User session.
+    /// The transport supplies the original session, never peer-selected fields.
     IssueLocalSessionToken {
-        tenant_id: String,
-        space_id: String,
-        user_id: String,
-        app_client_id: String,
+        session: AuthenticatedSession,
     },
     SetLocalAppClientFocus {
+        session: AuthenticatedSession,
         ws_id: String,
         focused: bool,
     },
     RefreshLocalAppClient {
+        session: AuthenticatedSession,
         ws_id: String,
     },
 }

@@ -14,7 +14,18 @@ Messaging surface without claiming an AppClient. Absence of an endpoint does
 not identify the transport. Local Hub login and enrolled devices require a
 concrete AppClient ID.
 
-`credentialId` identifies an enrollment. Renewing a credential for the same
+For a direct User connection, `credentialId` is the verified local JWT's
+`jti`, including when login exchanges a cloud token. Registration, business
+request admission and local token retrieval require this same live credential
+for the tenant, Space, Hub, purpose, user and AppClient. A replacement credential
+invalidates sessions using the previous one without renaming the AppClient.
+Rejoining with the same role cannot restore those sessions. External Core
+protocol 30 also carries the original authenticated session for token
+retrieval, app replies, focus and heartbeat renewal. Failed presence renewal
+closes the transport. Cleanup must work even after revocation.
+This rule does not apply to cloud relay or headless requests.
+
+For a Space Client, `credentialId` identifies an enrollment. Renewing a credential for the same
 Space and device key preserves the endpoint. A factory reset replaces the
 key. Neither identifier proves possession of a credential.
 
