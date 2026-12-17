@@ -5,10 +5,13 @@ UI reads, not Agent tools. List/get execute in the cloud and require user identi
 the Location reader follows Space mode.
 
 - `/app/presentation/space/list` accepts `{}` and returns `{spaces}`. Each item
-  has `spaceId`, `name`, `mode`, `llmMode`, `betaMode`, `defaultActive`,
+  has `spaceId`, `name`, `mode`, `llmMode`, `betaMode`,
   `lifecycleState`, `connectionMode`, and `currentUserRole`. Nullable metadata
   remains nullable. It reads enrolled memberships and Space metadata, then live
-  connection state; it never expands members, Locations, preferences or profiles.
+  connection state. It never expands members, Locations, preferences or profiles.
+  Focus belongs to the caller. Initial selection uses the first usable Space in
+  ascending ID order when no valid session or client selection is available.
+  Operations targeting an explicit Space never fall back to another Space.
 - `/app/presentation/space/get` accepts `{includeMembers?: boolean}` (default
   false) and returns `{space, members?}`. `space` has the same summary shape.
   Only `includeMembers:true` reads the Space membership list and member profiles.
@@ -24,7 +27,11 @@ the Location reader follows Space mode.
 ## Shared Space management
 
 - `/app/space/invitation/list` accepts `{}` and reads the authenticated user's
-  pending memberships from authoritative storage. It returns `invitations`,
+  pending memberships from authoritative storage. Each usable invitation carries
+  an opaque `invitationVersion`. Both `/app/space/invitation/accept` and
+  `/app/space/invitation/reject` require `{targetSpaceId, invitationVersion}` from
+  the same listed invitation. A replacement requires a fresh decision. Neither
+  operation selects a Space. The list returns `invitations`,
   `count` (the number of usable invitations), and `items`. Each lookup retains
   `requestedId` (Space ID), `found`, optional `reason` (`not_found` or
   `unavailable`), `invitation`, and an ID-scoped structured `problem`.
