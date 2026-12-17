@@ -1637,7 +1637,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-machine-identity"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1711,13 +1711,16 @@ dependencies = [
 
 [[package]]
 name = "mhome-runtime-paths"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "libc",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
+ "tokio",
  "windows-sys 0.61.2",
 ]
 
