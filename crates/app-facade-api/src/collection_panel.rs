@@ -359,7 +359,7 @@ pub struct CollectionRecommendation {
     pub already_on_canvas: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CollectionBlueprintDefinition {
     pub inputs: BTreeMap<String, CollectionInput>,
     pub controls: Vec<CollectionControlBinding>,

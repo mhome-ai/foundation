@@ -64,7 +64,18 @@ test("response-local definitions and empty optional command outcomes", () => {
     const value = {spaceId:"space", recommendations:[]};
     assert.ok(check(name)(value));
     assert.ok(check(name)({...value, collectionDefinitions:{[blueprintId]:definition}}));
-    assert.equal(check(name)({...value, collectionDefinitions:{"basic.device.light":definition}}),false);
+    const accepts = collectionDefinitions => check(name)({...value, collectionDefinitions});
+    assert.equal(accepts({"basic.device.light":definition}), false);
+    assert.equal(accepts({}), false);
+    const {inputs} = definition;
+    assert.ok(accepts({[blueprintId]:{inputs, controls:[]}}));
+    assert.equal(accepts({[blueprintId]:{inputs}}), false);
+    assert.equal(accepts({[blueprintId]:{inputs, controls:null}}), false);
+    const bounded = structuredClone(definition);
+    bounded.inputs.lamps.cardinality.max = 3;
+    assert.ok(accepts({[blueprintId]:bounded}));
+    bounded.inputs.lamps.cardinality.max = null;
+    assert.equal(accepts({[blueprintId]:bounded}), false);
   }
 });
 
@@ -93,10 +104,16 @@ test("the staged control policy accounts for every precedence and write admissio
     } else {
       assert.equal(row.action,"setCoverPosition");
       assert.ok(row[policy.discoveryAdmission].includes(route.discovery));
-      const {supportedSettings,requiredSettings} = row.attributes;
-      const axis = ["opening","tiltOpening"].find(key => supportedSettings.includes(key));
-      assert.equal(row.dispatch, Boolean(axis) && requiredSettings.every(key => key===axis));
-      if (!row.dispatch) assert.equal(row.reason,"required_settings_unmet");
+      const {supportedSettings, requiredSettings} = row.attributes ?? {};
+      const known = Array.isArray(supportedSettings) && Array.isArray(requiredSettings);
+      const axis = known && ["opening","tiltOpening"].find(key => supportedSettings.includes(key));
+      const reason = !known ? "invalid_cover_limits"
+        : !axis ? "cover_opening_unsupported"
+        : requiredSettings.some(key => key !== axis) ? "required_settings_unmet"
+        : undefined;
+      assert.equal(row.dispatch, reason === undefined);
+      assert.equal(row.reason, reason);
+      if (row.axis) assert.equal(row.axis, axis);
     }
   }
 });

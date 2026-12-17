@@ -609,6 +609,71 @@
       },
       "dispatch": false,
       "reason": "required_settings_unmet"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {},
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [],
+        "requiredSettings": []
+      },
+      "dispatch": false,
+      "reason": "cover_opening_unsupported"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [
+          "tiltOpening"
+        ],
+        "requiredSettings": [
+          "tiltOpening"
+        ]
+      },
+      "dispatch": true,
+      "axis": "tiltOpening"
     }
   ],
   "sameEntitySelection": [

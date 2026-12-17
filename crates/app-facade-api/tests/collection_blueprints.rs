@@ -978,3 +978,33 @@ fn empty_optional_role_is_a_successful_noop_for_declared_actions_only() {
         json!(output)["collectionDefinitions"]
     );
 }
+
+#[test]
+fn collection_definition_is_closed_inside_an_extensible_canvas_response() {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Canvas {
+        canvas_id: String,
+        #[serde(flatten)]
+        collections: CanvasContentCollections,
+    }
+
+    let id = "basic.device.collection.lights";
+    let mut value = json!({
+        "canvasId": "canvas",
+        "revision": 12,
+        "collectionDefinitions": {
+            (id): {
+                "inputs": {"lamps":{"cardinality":{"min":2},"blueprintIds":["basic.device.light"]}},
+                "controls": []
+            }
+        }
+    });
+    let canvas: Canvas = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(canvas.canvas_id, "canvas");
+    assert!(canvas.collections.collection_definitions[id]
+        .controls
+        .is_empty());
+    value["collectionDefinitions"][id]["extra"] = json!(true);
+    assert!(serde_json::from_value::<Canvas>(value).is_err());
+}
