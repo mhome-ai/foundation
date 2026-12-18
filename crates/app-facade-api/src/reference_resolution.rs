@@ -25,9 +25,6 @@ impl ResolveInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ResolveItem {
     pub reference: ObjectReference,
-    /// Present only for an explicitly redirected, Space-owned Person identity.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub resolved_reference: Option<ObjectReference>,
     pub found: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -63,25 +60,6 @@ mod tests {
         input.references = vec![input.references[0].clone(); 101];
         assert!(input.validated().is_err());
     }
-    #[test]
-    fn person_redirects_preserve_both_identities_and_cannot_be_requested_by_the_caller() {
-        let person = |id: &str| json!({"_type":"EntityRef","type":"Person","source":{"integrationId":"base"},"context":{},"id":id});
-        let old = "h:00000000-0000-0000-0000-000000000001";
-        let current = "h:00000000-0000-0000-0000-000000000002";
-        let value = json!({"items":[{"reference":person(old),"resolvedReference":person(current),"found":true,"data":{"id":current,"name":"A","kind":"known"}}]});
-        let decoded: ResolveOutput = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(decoded).unwrap(), value);
-        assert_eq!(crate::response::essential(RESOLVE, &value), value);
-        assert!(serde_json::from_value::<ResolveInput>(
-            json!({"references":[person(old)],"resolvedReference":person(current)})
-        )
-        .is_err());
-        assert!(
-            serde_json::from_value::<ResolveInput>(json!({"references":[value["items"][0]]}))
-                .is_err()
-        );
-    }
-
     #[test]
     fn outcomes_keep_complete_bindings_and_authority() {
         let fixture: Value =

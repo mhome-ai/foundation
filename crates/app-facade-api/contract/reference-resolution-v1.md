@@ -6,7 +6,7 @@ at most 100 entries. Empty input performs no reads. Validate the complete input
 and Space authority before fan-out. No compact IDs, names, source overrides,
 pagination, Discovery expressions or nested object graphs are accepted.
 
-Return `{items: [{reference, resolvedReference?, found, data?, reason?, problem?}]}` in input order,
+Return `{items: [{reference, found, data?, reason?, problem?}]}` in input order,
 including duplicate inputs. Reads coalesce by complete authorized binding and
 context within this invocation. The echoed closed reference remains authoritative;
 `data` is a separate current projection. Twin data comes only from the platform's
@@ -20,22 +20,6 @@ resource-read-failures contract: mixed reliable outcomes are partial, all
 unavailable is an error with `error.details.items`. Full/Essential preserve every
 reference, outcome and diagnostic. Resolving names is explicit external read work
 for Entities, never a hidden list or log decoration.
-
-## Retired Person identities
-
-The caller supplies only the original reference. After Space authorization, a
-closed Base Person EntityRef with empty context can follow a Space-owned merge.
-Echo the original in `reference`. Only when redirected, emit `resolvedReference`
-with the same binding and the current Person ID. Read the current bindings in
-one batch. The inner Resolve operation still matches each requested ID exactly.
-On success `data.id` matches `resolvedReference.id` when present, otherwise the
-original Person ID. Historical records, authored inputs and request order stay
-unchanged. This applies to explicit reference expansions as well.
-
-Use one verified merge view per evaluation. Failure to obtain it makes affected
-Person items unavailable, retaining diagnostics against the original reference.
-Unrelated reads remain independent. Authority failures still reject the request.
-No other type, provider binding, context or raw ID string follows these mappings.
 
 ## Automation projection
 
