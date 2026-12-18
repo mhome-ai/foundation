@@ -44,6 +44,10 @@ pub const CLOUD_TARGETS: &[&str] = &[
 ];
 
 const SPACE_MODE_TARGETS: &[&str] = &[
+    "/app/person/create",
+    "/app/person/get",
+    "/app/person/list",
+    "/app/person/rename",
     "/app/artifact/resolve",
     "/app/space/context/get",
     "/app/artifact/put",

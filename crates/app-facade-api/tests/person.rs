@@ -52,3 +52,66 @@ fn summary_references_are_hub_owned() {
         route_policy_for_target(app_facade_api::person::SUMMARY_IMAGES_BATCH_GET_TARGET).unwrap();
     assert_eq!(policy.execution, ExecutionSelector::Hub);
 }
+
+#[test]
+fn formal_person_routes_and_permissions_are_independent_of_recognition() {
+    use app_facade_api::{
+        authorization::{required, OperationPolicy::*},
+        routing::{route_policy_for_target, ExecutionSelector::*},
+    };
+    for (op, execution, permission) in [
+        ("list", SpaceMode, SpaceRead),
+        ("get", SpaceMode, SpaceRead),
+        ("create", SpaceMode, SpaceWrite),
+        ("rename", SpaceMode, SpaceWrite),
+        ("clusters/name", Hub, SpaceWrite),
+        ("clusters/list", Hub, SpaceRead),
+        ("backup/export", Hub, SpaceWrite),
+        ("reset", Hub, SpaceWrite),
+    ] {
+        let target = format!("/app/person/{op}");
+        assert_eq!(
+            route_policy_for_target(&target).unwrap().execution,
+            execution
+        );
+        assert_eq!(required(&target), Some(permission));
+    }
+}
+
+#[test]
+fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions() {
+    use serde_json::{json, Value};
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let check = |name: &str| jsonschema::validator_for(&schema["$defs"][name]).unwrap();
+    let id = "h:00112233-4455-6677-8899-aabbccddeeff";
+    let mut profile = json!({"id":id,"name":"同名","revision":"1","member":true,"hasFaces":false});
+    let valid = check("Profile");
+    assert!(valid.is_valid(&profile));
+    for key in ["userId", "joinKey", "shortCode", "samples", "email"] {
+        profile[key] = json!("private");
+        assert!(!valid.is_valid(&profile));
+        profile.as_object_mut().unwrap().remove(key);
+    }
+    let rename = check("ProfileRenameInput");
+    assert!(rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":"3"})));
+    for rev in [
+        json!(3),
+        json!(""),
+        json!("0"),
+        json!("03"),
+        json!("10000000000000000000"),
+    ] {
+        assert!(!rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":rev})));
+    }
+    for name in [
+        "".to_owned(),
+        " \u{a0}".to_owned(),
+        "A ".to_owned(),
+        "🐾".repeat(81),
+    ] {
+        assert!(!check("ProfileCreateInput").is_valid(&json!({"name":name})));
+    }
+    assert!(check("ProfileCreateInput").is_valid(&json!({"name":"🐾".repeat(80)})));
+    assert!(!check("ProfileListInput").is_valid(&json!({"cursor":"u:x"})));
+}

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.239.1",
+  "contractVersion": "1.240.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -147,7 +147,9 @@
         "/app/person/clusters/name",
         "/app/person/clusters/delete",
         "/app/person/clusters/list",
+        "/app/person/create",
         "/app/person/get",
+        "/app/person/rename",
         "/app/person/list",
         "/app/person/reset",
         "/app/person/clusters/image",
@@ -155,8 +157,8 @@
         "/app/person/summary-images/batch-get"
       ],
       "managementPermission": "spaceMember",
-      "owner": "scopeHub",
-      "cloudPersistence": false
+      "owner": "spaceMode",
+      "cloudPersistence": "formalProfilesAndBindingsOnly"
     },
     "user": {
       "contract": "mhome.user.profile.v1",

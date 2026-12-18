@@ -432,18 +432,6 @@
       "permissions.*.observation.observedAtMs"
     ]
   },
-  "/app/person/list": {
-    "ms": [
-      "items.*.createdAtMs",
-      "items.*.updatedAtMs"
-    ]
-  },
-  "/app/person/get": {
-    "ms": [
-      "createdAtMs",
-      "updatedAtMs"
-    ]
-  },
   "/app/object-storage/folders/list": {
     "decimalMs": [
       "folders.*.createdAtMs",
