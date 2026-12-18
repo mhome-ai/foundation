@@ -240,3 +240,9 @@ The [internal event contract](contract/internal-event-v1.md) defines bounded,
 transient backend change notices and shared consumer fixtures. It contains no bus
 runtime or client subscription API. Publishing the contract does not activate
 its downstream producers, transports or consumers.
+
+`node::contracts::llm` also defines stateless voice-cloning cache operations
+(`/llm/tts/voice/prepare`, `/llm/tts/voice/purge`) and optional `cloneSource`
+regeneration inputs on `/llm/tts`. MeowCore owns Person/voice identity, Space
+authority, consent, model voice mappings and local-only raw reference audio Artifacts;
+LLM Nodes cache regenerable acoustic feature tensors only.

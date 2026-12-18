@@ -146,13 +146,25 @@
         "/app/person/backup/close",
         "/app/person/clusters/name",
         "/app/person/clusters/delete",
+        "/app/person/clusters/link",
         "/app/person/clusters/list",
+        "/app/person/create",
+        "/app/person/delete",
+        "/app/person/directory/get",
+        "/app/person/directory/list",
+        "/app/person/face/unlink",
         "/app/person/get",
         "/app/person/list",
         "/app/person/reset",
         "/app/person/clusters/image",
         "/app/person/status",
-        "/app/person/summary-images/batch-get"
+        "/app/person/summary-images/batch-get",
+        "/app/person/update",
+        "/app/person/voice/consent",
+        "/app/person/voice/delete",
+        "/app/person/voice/get",
+        "/app/person/voice/save",
+        "/app/person/voice/transcribe"
       ],
       "managementPermission": "spaceMember",
       "owner": "scopeHub",
@@ -292,7 +304,11 @@
         "/app/agent/llm/provider/list",
         "/app/agent/llm/provider/get",
         "/app/agent/llm/mapping/list",
-        "/app/agent/llm/mapping/save"
+        "/app/agent/llm/mapping/save",
+        "/app/agent/llm/tts/voice/status",
+        "/app/agent/llm/tts/voice/enroll",
+        "/app/agent/llm/tts/voice/preview",
+        "/app/agent/llm/tts/voice/cache/purge"
       ]
     },
     "clientScreenshot": {
