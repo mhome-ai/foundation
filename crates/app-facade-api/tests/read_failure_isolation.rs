@@ -154,3 +154,22 @@ fn activity_receipts_distinguish_quiet_devices_from_failed_windows() {
         assert!(result["data"].is_null() || result["data"].is_string());
     }
 }
+
+#[test]
+fn invitation_options_preserve_exact_ids_revisions_and_page_cursor_in_both_views() {
+    let target = "/app/space/invitation/person-options";
+    let id = "h:708a23b0-639f-44e1-a92c-b14b88d748ae";
+    let card = json!({"id":id,"name":"Alex","revision":"9"});
+    for data in [
+        json!({"items":[]}),
+        json!({"items":[card]}),
+        json!({"items":[card],"nextCursor":id}),
+    ] {
+        let full = present(target, data.clone(), ResponseDetail::Full);
+        let essential = present(target, data.clone(), ResponseDetail::Essential);
+        assert_eq!(full, json!({"status":"success","data":data}));
+        assert_eq!(essential["status"], "success");
+        let display: Value = serde_yaml::from_str(essential["data"].as_str().unwrap()).unwrap();
+        assert_eq!(display, data);
+    }
+}

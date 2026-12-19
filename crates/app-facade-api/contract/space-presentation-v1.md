@@ -28,9 +28,20 @@ the Location reader follows Space mode.
 
 - `/app/space/invitation/list` accepts `{}` and reads the authenticated user's
   pending memberships from authoritative storage. Each usable invitation carries
-  an opaque `invitationVersion`. Both `/app/space/invitation/accept` and
-  `/app/space/invitation/reject` require `{targetSpaceId, invitationVersion}` from
-  the same listed invitation. A replacement requires a fresh decision. Neither
+  an opaque `invitationVersion`. Read `/app/space/invitation/person-options` with
+  `{targetSpaceId, invitationVersion, cursor?}` for this recipient only. It returns
+  `{items: [{id, name, revision}], nextCursor?}` in ID order, up to 100 unbound formal
+  profiles per page. Unavailable is a request failure. A candidate does not reserve
+  the profile. Do not infer identity from a name or a single result.
+  `/app/space/invitation/accept` requires `{targetSpaceId, invitationVersion, person}`
+  with an explicit `{"mode":"create"}` or
+  `{"mode":"existing","id":"h:<uuid>","expectedRevision":"<revision>"}`.
+  Existing requires a fresh check on the current executor. A stale choice fails
+  without creating another profile. Create needs no Hub read. Acceptance confirms
+  membership, not completion of Hub replication. Only a confirmed missing selection
+  during local recovery can leave a member unbound. No identity may be inferred.
+  `/app/space/invitation/reject` requires just `{targetSpaceId, invitationVersion}`
+  from the same listed invitation. A replacement requires a fresh decision. Neither
   operation selects a Space. The list returns `invitations`,
   `count` (the number of usable invitations), and `items`. Each lookup retains
   `requestedId` (Space ID), `found`, optional `reason` (`not_found` or

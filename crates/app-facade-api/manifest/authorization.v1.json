@@ -294,6 +294,7 @@
     "/app/space/detail/get": "spaceRead",
     "/app/space/invitation/accept": "userWrite",
     "/app/space/invitation/list": "userRead",
+    "/app/space/invitation/person-options": "userRead",
     "/app/space/invitation/reject": "userWrite",
     "/app/space/leave": "userWrite",
     "/app/space/list": "userRead",
