@@ -33,5 +33,9 @@ presentation and intersect their understood branches with advertised support.
 * Schema display dictionaries project localized `valueOptions` by stable code.
   Labels are display-only. Render unknown observations with a safe label or
   escaped code. A new value may be submitted only through a known compatible
-  branch with current explicit discovery. Unknown patterns retain a read-only
-  fallback. Neither a dictionary entry nor a client version grants authority.
+  branch with current explicit discovery. Unknown specialty semantics remain
+  read-only. An ordinary device with an unknown pattern may expose canonical
+  power control only when both `basic.device.state.powerOnOff` and
+  `basic.device.command.powerOnOff` are independently understood and explicitly
+  listed in `visibleCapabilities`. Neither a dictionary entry nor a client
+  version grants authority.
