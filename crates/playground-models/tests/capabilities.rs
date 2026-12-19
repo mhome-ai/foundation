@@ -1,0 +1,251 @@
+//! Exercise each deterministic operation. Runtime-only media is verified by Harness.
+//! Selection arguments use native IDs at this boundary, after Core translation.
+use playground_models::*;
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Fields = Map<String, Value>;
+fn command(m: &str, a: &mut Fields, name: &str, req: Value) -> CommandOutcome {
+    handle_command(m, a, &format!("command.{name}"), req.as_object().unwrap())
+        .unwrap_or_else(|err| panic!("{m}/{name}: {err}"))
+}
+
+fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
+    let sec = |value| json!({"_type":"Duration","unit":"sec","value":value});
+    let vertices = json!([{"x":0,"y":0},{"x":100,"y":0},{"x":50,"y":100}]);
+    match name {
+        "createVideoZone" => json!({"purpose":"privacy","zoneName":"Side","vertices":vertices}),
+        "updateVideoZone" => json!({"zone":"zone-1","vertices":vertices}),
+        "removeVideoZone" => json!({"zone":"zone-1"}),
+        "setVideoZoneDetection" => json!({"zone":"zone-1","enabledState":"disabled"}),
+        "capturePrivacy" => json!({"mode":"on"}),
+        "imageSetting" => json!({"flipMode":"on"}),
+        "microphoneSetting" => json!({"muteState":"mute"}),
+        "ptzControl" => json!({"preset":"door"}),
+        "createPtzPreset" => json!({"name":"Office"}),
+        "replacePtzPreset" | "removePtzPreset" => json!({"preset":"door"}),
+        "statusLightSetting" => json!({"brightnessLevel":"high"}),
+        "localRecordingSetting" => json!({"videoRecordingMode":"on"}),
+        "setVideoViewport" => json!({"x":5,"y":5,"width":80,"height":80}),
+        "evChargerControl" => json!({"command":"enableCharging"}),
+        "evChargerSetting" => json!({"currentLimit":24}),
+        "requestPowerAdjustment" => json!({"power":1000,"duration":sec(30)}),
+        "cancelPowerAdjustment" => {
+            command(
+                m,
+                a,
+                "requestPowerAdjustment",
+                json!({"power":1000,"duration":sec(30)}),
+            );
+            json!({})
+        }
+        "setEnergyPreference" => json!({"balance":"balanced"}),
+        "dishwasherSetting" => json!({"program":"normal"}),
+        "dishwasherControl" | "ovenControl" | "microwaveControl" | "laundryControl" => {
+            json!({"command":"start"})
+        }
+        "refrigeratorSetting" => json!({"mode":"eco"}),
+        "ovenSetting" | "microwaveSetting" => json!({"cookTime":sec(45)}),
+        "cooktopSetting" => json!({"powerLevel":"low"}),
+        "cooktopControl" | "powerOnOff" | "lightOnOff" => json!({"command":"on"}),
+        "dispensePetFood" => json!({"portions":2}),
+        "setValve" => json!({"command":"open"}),
+        "valveSetting" => json!({"defaultOpening":75}),
+        "pumpSetting" => json!({"level":40}),
+        "waterHeaterSetting" => json!({"awayState":"enabled"}),
+        "waterHeaterControl" => json!({"command":"startBoost"}),
+        "vacuumControl" => json!({"command":"cleanAll"}),
+        "vacuumSetting" => json!({"suction":"turbo"}),
+        "vacuumSkipArea" | "vacuumCleanAreas" => {
+            let area = project_state(m, a, "data.vacuumAreas").unwrap()["areas"][0]["id"].clone();
+            let select = json!({"areas":[area]});
+            if name == "vacuumSkipArea" {
+                command(m, a, "vacuumCleanAreas", select);
+                json!({"area":area})
+            } else {
+                select
+            }
+        }
+        "resetConsumable" => json!({"consumable":"hepaFilter"}),
+        "setControlLock" => json!({"mode":"locked"}),
+        "identify"
+        | "enterStandby"
+        | "wake"
+        | "testCarbonMonoxideDetector"
+        | "testSmokeDetector" => json!({}),
+        "controlMediaChannel" => json!({"command":"selectByNumber","number":"7.10"}),
+        "launchMediaApplication" | "hideMediaApplication" | "stopMediaApplication" => {
+            json!({"applicationId":"app.video"})
+        }
+        "cancelMessage" => {
+            let message = command(m, a, "displayMessage", json!({"text":"test"}));
+            json!({"messageId":message.response["messageId"]})
+        }
+        "displayMessage" => json!({"text":"test"}),
+        "navigateMediaTarget" => json!({"target":"Settings"}),
+        "pressMediaKey" => json!({"key":"home"}),
+        "seekMediaPlayback" => {
+            command(
+                m,
+                a,
+                "playMedia",
+                json!({"providerMediaContentId":"playlist:dinner"}),
+            );
+            json!({"position":sec(45)})
+        }
+        "selectAudioOutput" => json!({"output":"HDMI ARC"}),
+        "selectMediaInput" => json!({"input":"HDMI 2"}),
+        "playMedia" => json!({"providerMediaContentId":"playlist:dinner"}),
+        "controlMediaPlayback" => json!({"command":"play"}),
+        "laundrySetting" => json!({"program":"Cottons"}),
+        "humidistatSetting" => json!({"targetHumidity":55}),
+        "chimeControl" => json!({"command":"play"}),
+        "chimeSetting" => json!({"enabledState":"disabled"}),
+        "alarmControl" => json!({"command":"reset","scope":"all"}),
+        "alarmSetting" => json!({"alarm":"doorFault","enabledState":"disabled"}),
+        "temperatureAlarmSetting" => {
+            json!({"alarm":"majorOverTemperature","threshold":{"_type":"Temperature","value":36,"unit":"C"}})
+        }
+        "sirenControl" => json!({"command":"light"}),
+        "sirenSetting" => json!({"alarmOutput":"disabled"}),
+        "securitySystemControl" => json!({"command":"armAway"}),
+        "setLightStartupSetting" | "setPowerStartupSetting" => json!({"onOffBehavior":"off"}),
+        "selectLightPreset" => json!({"preset":"reading"}),
+        "setLightEffect" => json!({"effect":"pulse"}),
+        "setLightSetting" => json!({"turnOnBrightness":17}),
+        "setLightBrightness" => json!({"brightness":75}),
+        "setLightColorTemperature" => json!({"colorTemperature":5000}),
+        "setLightColor" => json!({"hue":145,"saturation":50}),
+        "coverControl" => json!({"command":"stop"}),
+        "learnIrRfBlasterCommand" => json!({"action":"start","command":"Mute","group":"TV"}),
+        "sendIrRfBlasterCommand" | "removeIrRfBlasterCommand" => json!({"command":"Power"}),
+        "doorLock" => json!({"command":"unlock"}),
+        "doorLockSetting" => json!({"privacyButton":"enabled"}),
+        "rainDetectionSetting"
+        | "freezeDetectionSetting"
+        | "contactSensorSetting"
+        | "waterDetectionSetting"
+        | "occupancySetting" => json!({"sensitivity":3}),
+        "setSmokeDetectorSensitivity" => json!({"sensitivity":"high"}),
+        "setSmokeDetectorMute" | "setCarbonMonoxideDetectorMute" => json!({"muteState":"muted"}),
+        "thermostatSetting" => json!({"displayTemperatureUnit":"fahrenheit"}),
+        "setThermostatMode" => json!({"hvacMode":"auto"}),
+        "setThermostatTemperature" => {
+            json!({"heatingSetpoint":{"_type":"Temperature","unit":"C","value":20}})
+        }
+        "setFan" => json!({"speed":50}),
+        "setAudioVolume" => json!({"volume":22}),
+        "setAudioMute" => json!({"command":"mute"}),
+        "playStream" => {
+            json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true})
+        }
+        "broadcastAudio" => json!({"audio":{"uri":"meow-artifact://a"},"volume":60}),
+        _ => panic!("Add a successful Playground command case for {m}/{name}"),
+    }
+}
+
+fn exercise(m: &str, cap: &str) -> anyhow::Result<()> {
+    let mut a = default_attributes(m)?;
+    if m == CAMERA_MEDIA_V1 && is_runtime_media_capability(cap) {
+        // These operations are supplied only by a real media runtime.
+        anyhow::ensure!(
+            matches!(
+                cap,
+                "data.videoSources"
+                    | "data.rtspSource"
+                    | "data.webrtcAttributes"
+                    | "state.audioRecording"
+                    | "command.prepareWebrtcSession"
+                    | "command.openWebrtcSession"
+                    | "command.addWebrtcCandidates"
+                    | "command.getWebrtcCandidates"
+                    | "command.closeWebrtcSession"
+                    | "command.captureSnapshots"
+                    | "command.startAudioRecording"
+                    | "command.stopAudioRecording"
+            ),
+            "Missing media runtime case"
+        );
+        return Ok(());
+    }
+    if let Some(name) = cap.strip_prefix("command.") {
+        let payload = sample(m, &mut a, name);
+        let result = handle_command(m, &mut a, cap, payload.as_object().unwrap())?;
+        for e in result.events {
+            anyhow::ensure!(
+                exposes_capability(m, &e.capability),
+                "undeclared report {}",
+                e.capability
+            );
+        }
+    } else if cap.starts_with("event.") {
+        let payload = match cap {
+            "event.videoZoneDetection" => json!({"zone":"zone-1","eventType":"triggered"}),
+            "event.audioDetection" => {
+                json!({"occurred":true,"detectionType":"glassBreak","confidence":0.8})
+            }
+            "event.chime" => json!({"occurred":true}),
+            "event.doorLockAlarm" => json!({"alarm":"doorAjar"}),
+            "event.doorLockOperation" => {
+                json!({"operation":"unlock","result":"succeeded","source":"remote"})
+            }
+            "event.buttonPress" => json!({"occurred":true,"pressedType":"single"}),
+            _ => anyhow::bail!("Add a valid event report"),
+        };
+        apply_observed_payload(m, &mut a, cap, payload.as_object().unwrap())?;
+    } else {
+        anyhow::ensure!(
+            cap.starts_with("state.") || cap.starts_with("data."),
+            "Unknown method"
+        );
+        let request = match cap {
+            "state.videoZoneSetting" | "data.videoZoneAttributes" => json!({"zone":"zone-1"}),
+            "data.videoZoneCreationAttributes" => json!({"purpose":"privacy"}),
+            "state.consumable" | "data.consumableAttributes" => json!({"consumable":"hepaFilter"}),
+            "state.temperatureAlarmSetting" => json!({"alarm":"majorUnderTemperature"}),
+            "data.alarmControlAttributes" => json!({"command":"reset"}),
+            "data.securitySystemCommandAttributes" => json!({"command":"disarm"}),
+            "data.powerAdjustmentCheck" => {
+                json!({"power":1000,"duration":{"_type":"Duration","unit":"sec","value":30}})
+            }
+            _ => json!({}),
+        };
+        let _ = project_state_request(m, &a, cap, request.as_object().unwrap())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn every_advertised_model_operation_is_exercised() {
+    let mut failures = Vec::new();
+    let mut catalog = BTreeMap::<String, BTreeSet<&str>>::new();
+    for m in known_model_ids().iter().copied() {
+        for cap in capabilities(m).unwrap() {
+            if let Err(e) = exercise(m, &cap) {
+                failures.push(format!("{m} {cap} {e}"));
+            }
+            assert!(catalog.entry(cap).or_default().insert(m));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    // Keep this independently testable when Integration is not checked out.
+    let actual = catalog
+        .iter()
+        .map(|(id, models)| {
+            format!(
+                "{} {}",
+                id,
+                models.iter().copied().collect::<Vec<_>>().join(" ")
+            )
+        })
+        .collect::<BTreeSet<_>>();
+    let expected = include_str!("registry.txt")
+        .lines()
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>();
+    let changes = expected.symmetric_difference(&actual).collect::<Vec<_>>();
+    assert!(
+        changes.is_empty(),
+        "Model coverage changed. Review these rows against basic.device: {changes:#?}"
+    );
+}

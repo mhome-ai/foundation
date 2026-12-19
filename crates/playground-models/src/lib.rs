@@ -652,8 +652,21 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         &[
             "state.alarm",
             "state.alarmSetting",
+            alarm_models::THRESHOLD_STATE,
+            "command.temperatureAlarmSetting",
             "command.alarmControl",
             "command.alarmSetting",
+        ],
+    ),
+    (
+        "data.rainDetectionAttributes",
+        &["state.rainDetectionSetting", "command.rainDetectionSetting"],
+    ),
+    (
+        "data.freezeDetectionAttributes",
+        &[
+            "state.freezeDetectionSetting",
+            "command.freezeDetectionSetting",
         ],
     ),
     ("data.alarmControlAttributes", &["command.alarmControl"]),
@@ -1481,6 +1494,14 @@ pub fn project_discovery(
     }
 }
 
+fn requires_selection(cap: &str) -> bool {
+    cap == alarm_models::THRESHOLD_STATE
+        || alarm_models::parameterized_data(cap)
+        || video_zones::parameterized(cap)
+        || robot_models::parameterized(cap)
+        || cap == "data.powerAdjustmentCheck"
+}
+
 pub fn project_capability_data(
     model_id: &str,
     attrs: &Map<String, Value>,
@@ -1488,10 +1509,7 @@ pub fn project_capability_data(
     let mut data = Map::new();
     for capability in capabilities(model_id)? {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
-            || alarm_models::parameterized_data(&capability)
-            || video_zones::parameterized(&capability)
-            || robot_models::parameterized(&capability)
-            || capability == "data.powerAdjustmentCheck"
+            || requires_selection(&capability)
         {
             continue;
         }
@@ -1886,8 +1904,7 @@ pub fn handle_command(
         .filter(|c| c.starts_with("state."))
     {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(cap))
-            || video_zones::parameterized(cap)
-            || robot_models::parameterized(cap)
+            || requires_selection(cap)
             || outcome.events.iter().any(|e| e.capability == *cap)
         {
             continue;
@@ -2790,10 +2807,7 @@ fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()>
     }
     for capability in capabilities(model_id)? {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
-            || alarm_models::parameterized_data(&capability)
-            || video_zones::parameterized(&capability)
-            || robot_models::parameterized(&capability)
-            || capability == "data.powerAdjustmentCheck"
+            || requires_selection(&capability)
         {
             continue;
         }
@@ -4140,6 +4154,8 @@ pub fn project_state_request(
 ) -> Result<Map<String, Value>> {
     if model_id == CAMERA_V1 && video_zones::parameterized(capability) {
         video_zones::read(attrs, capability, request)
+    } else if model_id == DEVICE_ALARM_V1 && capability == alarm_models::THRESHOLD_STATE {
+        alarm_models::threshold(attrs, request)
     } else if alarm_models::parameterized_data(capability) {
         let command = request
             .get("command")

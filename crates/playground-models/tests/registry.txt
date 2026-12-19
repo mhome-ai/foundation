@@ -1,0 +1,302 @@
+command.addWebrtcCandidates playground.camera.media.v1
+command.alarmControl playground.alarm.device.v1
+command.alarmSetting playground.alarm.device.v1
+command.broadcastAudio playground.speaker.media-broadcast.v1
+command.cancelMessage playground.media.television.v1
+command.cancelPowerAdjustment playground.energy.manager.v1
+command.capturePrivacy playground.camera.controls.v1 playground.camera.media.v1
+command.captureSnapshots playground.camera.media.v1
+command.chimeControl playground.chime.doorbell.v1
+command.chimeSetting playground.chime.doorbell.v1
+command.closeWebrtcSession playground.camera.media.v1
+command.contactSensorSetting playground.sensor.contact.v1
+command.controlMediaChannel playground.media.channel-remote.v1 playground.media.television.v1
+command.controlMediaPlayback playground.media.television.v1 playground.speaker.media-broadcast.v1
+command.cooktopControl playground.kitchen.cooktop.v1
+command.cooktopSetting playground.kitchen.cooktop.v1
+command.coverControl playground.cover.garage-door.v1 playground.cover.shade.v1
+command.createPtzPreset playground.camera.controls.v1
+command.createVideoZone playground.camera.controls.v1
+command.dishwasherControl playground.kitchen.dishwasher.v1
+command.dishwasherSetting playground.kitchen.dishwasher.v1
+command.dispensePetFood playground.pet.feeder.v1
+command.displayMessage playground.media.television.v1
+command.doorLock playground.lock.configurable.v1 playground.lock.deadbolt.v1
+command.doorLockSetting playground.lock.configurable.v1
+command.enterStandby playground.media.television.v1
+command.evChargerControl playground.energy.ev-charger.v1
+command.evChargerSetting playground.energy.ev-charger.v1
+command.freezeDetectionSetting playground.sensor.station.v1
+command.getWebrtcCandidates playground.camera.media.v1
+command.hideMediaApplication playground.media.television.v1
+command.humidistatSetting playground.humidistat.v1
+command.identify playground.control.panel.v1
+command.imageSetting playground.camera.controls.v1 playground.camera.media.v1
+command.launchMediaApplication playground.media.television.v1
+command.laundryControl playground.laundry.dryer.v1 playground.laundry.washer-dryer.v1 playground.laundry.washer.v1
+command.laundrySetting playground.laundry.dryer.v1 playground.laundry.washer-dryer.v1 playground.laundry.washer.v1
+command.learnIrRfBlasterCommand playground.remote.blaster.v1
+command.lightOnOff playground.light.rgb-dimmer.v1
+command.localRecordingSetting playground.camera.controls.v1
+command.microphoneSetting playground.camera.controls.v1 playground.camera.media.v1
+command.microwaveControl playground.kitchen.microwave.v1
+command.microwaveSetting playground.kitchen.microwave.v1
+command.navigateMediaTarget playground.media.television.v1
+command.occupancySetting playground.sensor.motion.v1 playground.sensor.presence.v1
+command.openWebrtcSession playground.camera.media.v1
+command.ovenControl playground.kitchen.oven.v1
+command.ovenSetting playground.kitchen.oven.v1
+command.playMedia playground.media.television.v1 playground.speaker.media-broadcast.v1
+command.playStream playground.speaker.media-broadcast.v1
+command.powerOnOff playground.fan.air-purifier.v1 playground.plug.energy.v1
+command.prepareWebrtcSession playground.camera.media.v1
+command.pressMediaKey playground.media.television.v1
+command.ptzControl playground.camera.controls.v1
+command.pumpSetting playground.water.pump.v1
+command.rainDetectionSetting playground.sensor.station.v1
+command.refrigeratorSetting playground.kitchen.refrigerator.v1
+command.removeIrRfBlasterCommand playground.remote.blaster.v1
+command.removePtzPreset playground.camera.controls.v1
+command.removeVideoZone playground.camera.controls.v1
+command.replacePtzPreset playground.camera.controls.v1
+command.requestPowerAdjustment playground.energy.manager.v1
+command.resetConsumable playground.vacuum.cleaner.v1
+command.securitySystemControl playground.security.system.v1
+command.seekMediaPlayback playground.media.television.v1
+command.selectAudioOutput playground.media.television.v1
+command.selectLightPreset playground.light.rgb-dimmer.v1
+command.selectMediaInput playground.media.television.v1
+command.sendIrRfBlasterCommand playground.remote.blaster.v1
+command.setAudioMute playground.speaker.media-broadcast.v1
+command.setAudioVolume playground.speaker.media-broadcast.v1
+command.setCarbonMonoxideDetectorMute playground.alarm.smoke-co.v1
+command.setControlLock playground.control.panel.v1
+command.setEnergyPreference playground.energy.manager.v1
+command.setFan playground.fan.air-purifier.v1 playground.thermostat.fan.v1
+command.setLightBrightness playground.light.rgb-dimmer.v1
+command.setLightColor playground.light.rgb-dimmer.v1
+command.setLightColorTemperature playground.light.rgb-dimmer.v1
+command.setLightEffect playground.light.rgb-dimmer.v1
+command.setLightSetting playground.light.rgb-dimmer.v1
+command.setLightStartupSetting playground.light.rgb-dimmer.v1
+command.setPowerStartupSetting playground.plug.energy.v1
+command.setSmokeDetectorMute playground.alarm.smoke-co.v1
+command.setSmokeDetectorSensitivity playground.alarm.smoke-co.v1
+command.setThermostatMode playground.thermostat.fan.v1
+command.setThermostatTemperature playground.thermostat.fan.v1
+command.setValve playground.water.valve.v1
+command.setVideoViewport playground.camera.controls.v1 playground.camera.media.v1
+command.setVideoZoneDetection playground.camera.controls.v1
+command.sirenControl playground.alarm.siren.v1
+command.sirenSetting playground.alarm.siren.v1
+command.startAudioRecording playground.camera.media.v1
+command.statusLightSetting playground.camera.controls.v1
+command.stopAudioRecording playground.camera.media.v1
+command.stopMediaApplication playground.media.television.v1
+command.temperatureAlarmSetting playground.alarm.device.v1
+command.testCarbonMonoxideDetector playground.alarm.smoke-co.v1
+command.testSmokeDetector playground.alarm.smoke-co.v1
+command.thermostatSetting playground.thermostat.fan.v1
+command.updateVideoZone playground.camera.controls.v1
+command.vacuumCleanAreas playground.vacuum.cleaner.v1
+command.vacuumControl playground.vacuum.cleaner.v1
+command.vacuumSetting playground.vacuum.cleaner.v1
+command.vacuumSkipArea playground.vacuum.cleaner.v1
+command.valveSetting playground.water.valve.v1
+command.wake playground.media.television.v1
+command.waterDetectionSetting playground.sensor.leak.v1
+command.waterHeaterControl playground.water.heater.v1
+command.waterHeaterSetting playground.water.heater.v1
+data.airCompositionSensorAttributes playground.fan.air-purifier.v1 playground.sensor.air-monitor.v1
+data.airQualitySensorAttributes playground.fan.air-purifier.v1 playground.sensor.air-monitor.v1
+data.alarmAttributes playground.alarm.device.v1
+data.alarmControlAttributes playground.alarm.device.v1
+data.audioDetectionAttributes playground.camera.controls.v1
+data.audioOutputAttributes playground.media.television.v1
+data.batteryAttributes playground.alarm.smoke-co.v1 playground.button.scene.v1 playground.lock.configurable.v1 playground.lock.deadbolt.v1 playground.sensor.air-monitor.v1 playground.sensor.contact.v1 playground.sensor.illuminance.v1 playground.sensor.leak.v1 playground.sensor.motion.v1 playground.sensor.presence.v1
+data.buttonAttributes playground.button.scene.v1
+data.buttonPositionAttributes playground.control.panel.v1
+data.capturePrivacyAttributes playground.camera.controls.v1 playground.camera.media.v1
+data.carbonMonoxideDetectorAttributes playground.alarm.smoke-co.v1
+data.chimeAttributes playground.chime.doorbell.v1
+data.consumableAttributes playground.vacuum.cleaner.v1
+data.consumables playground.vacuum.cleaner.v1
+data.contactSensorAttributes playground.sensor.contact.v1
+data.controlLockAttributes playground.control.panel.v1
+data.cooktopAttributes playground.kitchen.cooktop.v1
+data.coverAttributes playground.cover.garage-door.v1 playground.cover.shade.v1
+data.dishwasherAttributes playground.kitchen.dishwasher.v1
+data.doorLockAttributes playground.lock.configurable.v1 playground.lock.deadbolt.v1
+data.electricityCarbonIntensityAttributes playground.energy.tariff.v1
+data.electricityPriceAttributes playground.energy.tariff.v1
+data.energyAttributes playground.light.rgb-dimmer.v1 playground.plug.energy.v1
+data.energyPreferenceAttributes playground.energy.manager.v1
+data.evChargerAttributes playground.energy.ev-charger.v1
+data.fanAttributes playground.fan.air-purifier.v1 playground.thermostat.fan.v1
+data.freezeDetectionAttributes playground.sensor.station.v1
+data.humidistatAttributes playground.humidistat.v1
+data.imageSettingAttributes playground.camera.controls.v1 playground.camera.media.v1
+data.irRfBlasterAttributes playground.remote.blaster.v1
+data.irRfBlasterCommands playground.remote.blaster.v1
+data.laundryAttributes playground.laundry.dryer.v1 playground.laundry.washer-dryer.v1 playground.laundry.washer.v1
+data.lightBrightnessAttributes playground.light.rgb-dimmer.v1
+data.lightColorAttributes playground.light.rgb-dimmer.v1
+data.lightColorTemperatureAttributes playground.light.rgb-dimmer.v1
+data.lightEffectAttributes playground.light.rgb-dimmer.v1
+data.lightPresetAttributes playground.light.rgb-dimmer.v1
+data.lightSettingAttributes playground.light.rgb-dimmer.v1
+data.lightStartupAttributes playground.light.rgb-dimmer.v1
+data.localRecordingAttributes playground.camera.controls.v1
+data.mediaApplicationAttributes playground.media.application-observer.v1 playground.media.television.v1
+data.mediaAttributes playground.media.television.v1 playground.speaker.media-broadcast.v1
+data.mediaBrowse playground.speaker.media-broadcast.v1
+data.mediaChannelAttributes playground.media.channel-remote.v1 playground.media.television.v1
+data.mediaInputAttributes playground.media.television.v1
+data.mediaNavigationAttributes playground.media.television.v1
+data.mediaRemoteAttributes playground.media.television.v1
+data.messageAttributes playground.media.television.v1
+data.meterInfo playground.energy.tariff.v1
+data.microphoneAttributes playground.camera.controls.v1 playground.camera.media.v1
+data.microwaveAttributes playground.kitchen.microwave.v1
+data.objectDetectionAttributes playground.camera.controls.v1
+data.occupancyAttributes playground.sensor.motion.v1 playground.sensor.presence.v1
+data.ovenAttributes playground.kitchen.oven.v1
+data.petFeederAttributes playground.pet.feeder.v1
+data.powerAdjustmentAttributes playground.energy.manager.v1
+data.powerAdjustmentCheck playground.energy.manager.v1
+data.powerAttributes playground.light.rgb-dimmer.v1 playground.plug.energy.v1
+data.powerStartupAttributes playground.plug.energy.v1
+data.ptzAttributes playground.camera.controls.v1
+data.pumpAttributes playground.water.pump.v1
+data.rainDetectionAttributes playground.sensor.station.v1
+data.refrigeratorAttributes playground.kitchen.refrigerator.v1
+data.rtspSource playground.camera.media.v1
+data.securitySystemAttributes playground.security.system.v1
+data.securitySystemCommandAttributes playground.security.system.v1
+data.sirenAttributes playground.alarm.siren.v1
+data.smokeDetectorAttributes playground.alarm.smoke-co.v1
+data.statusLightAttributes playground.camera.controls.v1
+data.thermostatAttributes playground.thermostat.fan.v1
+data.vacuumAreas playground.vacuum.cleaner.v1
+data.vacuumAttributes playground.vacuum.cleaner.v1
+data.vacuumMap playground.vacuum.cleaner.v1
+data.valveAttributes playground.water.valve.v1
+data.videoSources playground.camera.media.v1
+data.videoViewportAttributes playground.camera.controls.v1 playground.camera.media.v1
+data.videoZoneAttributes playground.camera.controls.v1
+data.videoZoneCreationAttributes playground.camera.controls.v1
+data.videoZones playground.camera.controls.v1
+data.waterDetectionAttributes playground.sensor.leak.v1
+data.waterHeaterAttributes playground.water.heater.v1
+data.waterTankAttributes playground.water.tank.v1
+data.webrtcAttributes playground.camera.media.v1
+event.audioDetection playground.camera.controls.v1
+event.buttonPress playground.button.scene.v1
+event.chime playground.chime.doorbell.v1
+event.doorLockAlarm playground.lock.configurable.v1
+event.doorLockOperation playground.lock.configurable.v1
+event.videoZoneDetection playground.camera.controls.v1
+state.airCompositionSensor playground.fan.air-purifier.v1 playground.sensor.air-monitor.v1
+state.airQualitySensor playground.fan.air-purifier.v1 playground.sensor.air-monitor.v1
+state.alarm playground.alarm.device.v1
+state.alarmSetting playground.alarm.device.v1
+state.audioMute playground.speaker.media-broadcast.v1
+state.audioOutput playground.media.television.v1
+state.audioRecording playground.camera.media.v1
+state.audioVolume playground.speaker.media-broadcast.v1
+state.battery playground.alarm.smoke-co.v1 playground.button.scene.v1 playground.lock.configurable.v1 playground.lock.deadbolt.v1 playground.sensor.air-monitor.v1 playground.sensor.contact.v1 playground.sensor.illuminance.v1 playground.sensor.leak.v1 playground.sensor.motion.v1 playground.sensor.presence.v1
+state.buttonPosition playground.control.panel.v1
+state.capturePrivacy playground.camera.controls.v1 playground.camera.media.v1
+state.carbonMonoxideDetector playground.alarm.smoke-co.v1
+state.chime playground.chime.doorbell.v1
+state.chimeSetting playground.chime.doorbell.v1
+state.consumable playground.vacuum.cleaner.v1
+state.contactSensor playground.cover.garage-door.v1 playground.sensor.contact.v1
+state.contactSensorSetting playground.sensor.contact.v1
+state.controlLock playground.control.panel.v1
+state.cooktop playground.kitchen.cooktop.v1
+state.cooktopSetting playground.kitchen.cooktop.v1
+state.cover playground.cover.garage-door.v1 playground.cover.shade.v1
+state.dishwasher playground.kitchen.dishwasher.v1
+state.dishwasherSetting playground.kitchen.dishwasher.v1
+state.doorLock playground.lock.configurable.v1 playground.lock.deadbolt.v1
+state.doorLockSetting playground.lock.configurable.v1 playground.lock.deadbolt.v1
+state.electricityCarbonIntensity playground.energy.tariff.v1
+state.electricityPrice playground.energy.tariff.v1
+state.energy playground.light.rgb-dimmer.v1 playground.plug.energy.v1
+state.energyPlan playground.energy.manager.v1
+state.energyPreference playground.energy.manager.v1
+state.evCharger playground.energy.ev-charger.v1
+state.evChargerSetting playground.energy.ev-charger.v1
+state.fan playground.fan.air-purifier.v1 playground.thermostat.fan.v1
+state.flow playground.sensor.station.v1
+state.freeze playground.sensor.station.v1
+state.freezeDetectionSetting playground.sensor.station.v1
+state.humidistat playground.humidistat.v1
+state.humidistatSetting playground.humidistat.v1
+state.humidity playground.humidistat.v1 playground.sensor.air-monitor.v1
+state.illuminance playground.sensor.illuminance.v1
+state.imageSetting playground.camera.controls.v1 playground.camera.media.v1
+state.irRfBlasterLearning playground.remote.blaster.v1
+state.laundry playground.laundry.dryer.v1 playground.laundry.washer-dryer.v1 playground.laundry.washer.v1
+state.laundrySetting playground.laundry.dryer.v1 playground.laundry.washer-dryer.v1 playground.laundry.washer.v1
+state.lightBrightness playground.light.rgb-dimmer.v1
+state.lightColor playground.light.rgb-dimmer.v1
+state.lightColorTemperature playground.light.rgb-dimmer.v1
+state.lightEffect playground.light.rgb-dimmer.v1
+state.lightOnOff playground.light.rgb-dimmer.v1
+state.lightPreset playground.light.rgb-dimmer.v1
+state.lightSetting playground.light.rgb-dimmer.v1
+state.lightStartupSetting playground.light.rgb-dimmer.v1
+state.localRecordingSetting playground.camera.controls.v1
+state.mediaApplication playground.media.application-observer.v1 playground.media.television.v1
+state.mediaChannel playground.media.television.v1
+state.mediaInput playground.media.television.v1
+state.mediaNavigation playground.media.television.v1
+state.mediaPlayback playground.media.television.v1 playground.speaker.media-broadcast.v1
+state.mediaTrack playground.speaker.media-broadcast.v1
+state.microphoneSetting playground.camera.controls.v1 playground.camera.media.v1
+state.microwave playground.kitchen.microwave.v1
+state.microwaveSetting playground.kitchen.microwave.v1
+state.motion playground.sensor.motion.v1
+state.objectDetection playground.camera.controls.v1
+state.occupancySetting playground.sensor.motion.v1 playground.sensor.presence.v1
+state.oven playground.kitchen.oven.v1
+state.ovenSetting playground.kitchen.oven.v1
+state.petFeeder playground.pet.feeder.v1
+state.power playground.light.rgb-dimmer.v1 playground.plug.energy.v1
+state.powerAdjustment playground.energy.manager.v1
+state.powerOnOff playground.fan.air-purifier.v1 playground.plug.energy.v1
+state.powerStartupSetting playground.plug.energy.v1
+state.presence playground.sensor.presence.v1
+state.pressure playground.sensor.station.v1
+state.pump playground.water.pump.v1
+state.pumpSetting playground.water.pump.v1
+state.rainDetectionSetting playground.sensor.station.v1
+state.refrigerator playground.kitchen.refrigerator.v1
+state.refrigeratorSetting playground.kitchen.refrigerator.v1
+state.securitySystem playground.security.system.v1
+state.siren playground.alarm.siren.v1
+state.sirenSetting playground.alarm.siren.v1
+state.smokeDetector playground.alarm.smoke-co.v1
+state.smokeDetectorSetting playground.alarm.smoke-co.v1
+state.soilMoisture playground.sensor.station.v1
+state.statusLightSetting playground.camera.controls.v1
+state.tamper playground.alarm.smoke-co.v1 playground.sensor.contact.v1 playground.sensor.leak.v1 playground.sensor.motion.v1
+state.temperature playground.sensor.air-monitor.v1
+state.temperatureAlarmSetting playground.alarm.device.v1
+state.thermostat playground.thermostat.fan.v1
+state.thermostatSetting playground.thermostat.fan.v1
+state.vacuum playground.vacuum.cleaner.v1
+state.vacuumAreaProgress playground.vacuum.cleaner.v1
+state.vacuumPose playground.vacuum.cleaner.v1
+state.vacuumSetting playground.vacuum.cleaner.v1
+state.valve playground.water.valve.v1
+state.valveSetting playground.water.valve.v1
+state.videoViewport playground.camera.controls.v1 playground.camera.media.v1
+state.videoZoneSetting playground.camera.controls.v1
+state.water playground.sensor.leak.v1
+state.waterDetectionSetting playground.sensor.leak.v1
+state.waterHeater playground.water.heater.v1
+state.waterHeaterSetting playground.water.heater.v1
+state.waterTank playground.water.tank.v1

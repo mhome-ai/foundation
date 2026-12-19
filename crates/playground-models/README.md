@@ -59,3 +59,15 @@ values are omitted from static `capabilityData`, rather than inventing a URL,
 session, recording state or artifact. The media model exposes software privacy,
 mirror/flip, viewport and microphone controls; it does not claim mechanical PTZ,
 night vision or two-way audio.
+
+The Sensor Station exposes independent rain and freeze sensitivity levels.
+The Alarm Device reads and writes separate high and low temperature thresholds.
+Select one alarm for reads, observations and subscriptions. A threshold change
+does not simulate an alarm. Completion and stop reports expire stale active
+programs, phases and estimates while retaining explicit final measurements.
+
+The capabilities test checks every model against the reviewed rows in
+`tests/registry.txt`. Keep one sorted row per capability, with all supporting
+model IDs in lexical order. Exercise every deterministic command with a valid
+request, supply required read selectors and inject valid events. Media runtime
+operations are exercised separately by the Harness media fixture.

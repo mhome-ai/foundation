@@ -248,13 +248,24 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
         out.keys().eq(expected[group].as_object().unwrap().keys()),
         "Incomplete or unknown appliance feedback fields"
     );
-    if matches!(m, OVEN_V1 | MICROWAVE_V1 | COOKTOP_V1) {
-        let fields = a["metadata"]["supportedStates"]
+    // Cabinet temperature and dishwasher cycle state are unconditional readings.
+    let meta = &a["metadata"];
+    if m == PET_FEEDER_V1 {
+        out.retain(|key, _| match key.as_str() {
+            "foodLevel" => meta["canGetFoodLevel"] == true,
+            "feedingState" => meta["canGetFeedingState"] == true,
+            _ => false,
+        });
+    } else if cap != "state.refrigerator" {
+        let fields = meta["supportedStates"]
             .as_array()
             .ok_or_else(|| anyhow!("Missing supported readings"))?;
-        out.retain(|key, _| fields.iter().any(|field| field == key.as_str()));
-        ensure!(!out.is_empty(), "No supported cooking readings");
+        out.retain(|key, _| {
+            (cap == "state.dishwasher" && key == "state")
+                || fields.iter().any(|field| field == key.as_str())
+        });
     }
+    ensure!(!out.is_empty(), "No supported appliance readings");
     validate_feedback(&a["metadata"], &out)?;
     Ok(out)
 }
@@ -280,11 +291,38 @@ fn catalog(meta: &Value, key: &str, value: &Value) -> Result<()> {
     );
     Ok(())
 }
+fn check_cook_time(meta: &Value, value: &Value) -> Result<()> {
+    let seconds = duration_seconds(Some(value)).ok_or_else(|| anyhow!("Invalid cooking time"))?;
+    let min = duration_seconds(meta.get("minCookTime"))
+        .ok_or_else(|| anyhow!("Missing minimum cook time"))?;
+    let max = duration_seconds(meta.get("maxCookTime"))
+        .ok_or_else(|| anyhow!("Missing maximum cook time"))?;
+    ensure!(
+        value["_type"] == "Duration" && seconds > 0. && (min..=max).contains(&seconds),
+        "Cooking time is outside range"
+    );
+    Ok(())
+}
+
+fn check_start_argument(requirement: &Value, supplied: bool) -> Result<()> {
+    ensure!(
+        match requirement.as_str() {
+            Some("required") => supplied,
+            Some("unsupported") => !supplied,
+            Some("optional") => true,
+            _ => false,
+        },
+        "Invalid cooking start arguments"
+    );
+    Ok(())
+}
+
 fn setting(meta: &Value, current: &Value, key: &str, value: &Value) -> Result<()> {
     ensure!(
         current.get(key).is_some(),
         "Unsupported appliance setting: {key}"
     );
+    catalog(meta, "supportedSettings", &json!(key))?;
     match key {
         "mode" => catalog(meta, "selectableModes", value),
         "program" => catalog(meta, "selectablePrograms", value),
@@ -301,16 +339,7 @@ fn setting(meta: &Value, current: &Value, key: &str, value: &Value) -> Result<()
             );
             Ok(())
         }
-        "cookTime" => {
-            let seconds = duration_seconds(Some(value))
-                .filter(|n| n.is_finite())
-                .ok_or_else(|| anyhow!("Invalid cooking time"))?;
-            ensure!(
-                (1.0..=86400.0).contains(&seconds),
-                "Cooking time is outside range"
-            );
-            Ok(())
-        }
+        "cookTime" => check_cook_time(meta, value),
         _ => bail!("Unsupported appliance setting"),
     }
 }
@@ -435,22 +464,8 @@ pub fn command(
             "Unsupported start parameters"
         );
         if action == "start" {
-            // The previous task's progress and remaining time do not describe the new task.
-            if let Some(reading) = next.get_mut("reading").and_then(Value::as_object_mut) {
-                for field in [
-                    "phase",
-                    "activeProgram",
-                    "remainingTime",
-                    "expectedFinishAt",
-                ] {
-                    if reading.contains_key(field) {
-                        reading.insert(field.into(), Value::Null);
-                    }
-                }
-                if reading.contains_key("progress") {
-                    reading.insert("progress".into(), json!(0));
-                }
-            }
+            clear_task(next.get_mut("reading").unwrap());
+            next.get_mut("reading").unwrap()["progress"] = json!(0);
             if m == DISHWASHER_V1 {
                 // Direct start and preselection have different choice domains.
                 let program = r.get("program").unwrap_or(&a["settings"]["program"]);
@@ -458,19 +473,27 @@ pub fn command(
                 next.get_mut("reading").unwrap()["activeProgram"] = program.clone();
                 next.get_mut("reading").unwrap()["errors"] = json!([]);
             } else {
-                for (k, v) in r.iter().filter(|(k, _)| k.as_str() != "command") {
-                    setting(meta, &a["settings"], k, v)?;
-                    next.get_mut("settings").unwrap()[k] = v.clone();
+                check_start_argument(&meta["startModeRequirement"], r.contains_key("mode"))?;
+                check_start_argument(
+                    &meta["startCookTimeRequirement"],
+                    r.contains_key("cookTime"),
+                )?;
+                // A directly startable mode need not be selectable or reportable.
+                if let Some(mode) = r.get("mode") {
+                    catalog(meta, "startableModes", mode)?;
+                    if meta["reportableModes"]
+                        .as_array()
+                        .is_some_and(|modes| modes.contains(mode))
+                    {
+                        next.get_mut("settings").unwrap()["mode"] = mode.clone();
+                    }
                 }
-                let time = next["settings"]["cookTime"].clone();
+                let time = r.get("cookTime").unwrap_or(&a["settings"]["cookTime"]);
+                check_cook_time(meta, time)?;
+                next.get_mut("settings").unwrap()["cookTime"] = time.clone();
                 let task = next.get_mut("reading").unwrap();
                 task["elapsedTime"] = duration(0.);
-                task["remainingTime"] = time;
-                catalog(
-                    meta,
-                    "startableModes",
-                    &next.get_mut("settings").unwrap()["mode"],
-                )?;
+                task["remainingTime"] = time.clone();
             }
         }
         let state = match action.as_str() {
@@ -491,14 +514,7 @@ pub fn command(
             _ => "stopped",
         };
         if matches!(m, DISHWASHER_V1 | OVEN_V1 | MICROWAVE_V1) && state == "stopped" {
-            for key in [
-                "phase",
-                "activeProgram",
-                "expectedFinishAt",
-                "remainingTime",
-            ] {
-                next.get_mut("reading").unwrap()[key] = Value::Null;
-            }
+            clear_task(next.get_mut("reading").unwrap());
         }
         next.get_mut("reading").unwrap()["state"] = json!(state);
         format!("state.{t}")
@@ -515,16 +531,31 @@ pub fn command(
     Ok(out)
 }
 
-// Partial reports within a cycle preserve observations. A new cycle cannot
-// inherit the previous program, phase, progress or timestamps. Faults are live.
-pub(super) fn starts_cycle(previous: &Value, update: &Map<String, Value>) -> bool {
+fn clear_task(reading: &mut Value) {
+    for key in [
+        "activeProgram",
+        "phase",
+        "remainingTime",
+        "expectedFinishAt",
+    ] {
+        reading[key] = Value::Null;
+    }
+}
+
+pub(super) fn terminal(state: Option<&Value>) -> bool {
     matches!(
-        previous.as_str(),
+        state.and_then(Value::as_str),
         Some("idle" | "stopped" | "completed" | "failed")
-    ) && matches!(
-        update.get("state").and_then(Value::as_str),
-        Some("running" | "paused")
     )
+}
+
+// Pauses and live faults belong to the same task.
+pub(super) fn starts_cycle(previous: Option<&Value>, update: &Map<String, Value>) -> bool {
+    terminal(previous)
+        && matches!(
+            update.get("state").and_then(Value::as_str),
+            Some("running" | "paused")
+        )
 }
 
 pub fn observe(
@@ -539,28 +570,17 @@ pub fn observe(
         "Invalid appliance observation fields"
     );
     let mut next = a.clone();
-    if matches!(cap, "state.oven" | "state.microwave")
-        && matches!(
-            r.get("state").and_then(Value::as_str),
-            Some("idle" | "stopped" | "completed" | "failed")
-        )
-    {
-        next.get_mut("reading").unwrap()["activeProgram"] = Value::Null;
-    }
-    if matches!(cap, "state.dishwasher" | "state.oven" | "state.microwave")
-        && starts_cycle(&old["state"], r)
-    {
-        if old.contains_key("elapsedTime") {
-            next.get_mut("reading").unwrap()["elapsedTime"] = Value::Null;
+    if matches!(cap, "state.dishwasher" | "state.oven" | "state.microwave") {
+        let starting = starts_cycle(old.get("state"), r);
+        let reading = next.get_mut("reading").unwrap();
+        if starting || terminal(r.get("state")) {
+            clear_task(reading);
         }
-        for field in [
-            "activeProgram",
-            "phase",
-            "progress",
-            "remainingTime",
-            "expectedFinishAt",
-        ] {
-            next.get_mut("reading").unwrap()[field] = Value::Null;
+        if starting {
+            reading["progress"] = Value::Null;
+            if old.contains_key("elapsedTime") {
+                reading["elapsedTime"] = Value::Null;
+            }
         }
     }
     for (k, v) in r {

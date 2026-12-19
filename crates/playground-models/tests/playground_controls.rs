@@ -1189,3 +1189,279 @@ fn cooking_only_exposes_declared_readings_and_limits_extensions() {
     observe_state(m, &mut a, "state.microwave", json!({"state":"completed"}));
     assert!(read(m, &a, "state.microwave")["activeProgram"].is_null());
 }
+
+#[test]
+fn observed_stop_and_command_stop_expire_the_same_cycle_fields() {
+    for (m, topic, program, phase) in [
+        (WASHER_V1, "laundry", "Cottons", "washing"),
+        (DRYER_V1, "laundry", "Cottons", "drying"),
+        (WASHER_DRYER_V1, "laundry", "Cottons", "washing"),
+        (DISHWASHER_V1, "dishwasher", "eco", "washing"),
+        (OVEN_V1, "oven", "pizza", "cooking"),
+        (MICROWAVE_V1, "microwave", "popcorn", "cooking"),
+    ] {
+        let cap = &format!("state.{topic}");
+        let mut a = default_attributes(m).unwrap();
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"state":"running","activeProgram":program,"phase":phase,"remainingTime":{"_type":"Duration","unit":"sec","value":54},"progress":43,"expectedFinishAt":{"_type":"Timestamp","value":1800000000000_u64},"errors":["cannotComplete"]}),
+        );
+        let mut stopped = a.clone();
+        write(
+            m,
+            &mut stopped,
+            &format!("command.{topic}Control"),
+            json!({"command":"stop"}),
+        );
+        for end in ["stopped", "idle", "completed", "failed"] {
+            let mut next = a.clone();
+            observe_state(m, &mut next, cap, json!({"state":end}));
+            let state = read(m, &next, cap);
+            for field in [
+                "activeProgram",
+                "phase",
+                "remainingTime",
+                "expectedFinishAt",
+            ] {
+                assert!(state[field].is_null(), "{m} {end} {field}");
+            }
+            assert_eq!(state["progress"], 43);
+            assert_eq!(state["errors"], json!(["cannotComplete"]));
+            if end == "stopped" {
+                assert_eq!(state, read(m, &stopped, cap));
+            }
+        }
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"state":"completed","progress":100,"remainingTime":{"_type":"Duration","unit":"sec","value":0}}),
+        );
+        assert_eq!(read(m, &a, cap)["remainingTime"]["value"], 0);
+    }
+}
+
+#[test]
+fn temperature_only_reports_without_a_task_state_are_writable() {
+    for t in ["oven", "microwave"] {
+        let m = &format!("playground.kitchen.{t}.v1");
+        let mut a = default_attributes(m).unwrap();
+        a.get_mut("metadata").unwrap()["supportedStates"] = json!(["temperature", "mode"]);
+        let cap = &format!("state.{t}");
+        let v = json!({"temperature":{"_type":"Temperature","value":23,"unit":"C"}});
+        observe_state(m, &mut a, cap, v.clone());
+        assert_eq!(read(m, &a, cap), v);
+    }
+}
+
+#[test]
+fn cooking_commands_respect_declared_arguments_and_independent_start_modes() {
+    let sec = |value| json!({"_type":"Duration","unit":"sec","value":value});
+    for (t, mode, other) in [("oven", "bake", "grill"), ("microwave", "heat", "defrost")] {
+        let m = &format!("playground.kitchen.{t}.v1");
+        let mut a = default_attributes(m).unwrap();
+        let setting = &format!("command.{t}Setting");
+        let control = &format!("command.{t}Control");
+        let meta = a.get_mut("metadata").unwrap();
+        meta["minCookTime"] = sec(15);
+        meta["maxCookTime"] = sec(75);
+        meta["selectableModes"] = json!([mode]);
+        meta["startableModes"] = json!([other]);
+        meta["startModeRequirement"] = json!("required");
+        meta["startCookTimeRequirement"] = json!("required");
+        for n in [14, 76] {
+            reject(m, &mut a, setting, json!({"cookTime":sec(n)}));
+            reject(
+                m,
+                &mut a,
+                control,
+                json!({"command":"start","mode":other,"cookTime":sec(n)}),
+            );
+        }
+        reject(m, &mut a, setting, json!({"mode":other}));
+        reject(
+            m,
+            &mut a,
+            control,
+            json!({"command":"start","mode":mode,"cookTime":sec(60)}),
+        );
+        reject(
+            m,
+            &mut a,
+            control,
+            json!({"command":"start","cookTime":sec(60)}),
+        );
+        reject(m, &mut a, control, json!({"command":"start","mode":other}));
+        write(m, &mut a, setting, json!({"cookTime":sec(15)}));
+        write(
+            m,
+            &mut a,
+            control,
+            json!({"command":"start","mode":other,"cookTime":sec(75)}),
+        );
+        assert_eq!(read(m, &a, &format!("state.{t}"))["remainingTime"], sec(75));
+        let mut a = default_attributes(m).unwrap();
+        let meta = a.get_mut("metadata").unwrap();
+        meta["supportedSettings"] = json!(["mode"]);
+        meta["startModeRequirement"] = json!("unsupported");
+        meta["startCookTimeRequirement"] = json!("unsupported");
+        reject(m, &mut a, setting, json!({"mode":other,"cookTime":sec(70)}));
+        reject(m, &mut a, control, json!({"command":"start","mode":other}));
+        reject(
+            m,
+            &mut a,
+            control,
+            json!({"command":"start","cookTime":sec(70)}),
+        );
+        write(m, &mut a, control, json!({"command":"start"}));
+    }
+}
+
+#[test]
+fn appliance_projection_and_observations_obey_readable_fields() {
+    for (m, cap, fields, expected, unsupported) in [
+        (
+            DISHWASHER_V1,
+            "state.dishwasher",
+            json!(["program"]),
+            json!({"state":"idle"}),
+            json!({"progress":54}),
+        ),
+        (
+            REFRIGERATOR_V1,
+            "state.refrigeratorSetting",
+            json!(["mode"]),
+            json!({"mode":"auto"}),
+            json!({"rapidCooling":"enabled"}),
+        ),
+        (
+            PET_FEEDER_V1,
+            "state.petFeeder",
+            Value::Null,
+            json!({"feedingState":"idle"}),
+            json!({"foodLevel":"low"}),
+        ),
+    ] {
+        let mut a = default_attributes(m).unwrap();
+        let meta = a.get_mut("metadata").unwrap();
+        if fields.is_null() {
+            meta["canGetFoodLevel"] = json!(false)
+        } else {
+            meta["supportedStates"] = fields
+        }
+        assert_eq!(read(m, &a, cap), expected);
+        let old = a.clone();
+        assert!(apply_observed_payload(m, &mut a, cap, unsupported.as_object().unwrap()).is_err());
+        assert_eq!(old, a);
+    }
+}
+
+#[test]
+fn rain_and_freeze_sensitivities_are_independent_across_all_paths() {
+    let m = SENSOR_STATION_V1;
+    let mut a = default_attributes(m).unwrap();
+    for (name, level) in [("rain", 1), ("freeze", 3)] {
+        let data = format!("data.{name}DetectionAttributes");
+        let cap = format!("state.{name}DetectionSetting");
+        let command = format!("command.{name}DetectionSetting");
+        let facts = read(m, &a, &data);
+        for id in [&cap, &command] {
+            assert!(exposes_capability(m, id));
+            assert_eq!(json!(project_discovery(m, &a, id, "$f1").unwrap()), facts);
+        }
+        assert_eq!(facts["reportableSensitivities"], json!([1, 2, 3]));
+        assert_eq!(facts["selectableSensitivities"], json!([1, 2, 3]));
+        assert_eq!(
+            read(m, &a, &cap)["sensitivity"],
+            facts["defaultSensitivity"]
+        );
+        let event = write(m, &mut a, &command, json!({"sensitivity":level}));
+        assert_eq!(event.events.len(), 1);
+        assert_eq!(event.events[0].capability, cap);
+        for input in [
+            json!({}),
+            json!({"sensitivity":4}),
+            json!({"sensitivity":1.5}),
+            json!({"sensitivity":2,"extra":1}),
+        ] {
+            reject(m, &mut a, &command, input.clone());
+            let before = a.clone();
+            assert!(apply_observed_payload(m, &mut a, &cap, &fields(input)).is_err());
+            assert_eq!(a, before);
+        }
+    }
+    assert_eq!(read(m, &a, "state.rainDetectionSetting")["sensitivity"], 1);
+    assert_eq!(
+        read(m, &a, "state.freezeDetectionSetting")["sensitivity"],
+        3
+    );
+    observe_state(
+        m,
+        &mut a,
+        "state.freezeDetectionSetting",
+        json!({"sensitivity":2}),
+    );
+    assert_eq!(read(m, &a, "state.rainDetectionSetting")["sensitivity"], 1);
+    assert_eq!(read(m, &a, "state.freeze")["state"], "notDetected");
+}
+
+#[test]
+fn temperature_thresholds_are_selected_by_alarm_and_never_change_alarm_feedback() {
+    let m = DEVICE_ALARM_V1;
+    let mut a = default_attributes(m).unwrap();
+    let state = "state.temperatureAlarmSetting";
+    let command = "command.temperatureAlarmSetting";
+    let facts = read(m, &a, "data.alarmAttributes");
+    let alarms = read(m, &a, "state.alarm");
+    let high = json!({"alarm":"majorOverTemperature"});
+    let low = json!({"alarm":"majorUnderTemperature"});
+    let get =
+        |a: &Fields, sel: &Value| project_state_request(m, a, state, sel.as_object().unwrap());
+    assert!(exposes_capability(m, state) && exposes_capability(m, command));
+    assert!(!project_capability_data(m, &a).unwrap().contains_key(state));
+    assert_eq!(
+        facts["readableTemperatureThresholds"],
+        facts["writableTemperatureThresholds"]
+    );
+    for name in facts["readableTemperatureThresholds"].as_array().unwrap() {
+        assert!(facts["alarms"].as_array().unwrap().contains(name));
+        assert!(get(&a, &json!({"alarm":name})).is_ok());
+    }
+    let original = get(&a, &low).unwrap();
+    for selection in [
+        json!({}),
+        json!({"alarm":"doorFault"}),
+        json!({"alarm":null}),
+    ] {
+        assert!(get(&a, &selection).is_err());
+    }
+    for invalid in [
+        json!({"alarm":"majorOverTemperature"}),
+        json!({"threshold":5}),
+        json!({"alarm":"doorFault","threshold":{"_type":"Temperature","unit":"C","value":12}}),
+        json!({"alarm":"majorOverTemperature","threshold":{"_type":"Duration","unit":"sec","value":4}}),
+    ] {
+        reject(m, &mut a, command, invalid.clone());
+        let before = a.clone();
+        assert!(apply_observed_payload(m, &mut a, state, &fields(invalid)).is_err());
+        assert_eq!(before, a);
+    }
+    let input = json!({"alarm":"majorOverTemperature","threshold":{"_type":"Temperature","value":100,"unit":"F"}});
+    let outcome = handle_command(m, &mut a, command, input.as_object().unwrap()).unwrap();
+    assert_eq!(outcome.events.len(), 1);
+    assert_eq!(outcome.events[0].capability, state);
+    assert_eq!(outcome.events[0].payload, json!(get(&a, &high).unwrap()));
+    assert_eq!(get(&a, &high).unwrap()["threshold"], input["threshold"]);
+    assert_eq!(get(&a, &low).unwrap(), original);
+    observe_state(
+        m,
+        &mut a,
+        state,
+        json!({"alarm":"majorUnderTemperature","threshold":{"_type":"Temperature","value":-2,"unit":"C"}}),
+    );
+    assert_eq!(get(&a, &low).unwrap()["threshold"]["value"], -2);
+    assert_eq!(get(&a, &high).unwrap()["threshold"], input["threshold"]);
+    assert_eq!(read(m, &a, "state.alarm"), alarms);
+}

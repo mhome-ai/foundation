@@ -9,7 +9,7 @@ pub fn supported(model: &str) -> bool {
 }
 pub fn defaults(model: &str) -> Map<String, Value> {
     if model == SENSOR_STATION_V1 {
-        object_map(json!({"online":true,"flow":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"notDetected"})).unwrap()
+        object_map(json!({"online":true,"flow":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"notDetected","freezeSensitivity":2,"rainSensitivity":2})).unwrap()
     } else {
         object_map(json!({"online":true,"position":"up","positions":["up","down"],"mode":"unlocked","reportableModes":["unlocked","locked"],"selectableModes":["unlocked","locked"],"identifySeconds":0})).unwrap()
     }
@@ -21,6 +21,12 @@ pub fn capabilities(model: &str) -> Vec<String> {
             "state.pressure",
             "state.soilMoisture",
             "state.freeze",
+            "data.freezeDetectionAttributes",
+            "state.freezeDetectionSetting",
+            "command.freezeDetectionSetting",
+            "data.rainDetectionAttributes",
+            "state.rainDetectionSetting",
+            "command.rainDetectionSetting",
         ]
     } else {
         &[
@@ -40,6 +46,12 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
         "Unsupported measurement/control capability"
     );
     match cap {
+        "data.rainDetectionAttributes"
+        | "state.rainDetectionSetting"
+        | "command.rainDetectionSetting"
+        | "data.freezeDetectionAttributes"
+        | "state.freezeDetectionSetting"
+        | "command.freezeDetectionSetting" => settings::attributes(attrs, cap),
         "data.buttonPositionAttributes" => {
             object_map(json!({"positions":value_attr(attrs,"positions")?}))
         }
@@ -57,16 +69,11 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
     if cap.starts_with("data.") {
         return discovery(model, attrs, cap);
     }
-    let (field, key) = match cap {
-        "state.flow" => ("flow", "flow"),
-        "state.pressure" => ("pressure", "pressure"),
-        "state.soilMoisture" => ("soilMoisture", "soilMoisture"),
-        "state.freeze" => ("state", "freezeState"),
-        "state.buttonPosition" => ("position", "position"),
-        "state.controlLock" => ("mode", "mode"),
-        _ => bail!("Capability has no readable observation"),
-    };
+    let (field, key) = observation(cap)?;
     let value = value_attr(attrs, key)?;
+    if field == "sensitivity" {
+        return object_map(json!({"sensitivity":settings::sensitivity(Some(&value))?}));
+    }
     if !value.is_null() {
         match cap {
             "state.freeze" => ensure!(
@@ -100,21 +107,26 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
     }
     object_map(json!({field:value}))
 }
+fn observation(cap: &str) -> Result<(&'static str, &'static str)> {
+    Ok(match cap {
+        "state.flow" => ("flow", "flow"),
+        "state.pressure" => ("pressure", "pressure"),
+        "state.soilMoisture" => ("soilMoisture", "soilMoisture"),
+        "state.freeze" => ("state", "freezeState"),
+        "state.buttonPosition" => ("position", "position"),
+        "state.controlLock" => ("mode", "mode"),
+        "state.freezeDetectionSetting" => ("sensitivity", "freezeSensitivity"),
+        "state.rainDetectionSetting" => ("sensitivity", "rainSensitivity"),
+        _ => bail!("Unsupported observation"),
+    })
+}
 pub fn observe(
     model: &str,
     attrs: &mut Map<String, Value>,
     cap: &str,
     input: &Map<String, Value>,
 ) -> Result<()> {
-    let (field, key) = match cap {
-        "state.freeze" => ("state", "freezeState"),
-        "state.buttonPosition" => ("position", "position"),
-        "state.controlLock" => ("mode", "mode"),
-        "state.flow" => ("flow", "flow"),
-        "state.pressure" => ("pressure", "pressure"),
-        "state.soilMoisture" => ("soilMoisture", "soilMoisture"),
-        _ => bail!("Unsupported observation"),
-    };
+    let (field, key) = observation(cap)?;
     ensure!(
         input.len() == 1 && input.contains_key(field),
         "Invalid observation fields"
@@ -136,6 +148,18 @@ pub fn command(
         "Unsupported control capability"
     );
     match cap {
+        "command.rainDetectionSetting" | "command.freezeDetectionSetting" => {
+            let report = if cap == "command.rainDetectionSetting" {
+                "state.rainDetectionSetting"
+            } else {
+                "state.freezeDetectionSetting"
+            };
+            observe(model, attrs, report, input)?;
+            Ok(CommandOutcome::with_event(
+                report,
+                json!(state(model, attrs, report)?),
+            ))
+        }
         "command.setControlLock" => {
             ensure!(input.len() == 1, "Specify only the control-lock mode");
             let mode = required_string(input, "mode")?;

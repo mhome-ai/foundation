@@ -183,6 +183,17 @@ pub fn state(id: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, 
         "activeProgram":active,"progress":progress,"expectedFinishAt":finish}),
     )
 }
+fn clear_task(a: &mut Map<String, Value>) {
+    for key in [
+        "laundryActiveProgram",
+        "laundryPhase",
+        "laundryRemainingTime",
+        "laundryExpectedFinishAt",
+    ] {
+        a.insert(key.into(), Value::Null);
+    }
+}
+
 pub fn observe(
     id: &str,
     a: &mut Map<String, Value>,
@@ -209,15 +220,13 @@ pub fn observe(
         "Invalid laundry observation fields"
     );
     let mut next = a.clone();
-    if cap == "state.laundry" && super::kitchen_models::starts_cycle(&a["laundryState"], payload) {
-        for field in [
-            "laundryActiveProgram",
-            "laundryPhase",
-            "laundryProgress",
-            "laundryRemainingTime",
-            "laundryExpectedFinishAt",
-        ] {
-            next.insert(field.into(), Value::Null);
+    if cap == "state.laundry" {
+        let starting = kitchen_models::starts_cycle(a.get("laundryState"), payload);
+        if starting || kitchen_models::terminal(payload.get("state")) {
+            clear_task(&mut next);
+        }
+        if starting {
+            next.insert("laundryProgress".into(), Value::Null);
         }
     }
     copy_optional_payload_fields(&mut next, payload, &pairs);
@@ -283,10 +292,7 @@ pub fn command(
             next.insert("laundryExpectedFinishAt".into(), Value::Null);
         }
         if desired == "stopped" {
-            next.insert("laundryActiveProgram".into(), Value::Null);
-            next.insert("laundryExpectedFinishAt".into(), Value::Null);
-            next.insert("laundryPhase".into(), Value::Null);
-            next.insert("laundryRemainingTime".into(), Value::Null);
+            clear_task(&mut next);
         }
         "state.laundry"
     };

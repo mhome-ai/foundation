@@ -6,7 +6,7 @@ use legacy_validation::{choice, number};
 const POWER: &[&str] = &["on", "off", "restore", "reversePrevious"];
 const PRESETS: &[&str] = &["reading", "relax"];
 const EFFECTS: &[&str] = &["candle", "pulse"];
-fn sensitivity(v: Option<&Value>) -> Result<u8> {
+pub(super) fn sensitivity(v: Option<&Value>) -> Result<u8> {
     let level = v
         .and_then(Value::as_f64)
         .filter(|v| v.fract() == 0.0 && (1.0..=3.0).contains(v))
@@ -47,6 +47,12 @@ pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>>
         | "command.contactSensorSetting"
         | "state.waterDetectionSetting"
         | "command.waterDetectionSetting"
+        | "state.rainDetectionSetting"
+        | "command.rainDetectionSetting"
+        | "data.rainDetectionAttributes"
+        | "state.freezeDetectionSetting"
+        | "command.freezeDetectionSetting"
+        | "data.freezeDetectionAttributes"
         | "state.occupancySetting"
         | "command.occupancySetting" => {
             let mut data = json!({"supportedStates":["sensitivity"],"supportedSettings":["sensitivity"],"reportableSensitivities":[1,2,3],"selectableSensitivities":[1,2,3],"defaultSensitivity":2});
