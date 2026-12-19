@@ -434,3 +434,72 @@ fn cover_feedback_keeps_target_separate_from_position_until_stop_and_fault_clear
         assert_eq!(project_state(id, &a, cap).unwrap()["errors"], json!([]));
     }
 }
+
+#[test]
+fn cycle_feedback_is_atomic_and_separate_from_preselection() {
+    for (id, family) in [
+        (WASHER_V1, "laundry"),
+        (DRYER_V1, "laundry"),
+        (WASHER_DRYER_V1, "laundry"),
+        (DISHWASHER_V1, "dishwasher"),
+    ] {
+        let mut attrs = default_attributes(id).unwrap();
+        let cap = format!("state.{family}");
+        let control = format!("command.{family}Control");
+        let facts = project_discovery(id, &attrs, &cap, "$f1").unwrap();
+        assert!(facts["reportableActivePrograms"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(if id == DISHWASHER_V1 {
+                "maintenance"
+            } else {
+                "Maintenance"
+            })));
+        let selected =
+            project_state(id, &attrs, &format!("{cap}Setting")).unwrap()["program"].clone();
+        let started = handle_command(
+            id,
+            &mut attrs,
+            &control,
+            json!({"command":"start"}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(started.events[0].payload["activeProgram"], selected);
+        let payload = json!({"state":"paused","progress":32.5,"expectedFinishAt":{"_type":"Timestamp","value":1800000000000_u64},"errors":["cannotComplete"]});
+        apply_observed_payload(id, &mut attrs, &cap, payload.as_object().unwrap()).unwrap();
+        let current = project_state(id, &attrs, &cap).unwrap();
+        assert_eq!(current["activeProgram"], selected);
+        for (key, v) in payload.as_object().unwrap() {
+            assert_eq!(current[key], *v);
+        }
+        for bad in [
+            json!({"progress":101}),
+            json!({"expectedFinishAt":1}),
+            json!({"activeProgram":"invalid"}),
+            json!({"phase":"invalid"}),
+            json!({"errors":[""]}),
+        ] {
+            let before = attrs.clone();
+            assert!(
+                apply_observed_payload(id, &mut attrs, &cap, bad.as_object().unwrap()).is_err()
+            );
+            assert_eq!(attrs, before);
+        }
+        apply_observed_payload(
+            id,
+            &mut attrs,
+            &cap,
+            json!({"state":"failed","errors":[]}).as_object().unwrap(),
+        )
+        .unwrap();
+        let again = handle_command(
+            id,
+            &mut attrs,
+            &control,
+            json!({"command":"start"}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert!(again.events[0].payload["expectedFinishAt"].is_null());
+        assert_eq!(again.events[0].payload["progress"], 0);
+    }
+}

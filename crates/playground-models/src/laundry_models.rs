@@ -10,7 +10,15 @@ const CAPS: &[&str] = &[
     "command.laundrySetting",
     "data.laundryAttributes",
 ];
-const STATES: &[&str] = &["idle", "running", "paused", "stopped", "completed", "error"];
+const STATES: &[&str] = &[
+    "idle",
+    "running",
+    "paused",
+    "stopped",
+    "completed",
+    "error",
+    "failed",
+];
 pub fn supported(id: &str) -> bool {
     matches!(id, WASHER_V1 | DRYER_V1 | WASHER_DRYER_V1)
 }
@@ -28,7 +36,13 @@ fn fields(id: &str) -> Vec<(&'static str, &'static str)> {
     f
 }
 pub fn defaults(id: &str) -> Map<String, Value> {
-    let mut a=object_map(json!({"online":true,"laundryState":"idle","laundryPhase":null,"laundryRemainingTime":null,"laundryErrors":[],"program":"Cottons","selectablePrograms":["Cottons","Quick"]})).unwrap();
+    let mut a = object_map(json!({
+        "online":true, "laundryState":"idle", "laundryPhase":null, "laundryRemainingTime":null,
+        "laundryProgress":null, "laundryExpectedFinishAt":null, "laundryActiveProgram":null,
+        "laundryErrors":[], "program":"Cottons", "selectablePrograms":["Cottons","Quick"],
+        "reportableActivePrograms":["Cottons","Quick","Maintenance"]
+    }))
+    .unwrap();
     if id != DRYER_V1 {
         a.extend(object_map(json!({"spinSpeed":"800 rpm","rinse":"normal","selectableSpinSpeeds":["no spin","800 rpm"],"selectableRinses":["normal","extra"]})).unwrap());
     }
@@ -50,33 +64,47 @@ pub fn capabilities() -> Vec<String> {
 }
 pub fn discovery(id: &str, a: &Map<String, Value>) -> Result<Map<String, Value>> {
     let f = fields(id);
-    let mut readable = vec!["phase", "remainingTime", "errors"];
+    let mut readable = vec![
+        "activeProgram",
+        "phase",
+        "remainingTime",
+        "expectedFinishAt",
+        "progress",
+        "errors",
+    ];
     readable.extend(f.iter().map(|(name, _)| *name));
     let mut out=object_map(json!({"deviceType":match id {WASHER_V1=>"washer",DRYER_V1=>"dryer",_=>"washerDryer"},"supportedStates":readable,"supportedSettings":f.iter().map(|(n,_)|n).collect::<Vec<_>>(),"supportedCommands":["start","pause","resume","stop"],"operatingStates":STATES})).unwrap();
-    for (_, catalog) in f {
-        for catalog in [
-            catalog.to_string(),
-            catalog.replacen("selectable", "reportable", 1),
-        ] {
-            let v = value_attr(a, &catalog)?;
-            let values = v
-                .as_array()
-                .ok_or_else(|| anyhow!("Invalid laundry catalog"))?;
-            ensure!(
-                !values.is_empty()
-                    && values
-                        .iter()
-                        .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
-                    && values
-                        .iter()
-                        .enumerate()
-                        .all(|(i, v)| !values[..i].contains(v)),
-                "Invalid laundry catalog"
-            );
-            out.insert(catalog, v);
-        }
+    out.insert("phaseStates".into(), json!(phases(id)));
+    for catalog in f
+        .into_iter()
+        .flat_map(|(_, key)| [key.to_string(), key.replacen("selectable", "reportable", 1)])
+        .chain(["reportableActivePrograms".to_string()])
+    {
+        let v = value_attr(a, &catalog)?;
+        let values = v
+            .as_array()
+            .ok_or_else(|| anyhow!("Invalid laundry catalog"))?;
+        ensure!(
+            !values.is_empty()
+                && values
+                    .iter()
+                    .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+                && values
+                    .iter()
+                    .enumerate()
+                    .all(|(i, v)| !values[..i].contains(v)),
+            "Invalid laundry catalog"
+        );
+        out.insert(catalog, v);
     }
     Ok(out)
+}
+fn phases(id: &str) -> &'static [&'static str] {
+    match id {
+        WASHER_V1 => &["washing", "rinsing", "spinning"],
+        DRYER_V1 => &["drying", "cooling"],
+        _ => &["washing", "rinsing", "spinning", "drying", "cooling"],
+    }
 }
 pub fn state(id: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
     if cap == "data.laundryAttributes" {
@@ -108,7 +136,7 @@ pub fn state(id: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, 
     );
     let phase = value_attr(a, "laundryPhase")?;
     ensure!(
-        phase.is_null() || phase.as_str().is_some_and(|s| !s.trim().is_empty()),
+        phase.is_null() || phase.as_str().is_some_and(|s| phases(id).contains(&s)),
         "Invalid laundry phase"
     );
     let remaining = value_attr(a, "laundryRemainingTime")?;
@@ -128,7 +156,32 @@ pub fn state(id: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, 
             .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))),
         "Invalid laundry faults"
     );
-    object_map(json!({"state":state,"phase":phase,"remainingTime":remaining,"errors":errors}))
+    let active = value_attr(a, "laundryActiveProgram")?;
+    if !active.is_null() {
+        ensure_in_string_list(
+            a,
+            "reportableActivePrograms",
+            active
+                .as_str()
+                .ok_or_else(|| anyhow!("Invalid current program"))?,
+        )?;
+    }
+    let progress = value_attr(a, "laundryProgress")?;
+    let finish = value_attr(a, "laundryExpectedFinishAt")?;
+    ensure!(
+        progress.is_null()
+            || progress
+                .as_f64()
+                .is_some_and(|n| (0.0..=100.0).contains(&n)),
+        "Invalid progress"
+    );
+    if !finish.is_null() {
+        super::kitchen_models::validate_finish(&finish)?;
+    }
+    object_map(
+        json!({"state":state,"phase":phase,"remainingTime":remaining,"errors":errors,
+        "activeProgram":active,"progress":progress,"expectedFinishAt":finish}),
+    )
 }
 pub fn observe(
     id: &str,
@@ -140,6 +193,9 @@ pub fn observe(
         vec![
             ("state", "laundryState"),
             ("phase", "laundryPhase"),
+            ("activeProgram", "laundryActiveProgram"),
+            ("progress", "laundryProgress"),
+            ("expectedFinishAt", "laundryExpectedFinishAt"),
             ("remainingTime", "laundryRemainingTime"),
             ("errors", "laundryErrors"),
         ]
@@ -190,7 +246,7 @@ pub fn command(
         let desired = match req.get("command").and_then(Value::as_str) {
             Some("start") => {
                 ensure!(
-                    ["idle", "stopped", "completed"].contains(&current.as_str()),
+                    ["idle", "stopped", "completed", "failed"].contains(&current.as_str()),
                     "Laundry is not ready to start"
                 );
                 "running"
@@ -211,8 +267,13 @@ pub fn command(
             next.insert("laundryPhase".into(), Value::Null);
             next.insert("laundryRemainingTime".into(), Value::Null);
             next.insert("laundryErrors".into(), json!([]));
+            next.insert("laundryActiveProgram".into(), value_attr(a, "program")?);
+            next.insert("laundryProgress".into(), json!(0));
+            next.insert("laundryExpectedFinishAt".into(), Value::Null);
         }
         if desired == "stopped" {
+            next.insert("laundryActiveProgram".into(), Value::Null);
+            next.insert("laundryExpectedFinishAt".into(), Value::Null);
             next.insert("laundryPhase".into(), Value::Null);
             next.insert("laundryRemainingTime".into(), Value::Null);
         }

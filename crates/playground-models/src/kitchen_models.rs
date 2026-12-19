@@ -45,11 +45,21 @@ pub fn capabilities(m: &str) -> Vec<String> {
     out
 }
 pub fn defaults(m: &str) -> Map<String, Value> {
-    let (reading, settings, mut metadata) = match m {
+    let (reading, settings, metadata) = match m {
         DISHWASHER_V1 => (
-            json!({"state":"idle","activeProgram":null,"phase":null,"remainingTime":duration(0.0),"progress":0}),
+            json!({"state":"idle","activeProgram":null,"errors":[],"expectedFinishAt":null,"phase":null,"remainingTime":duration(0.0),"progress":0}),
             json!({"program":"eco"}),
-            json!({"supportedStates":["activeProgram","phase","remainingTime","progress","program"],"supportedSettings":["program"],"supportedCommands":["start","pause","resume","stop"],"operatingStates":["idle","running","paused","stopped","completed","error"],"phaseStates":["prewash","wash","rinse","dry"],"reportablePrograms":["eco","normal","quick"],"selectablePrograms":["eco","normal"],"startablePrograms":["eco","normal"]}),
+            json!({
+                "supportedStates":["activeProgram","expectedFinishAt","errors","phase","remainingTime","progress","program"],
+                "supportedSettings":["program"], "supportedCommands":["start","pause","resume","stop"],
+                "operatingStates":["idle","running","paused","stopped","completed","error","failed"],
+                "phaseStates":["prewashing","washing","rinsing","drying"],
+                "reportableErrors":["cannotStartOrResume","cannotComplete"],
+                "reportableActivePrograms":["eco","normal","maintenance"],
+                "reportablePrograms":["eco","normal","quick"],
+                "selectablePrograms":["eco","normal"],
+                "startablePrograms":["eco","normal","maintenance"]
+            }),
         ),
         REFRIGERATOR_V1 => (
             json!({"temperature":temperature(4.0,"C")}),
@@ -111,9 +121,6 @@ pub fn defaults(m: &str) -> Map<String, Value> {
             (r, setting, meta)
         }
     };
-    if m == DISHWASHER_V1 {
-        metadata["startablePrograms"] = metadata["selectablePrograms"].clone();
-    }
     object_map(json!({"online":true,"reading":reading,"settings":settings,"metadata":metadata}))
         .unwrap()
 }
@@ -127,6 +134,25 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
     );
     for (key, sample) in expected {
         let value = &actual[key];
+        if m == DISHWASHER_V1
+            && matches!(
+                key.as_str(),
+                "phaseStates"
+                    | "reportableErrors"
+                    | "reportableActivePrograms"
+                    | "reportablePrograms"
+                    | "startablePrograms"
+                    | "selectablePrograms"
+            )
+        {
+            ensure!(
+                value.as_array().is_some_and(|items| !items.is_empty()
+                    && items
+                        .iter()
+                        .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))),
+                "Invalid dishwasher catalog: {key}"
+            );
+        }
         ensure!(
             match sample {
                 Value::Bool(_) => value.is_boolean(),
@@ -336,7 +362,7 @@ pub fn command(
         if action == "start" {
             // The previous task's progress and remaining time do not describe the new task.
             if let Some(reading) = next.get_mut("reading").and_then(Value::as_object_mut) {
-                for field in ["phase", "remainingTime"] {
+                for field in ["phase", "remainingTime", "expectedFinishAt"] {
                     if reading.contains_key(field) {
                         reading.insert(field.into(), Value::Null);
                     }
@@ -345,19 +371,17 @@ pub fn command(
                     reading.insert("progress".into(), json!(0));
                 }
             }
-            for (k, v) in r.iter().filter(|(k, _)| k.as_str() != "command") {
-                setting(meta, &a["settings"], k, v)?;
-                next.get_mut("settings").unwrap()[k] = v.clone();
-            }
             if m == DISHWASHER_V1 {
-                catalog(
-                    meta,
-                    "startablePrograms",
-                    &next.get_mut("settings").unwrap()["program"],
-                )?;
-                let program = next["settings"]["program"].clone();
-                next.get_mut("reading").unwrap()["activeProgram"] = program;
+                // Direct start and preselection have different choice domains.
+                let program = r.get("program").unwrap_or(&a["settings"]["program"]);
+                catalog(meta, "startablePrograms", program)?;
+                next.get_mut("reading").unwrap()["activeProgram"] = program.clone();
+                next.get_mut("reading").unwrap()["errors"] = json!([]);
             } else {
+                for (k, v) in r.iter().filter(|(k, _)| k.as_str() != "command") {
+                    setting(meta, &a["settings"], k, v)?;
+                    next.get_mut("settings").unwrap()[k] = v.clone();
+                }
                 catalog(
                     meta,
                     "startableModes",
@@ -382,6 +406,16 @@ pub fn command(
             }
             _ => "stopped",
         };
+        if m == DISHWASHER_V1 && state == "stopped" {
+            for key in [
+                "phase",
+                "activeProgram",
+                "expectedFinishAt",
+                "remainingTime",
+            ] {
+                next.get_mut("reading").unwrap()[key] = Value::Null;
+            }
+        }
         next.get_mut("reading").unwrap()["state"] = json!(state);
         format!("state.{t}")
     };
@@ -420,6 +454,16 @@ pub fn observe(
     *a = next;
     Ok(())
 }
+pub(super) fn validate_finish(value: &Value) -> Result<()> {
+    ensure!(
+        value["_type"] == "Timestamp"
+            && value["value"]
+                .as_f64()
+                .is_some_and(|n| n.fract() == 0. && (0.0..=9007199254740991.0).contains(&n)),
+        "Invalid expected finish time"
+    );
+    Ok(())
+}
 fn validate_feedback(meta: &Value, r: &Map<String, Value>) -> Result<()> {
     for (k, v) in r {
         if !v.is_null() {
@@ -438,12 +482,19 @@ fn validate_feedback(meta: &Value, r: &Map<String, Value>) -> Result<()> {
                 ),
                 "state" => catalog(meta, "operatingStates", v)?,
                 "phase" => catalog(meta, "phaseStates", v)?,
-                "program" | "activeProgram" => catalog(meta, "reportablePrograms", v)?,
+                "activeProgram" => catalog(meta, "reportableActivePrograms", v)?,
+                "expectedFinishAt" => validate_finish(v)?,
+                "program" => catalog(meta, "reportablePrograms", v)?,
                 "mode" => catalog(meta, "reportableModes", v)?,
                 "powerLevel" => catalog(meta, "reportablePowerLevels", v)?,
                 "temperatureLevel" => catalog(meta, "reportableTemperatureLevels", v)?,
                 "rapidCooling" => catalog(meta, "reportableRapidCoolingStates", v)?,
                 "rapidFreezing" => catalog(meta, "reportableRapidFreezingStates", v)?,
+                "errors" if meta.get("reportableErrors").is_some() => {
+                    for code in v.as_array().ok_or_else(|| anyhow!("Invalid faults"))? {
+                        catalog(meta, "reportableErrors", code)?;
+                    }
+                }
                 "errors" => ensure!(
                     v.as_array().is_some_and(|a| a.iter().all(Value::is_string)),
                     "Invalid faults"
@@ -512,6 +563,33 @@ mod tests {
             .is_err());
             assert_eq!(a, before);
         }
+    }
+    #[test]
+    fn direct_start_can_run_a_non_selectable_program_without_replacing_preselection() {
+        let mut a = defaults(DISHWASHER_V1);
+        let before = a.clone();
+        assert!(command(
+            DISHWASHER_V1,
+            &mut a,
+            "command.dishwasherSetting",
+            json!({"program":"maintenance"}).as_object().unwrap()
+        )
+        .is_err());
+        assert_eq!(before, a);
+        let run = command(
+            DISHWASHER_V1,
+            &mut a,
+            "command.dishwasherControl",
+            json!({"command":"start","program":"maintenance"})
+                .as_object()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(run.events.len(), 1);
+        assert_eq!(run.events[0].payload["activeProgram"], "maintenance");
+        assert_eq!(a["settings"]["program"], "eco");
+        a.get_mut("metadata").unwrap()["reportableActivePrograms"] = json!([]);
+        assert!(validate_metadata(DISHWASHER_V1, &a).is_err());
     }
     #[test]
     fn completion_is_an_observation_and_feeding_does_not_silently_complete() {
