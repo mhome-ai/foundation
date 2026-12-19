@@ -1055,3 +1055,137 @@ fn appliance_feedback_catalogs_cover_each_declared_program_source() {
         );
     }
 }
+
+#[test]
+fn native_microwave_extension_preserves_pauses_and_validates_before_writing() {
+    let m = MICROWAVE_V1;
+    let mut a = default_attributes(m).unwrap();
+    let cap = "command.microwaveControl";
+    let request =
+        json!({"command":"addTime","additionalTime":{"_type":"Duration","unit":"min","value":0.5}});
+    reject(m, &mut a, cap, request.clone());
+    write(m, &mut a, cap, json!({"command":"start"}));
+    observe_state(
+        m,
+        &mut a,
+        "state.microwave",
+        json!({"activeProgram":"popcorn","progress":25,"phase":"cooking","elapsedTime":{"_type":"Duration","value":15,"unit":"sec"},"remainingTime":{"_type":"Duration","value":45,"unit":"sec"},"expectedFinishAt":{"_type":"Timestamp","value":1800000000000_u64}}),
+    );
+    write(m, &mut a, cap, json!({"command":"pause"}));
+    for payload in [
+        json!({"command":"addTime"}),
+        json!({"command":"addTime","additionalTime":30}),
+        json!({"command":"addTime","additionalTime":{"_type":"Duration","value":0,"unit":"sec"}}),
+        json!({"command":"addTime","additionalTime":{"_type":"Duration","value":1.1,"unit":"sec"}}),
+        json!({"command":"addTime","additionalTime":{"_type":"Duration","value":86400,"unit":"sec"}}),
+        json!({"command":"addTime","additionalTime":request["additionalTime"],"mode":"heat"}),
+        json!({"command":"start","additionalTime":request["additionalTime"]}),
+    ] {
+        reject(m, &mut a, cap, payload);
+    }
+    let result = write(m, &mut a, cap, request.clone());
+    assert_eq!(result.events.len(), 2);
+    let r = read(m, &a, "state.microwave");
+    assert_eq!(r["state"], "paused");
+    assert_eq!(r["activeProgram"], "popcorn");
+    assert_eq!(r["elapsedTime"]["value"], 15);
+    assert_eq!(r["remainingTime"]["value"], 75.);
+    assert!(r["progress"].is_null() && r["expectedFinishAt"].is_null());
+    assert_eq!(
+        read(m, &a, "state.microwaveSetting")["cookTime"]["value"],
+        90.
+    );
+    write(m, &mut a, cap, json!({"command":"stop"}));
+    reject(m, &mut a, cap, request);
+}
+#[test]
+fn cooking_feedback_is_not_a_mode_or_a_previous_tasks_snapshot() {
+    for (m, cap, program, setting) in [
+        (OVEN_V1, "state.oven", "pizza", "state.ovenSetting"),
+        (
+            MICROWAVE_V1,
+            "state.microwave",
+            "popcorn",
+            "state.microwaveSetting",
+        ),
+    ] {
+        let mut a = default_attributes(m).unwrap();
+        let mode = read(m, &a, setting)["mode"].clone();
+        for bad in [
+            json!({"activeProgram":mode}),
+            json!({"progress":101}),
+            json!({"errors":["x"]}),
+            json!({"elapsedTime":{"_type":"Temperature","value":5,"unit":"sec"}}),
+            json!({"expectedFinishAt":"later"}),
+        ] {
+            let original = a.clone();
+            assert!(apply_observed_payload(m, &mut a, cap, &fields(bad)).is_err());
+            assert_eq!(a, original);
+        }
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"state":"running","activeProgram":program,"elapsedTime":{"_type":"Duration","value":7,"unit":"min"},"progress":68.2,"errors":["overheat"]}),
+        );
+        assert_eq!(read(m, &a, setting)["mode"], mode);
+        observe_state(m, &mut a, cap, json!({"state":"failed"}));
+        observe_state(m, &mut a, cap, json!({"state":"running","phase":"preheat"}));
+        let r = read(m, &a, cap);
+        assert_eq!(r["phase"], "preheat");
+        assert_eq!(r["errors"], json!(["overheat"]));
+        for field in [
+            "elapsedTime",
+            "progress",
+            "activeProgram",
+            "expectedFinishAt",
+            "remainingTime",
+        ] {
+            assert!(r[field].is_null());
+        }
+    }
+    let mut a = default_attributes(COOKTOP_V1).unwrap();
+    observe_state(
+        COOKTOP_V1,
+        &mut a,
+        "state.cooktop",
+        json!({"errors":["overheat"]}),
+    );
+    assert_eq!(
+        read(COOKTOP_V1, &a, "state.cooktop")["errors"],
+        json!(["overheat"])
+    );
+}
+
+#[test]
+fn cooking_only_exposes_declared_readings_and_limits_extensions() {
+    let m = MICROWAVE_V1;
+    let mut a = default_attributes(m).unwrap();
+    a.get_mut("metadata").unwrap()["supportedStates"] = json!(["temperature", "mode"]);
+    let current = read(m, &a, "state.microwave");
+    assert_eq!(current.as_object().unwrap().len(), 1);
+    assert!(current.get("temperature").is_some());
+    assert!(apply_observed_payload(
+        m,
+        &mut a,
+        "state.microwave",
+        &fields(json!({"progress":20}))
+    )
+    .is_err());
+    let mut a = default_attributes(m).unwrap();
+    a.get_mut("metadata").unwrap()["maxCookTime"]["value"] = json!(75);
+    let cap = "command.microwaveControl";
+    write(m, &mut a, cap, json!({"command":"start"}));
+    let extension =
+        json!({"command":"addTime","additionalTime":{"_type":"Duration","unit":"sec","value":15}});
+    write(m, &mut a, cap, extension.clone());
+    reject(m, &mut a, cap, extension);
+    observe_state(
+        m,
+        &mut a,
+        "state.microwave",
+        json!({"activeProgram":"popcorn"}),
+    );
+    observe_state(m, &mut a, "state.microwave", json!({"state":"completed"}));
+    assert!(read(m, &a, "state.microwave")["activeProgram"].is_null());
+}

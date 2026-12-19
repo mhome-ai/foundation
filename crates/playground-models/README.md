@@ -45,6 +45,12 @@ The HTTP Provider exposes this as the authenticated `advanceTime` operation with
 Commands that initiate work do not fabricate successful job completion or measured
 feedback. Tests can supply observations or advance the fixture clock.
 
+Oven and microwave observations keep the running program independent from the
+selected mode. New tasks discard stale estimates. Microwave `addTime` accepts a
+positive whole-second Duration on a running or paused task and updates both
+the remaining time and cooking setting. It preserves a pause and invalidates
+prior progress and finish estimates.
+
 `playground.camera.controls.v1` remains a controls/detection simulator.
 `playground.camera.media.v1` declares real RTSP, native WebRTC, snapshots and
 microphone recording. Its backend-dependent observations and commands deliberately

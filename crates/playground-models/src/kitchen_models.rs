@@ -76,7 +76,15 @@ pub fn defaults(m: &str) -> Map<String, Value> {
             let cooktop = m == COOKTOP_V1;
             let mut r = json!({"state":if cooktop{"off"}else{"idle"},"temperature":temperature(22.0,"C"),"errors":[]});
             if !cooktop {
-                r["phase"] = Value::Null;
+                for key in [
+                    "phase",
+                    "activeProgram",
+                    "progress",
+                    "elapsedTime",
+                    "expectedFinishAt",
+                ] {
+                    r[key] = Value::Null;
+                }
                 r["remainingTime"] = duration(0.0);
             }
             let mut setting =
@@ -91,9 +99,19 @@ pub fn defaults(m: &str) -> Map<String, Value> {
             if !cooktop {
                 setting["cookTime"] = duration(60.0);
             }
-            let mut meta = json!({"supportedStates":[],"supportedSettings":[],"supportedCommands":if cooktop{vec!["on","off"]}else{vec!["start","pause","resume","stop"]},"operatingStates":if cooktop{vec!["off","heating","error"]}else{vec!["idle","running","paused","stopped","completed","error"]},"reportableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]},"selectableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]}});
+            let mut meta = json!({"supportedStates":[],"supportedSettings":[],"supportedCommands":if cooktop{vec!["on","off"]}else{vec!["start","pause","resume","stop"]},"operatingStates":if cooktop{vec!["off","heating","error"]}else{vec!["idle","running","paused","stopped","completed","error","failed"]},"reportableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]},"selectableModes":if microwave{vec!["heat","defrost"]}else if cooktop{vec!["manual","simmer"]}else{vec!["bake","grill"]}});
+            meta["reportableErrors"] = json!(["cannotStartOrResume", "cannotComplete", "overheat"]);
+            if microwave {
+                meta["supportedCommands"] = json!(["start", "pause", "resume", "stop", "addTime"]);
+                meta["maxAdditionalTime"] = duration(86400.);
+            }
             if !cooktop {
-                meta["phaseStates"] = json!(["preheat", "cook"]);
+                meta["reportableActivePrograms"] = if microwave {
+                    json!(["popcorn", "reheat"])
+                } else {
+                    json!(["pizza", "bread"])
+                };
+                meta["phaseStates"] = json!(["preheat", "cook", "cooking", "cooling"]);
                 meta["startModeRequirement"] = json!("optional");
                 meta["startableModes"] = meta["selectableModes"].clone();
                 meta["startCookTimeRequirement"] = json!("optional");
@@ -134,23 +152,21 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
     );
     for (key, sample) in expected {
         let value = &actual[key];
-        if m == DISHWASHER_V1
-            && matches!(
-                key.as_str(),
-                "phaseStates"
-                    | "reportableErrors"
-                    | "reportableActivePrograms"
-                    | "reportablePrograms"
-                    | "startablePrograms"
-                    | "selectablePrograms"
-            )
-        {
+        if matches!(
+            key.as_str(),
+            "phaseStates"
+                | "reportableErrors"
+                | "reportableActivePrograms"
+                | "reportablePrograms"
+                | "startablePrograms"
+                | "selectablePrograms"
+        ) {
             ensure!(
                 value.as_array().is_some_and(|items| !items.is_empty()
                     && items
                         .iter()
                         .all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))),
-                "Invalid dishwasher catalog: {key}"
+                "Invalid appliance catalog: {key}"
             );
         }
         ensure!(
@@ -167,7 +183,11 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
                     }
                 })),
                 Value::Object(_) =>
-                    if sample["_type"] == "Temperature" {
+                    if key == "maxAdditionalTime" {
+                        value["_type"] == "Duration"
+                            && duration_seconds(Some(value))
+                                .is_some_and(|n| (1.0..=86400.0).contains(&n) && n.fract() == 0.)
+                    } else if sample["_type"] == "Temperature" {
                         celsius(value).is_ok()
                     } else {
                         duration_seconds(Some(value)).is_some_and(|n| n.is_finite() && n >= 0.)
@@ -210,7 +230,7 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
         return discovery(m, a, cap);
     }
     ensure!(cap.starts_with("state."), "Not appliance feedback");
-    let out = object_attr(
+    let mut out = object_attr(
         a,
         if cap.ends_with("Setting") {
             "settings"
@@ -228,6 +248,13 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
         out.keys().eq(expected[group].as_object().unwrap().keys()),
         "Incomplete or unknown appliance feedback fields"
     );
+    if matches!(m, OVEN_V1 | MICROWAVE_V1 | COOKTOP_V1) {
+        let fields = a["metadata"]["supportedStates"]
+            .as_array()
+            .ok_or_else(|| anyhow!("Missing supported readings"))?;
+        out.retain(|key, _| fields.iter().any(|field| field == key.as_str()));
+        ensure!(!out.is_empty(), "No supported cooking readings");
+    }
     validate_feedback(&a["metadata"], &out)?;
     Ok(out)
 }
@@ -287,6 +314,47 @@ fn setting(meta: &Value, current: &Value, key: &str, value: &Value) -> Result<()
         _ => bail!("Unsupported appliance setting"),
     }
 }
+fn extend_cooking(a: &mut Map<String, Value>, r: &Map<String, Value>) -> Result<()> {
+    ensure!(
+        r.len() == 2 && r.contains_key("additionalTime"),
+        "Specify only the time to add"
+    );
+    ensure!(
+        matches!(a["reading"]["state"].as_str(), Some("running" | "paused")),
+        "No active cooking task"
+    );
+    let increment = &r["additionalTime"];
+    let delta =
+        duration_seconds(Some(increment)).ok_or_else(|| anyhow!("Invalid time increment"))?;
+    let max = duration_seconds(a["metadata"].get("maxAdditionalTime"))
+        .ok_or_else(|| anyhow!("Missing increment limit"))?;
+    ensure!(
+        increment["_type"] == "Duration" && delta.fract() == 0. && (1.0..=max).contains(&delta),
+        "Invalid time increment"
+    );
+    let limit = duration_seconds(a["metadata"].get("maxCookTime"))
+        .ok_or_else(|| anyhow!("Missing cooking time limit"))?;
+    let extend = |v: &Value| -> Result<Value> {
+        let current =
+            duration_seconds(Some(v)).ok_or_else(|| anyhow!("Invalid current cooking duration"))?;
+        ensure!(
+            current >= 0. && current + delta <= limit,
+            "Cooking duration would exceed the limit"
+        );
+        Ok(duration(current + delta))
+    };
+    let total = extend(&a["settings"]["cookTime"])?;
+    let reading = a
+        .get_mut("reading")
+        .ok_or_else(|| anyhow!("Missing task state"))?;
+    if !reading["remainingTime"].is_null() {
+        reading["remainingTime"] = extend(&reading["remainingTime"])?;
+    }
+    reading["progress"] = Value::Null;
+    reading["expectedFinishAt"] = Value::Null;
+    a.get_mut("settings").unwrap()["cookTime"] = total;
+    Ok(())
+}
 pub fn command(
     m: &str,
     a: &mut Map<String, Value>,
@@ -335,6 +403,13 @@ pub fn command(
         next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
         next.insert("lastDispense".into(), json!(r));
         format!("state.{t}")
+    } else if m == MICROWAVE_V1
+        && cap == "command.microwaveControl"
+        && r.get("command").is_some_and(|v| v == "addTime")
+    {
+        catalog(meta, "supportedCommands", &json!("addTime"))?;
+        extend_cooking(&mut next, r)?;
+        format!("state.{t}")
     } else if cap.ends_with("Setting") {
         ensure!(!r.is_empty(), "Specify appliance settings");
         ensure!(
@@ -362,7 +437,12 @@ pub fn command(
         if action == "start" {
             // The previous task's progress and remaining time do not describe the new task.
             if let Some(reading) = next.get_mut("reading").and_then(Value::as_object_mut) {
-                for field in ["phase", "remainingTime", "expectedFinishAt"] {
+                for field in [
+                    "phase",
+                    "activeProgram",
+                    "remainingTime",
+                    "expectedFinishAt",
+                ] {
                     if reading.contains_key(field) {
                         reading.insert(field.into(), Value::Null);
                     }
@@ -382,6 +462,10 @@ pub fn command(
                     setting(meta, &a["settings"], k, v)?;
                     next.get_mut("settings").unwrap()[k] = v.clone();
                 }
+                let time = next["settings"]["cookTime"].clone();
+                let task = next.get_mut("reading").unwrap();
+                task["elapsedTime"] = duration(0.);
+                task["remainingTime"] = time;
                 catalog(
                     meta,
                     "startableModes",
@@ -406,7 +490,7 @@ pub fn command(
             }
             _ => "stopped",
         };
-        if m == DISHWASHER_V1 && state == "stopped" {
+        if matches!(m, DISHWASHER_V1 | OVEN_V1 | MICROWAVE_V1) && state == "stopped" {
             for key in [
                 "phase",
                 "activeProgram",
@@ -424,7 +508,7 @@ pub fn command(
     if settings_changed && !report.ends_with("Setting") {
         out.events.push(CommandEvent {
             capability: format!("state.{t}Setting"),
-            payload: next["settings"].clone(),
+            payload: json!(state(m, &next, &format!("state.{t}Setting"))?),
         });
     }
     *a = next;
@@ -455,7 +539,20 @@ pub fn observe(
         "Invalid appliance observation fields"
     );
     let mut next = a.clone();
-    if cap == "state.dishwasher" && starts_cycle(&old["state"], r) {
+    if matches!(cap, "state.oven" | "state.microwave")
+        && matches!(
+            r.get("state").and_then(Value::as_str),
+            Some("idle" | "stopped" | "completed" | "failed")
+        )
+    {
+        next.get_mut("reading").unwrap()["activeProgram"] = Value::Null;
+    }
+    if matches!(cap, "state.dishwasher" | "state.oven" | "state.microwave")
+        && starts_cycle(&old["state"], r)
+    {
+        if old.contains_key("elapsedTime") {
+            next.get_mut("reading").unwrap()["elapsedTime"] = Value::Null;
+        }
         for field in [
             "activeProgram",
             "phase",
@@ -495,8 +592,9 @@ fn validate_feedback(meta: &Value, r: &Map<String, Value>) -> Result<()> {
                 "temperature" | "targetTemperature" => {
                     celsius(v)?;
                 }
-                "cookTime" | "remainingTime" => ensure!(
-                    duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.0),
+                "cookTime" | "remainingTime" | "elapsedTime" => ensure!(
+                    v["_type"] == "Duration"
+                        && duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.0),
                     "Invalid time observation"
                 ),
                 "progress" => ensure!(
