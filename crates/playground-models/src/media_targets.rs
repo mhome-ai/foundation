@@ -247,7 +247,11 @@ pub fn observe(
         return media_controls::observe(attrs, cap, payload);
     }
     if model == TV_V1 && cap == "state.mediaPlayback" {
-        return apply_observed_payload(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap, payload);
+        apply_observed_payload(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap, payload)?;
+        if payload.get("state").is_some_and(|v| v == "stopped") {
+            attrs.remove("speed");
+        }
+        return Ok(());
     }
     let allowed = if application(cap) {
         vec!["applicationId", "name", "activity"]

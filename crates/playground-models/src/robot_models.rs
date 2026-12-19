@@ -214,6 +214,15 @@ pub fn read(
     Ok(out)
 }
 
+fn clear_area_job(attrs: &mut Map<String, Value>) {
+    attrs.insert("skippedAreas".into(), json!([]));
+    attrs.insert("selectedAreas".into(), json!([]));
+}
+
+fn new_cleaning_job(previous: &Value) -> bool {
+    previous != "paused" && previous != "cleaning"
+}
+
 pub fn command(
     attrs: &mut Map<String, Value>,
     cap: &str,
@@ -313,12 +322,9 @@ pub fn command(
                 _ => bail!("Unsupported vacuum action"),
             };
             if action == "cleanAll"
-                || (action == "start"
-                    && attrs["vacuumState"] != "paused"
-                    && attrs["vacuumState"] != "cleaning")
+                || (action == "start" && new_cleaning_job(&attrs["vacuumState"]))
             {
-                next.insert("skippedAreas".into(), json!([]));
-                next.insert("selectedAreas".into(), json!([]));
+                clear_area_job(&mut next);
             }
             next.insert("vacuumState".into(), json!(state));
             "state.vacuum"
@@ -375,6 +381,9 @@ pub fn observe(
                         .contains(&s)),
                     "Invalid vacuum activity"
                 );
+                if v == "cleaning" && new_cleaning_job(&attrs["vacuumState"]) {
+                    clear_area_job(&mut next);
+                }
                 next.insert("vacuumState".into(), v.clone());
             }
             if let Some(v) = input.get("errors") {

@@ -430,6 +430,19 @@ pub fn command(
     *a = next;
     Ok(out)
 }
+
+// Partial reports within a cycle preserve observations. A new cycle cannot
+// inherit the previous program, phase, progress or timestamps. Faults are live.
+pub(super) fn starts_cycle(previous: &Value, update: &Map<String, Value>) -> bool {
+    matches!(
+        previous.as_str(),
+        Some("idle" | "stopped" | "completed" | "failed")
+    ) && matches!(
+        update.get("state").and_then(Value::as_str),
+        Some("running" | "paused")
+    )
+}
+
 pub fn observe(
     m: &str,
     a: &mut Map<String, Value>,
@@ -442,6 +455,17 @@ pub fn observe(
         "Invalid appliance observation fields"
     );
     let mut next = a.clone();
+    if cap == "state.dishwasher" && starts_cycle(&old["state"], r) {
+        for field in [
+            "activeProgram",
+            "phase",
+            "progress",
+            "remainingTime",
+            "expectedFinishAt",
+        ] {
+            next.get_mut("reading").unwrap()[field] = Value::Null;
+        }
+    }
     for (k, v) in r {
         next.get_mut(if cap.ends_with("Setting") {
             "settings"

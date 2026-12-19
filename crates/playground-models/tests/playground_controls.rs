@@ -835,3 +835,223 @@ fn camera_settings_and_mutable_presets_use_identity() {
     reject(m, &mut a, "command.replacePtzPreset", target.clone());
     reject(m, &mut a, "command.removePtzPreset", target);
 }
+
+fn observe_state(m: &str, a: &mut Fields, cap: &str, input: Value) {
+    apply_observed_payload(m, a, cap, &fields(input)).unwrap();
+}
+
+#[test]
+fn observed_stop_expires_cover_motion_but_keeps_faults_and_explicit_values() {
+    for m in [COVER_SHADE_V1, COVER_GARAGE_DOOR_V1] {
+        let mut a = default_attributes(m).unwrap();
+        let cap = "state.cover";
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"motionState":"opening","targetOpening":100,
+            "remainingTime":{"_type":"Duration","unit":"sec","value":14},"errors":["obstructed"]}),
+        );
+        observe_state(m, &mut a, cap, json!({"opening":37}));
+        assert_eq!(read(m, &a, cap)["targetOpening"], 100);
+        let mut commanded = a.clone();
+        write(
+            m,
+            &mut commanded,
+            "command.coverControl",
+            json!({"command":"stop"}),
+        );
+        observe_state(m, &mut a, cap, json!({"motionState":"stopped"}));
+        let report = read(m, &a, cap);
+        assert_eq!(report, read(m, &commanded, cap));
+        assert_eq!(report["errors"], json!(["obstructed"]));
+        observe_state(m, &mut a, cap, json!({"motionState":"closing"}));
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"motionState":"stopped","targetOpening":20,"remainingTime":null}),
+        );
+        let report = read(m, &a, cap);
+        assert_eq!(report["targetOpening"], 20);
+        assert!(report["remainingTime"].is_null());
+        observe_state(m, &mut a, cap, json!({"motionState":"stopped"}));
+        assert_eq!(read(m, &a, cap), report);
+    }
+}
+
+#[test]
+fn observed_cleaning_resumes_a_pause_but_starts_a_fresh_queue_after_idle() {
+    let m = VACUUM_V1;
+    let mut a = default_attributes(m).unwrap();
+    let areas = read(m, &a, "data.vacuumAreas")["areas"].clone();
+    let cap = "state.vacuumAreaProgress";
+    write(
+        m,
+        &mut a,
+        "command.vacuumCleanAreas",
+        json!({"areas":[areas[1]["id"],areas[0]["id"]]}),
+    );
+    write(
+        m,
+        &mut a,
+        "command.vacuumSkipArea",
+        json!({"area":areas[0]["id"]}),
+    );
+    let progress = read(m, &a, cap);
+    for state in ["paused", "cleaning", "cleaning"] {
+        observe_state(m, &mut a, "state.vacuum", json!({"state":state}));
+    }
+    assert_eq!(read(m, &a, cap), progress);
+    for state in ["idle", "cleaning"] {
+        observe_state(m, &mut a, "state.vacuum", json!({"state":state}));
+    }
+    assert_eq!(
+        read(m, &a, cap),
+        json!({"cleaningAreas":[areas[0]],"pendingAreas":[areas[1]],"skippedAreas":[]})
+    );
+}
+
+#[test]
+fn observed_tv_stop_discards_trick_play_speed_without_interrupting_pauses() {
+    let m = TV_V1;
+    let cap = "state.mediaPlayback";
+    let mut a = default_attributes(m).unwrap();
+    a.insert("totalTime".into(), json!(120));
+    write(
+        m,
+        &mut a,
+        "command.controlMediaPlayback",
+        json!({"command":"rewind"}),
+    );
+    for state in ["paused", "playing"] {
+        observe_state(m, &mut a, cap, json!({"state":state}));
+    }
+    assert_eq!(read(m, &a, cap)["playbackSpeed"], -2);
+    observe_state(m, &mut a, cap, json!({"state":"stopped"}));
+    observe_state(
+        m,
+        &mut a,
+        cap,
+        json!({"state":"playing","totalTime":{"_type":"Duration","unit":"sec","value":600}}),
+    );
+    assert_eq!(read(m, &a, cap)["playbackSpeed"], 1);
+    let before = a.clone();
+    assert!(apply_observed_payload(
+        m,
+        &mut a,
+        cap,
+        &fields(json!({"state":"stopped","playbackSpeed":-2}))
+    )
+    .is_err());
+    assert_eq!(a, before);
+}
+
+#[test]
+fn observed_appliance_cycles_do_not_inherit_previous_readings() {
+    for (m, cap, first, second, phase) in [
+        (WASHER_V1, "state.laundry", "Cottons", "Quick", "washing"),
+        (
+            WASHER_DRYER_V1,
+            "state.laundry",
+            "Cottons",
+            "Quick",
+            "rinsing",
+        ),
+        (DRYER_V1, "state.laundry", "Cottons", "Quick", "drying"),
+        (
+            DISHWASHER_V1,
+            "state.dishwasher",
+            "eco",
+            "maintenance",
+            "washing",
+        ),
+    ] {
+        let mut a = default_attributes(m).unwrap();
+        observe_state(
+            m,
+            &mut a,
+            cap,
+            json!({"state":"running","activeProgram":first,"phase":phase,"progress":87,
+            "remainingTime":{"_type":"Duration","unit":"sec","value":20},
+            "expectedFinishAt":{"_type":"Timestamp","value":1796688000000_u64}}),
+        );
+        let before = read(m, &a, cap);
+        for state in ["paused", "running", "error", "running"] {
+            observe_state(m, &mut a, cap, json!({"state":state}));
+        }
+        assert_eq!(read(m, &a, cap), before);
+        for end in ["completed", "failed", "stopped", "idle"] {
+            let mut next = a.clone();
+            observe_state(
+                m,
+                &mut next,
+                cap,
+                json!({"state":end,"progress":100,"errors":["cannotComplete"]}),
+            );
+            let original = next.clone();
+            assert!(apply_observed_payload(
+                m,
+                &mut next,
+                cap,
+                &fields(json!({"state":"running","progress":101}))
+            )
+            .is_err());
+            assert_eq!(next, original);
+            observe_state(
+                m,
+                &mut next,
+                cap,
+                json!({"state":"running","activeProgram":second}),
+            );
+            let r = read(m, &next, cap);
+            assert_eq!(r["activeProgram"], second);
+            assert_eq!(r["errors"], json!(["cannotComplete"]));
+            for key in ["progress", "phase", "remainingTime", "expectedFinishAt"] {
+                assert!(r[key].is_null(), "{m} {end} {key} {r}");
+            }
+            observe_state(
+                m,
+                &mut next,
+                cap,
+                json!({"state":"completed","progress":100}),
+            );
+            observe_state(
+                m,
+                &mut next,
+                cap,
+                json!({"state":"paused","progress":4,"phase":phase,"errors":[]}),
+            );
+            let r = read(m, &next, cap);
+            assert_eq!(r["progress"], 4);
+            assert_eq!(r["errors"], json!([]));
+            assert_eq!(r["phase"], phase);
+            assert!(r["activeProgram"].is_null());
+        }
+    }
+}
+
+#[test]
+fn appliance_feedback_catalogs_cover_each_declared_program_source() {
+    for (m, cap) in [
+        (WASHER_V1, "data.laundryAttributes"),
+        (DRYER_V1, "data.laundryAttributes"),
+        (WASHER_DRYER_V1, "data.laundryAttributes"),
+        (DISHWASHER_V1, "data.dishwasherAttributes"),
+    ] {
+        let a = default_attributes(m).unwrap();
+        let facts = project_discovery(m, &a, cap, "").unwrap();
+        let states = facts["supportedStates"].as_array().unwrap();
+        for (field, choices) in [
+            ("program", "reportablePrograms"),
+            ("activeProgram", "reportableActivePrograms"),
+        ] {
+            assert!(states.contains(&json!(field)));
+            assert!(!facts[choices].as_array().unwrap().is_empty());
+        }
+        assert_ne!(
+            facts["reportablePrograms"],
+            facts["reportableActivePrograms"]
+        );
+    }
+}

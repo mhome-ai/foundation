@@ -209,6 +209,17 @@ pub fn observe(
         "Invalid laundry observation fields"
     );
     let mut next = a.clone();
+    if cap == "state.laundry" && super::kitchen_models::starts_cycle(&a["laundryState"], payload) {
+        for field in [
+            "laundryActiveProgram",
+            "laundryPhase",
+            "laundryProgress",
+            "laundryRemainingTime",
+            "laundryExpectedFinishAt",
+        ] {
+            next.insert(field.into(), Value::Null);
+        }
+    }
     copy_optional_payload_fields(&mut next, payload, &pairs);
     state(id, &next, cap)?;
     *a = next;

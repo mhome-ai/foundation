@@ -1711,6 +1711,12 @@ fn apply_observed_payload_inner(
                 !payload.is_empty() && payload.keys().all(|key| allowed.contains(&key.as_str())),
                 "Unsupported cover observation"
             );
+            if payload.get("motionState").is_some_and(|v| v == "stopped")
+                && attrs.get("coverMotionState").and_then(Value::as_str) != Some("stopped")
+            {
+                // Apply explicit readings last, including unknown target or time.
+                stop_cover_motion(&mut next);
+            }
             copy_optional_payload_fields(
                 &mut next,
                 payload,
@@ -2186,6 +2192,15 @@ const COVER_ERRORS: [&str; 10] = [
     "otherFault",
 ];
 
+fn stop_cover_motion(attrs: &mut Map<String, Value>) {
+    attrs.insert("coverMotionState".into(), json!("stopped"));
+    attrs.insert("coverTarget".into(), Value::Null);
+    attrs.insert(
+        "coverRemaining".into(),
+        json!({"_type":"Duration","unit":"sec","value":0}),
+    );
+}
+
 fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
     let mut report = Map::new();
     for (field, attr, choices) in [
@@ -2337,12 +2352,7 @@ fn control_cover(
         }
     }
     // This fixture completes immediately. Only injected in-flight observations carry a destination.
-    next.insert("coverTarget".into(), Value::Null);
-    next.insert(
-        "coverRemaining".into(),
-        json!({"_type":"Duration","unit":"sec","value":0}),
-    );
-    next.insert("coverMotionState".into(), json!("stopped"));
+    stop_cover_motion(&mut next);
     cover_snapshot(&next)?;
     let outcome = projected_event(&next, "state.cover")?;
     *attrs = next;
