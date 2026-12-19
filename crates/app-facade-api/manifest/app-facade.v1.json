@@ -145,6 +145,7 @@
         "/app/person/backup/read",
         "/app/person/backup/close",
         "/app/person/clusters/name",
+        "/app/person/clusters/assign",
         "/app/person/clusters/delete",
         "/app/person/clusters/list",
         "/app/person/create",

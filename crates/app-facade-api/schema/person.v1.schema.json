@@ -305,6 +305,44 @@
         "representativeSampleId"
       ]
     },
+    "ClusterAssign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedRevision": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "expectedEpoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "representativeSampleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedPersonRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        }
+      },
+      "required": [
+        "id",
+        "expectedRevision",
+        "expectedEpoch",
+        "representativeSampleId",
+        "personId",
+        "expectedPersonRevision"
+      ]
+    },
     "ImageInput": {
       "type": "object",
       "additionalProperties": false,

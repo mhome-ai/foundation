@@ -65,6 +65,7 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
         ("create", SpaceMode, SpaceWrite),
         ("rename", SpaceMode, SpaceWrite),
         ("clusters/name", Hub, SpaceWrite),
+        ("clusters/assign", Hub, SpaceWrite),
         ("clusters/list", Hub, SpaceRead),
         ("backup/export", Hub, SpaceWrite),
         ("reset", Hub, SpaceWrite),
@@ -114,4 +115,33 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
     }
     assert!(check("ProfileCreateInput").is_valid(&json!({"name":"🐾".repeat(80)})));
     assert!(!check("ProfileListInput").is_valid(&json!({"cursor":"u:x"})));
+}
+
+#[test]
+fn assignment_requires_both_versions_the_epoch_and_the_reviewed_photo() {
+    use app_facade_api::person::ClusterAssign;
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterAssign"]).unwrap();
+    let valid = serde_json::json!({"id":"g","expectedEpoch":"e","expectedRevision":"3","representativeSampleId":"photo",
+        "personId":"h:708a23b0-639f-44e1-a92c-b14b88d748ae","expectedPersonRevision":"9"});
+    assert!(validator.is_valid(&valid));
+    let input: ClusterAssign = serde_json::from_value(valid.clone()).unwrap();
+    assert_eq!(serde_json::to_value(input).unwrap(), valid);
+    for key in valid.as_object().unwrap().keys() {
+        let mut partial = valid.clone();
+        partial.as_object_mut().unwrap().remove(key);
+        assert!(!validator.is_valid(&partial));
+        assert!(serde_json::from_value::<ClusterAssign>(partial).is_err());
+    }
+    for (key, value) in [
+        ("personId", "h:wrong"),
+        ("expectedPersonRevision", "0"),
+        ("representativeSampleId", ""),
+        ("userId", "u"),
+    ] {
+        let mut invalid = valid.clone();
+        invalid[key] = serde_json::json!(value);
+        assert!(!validator.is_valid(&invalid));
+    }
 }

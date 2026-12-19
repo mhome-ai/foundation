@@ -56,3 +56,14 @@ Explicit encrypted backup contains only the current library, including naming an
 Transfers are temporary, scoped to the member and Space, and closed or expired. The archive
 format is v3 and includes last-seen clocks and reserved short codes. Restore preserves
 those clocks; older archive versions are rejected before replacing any data. Person data is never registered with general cloud data synchronization.
+
+## Assigning one face group
+
+The Hub checks the gallery epoch, group revision, representative sample and
+target profile revision in one write transaction. The target must be a formal
+profile in this Space. An unchanged assignment is a validated no-op. A change
+keeps the group ID and all its samples. Protect the displayed sample when
+promoting an unknown group, or preserve its existing anchor on correction.
+Remove only an unreferenced stranger. Keep every formal profile, admission
+binding and rule. Refresh both owners' image summaries and invalidate the old
+gallery epoch. Restoring a backup restores the group ownership in the backup.

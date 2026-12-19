@@ -207,6 +207,7 @@
     "/app/person/backup/import/start": "spaceWrite",
     "/app/person/backup/import/write": "spaceWrite",
     "/app/person/backup/read": "spaceRead",
+    "/app/person/clusters/assign": "spaceWrite",
     "/app/person/clusters/delete": "spaceWrite",
     "/app/person/clusters/image": "spaceRead",
     "/app/person/clusters/list": "spaceRead",
