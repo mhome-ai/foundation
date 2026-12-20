@@ -62,6 +62,7 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
     for (op, execution, permission) in [
         ("list", SpaceMode, SpaceRead),
         ("get", SpaceMode, SpaceRead),
+        ("me", SpaceMode, SpaceRead),
         ("create", SpaceMode, SpaceWrite),
         ("rename", SpaceMode, SpaceWrite),
         ("clusters/name", Hub, SpaceWrite),
@@ -143,5 +144,25 @@ fn assignment_requires_both_versions_the_epoch_and_the_reviewed_photo() {
         let mut invalid = valid.clone();
         invalid[key] = serde_json::json!(value);
         assert!(!validator.is_valid(&invalid));
+    }
+}
+
+#[test]
+fn me_takes_no_identity_and_returns_only_a_formal_base_reference() {
+    use serde_json::{json, Value};
+    let schema: Value = serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let input = jsonschema::validator_for(&schema["$defs"]["ProfileMeInput"]).unwrap();
+    assert!(input.is_valid(&json!({})));
+    for invalid in [json!(null),json!([]),json!({"userId":"u"}),json!({"spaceId":"s"}),json!({"principal":{}})] {
+        assert!(!input.is_valid(&invalid));
+    }
+    let output = jsonschema::validator_for(&schema["$defs"]["ProfileMeOutput"]).unwrap();
+    let value = json!({"_type":"EntityRef","type":"Person","id":"h:00112233-4455-6677-8899-aabbccddeeff","source":{"integrationId":"base"},"context":{}});
+    assert!(output.is_valid(&value));
+    serde_json::from_str::<app_facade_api::object_reference::ObjectReference>(&value.to_string()).unwrap().validate().unwrap();
+    for (key, bad) in [("userId",json!("u")),("type",json!("Room")),("id",json!("me")),("source",json!({})),("context",json!({"alias":"me"}))] {
+        let mut wrong = value.clone();
+        wrong[key] = bad;
+        assert!(!output.is_valid(&wrong));
     }
 }
