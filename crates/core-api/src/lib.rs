@@ -1130,6 +1130,7 @@ pub enum ServiceCoreInput {
         message: MwsMessage,
     },
     NodeResponse {
+        connection_key: String,
         message: MwsMessage,
     },
     /// Return only the credential of this authenticated local User session.

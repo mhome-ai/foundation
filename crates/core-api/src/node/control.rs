@@ -36,12 +36,20 @@ pub enum SubscriptionPhase {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum HubOperationControl {
+    /// Remaining time for this command. The transport may only shorten it.
+    Composite(CompositeControl),
     Subscription(SubscriptionControl),
     PublicOperation(crate::plugin_operations::PublicOperationControl),
     PluginCall(super::plugin::PluginCallContext),
 }
 
-/// An extension subject can accompany a subscription operation. Public operations
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompositeControl {
+    pub timeout_ms: u64,
+}
+
+/// An extension subject can accompany a Composite command or subscription. Public operations
 /// and peer Plugin calls have their own authority and cannot claim an association.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(try_from = "ControlWire", into = "ControlWire")]
@@ -107,6 +115,9 @@ impl HubRequestControl {
                 return Err("Extension subject cannot accompany a public operation or peer call");
             }
         }
+        if self.composite().is_some() && self.extension.is_none() {
+            return Err("Composite command requires an extension association");
+        }
         if let Some(HubOperationControl::Subscription(subscription)) = &self.operation {
             if subscription.subscription_id.trim().is_empty()
                 || subscription.idempotency_key.trim().is_empty()
@@ -115,6 +126,12 @@ impl HubRequestControl {
             }
         }
         Ok(())
+    }
+    pub fn composite(&self) -> Option<&CompositeControl> {
+        match &self.operation {
+            Some(HubOperationControl::Composite(value)) => Some(value),
+            _ => None,
+        }
     }
     pub fn subscription(&self) -> Option<&SubscriptionControl> {
         match &self.operation {
@@ -162,6 +179,18 @@ mod tests {
         let ordinary = json!({"extension":{"entityUid":"device-a","bindingId":"attachment-a"}});
         let parsed: HubRequestControl = serde_json::from_value(ordinary.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), ordinary);
+    }
+
+    #[test]
+    fn composite_budget_is_separate_and_requires_a_bound_invocation() {
+        let mut wire = json!({"operation":{"kind":"composite","timeoutMs":123}});
+        assert!(serde_json::from_value::<HubRequestControl>(wire.clone()).is_err());
+        wire["extension"] = json!({"entityUid":"a","bindingId":"b"});
+        let control = serde_json::from_value::<HubRequestControl>(wire.clone()).unwrap();
+        assert_eq!(control.composite().unwrap().timeout_ms, 123);
+        assert_eq!(serde_json::to_value(control).unwrap(), wire);
+        wire["operation"]["parentSig"] = json!("untrusted");
+        assert!(serde_json::from_value::<HubRequestControl>(wire).is_err());
     }
 
     #[test]
