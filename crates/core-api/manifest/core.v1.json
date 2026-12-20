@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.103.0",
+  "contractVersion": "1.103.1",
   "protocols": {
     "spacePreferenceReport": {
       "target": "/space/preference/reportUpdate",
@@ -91,7 +91,7 @@
       "contract": "contract/storage-v1.md"
     },
     "hostDelivery": {
-      "externalProtocolVersion": 30,
+      "externalProtocolVersion": 31,
       "messagingClientDiscovery": {
         "kind": "messagingClientsRequested",
         "expectsResponse": true,
