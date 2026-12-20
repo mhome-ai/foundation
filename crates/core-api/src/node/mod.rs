@@ -6,6 +6,7 @@ pub use conversation_api::execution::{
 };
 
 pub mod ble;
+pub mod connection;
 pub mod contracts;
 pub mod control;
 pub mod extension;

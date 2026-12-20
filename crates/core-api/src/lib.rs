@@ -607,9 +607,16 @@ impl Default for MwsMessage {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NodeAuthRequest {
+    pub protocol_version: node::connection::Version,
+    pub role: node::connection::Role,
+    pub server_nonce: String,
+    pub tenant_id: String,
+    pub plugin_public_key: String,
+    pub plugin_proof: String,
+    pub host_proof: String,
     /// Publisher-signed evidence for this running release, checked before auth succeeds.
     pub metadata: NodeMetadata,
     /// Revision of this Node type's Core-facing contract, independent of package versions.
@@ -618,19 +625,28 @@ pub struct NodeAuthRequest {
     pub hub_id: String,
     pub token: String,
     pub node_type: String,
-    #[serde(default)]
     pub node_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub space_id: Option<String>,
+    pub space_id: String,
     pub host_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_name: Option<String>,
     pub fingerprint: String,
 }
 
+impl std::fmt::Debug for NodeAuthRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NodeAuthRequest")
+            .field("node_type", &self.node_type)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NodeAuthResponse {
+    pub protocol_version: node::connection::Version,
+    pub role: node::connection::Role,
+    pub server_nonce: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub public_operations_version: Option<u32>,
     /// Exact release admitted by this authentication. Required when `ok` is true.
@@ -671,6 +687,16 @@ impl NodeAuthResponse {
             .as_ref()
             .ok_or("Core did not acknowledge the Node release")?;
         if !self.ok
+            || !node::connection::valid_nonce(&self.server_nonce)
+            || self.server_nonce != request.server_nonce
+            || self
+                .session_id
+                .as_deref()
+                .is_none_or(|id| id.trim().is_empty())
+            || self.hub_id.as_ref() != Some(&request.hub_id)
+            || self.tenant_id.as_ref() != Some(&request.tenant_id)
+            || self.space_id.as_ref() != Some(&request.space_id)
+            || self.node_id.as_ref() != Some(&request.node_id)
             || self.core_protocol_version != request.core_protocol_version
             || metadata.core_protocol != request.core_protocol_version
             || metadata.definition.node_type != request.node_type
@@ -1062,8 +1088,17 @@ pub enum ServiceCoreInput {
     SpaceMembershipList {
         request: SpaceMembershipListRequest,
     },
+    /// These connection keys come from the network adapter, never the wire payload.
+    NodeHello {
+        connection_key: String,
+        request: node::connection::Hello,
+    },
     NodeAuth {
+        connection_key: String,
         request: NodeAuthRequest,
+    },
+    NodeHandshakeClosed {
+        connection_key: String,
     },
     HubConnectionProof {
         request: HubConnectionProofRequest,
@@ -1139,6 +1174,7 @@ pub enum ServiceCoreResponse {
     SpaceMembershipList {
         memberships: Vec<SpaceMembership>,
     },
+    NodeHello(node::connection::HelloResponse),
     NodeAuth(NodeAuthResponse),
     HubConnectionProof(HubConnectionProofResponse),
     NodeRequest {

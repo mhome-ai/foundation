@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.240.0",
+  "contractVersion": "1.240.1",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"

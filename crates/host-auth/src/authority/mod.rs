@@ -319,6 +319,48 @@ impl Authority {
         .await?
     }
 
+    /// Only the trusted launcher may call this after identifying a live managed
+    /// process. The expected service and digest must come from that installation,
+    /// never from IPC request fields. The launcher rechecks the same generation
+    /// before returning the proof. This proof grants no Space permissions.
+    pub async fn node_connection_proof(
+        &self,
+        service_id: &str,
+        manifest_sha256: &str,
+        challenge: core_api::node::connection::Challenge,
+    ) -> Result<String> {
+        challenge.validate().map_err(anyhow::Error::msg)?;
+        let h = &challenge.hello;
+        let status = self.status()?;
+        ensure!(
+            h.host_id == self.host_id
+                && h.env == status.env
+                && h.node_type == service_id
+                && h.manifest_sha256 == manifest_sha256,
+            "Node proof requested outside the managed installation"
+        );
+        self.runtime_policy()?
+            .context("Host not ready")?
+            .admit(&h.tenant_id, &h.space_id)
+            .map_err(anyhow::Error::msg)?;
+        let permit = self
+            .signing
+            .clone()
+            .try_acquire_owned()
+            .context("Host proof busy")?;
+        let key = self.key.clone();
+        let proof = tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            crate::node_connection::host_proof(&challenge, key.signer.as_ref())
+        })
+        .await??;
+        ensure!(
+            self.status()? == status,
+            "Host identity changed while signing"
+        );
+        Ok(proof)
+    }
+
     /// Called by the local installer only after selecting a verified Preview.
     /// This is Host provenance, not a publisher signature or a Space grant.
     pub async fn plugin_preview_proof(&self, manifest_sha256: String) -> Result<String> {

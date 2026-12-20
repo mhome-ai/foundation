@@ -214,6 +214,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       vacuumMapRaster: "fixtures/vacuum-map-raster.json",
       vacuumMapVector: "fixtures/vacuum-map-vector.json",
       extensionSources: "fixtures/extension-sources.conformance.json",
+      nodeConnection: "fixtures/node-connection-v2.json",
       nodeBle: "fixtures/node-ble.conformance.json",
       nodeThread: "fixtures/node-thread.conformance.json",
     }),
