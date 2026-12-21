@@ -285,30 +285,42 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
+      "capabilityId": "basic.device.command.openWebrtcSession",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-1",
+        "offerSdp": "v=0"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcOpen",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-2",
+        "offerSdp": "v=0"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
       "capabilityId": "basic.device.command.getImageSnapshot",
       "request": {}
-    },
-    "outcome": {
-      "status": "success"
-    },
-    "expected": null
-  },
-  {
-    "target": "/app/media/session/open",
-    "input": {
-      "sessionHandle": "h-1",
-      "sdpOffer": "v=0"
-    },
-    "outcome": {
-      "status": "success"
-    },
-    "expected": null
-  },
-  {
-    "target": "/app/playground/media/session/open",
-    "input": {
-      "sessionHandle": "h-pg-1",
-      "sdpOffer": "v=0"
     },
     "outcome": {
       "status": "success"

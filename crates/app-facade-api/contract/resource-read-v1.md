@@ -31,12 +31,13 @@ Twin lookup; `ready` confirms application, not member reachability. Group diagno
 and application errors are available through Group detail. Device enable/disable
 accepts physical IDs only. This does not add Group enablement or alter lifecycle writes.
 
-Device discovery keeps public callable `capabilities` (`C = S ∩ {visibility != internal}`)
-and separate default `visibleCapabilities` (`V = C - shadow(S)`) after schema
-shadow, plus optional structural `mediaEligibility`. `visibility: internal`
-capabilities never appear in external lists or cached attributes. Empty
-visibility is authoritative; unknown projections omit it without falling back
-to full support. Both Full and Essential preserve this distinction. See [Entity discovery](entity-v1.md).
+Device discovery keeps caller-callable `capabilities` (`C_client` for App/Client
+SDKs, `C_public` for Agent/MCP) and separate default `visibleCapabilities` after
+schema shadow. `visibility: internal` capabilities never appear in external lists
+or cached attributes; `visibility: protocol` capabilities appear on client
+surfaces and are excluded from Agent/MCP/Automation. Empty visibility is
+authoritative; unknown projections omit it without falling back to full support.
+Both Full and Essential preserve this distinction. See [Entity discovery](entity-v1.md).
 
 See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and retry behavior.
 
@@ -99,12 +100,13 @@ adapters, separate from the shared definition/state/history contracts.
   batch. No observations, history, related automations or suggestions are loaded.
 
 `twin` contains `entityId`, `entityType`, `integration`, `capabilities`,
-`visibleCapabilities`, optional `mediaEligibility`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical public data capability IDs as
+`visibleCapabilities`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical non-internal data capability IDs as
 keys and preserve typed JSON values, including units, false, zero and empty arrays, excluding `visibility: internal` data capabilities.
-`capabilities` retains public callable support (`C`), including shadowed public dependencies, while excluding `visibility: internal` capabilities.
-`visibleCapabilities` (`V = C - shadow(S)`) is the authoritative presentation subset computed from schema
-shadow declarations. Use it to select visible public actions; use `mediaEligibility`
-and [media-session-v1](media-session-v1.md) for live media sessions. An
+`capabilities` retains caller-callable support (`full` and `protocol` on client surfaces; `full` only on Agent/MCP), including shadowed dependencies, while excluding `visibility: internal` capabilities.
+`visibleCapabilities` is the authoritative presentation subset computed from schema
+shadow declarations. Use it to select visible actions and default client protocol
+entrypoints (such as WebRTC families); use `capabilities` to validate helper
+operations. An
 empty visible list is meaningful and must never fall back to the complete list.
 Both lists come from the same Twin projection. Clients do not infer replacement
 from Provider names or capability priorities. Explicit calls are not redirected by

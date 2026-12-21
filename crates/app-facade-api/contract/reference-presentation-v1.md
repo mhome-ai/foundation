@@ -13,9 +13,9 @@ Essential represents them as YAML.
 Inputs reject unknown fields. entityType is a nonblank string, trimmed at the
 boundary. category is device, widget, automation or entity, derived by the server.
 Candidate names do not replace IDs. Empty capabilities and false group values are
-preserved. `visibleCapabilities` carries the default public discovery projection (`V`);
-`capabilities` retains public callable support (`C`), excluding
-`visibility: internal` capabilities. Empty visibility is authoritative;
+preserved. `visibleCapabilities` carries the default discovery projection;
+`capabilities` retains caller-callable support, excluding `visibility: internal`
+capabilities (and `protocol` capabilities on Agent/MCP surfaces). Empty visibility is authoritative;
 omitted visibility is unknown and must not fall back to full support. Group
 projection failures retain identity and `problem` while omitting unknown lists.
 No business input selects another Space.

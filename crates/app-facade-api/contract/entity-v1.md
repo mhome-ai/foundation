@@ -33,24 +33,25 @@ Resolve every retained client ID again within the authorized Space. See
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
 - `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 
-Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, mediaEligibility?, data,
+Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, data,
 tags (Blueprint IDs), availabilityStatus?, issue, group and entityIds (Group members).
 Runtime projection separates internal execution support `S` from external
-projections: `capabilities` (`C = S ∩ {visibility != internal}`) retains the
-complete public callable set and excludes `interface.ui.visibility: internal`
-capabilities (including `basic.app.command.*Webrtc*` on `AppClient` and raw
-media/WebRTC transport leaves on devices); `visibleCapabilities` (`V = C - shadow(S)`)
-is the default UI/Agent discovery set after author-declared shadow rules over
-`S`. Both use the same capability-part notation. Explicit external calls may
-still use a shadowed public capability, never an `internal` one. Optional
-`mediaEligibility` (`{liveVideo?, listenAudio?}`) reports structural live-media
-entry-point availability derived from `S` without probing providers; omitted
-fields mean unknown.
+projections according to `interface.ui.visibility` (`full` | `protocol` | `internal`)
+and caller audience:
+- App/Client/Pod/Playground surfaces receive `capabilities` (`C_client = S ∩ {visibility != internal}`)
+  and `visibleCapabilities` (`V_client = C_client - shadow(S)`), retaining `protocol`
+  capabilities (such as device-side WebRTC signaling) so client SDKs select
+  families through `shadow` and call generic invocation while excluding `internal`
+  primitives (`data.rtspSource`, `command.playStream`, `basic.app.command.*Webrtc*`).
+- Agent, MCP and Automation surfaces receive and admit only `full` capabilities
+  (`C_public = S ∩ {visibility == full}`, `V_public = C_public - shadow(S)`).
+Both lists use the same capability-part notation. Explicit external client calls
+may still use a shadowed `full` or `protocol` capability, never an `internal` one.
 An empty visible list is authoritative; an omitted list means its projection is
 unknown and must not fall back to the complete set. No caller recomputes shadow.
 It contains no current capability values. Full retains the complete metadata.
 Essential omits Blueprint tags, ordinary entityIds, absent optional values and
-redundant built-in data identity fields, while preserving `mediaEligibility`. It preserves arbitrary Integration data,
+redundant built-in data identity fields. It preserves arbitrary Integration data,
 including Provider-local data.id, falsy values and Group entityIds. State payloads
 are not trimmed; only declared observation timestamps are localized by the shared
 presentation-time rules. No arbitrary business-data timestamp inference is used.

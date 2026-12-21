@@ -26,24 +26,22 @@ software or create a second environment. No runtime or cloud database is added.
 
 Simulator IDs are Provider-local IDs, not Twin IDs. Capability names are relative
 standard names such as `state.lightBrightness` and `command.vacuumControl`. Payloads contain
-business arguments only. Public management routes (`/app/playground/capability/get`,
+business arguments only. Management routes (`/app/playground/capability/get`,
 `/app/playground/command/invoke`, `/app/playground/state/update`, `/app/playground/event/trigger`)
-reject capabilities marked `interface.ui.visibility: internal`, and simulator
-capability lists returned by `/app/playground/get` and `/app/playground/model/list`
-exclude `internal` capabilities while retaining structural `mediaEligibility`.
+admit `full` and `protocol` capabilities while rejecting `interface.ui.visibility: internal`
+capabilities, and simulator capability lists returned by `/app/playground/get` and
+`/app/playground/model/list` exclude `internal` capabilities.
 Names, fields, ranges and commands are checked by the model before mutation. A
 failed compound update has no partial state effects.
 
 Device inventory changes use the existing Playground Integration inventory polling.
 Management does not create or remove Twin rows directly. Simulation commands use the
 same model implementation as ordinary Integration calls, but do not claim to verify
-schema compilation or an end-to-end Automation run. Pre-onboarding and post-onboarding
-simulator media preview uses the dedicated `/app/playground/media/session/*`
-adapter defined in [media-session-v1](media-session-v1.md), sharing the same
-session protocol and bounded lifetime rules while resolving Provider-local
-simulator `deviceId` targets under Playground management authority without
-inventing a Twin or admitting generic external invocation of `internal` WebRTC
-capabilities. Snapshots, audio recordings and vacuum maps
+schema compilation or an end-to-end Automation run. Media-capable models also expose
+sources and bounded `protocol`-tier WebRTC signaling through these management routes,
+before or after Integration onboarding. Provider-owned session limits and explicit close
+remain in effect; management does not create a Twin or delegate these sessions to
+the standard device-session registry. Snapshots, audio recordings and vacuum maps
 are materialized by Core as Space-owned Artifacts. Management map contents identify
 the simulator by its Provider-local device ID; standard capability calls use the
 selected Twin uid.

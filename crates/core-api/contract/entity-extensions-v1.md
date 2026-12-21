@@ -42,16 +42,16 @@ replacement. Last-reference cleanup uses the original provider owner. Dropping a
 listener stops delivery and renewal; explicit close requests prompt removal,
 while the lease bounds cleanup after cancellation or connection loss.
 
-WebRTC device and Camera plugin signaling capabilities are `interface.ui.visibility:
-internal` and are accessed by external callers exclusively through the dedicated
-`/app/media/session/*` Facade (and `/app/playground/media/session/*` for
-pre-onboarding Playground preview). Core retains a bounded in-memory registry
-keyed by opaque `sessionHandle`, caller idempotency key and internal owner
-lifetime. Signaling retains the original source/Connection/Node lifetime. Source
-change or association removal revokes normal use; `close` can still release the
-admitted owner. Unknown close is idempotent and cannot select a new owner.
-Core-to-App Cast handoff issues a recipient-authorized `sessionHandle` on
-`basic.app.command.prepareWebrtcSession` alongside `deviceId` (replacing the
-retired `sourceCapability` wire field); no seamless recovery across Core restart
-or source replacement is promised. This is a media lifetime policy, not an
-arbitrary caller-selected routing override.
+WebRTC device and Camera plugin signaling capabilities use
+`interface.ui.visibility: protocol`: client SDKs select the unshadowed family
+from entity projections and invoke them through generic capability invocation,
+while Agent, MCP and Automation remain restricted to `visibility: full`. Core
+retains a bounded in-memory route keyed by Space, device, opening contract and
+session ID. Signaling retains the original source/Connection/Node lifetime.
+Source change or association removal revokes normal use; `close` can still
+release the admitted owner. Unknown close is idempotent and cannot select a new
+owner. Core-to-App Cast handoff authorizes the receiving AppClient on the
+existing session and passes `deviceId` plus the exact `sourceCapability` on
+`basic.app.command.prepareWebrtcSession` (which remains `visibility: internal`);
+no seamless recovery across Core restart or source replacement is promised. This
+is a media lifetime policy, not an arbitrary caller-selected routing override.

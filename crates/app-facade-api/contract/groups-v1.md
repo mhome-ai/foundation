@@ -49,9 +49,10 @@ Selected definition failures carry `reason: unavailable` and an ID-scoped `probl
 Member projection failures retain the definition, omit unknown derived fields and
 carry `problem`. Outcomes follow [independent resource reads](resource-read-failures-v1.md).
 
-Group detail keeps public callable `capabilities` entries (`C`) with member counts,
-excluding `interface.ui.visibility: internal` capabilities.
-`visibleCapabilities` (`V`) contains full public capability IDs for default UI/Agent choices,
-derived from the same ready, revision-matched Twin projection and intersected with
-current public callable support. Both are omitted when the projection cannot be read;
+Group detail keeps audience-callable `capabilities` entries with member counts,
+excluding `interface.ui.visibility: internal` capabilities (and `protocol`
+capabilities on Agent/MCP surfaces). `visibleCapabilities` contains full
+canonical capability IDs for default discovery choices, derived from the same
+ready, revision-matched Twin projection and intersected with current
+audience-callable support. Both are omitted when the projection cannot be read;
 an empty visible list is a confirmed result. Shadow changes presentation only.

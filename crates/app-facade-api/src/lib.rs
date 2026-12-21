@@ -21,7 +21,6 @@ pub mod hub;
 pub mod integration;
 pub mod integration_presentation;
 pub mod interaction_flow;
-pub mod media_session;
 pub mod messaging;
 pub mod nfc;
 pub mod onboard;

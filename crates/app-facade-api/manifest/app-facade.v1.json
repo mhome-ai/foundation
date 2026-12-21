@@ -589,18 +589,6 @@
         "/app/entity/extension/change"
       ]
     },
-    "mediaSession": {
-      "contract": "contract/media-session-v1.md",
-      "schema": "schema/media-session.v1.schema.json",
-      "requestTargets": [
-        "/app/media/session/describe",
-        "/app/media/session/prepare",
-        "/app/media/session/open",
-        "/app/media/session/candidates/add",
-        "/app/media/session/candidates/get",
-        "/app/media/session/close"
-      ]
-    },
     "playground": {
       "contract": "contract/playground-v1.md",
       "requestTargets": [
@@ -613,13 +601,7 @@
         "/app/playground/event/trigger",
         "/app/playground/command/invoke",
         "/app/playground/clock/advance",
-        "/app/playground/capability/get",
-        "/app/playground/media/session/describe",
-        "/app/playground/media/session/prepare",
-        "/app/playground/media/session/open",
-        "/app/playground/media/session/candidates/add",
-        "/app/playground/media/session/candidates/get",
-        "/app/playground/media/session/close"
+        "/app/playground/capability/get"
       ]
     },
     "referenceResolution": {

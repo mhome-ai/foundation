@@ -133,7 +133,6 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       call: "schema/facade-call.v1.schema.json",
       response: "schema/facade-response.v1.schema.json",
       group: "schema/group.v1.schema.json",
-      mediaSession: "schema/media-session.v1.schema.json",
       frame: "schema/messaging-frame.v3.schema.json",
       interactionFlow: "schema/interaction-flow-app.v1.schema.json",
       routing: "schema/routing.v1.schema.json",
