@@ -356,19 +356,18 @@ pub enum RouteUpdateRequest {
         provider: String,
         placement: Placement,
         route_id: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[serde(rename = "spaceId")]
-        space_id: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        projections: Option<RouteProjectionSettingsUpdate>,
+        space_id: String,
     },
-    Shared {
-        provider: String,
-        placement: Placement,
-        route_id: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        projections: Option<RouteProjectionSettingsUpdate>,
-    },
+}
+
+fn deserialize_messaging_client_id<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<String, D::Error> {
+    let id = String::deserialize(deserializer)?;
+    if !core_api::client_object_id::is_messaging_client_id(&id) {
+        return Err(serde::de::Error::custom("Invalid MessagingClient id"));
+    }
+    Ok(id)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -383,13 +382,16 @@ pub enum MessagingRoute {
         provider: String,
         placement: Placement,
         route_id: String,
+        #[serde(deserialize_with = "deserialize_messaging_client_id")]
+        client_id: String,
         account_id: String,
         conversation_id: String,
         external_actor_id: String,
         tenant_id: String,
         user_id: String,
-        #[serde(rename = "spaceId")]
-        space_id: String,
+        /// Active Space for ordinary chat. Settings always belong to the request Space.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        space_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         display_name: Option<String>,
         projections: RouteProjectionSettings,
@@ -399,6 +401,8 @@ pub enum MessagingRoute {
         provider: String,
         placement: Placement,
         route_id: String,
+        #[serde(deserialize_with = "deserialize_messaging_client_id")]
+        client_id: String,
         account_id: String,
         conversation_id: String,
         tenant_id: String,
@@ -422,10 +426,6 @@ pub struct RouteListResponse {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RouteUpdateResponse {
     pub route: MessagingRoute,
-    /// The route was saved, but its current delivery registration could not be applied.
-    /// This is an operation receipt, not a persisted route lifecycle state.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub application_problem: Option<crate::FacadeProblem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

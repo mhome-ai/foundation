@@ -78,3 +78,39 @@ fn webhook_json_is_json_and_other_bodies_are_exact_utf8_text() {
         assert!(decode_body(content_type, &[0xff]).is_err());
     }
 }
+
+#[test]
+fn token_retrieval_carries_the_original_session_and_rejects_endpoint_only_requests() {
+    use core_api::client_identity::{AuthenticatedClient, ClientPrincipal};
+    use core_api::{AuthenticatedSession, ServiceCoreInput};
+    let id = "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I";
+    let client = AuthenticatedClient {
+        principal: ClientPrincipal::User {
+            user_id: "alice".into(),
+        },
+        app_client_id: Some(id.into()),
+        credential_id: Some("issued-id".into()),
+    };
+    let input = ServiceCoreInput::IssueLocalSessionToken {
+        session: AuthenticatedSession {
+            tenant_id: "tenant".into(),
+            space_id: "space".into(),
+            is_test: true,
+            client: client.clone(),
+        },
+    };
+    let wire = serde_json::to_value(input).unwrap();
+    let ServiceCoreInput::IssueLocalSessionToken { session } =
+        serde_json::from_value(wire).unwrap()
+    else {
+        panic!("lost session")
+    };
+    assert_eq!(session.client, client);
+    assert_eq!(session.tenant_id, "tenant");
+    assert_eq!(session.space_id, "space");
+    assert!(session.is_test);
+    let legacy = serde_json::json!({"IssueLocalSessionToken": {
+        "tenant_id": "tenant", "space_id": "space", "user_id": "alice", "app_client_id": id
+    }});
+    assert!(serde_json::from_value::<ServiceCoreInput>(legacy).is_err());
+}

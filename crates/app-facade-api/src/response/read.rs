@@ -9,11 +9,15 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         "/app/presentation/automation/overview/get" | "/app/presentation/device/view/get" => {
             "widgets"
         }
-        "/app/space/invitation/list"
+        "/app/dialog/detail"
+        | "/app/notification/detail"
+        | "/app/dialog/list"
+        | "/app/space/invitation/list"
         | "/app/device/detail/get"
         | "/app/reference/resolve"
         | "/app/automation/detail/get"
         | "/app/dashboard/card/detail/get"
+        | "/app/device/activity/recent/list"
         | "/app/device/state/get"
         | "/app/entity/state/get"
         | "/app/group/detail/get"
@@ -28,7 +32,12 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         "/app/entity/list" => "entities",
         _ => return None,
     };
-    let rows = data.get(collection)?.as_array()?;
+    let rows = data.get(collection).and_then(Value::as_array);
+    let rows = match rows {
+        Some(rows) => rows.as_slice(),
+        None if target == "/app/dashboard/canvas/content/get" => &[],
+        None => return None,
+    };
     let mut warnings: Vec<FacadeProblem> = rows
         .iter()
         .flat_map(|row| {
@@ -78,10 +87,16 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
                 }),
         );
     }
+    let dashboard = dashboard_warnings(target, data);
+    let resolution_failure = !dashboard.is_empty();
+    warnings.extend(dashboard);
     if warnings.is_empty() {
         return Some(FacadeResponse::success(data.clone()));
     }
-    if !rows.is_empty() && rows.iter().all(|row| row["reason"] == "unavailable") {
+    if !resolution_failure
+        && !rows.is_empty()
+        && rows.iter().all(|row| row["reason"] == "unavailable")
+    {
         return Some(
             FacadeResponse::error(
                 "RESOURCE_UNAVAILABLE",
@@ -97,4 +112,66 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
                 result.with_warning(warning)
             }),
     )
+}
+
+pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProblem> {
+    let mut warnings = Vec::new();
+    if target == "/app/dashboard/canvas/collection/command" {
+        for member in data["members"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|m| m["outcome"] == "failed")
+        {
+            warnings.push(FacadeProblem {
+                code: "MEMBER_COMMAND_FAILED".into(),
+                message: member["reason"].as_str().unwrap_or("Member command failed").into(),
+                details: Some(json!({"cardId":member["cardId"],"viewId":member["viewId"],"entityId":member["entityId"]})),
+            });
+        }
+    } else if target == "/app/dashboard/canvas/content/get" {
+        for (field, key) in [
+            ("resolvedCollections", "collectionId"),
+            ("comboStatus", "comboId"),
+        ] {
+            for (id, entry) in data[field].as_object().into_iter().flatten() {
+                if field == "resolvedCollections" {
+                    for member in entry["members"].as_array().into_iter().flatten() {
+                        for source in std::iter::once(member)
+                            .chain(member["widgets"].as_array().into_iter().flatten())
+                        {
+                            if let Ok(mut problem) =
+                                serde_json::from_value::<FacadeProblem>(source["problem"].clone())
+                            {
+                                if let Value::Object(details) =
+                                    problem.details.get_or_insert_with(|| json!({}))
+                                {
+                                    details.insert("collectionId".into(), json!(id));
+                                    for (key, value) in [
+                                        ("cardId", &member["cardId"]),
+                                        ("widgetId", &source["widgetId"]),
+                                    ] {
+                                        if value.is_string() {
+                                            details.insert(key.into(), value.clone());
+                                        }
+                                    }
+                                }
+                                warnings.push(problem);
+                            }
+                        }
+                    }
+                }
+                if let Ok(mut problem) =
+                    serde_json::from_value::<FacadeProblem>(entry["problem"].clone())
+                {
+                    if let Value::Object(details) = problem.details.get_or_insert_with(|| json!({}))
+                    {
+                        details.insert(key.into(), json!(id));
+                    }
+                    warnings.push(problem);
+                }
+            }
+        }
+    }
+    warnings
 }

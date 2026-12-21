@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.207.1",
+  "contractVersion": "1.241.1",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -145,16 +145,20 @@
         "/app/person/backup/read",
         "/app/person/backup/close",
         "/app/person/clusters/name",
+        "/app/person/clusters/assign",
         "/app/person/clusters/delete",
         "/app/person/clusters/link",
         "/app/person/clusters/list",
         "/app/person/create",
         "/app/person/delete",
+        "/app/person/directory/create",
         "/app/person/directory/get",
         "/app/person/directory/list",
         "/app/person/face/unlink",
         "/app/person/get",
+        "/app/person/rename",
         "/app/person/list",
+        "/app/person/me",
         "/app/person/reset",
         "/app/person/clusters/image",
         "/app/person/status",
@@ -167,8 +171,8 @@
         "/app/person/voice/transcribe"
       ],
       "managementPermission": "spaceMember",
-      "owner": "scopeHub",
-      "cloudPersistence": false
+      "owner": "spaceMode",
+      "cloudPersistence": "formalProfilesAndBindingsOnly"
     },
     "user": {
       "contract": "mhome.user.profile.v1",
@@ -512,22 +516,34 @@
         "/app/wave/remove"
       ]
     },
+    "dashboardCardCopy": {
+      "contract": "contract/dashboard-card-copy-v1.md",
+      "requestTargets": [
+        "/app/dashboard/card/copy"
+      ]
+    },
     "dashboardWidgetCardCreate": {
       "contract": "contract/dashboard-widget-card-create-v1.md",
       "requestTargets": [
         "/app/dashboard/card/widget/create"
       ]
     },
-    "dashboardComposition": {
+    "dashboardCollection": {
       "layoutSchema": "schema/canvas-layout.v1.schema.json",
-      "commandSchema": "schema/dashboard-composition.v1.schema.json",
-      "contract": "contract/dashboard-composition-v1.md",
+      "commandSchema": "schema/dashboard-collection.v1.schema.json",
+      "controlMatrix": "contract/collection-controls.v1.json",
+      "conformance": "fixtures/dashboard/collection-conformance.json",
+      "contract": "contract/dashboard-collection-v1.md",
       "requestTargets": [
-        "/app/dashboard/canvas/composition/create",
-        "/app/dashboard/canvas/composition/ungroup",
-        "/app/dashboard/canvas/composition/layout/update",
-        "/app/dashboard/canvas/composition/presentation/update",
-        "/app/dashboard/canvas/composition/command"
+        "/app/dashboard/canvas/combo/create",
+        "/app/dashboard/canvas/combo/split",
+        "/app/dashboard/canvas/combo/layout/update",
+        "/app/dashboard/canvas/combo/presentation/update",
+        "/app/dashboard/canvas/collection/command",
+        "/app/dashboard/canvas/collection/recommendations/get",
+        "/app/dashboard/canvas/collection/create",
+        "/app/dashboard/canvas/collection/update",
+        "/app/dashboard/canvas/collection/delete"
       ]
     },
     "agentConversation": {
@@ -568,7 +584,9 @@
     "onboard": {
       "contract": "contract/onboard-v1.md",
       "requestTargets": [
-        "/app/onboard/lan/attach"
+        "/app/onboard/ble/discover",
+        "/app/onboard/attach",
+        "/app/onboard/result/get"
       ]
     },
     "behavior": {

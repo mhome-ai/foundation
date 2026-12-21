@@ -1,3 +1,6 @@
+mod client;
+pub use client::*;
+
 pub mod commands;
 pub mod model;
 

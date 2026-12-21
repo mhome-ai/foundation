@@ -9,7 +9,7 @@ fn public_and_execution_cards_have_the_same_lossless_contract() {
     let frame: Value =
         serde_json::from_str(include_str!("../schema/conversation-frame.v2.schema.json")).unwrap();
     let execution: Value =
-        serde_json::from_str(include_str!("../schema/execution/envelope.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
     assert_eq!(
         frame["$defs"]["interactionCard"],
         execution["$defs"]["interactionCard"]
@@ -88,7 +88,7 @@ fn client_reports_are_strict_and_only_belong_to_user_actions() {
     assert!(pending.accepts(&parsed));
     for path in [
         "../schema/conversation-frame.v2.schema.json",
-        "../schema/execution/envelope.v1.schema.json",
+        "../schema/execution/envelope.v2.schema.json",
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests")

@@ -12,6 +12,17 @@ pub mod units;
 
 /// Outcomes are assigned by target contracts, never by scanning arbitrary data.
 pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
+    if target == "/app/dashboard/canvas/collection/command" {
+        return if matches!(data["outcome"].as_str(), Some("partial" | "failed")) {
+            read::dashboard_warnings(target, &data)
+                .into_iter()
+                .fold(FacadeResponse::partial(data), |response, warning| {
+                    response.with_warning(warning)
+                })
+        } else {
+            FacadeResponse::success(data)
+        };
+    }
     if let Some(outcome) = read::outcome(target, &data) {
         return outcome;
     }
@@ -49,7 +60,6 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             | crate::group::RENAME
             | crate::group::MEMBERS_UPDATE
             | crate::group::DELETE
-            | crate::messaging::ROUTE_UPDATE_TARGET
     ) {
         if let Some(problem) = data.get("applicationProblem").filter(|p| !p.is_null()) {
             return match serde_json::from_value::<crate::FacadeProblem>(problem.clone()) {

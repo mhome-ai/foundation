@@ -1,0 +1,194 @@
+{
+  "cases": [
+    {
+      "name": "complete",
+      "kind": "operationResult",
+      "valid": true,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "complete",
+        "state": "complete",
+        "updatedAtMs": 1900000000123,
+        "reason": null
+      }
+    },
+    {
+      "name": "awaiting-authorization",
+      "kind": "operationResult",
+      "valid": true,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "wave",
+        "state": "needsAuthorization",
+        "updatedAtMs": 1900000000123,
+        "reason": "authorization_required"
+      }
+    },
+    {
+      "name": "partial",
+      "kind": "operationResult",
+      "valid": true,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "wave",
+        "state": "running",
+        "updatedAtMs": 1900000000123,
+        "reason": null
+      }
+    },
+    {
+      "name": "blocked-without-reason",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "wave",
+        "state": "needsInput",
+        "updatedAtMs": 1900000000123,
+        "reason": null
+      }
+    },
+    {
+      "name": "incomplete-phase",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "wave",
+        "state": "complete",
+        "updatedAtMs": 1900000000123,
+        "reason": null
+      }
+    },
+    {
+      "name": "incomplete-state",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "complete",
+        "state": "running",
+        "updatedAtMs": 1900000000123,
+        "reason": null
+      }
+    },
+    {
+      "name": "invalid-time",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "complete",
+        "state": "complete",
+        "updatedAtMs": 0,
+        "reason": null
+      }
+    },
+    {
+      "name": "private-plan",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "complete",
+        "state": "complete",
+        "updatedAtMs": 1900000000123,
+        "reason": null,
+        "plan": {}
+      }
+    },
+    {
+      "name": "verified-operating-binding",
+      "kind": "waveBinding",
+      "valid": true,
+      "value": {
+        "grant": {
+          "grantId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "attemptId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "keyHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "onboarding": {
+          "operationId": "22222222222222222222222222222222",
+          "generation": "11111111111111111111111111111111",
+          "phase": "complete",
+          "state": "complete",
+          "updatedAtMs": 1900000000123,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "missing-result",
+      "kind": "waveBinding",
+      "valid": false,
+      "value": {
+        "grant": {
+          "grantId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "attemptId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "keyHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      }
+    },
+    {
+      "name": "malformed-grant",
+      "kind": "waveBinding",
+      "valid": false,
+      "value": {
+        "grant": {
+          "grantId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "attemptId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "keyHash": "cc"
+        },
+        "onboarding": {
+          "operationId": "22222222222222222222222222222222",
+          "generation": "11111111111111111111111111111111",
+          "phase": "complete",
+          "state": "complete",
+          "updatedAtMs": 1900000000123,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "substituted-success-flag",
+      "kind": "waveBinding",
+      "valid": false,
+      "value": {
+        "grant": {
+          "grantId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "attemptId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "keyHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "onboarding": {
+          "operationId": "22222222222222222222222222222222",
+          "generation": "11111111111111111111111111111111",
+          "phase": "complete",
+          "state": "complete",
+          "updatedAtMs": 1900000000123,
+          "reason": null
+        },
+        "verified": true
+      }
+    },
+    {
+      "name": "missing-nullable-reason",
+      "kind": "operationResult",
+      "valid": false,
+      "value": {
+        "operationId": "22222222222222222222222222222222",
+        "generation": "11111111111111111111111111111111",
+        "phase": "complete",
+        "state": "complete",
+        "updatedAtMs": 1900000000123
+      }
+    }
+  ]
+}

@@ -1,5 +1,8 @@
+mod blaster;
 mod camera_media;
 mod camera_model;
+mod settings;
+mod video_zones;
 pub use camera_media::{is_runtime_media_capability, CAMERA_MEDIA_V1};
 pub use camera_model::CAMERA_V1;
 mod energy_models;
@@ -37,6 +40,8 @@ pub const LIGHT_RGB_DIMMER_V1: &str = "playground.light.rgb-dimmer.v1";
 pub const PLUG_ENERGY_V1: &str = "playground.plug.energy.v1";
 pub const COVER_SHADE_V1: &str = "playground.cover.shade.v1";
 pub const COVER_GARAGE_DOOR_V1: &str = "playground.cover.garage-door.v1";
+pub const BLASTER_V1: &str = "playground.remote.blaster.v1";
+pub const LOCK_CONFIGURABLE_V1: &str = "playground.lock.configurable.v1";
 pub const LOCK_DEADBOLT_V1: &str = "playground.lock.deadbolt.v1";
 pub const CONTACT_SENSOR_V1: &str = "playground.sensor.contact.v1";
 pub const MOTION_SENSOR_V1: &str = "playground.sensor.motion.v1";
@@ -154,6 +159,8 @@ pub fn known_model_ids() -> &'static [&'static str] {
         PLUG_ENERGY_V1,
         COVER_SHADE_V1,
         COVER_GARAGE_DOOR_V1,
+        BLASTER_V1,
+        LOCK_CONFIGURABLE_V1,
         LOCK_DEADBOLT_V1,
         CONTACT_SENSOR_V1,
         MOTION_SENSOR_V1,
@@ -215,10 +222,30 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         return Ok(value);
     }
     match model_id {
+        BLASTER_V1 => blaster::defaults(),
+        LOCK_CONFIGURABLE_V1 => {
+            let mut attrs = default_attributes(LOCK_DEADBOLT_V1)?;
+            attrs.extend(object_map(json!({
+                "remoteOperationState":"enabled","oneTouchLocking":"enabled","privacyButton":"disabled",
+                "insideStatusLight":"enabled","operatingMode":"normal","operationLightMode":"allEvents",
+                "lastLockAlarm":{"alarm":"doorAjar"}
+            }))?);
+            attrs.insert(
+                "lastOperation".into(),
+                json!({"operation":"lock","result":"succeeded","source":"manual"}),
+            );
+            Ok(attrs)
+        }
         LIGHT_RGB_DIMMER_V1 => object_map(json!({
             "online": true,
             "on": false,
             "brightness": 55,
+            "startup":{"onOffBehavior":"restore","brightnessMode":"restore","colorTemperatureMode":"restore"},
+            "preset":null,
+            "effect":{"state":"inactive","effect":null},
+            "turnOn": {"turnOnBrightnessMode":"deviceDefault",
+                "fadeInDuration":{"_type":"Duration","unit":"sec","value":0},
+                "fadeOutDuration":{"_type":"Duration","unit":"sec","value":0}},
             "colorTemperature": 3200,
             "minColorTemperature": 2200,
             "maxColorTemperature": 6500,
@@ -228,9 +255,12 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "importedEnergy": 1.8
         })),
         PLUG_ENERGY_V1 => object_map(json!({
+            "startup":{"onOffBehavior":"restore"},
             "online": true,
             "on": false,
             "power": 0,
+            "reactivePower": 0,
+            "apparentPower": 0,
             "importedEnergy": 1.2
         })),
         COVER_SHADE_V1 => object_map(json!({
@@ -238,6 +268,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "coverState": "closed",
             "coverMotionState": "stopped",
             "coverPosition": 0,
+            "coverTarget": null,
+            "coverRemaining": null,
+            "coverErrors": [],
             "coverDeviceType": "shade",
             "canSetPosition": true,
             "canGetPosition": true
@@ -247,6 +280,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "coverState": "closed",
             "coverMotionState": "stopped",
             "coverPosition": 0,
+            "coverTarget": null,
+            "coverRemaining": null,
+            "coverErrors": [],
             "coverDeviceType": "garageDoor",
             "canSetPosition": true,
             "canGetPosition": true,
@@ -255,39 +291,46 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         LOCK_DEADBOLT_V1 => object_map(json!({
             "online": true,
             "lockState": "locked",
+            "lockSoundVolume":"low",
             "batteryLevel": 88,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         CONTACT_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "contactState": "closed",
             "batteryLevelState": "normal",
             "tamperState": "clear"
         })),
         MOTION_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
-            "motionState": "no motion",
+            "motionState": "noMotion",
+            "holdSeconds": 30.0,
+            "remainingSeconds": 0.0,
             "batteryLevel": 84,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         ILLUMINANCE_SENSOR_V1 => object_map(json!({
             "online": true,
             "illuminanceLux": 120,
             "batteryLevel": 86,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         PRESENCE_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
-            "presenceState": "not present",
+            "presenceState": "notPresent",
             "batteryLevel": 77,
-            "chargingState": "not charging"
+            "chargingState": "notCharging"
         })),
         LEAK_SENSOR_V1 => object_map(json!({
+            "detectionSensitivity": 2,
             "online": true,
             "waterState": "dry",
             "batteryLevel": 93,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         AIR_MONITOR_V1 => object_map(json!({
@@ -320,7 +363,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "detectorMute": "unmuted",
             "smokeSensitivity": "standard",
             "batteryLevel": 96,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "tamperState": "clear"
         })),
         THERMOSTAT_FAN_V1 => object_map(json!({
@@ -329,8 +372,11 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "hvacMode": "auto",
             "presetMode": "home",
             "runningState": "idle",
-            "thermostatSupportedStates": ["temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
-            "thermostatSupportedSettings": ["hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
+            "displayTemperatureUnit":"celsius",
+            "outdoorTemperature":temperature(8.0,"C"), "occupancyState":"occupied","errors":[],
+            "unoccupiedHeatingSetpoint":temperature(16.0,"C"),"unoccupiedCoolingSetpoint":temperature(28.0,"C"),
+            "thermostatSupportedStates": ["outdoorTemperature","occupancyState","errors","heatingLowerLimit","heatingUpperLimit","coolingLowerLimit","coolingUpperLimit","unoccupiedHeatingSetpoint","unoccupiedCoolingSetpoint","displayTemperatureUnit", "temperature", "hvacMode", "presetMode", "runningState", "coolingSetpoint", "heatingSetpoint"],
+            "thermostatSupportedSettings": ["heatingLowerLimit","heatingUpperLimit","coolingLowerLimit","coolingUpperLimit","unoccupiedHeatingSetpoint","unoccupiedCoolingSetpoint","displayTemperatureUnit", "hvacMode", "presetMode", "coolingSetpoint", "heatingSetpoint"],
             "coolingSetpoint": temperature(25.0, "C"),
             "heatingSetpoint": temperature(20.0, "C"),
             "minCoolingSetpoint": temperature(18.0, "C"),
@@ -345,6 +391,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "fanSpeed": 35,
             "reportableFanModes": ["auto", "low", "medium", "high"],
             "selectableFanModes": ["auto", "low", "medium", "high"],
+            "fanWindMode": "normal",
+            "reportableFanWindModes": ["normal","sleep","natural"],
+            "selectableFanWindModes": ["normal","sleep","natural"],
             "fanOscillation": "off",
             "reportableFanOscillationModes": ["off","on"],
             "selectableFanOscillationModes": ["off","on"]
@@ -356,6 +405,9 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
             "fanSpeed": 30,
             "reportableFanModes": ["auto", "sleep", "low", "medium", "high", "turbo"],
             "selectableFanModes": ["auto", "sleep", "low", "medium", "high", "turbo"],
+            "fanWindMode": "normal",
+            "reportableFanWindModes": ["normal","sleep","natural"],
+            "selectableFanWindModes": ["normal","sleep","natural"],
             "fanOscillation": "off",
             "reportableFanOscillationModes": ["off","on"],
             "selectableFanOscillationModes": ["off","on"],
@@ -410,7 +462,7 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
         BUTTON_SCENE_V1 => object_map(json!({
             "online": true,
             "batteryLevel": 82,
-            "chargingState": "not charging",
+            "chargingState": "notCharging",
             "supportedPressTypes": ["single", "double", "long"],
             "lastPressType": "single"
         })),
@@ -441,7 +493,16 @@ pub fn normalize_instance(mut instance: DeviceInstance) -> Result<DeviceInstance
         "Unknown initial attribute for {}",
         instance.model_id
     );
+    let initial_motion = instance.model_id == MOTION_SENSOR_V1
+        && instance
+            .attributes
+            .get("motionState")
+            .is_some_and(|s| s == "motion")
+        && !instance.attributes.contains_key("remainingSeconds");
     merge_object(&mut attributes, instance.attributes);
+    if initial_motion {
+        attributes.insert("remainingSeconds".into(), attributes["holdSeconds"].clone());
+    }
     validate_attributes(&instance.model_id, &attributes)?;
     instance.attributes = attributes;
     Ok(instance)
@@ -466,6 +527,47 @@ pub fn with_attribute_capabilities(mut capabilities: Vec<String>) -> Vec<String>
 }
 
 const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
+    (
+        "data.lightStartupAttributes",
+        &[
+            "state.lightStartupSetting",
+            "command.setLightStartupSetting",
+        ],
+    ),
+    (
+        "data.powerStartupAttributes",
+        &[
+            "state.powerStartupSetting",
+            "command.setPowerStartupSetting",
+        ],
+    ),
+    (
+        "data.lightEffectAttributes",
+        &["state.lightEffect", "command.setLightEffect"],
+    ),
+    (
+        "data.lightPresetAttributes",
+        &["state.lightPreset", "command.selectLightPreset"],
+    ),
+    (
+        "data.contactSensorAttributes",
+        &["state.contactSensorSetting", "command.contactSensorSetting"],
+    ),
+    (
+        "data.waterDetectionAttributes",
+        &[
+            "state.waterDetectionSetting",
+            "command.waterDetectionSetting",
+        ],
+    ),
+    (
+        "data.occupancyAttributes",
+        &["state.occupancySetting", "command.occupancySetting"],
+    ),
+    (
+        "data.lightSettingAttributes",
+        &["state.lightSetting", "command.setLightSetting"],
+    ),
     (
         "data.lightColorAttributes",
         &["state.lightColor", "command.setLightColor"],
@@ -503,6 +605,8 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         "data.thermostatAttributes",
         &[
             "state.thermostat",
+            "state.thermostatSetting",
+            "command.thermostatSetting",
             "command.setThermostatMode",
             "command.setThermostatTemperature",
         ],
@@ -510,7 +614,11 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
     ("data.coverAttributes", &["state.cover"]),
     (
         "data.doorLockAttributes",
-        &["state.doorLock", "command.doorLock"],
+        &[
+            "state.doorLock",
+            "command.doorLock",
+            "state.doorLockSetting",
+        ],
     ),
     (
         "data.airCompositionSensorAttributes",
@@ -544,14 +652,32 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         &[
             "state.alarm",
             "state.alarmSetting",
+            alarm_models::THRESHOLD_STATE,
+            "command.temperatureAlarmSetting",
             "command.alarmControl",
             "command.alarmSetting",
+        ],
+    ),
+    (
+        "data.rainDetectionAttributes",
+        &["state.rainDetectionSetting", "command.rainDetectionSetting"],
+    ),
+    (
+        "data.freezeDetectionAttributes",
+        &[
+            "state.freezeDetectionSetting",
+            "command.freezeDetectionSetting",
         ],
     ),
     ("data.alarmControlAttributes", &["command.alarmControl"]),
     (
         "data.sirenAttributes",
-        &["state.siren", "command.sirenControl"],
+        &[
+            "state.siren",
+            "command.sirenControl",
+            "state.sirenSetting",
+            "command.sirenSetting",
+        ],
     ),
     (
         "data.securitySystemAttributes",
@@ -615,9 +741,27 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
         return Ok(values.iter().map(|v| v.to_string()).collect());
     }
     let values = match model_id {
+        BLASTER_V1 => blaster::CAPABILITIES,
+        LOCK_CONFIGURABLE_V1 => {
+            let mut capabilities = model_capabilities(LOCK_DEADBOLT_V1)?;
+            capabilities.extend([
+                "command.doorLockSetting".to_owned(),
+                "event.doorLockOperation".to_owned(),
+                "event.doorLockAlarm".to_owned(),
+            ]);
+            return Ok(capabilities);
+        }
         LIGHT_RGB_DIMMER_V1 => &[
+            "state.lightStartupSetting",
+            "command.setLightStartupSetting",
+            "state.lightPreset",
+            "command.selectLightPreset",
+            "state.lightEffect",
+            "command.setLightEffect",
             "state.lightOnOff",
             "command.lightOnOff",
+            "state.lightSetting",
+            "command.setLightSetting",
             "state.lightBrightness",
             "command.setLightBrightness",
             "state.lightColorTemperature",
@@ -631,6 +775,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "state.energy",
         ][..],
         PLUG_ENERGY_V1 => &[
+            "state.powerStartupSetting",
+            "command.setPowerStartupSetting",
             "state.powerOnOff",
             "command.powerOnOff",
             "state.power",
@@ -648,16 +794,40 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "state.contactSensor",
         ][..],
         LOCK_DEADBOLT_V1 => &[
+            "state.doorLockSetting",
             "state.doorLock",
             "state.battery",
             "command.doorLock",
             "data.doorLockAttributes",
         ][..],
-        CONTACT_SENSOR_V1 => &["state.contactSensor", "state.battery", "state.tamper"][..],
-        MOTION_SENSOR_V1 => &["state.motion", "state.battery", "state.tamper"][..],
+        CONTACT_SENSOR_V1 => &[
+            "state.contactSensorSetting",
+            "command.contactSensorSetting",
+            "state.contactSensor",
+            "state.battery",
+            "state.tamper",
+        ][..],
+        MOTION_SENSOR_V1 => &[
+            "state.occupancySetting",
+            "command.occupancySetting",
+            "state.motion",
+            "state.battery",
+            "state.tamper",
+        ][..],
         ILLUMINANCE_SENSOR_V1 => &["state.illuminance", "state.battery"][..],
-        PRESENCE_SENSOR_V1 => &["state.presence", "state.battery"][..],
-        LEAK_SENSOR_V1 => &["state.water", "state.battery", "state.tamper"][..],
+        PRESENCE_SENSOR_V1 => &[
+            "state.occupancySetting",
+            "command.occupancySetting",
+            "state.presence",
+            "state.battery",
+        ][..],
+        LEAK_SENSOR_V1 => &[
+            "state.waterDetectionSetting",
+            "command.waterDetectionSetting",
+            "state.water",
+            "state.battery",
+            "state.tamper",
+        ][..],
         AIR_MONITOR_V1 => &[
             "state.temperature",
             "state.humidity",
@@ -683,6 +853,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
         ][..],
         THERMOSTAT_FAN_V1 => &[
             "state.thermostat",
+            "state.thermostatSetting",
+            "command.thermostatSetting",
             "command.setThermostatMode",
             "command.setThermostatTemperature",
             "state.fan",
@@ -707,6 +879,7 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "command.setAudioVolume",
             "command.setAudioMute",
             "command.playMedia",
+            "command.playStream",
             "command.controlMediaPlayback",
             "command.broadcastAudio",
         ][..],
@@ -867,6 +1040,7 @@ fn battery_fields(model: &str) -> &'static [&'static str] {
         CONTACT_SENSOR_V1 => &["levelState"],
         PRESENCE_SENSOR_V1 => &["chargingState"],
         LOCK_DEADBOLT_V1
+        | LOCK_CONFIGURABLE_V1
         | MOTION_SENSOR_V1
         | ILLUMINANCE_SENSOR_V1
         | LEAK_SENSOR_V1
@@ -910,7 +1084,7 @@ fn battery_state(model: &str, attrs: &Map<String, Value>) -> Result<Map<String, 
                     .as_str()
                     .is_some_and(|s| ["normal", "low"].contains(&s)),
                 _ => value.as_str().is_some_and(|s| {
-                    ["charging", "discharging", "full", "not charging"].contains(&s)
+                    ["charging", "discharging", "full", "notCharging"].contains(&s)
                 }),
             };
         if !valid {
@@ -934,6 +1108,9 @@ pub fn project_state(
     }
     if model_id == CAMERA_V1 {
         return camera_model::state(attrs, capability);
+    }
+    if model_id == BLASTER_V1 {
+        return blaster::read(attrs, capability);
     }
     if energy_models::supported(model_id) {
         return energy_models::read(model_id, attrs, capability, &Map::new());
@@ -974,6 +1151,19 @@ pub fn project_state(
     }
 
     let report = match capability {
+        "state.lightStartupSetting"
+        | "state.powerStartupSetting"
+        | "state.lightPreset"
+        | "state.lightEffect"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting"
+        | "state.occupancySetting"
+        | "event.doorLockAlarm"
+        | "event.doorLockOperation" => settings::read(attrs, capability),
+        "state.lightSetting" => object_map(value_attr(attrs, "turnOn")?),
+        "state.doorLockSetting" | "state.thermostatSetting" => {
+            settings::read_configuration(attrs, capability)
+        }
         "state.lightOnOff" | "state.powerOnOff" => Ok(object_map(json!({
             "state": if bool_attr(attrs, "on")? { "on" } else { "off" }
         }))?),
@@ -984,9 +1174,16 @@ pub fn project_state(
             "colorTemperature": number_attr(attrs, "colorTemperature")?
         }))?),
         "state.lightColor" => Ok(object_map(color_snapshot(attrs)?)?),
-        "state.power" => Ok(object_map(json!({
-            "power": nullable_meter(attrs, "power", false)?
-        }))?),
+        "state.power" => {
+            let mut readings =
+                object_map(json!({"power": nullable_meter(attrs, "power", false)?}))?;
+            if model_id == PLUG_ENERGY_V1 {
+                for name in ["reactivePower", "apparentPower"] {
+                    readings.insert(name.into(), nullable_meter(attrs, name, false)?);
+                }
+            }
+            Ok(readings)
+        }
         "state.energy" => Ok(object_map(json!({
             "importedEnergy": nullable_meter(attrs, "importedEnergy", true)?
         }))?),
@@ -994,9 +1191,14 @@ pub fn project_state(
         "state.contactSensor" => Ok(object_map(json!({
             "state": string_attr(attrs, "contactState")?
         }))?),
-        "state.doorLock" => Ok(object_map(json!({
-            "lockState": string_attr(attrs, "lockState")?
-        }))?),
+        "state.doorLock" => {
+            let mut state = object_map(json!({"lockState":string_attr(attrs,"lockState")?}))?;
+            if let Some(v) = attrs.get("remoteOperationState") {
+                legacy_validation::choice(v, &["enabled", "disabled"])?;
+                state.insert("remoteOperationState".into(), v.clone());
+            }
+            Ok(state)
+        }
         "state.battery" => battery_state(model_id, attrs),
         "state.tamper" => Ok(object_map(json!({
             "state": string_attr(attrs, "tamperState")?
@@ -1046,6 +1248,9 @@ pub fn project_state(
         )?),
         "state.fan" => fan_state(attrs),
         "state.thermostat" => Ok(object_map(json!({
+            "outdoorTemperature":value_attr(attrs,"outdoorTemperature")?,
+            "occupancyState":value_attr(attrs,"occupancyState")?,
+            "errors":value_attr(attrs,"errors")?,
             "temperature": value_attr(attrs, "temperature")?,
             "hvacMode": string_attr(attrs, "hvacMode")?,
             "presetMode": string_attr(attrs, "presetMode")?,
@@ -1061,8 +1266,8 @@ pub fn project_state(
         }))?),
         "state.mediaPlayback" => Ok(object_map(json!({
             "state": string_attr(attrs, "playbackState")?,
-            "elapsedTime": number_attr(attrs, "elapsedTime")?,
-            "totalTime": number_attr(attrs, "totalTime")?
+            "elapsedTime": {"_type":"Duration","unit":"sec","value":number_attr(attrs,"elapsedTime")?},
+            "totalTime": {"_type":"Duration","unit":"sec","value":number_attr(attrs,"totalTime")?}
         }))?),
         "state.mediaTrack" => object_attr(attrs, "track"),
         "data.mediaBrowse" => Ok(object_map(json!({
@@ -1092,7 +1297,10 @@ pub fn project_discovery(
         return camera_media::discovery(capability);
     }
     if model_id == CAMERA_V1 {
-        return camera_model::discovery(capability);
+        return camera_model::attributes(attrs, capability);
+    }
+    if model_id == BLASTER_V1 {
+        return blaster::discovery(attrs, capability, _alias);
     }
     if energy_models::supported(model_id) {
         return energy_models::discovery(model_id, attrs, capability, &Map::new());
@@ -1133,20 +1341,23 @@ pub fn project_discovery(
 
     match capability {
         "data.mediaAttributes" => object_map(
-            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
         ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
+        | "state.smokeDetectorSetting"
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute" => Ok(object_map(
-            json!({"supportedStates":["alarmSeverity","faultState","serviceState","testState","testResult","muteState"],"availableSensitivities":["low","standard","high"],"availableMuteStates":["muted","unmuted"]}),
+            json!({"supportedStates":["alarmSeverity","faultState","serviceState","testState","testResult","muteState","sensitivity"],"availableSensitivities":["low","standard","high"],"availableMuteStates":["muted","unmuted"]}),
         )?),
         "state.carbonMonoxideDetector" | "command.setCarbonMonoxideDetectorMute" => Ok(object_map(
             json!({"supportedStates":["concentration","concentrationState","alarmState","alarmSeverity","faultState","serviceState","testState","testResult","muteState"],"concentrationStates":["low","medium","high","critical"],"availableMuteStates":["muted","unmuted"]}),
         )?),
-        "state.power" => Ok(object_map(
-            json!({"supportedMeasurements":["activePower"]}),
-        )?),
+        "state.power" => object_map(if model_id == PLUG_ENERGY_V1 {
+            json!({"supportedMeasurements":["activePower","reactivePower","apparentPower"]})
+        } else {
+            json!({"supportedMeasurements":["activePower"]})
+        }),
         "state.energy" => Ok(object_map(json!({"supportedCounters":["importedEnergy"]}))?),
         "state.airCompositionSensor" | "state.airQualitySensor" => {
             let fields = air_sensor_fields(model_id, capability);
@@ -1164,11 +1375,17 @@ pub fn project_discovery(
         }
 
         "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
-            json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
         ),
         "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
         }
+        "state.lightSetting" | "command.setLightSetting" => object_map(json!({
+            "supportedStates":["turnOnBrightness","turnOnBrightnessMode","fadeInDuration","fadeOutDuration"],
+            "supportedSettings":["turnOnBrightness","turnOnBrightnessMode","fadeInDuration","fadeOutDuration"],
+            "reportableTurnOnBrightnessModes":["deviceDefault","restore"],
+            "selectableTurnOnBrightnessModes":["deviceDefault","restore"]
+        })),
         "command.setLightBrightness" | "data.lightBrightnessAttributes" => {
             Ok(object_map(json!({"supportedSettings":[]}))?)
         }
@@ -1179,34 +1396,91 @@ pub fn project_discovery(
                 "max": number_attr(attrs, "maxColorTemperature")?
             }))?)
         }
-        "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
+        "state.lightStartupSetting"
+        | "command.setLightStartupSetting"
+        | "state.powerStartupSetting"
+        | "command.setPowerStartupSetting"
+        | "state.lightPreset"
+        | "command.selectLightPreset"
+        | "state.lightEffect"
+        | "command.setLightEffect"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting"
+        | "state.occupancySetting"
+        | "command.contactSensorSetting"
+        | "command.waterDetectionSetting"
+        | "command.occupancySetting" => settings::attributes(attrs, capability),
+        "state.doorLockSetting"
+        | "command.doorLockSetting"
+        | "state.doorLock"
+        | "command.doorLock"
+        | "event.doorLockAlarm"
+        | "event.doorLockOperation"
+            if model_id == LOCK_CONFIGURABLE_V1 =>
+        {
+            let mut meta = project_discovery(LOCK_DEADBOLT_V1, attrs, "state.doorLock", "$f1")?;
+            meta.insert(
+                "selectableSoundVolumes".into(),
+                meta["reportableSoundVolumes"].clone(),
+            );
+            meta.insert(
+                "reportableOperations".into(),
+                meta["supportedCommands"].clone(),
+            );
+            meta.extend(object_map(json!({
+                "supportedStates":["remoteOperationState","oneTouchLocking","insideStatusLight","privacyButton"],
+                "supportedSettings":["oneTouchLocking","insideStatusLight","privacyButton"],
+                "reportableOperatingModes":settings::LOCK_MODES,"selectableOperatingModes":settings::LOCK_MODES,
+                "reportableOperationLightModes":settings::LIGHT_MODES,"selectableOperationLightModes":settings::LIGHT_MODES,
+                "reportableAlarms":settings::ALARMS
+            }))?);
+            meta.insert("operationResults".into(), json!(["succeeded", "failed"]));
+            meta.insert(
+                "operationSources".into(),
+                json!(["manual", "remote", "keypad"]),
+            );
+            meta.insert(
+                "operationFailureReasons".into(),
+                json!(["invalidCredential", "jammed"]),
+            );
+            Ok(meta)
+        }
+        "state.doorLockSetting" | "state.doorLock" | "command.doorLock" => Ok(object_map(json!({
+            "reportableSoundVolumes":["silent","low","medium","high"],
             "supportedCommands": ["lock", "unlock", "unlatch"],
-            "canGetDoorState": false,
             "pinCodeRequirement": "unsupported"
         }))?),
         "state.cover" | "command.coverControl" => cover_discovery(attrs),
         "state.fan" | "command.setFan" => Ok(object_map(json!({
             "reportableModes": value_attr(attrs,"reportableFanModes")?,
             "selectableModes": value_attr(attrs,"selectableFanModes")?,
-            "supportedStates": ["mode","speed","oscillation"],
-            "supportedSettings": ["mode","speed","oscillation"],
+            "supportedStates": ["mode","speed","oscillation","windMode"],
+            "supportedSettings": ["mode","speed","oscillation","windMode"],
+            "reportableWindModes": value_attr(attrs,"reportableFanWindModes")?,
+            "selectableWindModes": value_attr(attrs,"selectableFanWindModes")?,
             "reportableOscillationModes": value_attr(attrs,"reportableFanOscillationModes")?,
             "selectableOscillationModes": value_attr(attrs,"selectableFanOscillationModes")?
         }))?),
-        "state.thermostat" | "command.setThermostatMode" | "command.setThermostatTemperature" => {
-            Ok(object_map(json!({
-                "supportedStates": value_attr(attrs, "thermostatSupportedStates")?,
-                "supportedSettings": value_attr(attrs, "thermostatSupportedSettings")?,
-                "minCoolingSetpoint": value_attr(attrs, "minCoolingSetpoint")?,
-                "maxCoolingSetpoint": value_attr(attrs, "maxCoolingSetpoint")?,
-                "minHeatingSetpoint": value_attr(attrs, "minHeatingSetpoint")?,
-                "maxHeatingSetpoint": value_attr(attrs, "maxHeatingSetpoint")?,
-                "reportableHvacModes": value_attr(attrs,"reportableHvacModes")?,
-                "selectableHvacModes": value_attr(attrs,"selectableHvacModes")?,
-                "reportablePresetModes": value_attr(attrs,"reportablePresetModes")?,
-                "selectablePresetModes": value_attr(attrs,"selectablePresetModes")?
-            }))?)
-        }
+        "command.thermostatSetting"
+        | "state.thermostatSetting"
+        | "state.thermostat"
+        | "command.setThermostatMode"
+        | "command.setThermostatTemperature" => Ok(object_map(json!({
+            "hardwareMinCoolingSetpoint":temperature(16.0,"C"), "hardwareMaxCoolingSetpoint":temperature(35.0,"C"),
+            "hardwareMinHeatingSetpoint":temperature(5.0,"C"), "hardwareMaxHeatingSetpoint":temperature(32.0,"C"),
+            "reportableDisplayTemperatureUnits":["celsius","fahrenheit"],
+            "selectableDisplayTemperatureUnits":["celsius","fahrenheit"],
+            "supportedStates": value_attr(attrs, "thermostatSupportedStates")?,
+            "supportedSettings": value_attr(attrs, "thermostatSupportedSettings")?,
+            "minCoolingSetpoint": value_attr(attrs, "minCoolingSetpoint")?,
+            "maxCoolingSetpoint": value_attr(attrs, "maxCoolingSetpoint")?,
+            "minHeatingSetpoint": value_attr(attrs, "minHeatingSetpoint")?,
+            "maxHeatingSetpoint": value_attr(attrs, "maxHeatingSetpoint")?,
+            "reportableHvacModes": value_attr(attrs,"reportableHvacModes")?,
+            "selectableHvacModes": value_attr(attrs,"selectableHvacModes")?,
+            "reportablePresetModes": value_attr(attrs,"reportablePresetModes")?,
+            "selectablePresetModes": value_attr(attrs,"selectablePresetModes")?
+        }))?),
         "event.buttonPress" => Ok(object_map(json!({
             "supportedPressTypes": value_attr(attrs, "supportedPressTypes")?
         }))?),
@@ -1220,6 +1494,14 @@ pub fn project_discovery(
     }
 }
 
+fn requires_selection(cap: &str) -> bool {
+    cap == alarm_models::THRESHOLD_STATE
+        || alarm_models::parameterized_data(cap)
+        || video_zones::parameterized(cap)
+        || robot_models::parameterized(cap)
+        || cap == "data.powerAdjustmentCheck"
+}
+
 pub fn project_capability_data(
     model_id: &str,
     attrs: &Map<String, Value>,
@@ -1227,9 +1509,7 @@ pub fn project_capability_data(
     let mut data = Map::new();
     for capability in capabilities(model_id)? {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
-            || alarm_models::parameterized_data(&capability)
-            || robot_models::parameterized(&capability)
-            || capability == "data.powerAdjustmentCheck"
+            || requires_selection(&capability)
         {
             continue;
         }
@@ -1270,6 +1550,9 @@ pub fn apply_observed_payload(
     );
     let mut next = attrs.clone();
     apply_observed_payload_inner(model_id, &mut next, capability, payload)?;
+    if model_id == LIGHT_RGB_DIMMER_V1 {
+        settings::reconcile_light_report(attrs, &mut next, capability);
+    }
     validate_attributes(model_id, &next)?;
     *attrs = next;
     Ok(())
@@ -1286,6 +1569,9 @@ fn apply_observed_payload_inner(
     }
     if model_id == CAMERA_V1 {
         return camera_model::observe(attrs, capability, payload);
+    }
+    if model_id == BLASTER_V1 {
+        return blaster::observe(attrs, payload);
     }
     if energy_models::supported(model_id) {
         return energy_models::observe(model_id, attrs, capability, payload);
@@ -1329,6 +1615,31 @@ fn apply_observed_payload_inner(
             capability
         ));
     }
+    if matches!(
+        capability,
+        "state.lightStartupSetting"
+            | "state.powerStartupSetting"
+            | "state.lightPreset"
+            | "state.lightEffect"
+            | "state.contactSensorSetting"
+            | "state.waterDetectionSetting"
+            | "state.occupancySetting"
+            | "event.doorLockAlarm"
+            | "event.doorLockOperation"
+    ) {
+        return settings::observe(attrs, capability, payload);
+    }
+    if capability == "state.lightSetting" {
+        patch_light_setting(attrs, payload)?;
+        return Ok(());
+    }
+    if capability == "state.mediaTrack" {
+        // A track is a new snapshot. Its optional fields are checked by the
+        // model validator, independently of which fields the last track had.
+        ensure!(!payload.is_empty(), "Empty media track");
+        attrs.insert("track".into(), Value::Object(payload.clone()));
+        return Ok(());
+    }
     let fields = project_state(model_id, attrs, capability)?;
     ensure!(
         !payload.is_empty() && payload.keys().all(|key| fields.contains_key(key)),
@@ -1359,18 +1670,15 @@ fn apply_observed_payload_inner(
             attrs.insert("muted".to_string(), Value::Bool(value == "mute"));
         }
         "state.mediaPlayback" => {
-            copy_optional_payload_fields(
-                attrs,
-                payload,
-                &[
-                    ("state", "playbackState"),
-                    ("elapsedTime", "elapsedTime"),
-                    ("totalTime", "totalTime"),
-                ],
-            );
-        }
-        "state.mediaTrack" => {
-            attrs.insert("track".to_string(), Value::Object(payload.clone()));
+            if let Some(v) = payload.get("state") {
+                attrs.insert("playbackState".into(), v.clone());
+            }
+            for k in ["elapsedTime", "totalTime"] {
+                if let Some(v) = payload.get(k) {
+                    observed_duration(v)?;
+                    attrs.insert(k.into(), json!(duration_seconds(Some(v)).unwrap()));
+                }
+            }
         }
         "data.mediaBrowse" => {
             if let Some(value) = payload.get("items") {
@@ -1385,6 +1693,10 @@ fn apply_observed_payload_inner(
             );
             attrs.insert("on".to_string(), Value::Bool(value == "on"));
         }
+        "state.doorLockSetting" | "state.thermostatSetting" => {
+            settings::patch_configuration(attrs, capability, payload)?
+        }
+
         "state.lightBrightness" => copy_payload_field(attrs, payload, "brightness", "brightness")?,
         "state.lightColorTemperature" => {
             copy_payload_field(attrs, payload, "colorTemperature", "colorTemperature")?
@@ -1399,11 +1711,17 @@ fn apply_observed_payload_inner(
             attrs.insert("colorSaturation".into(), json!(color.saturation));
             attrs.insert("colorSnapshot".into(), color.snapshot());
         }
-        "state.power" => copy_payload_field(attrs, payload, "power", "power")?,
+        "state.power" => attrs.extend(payload.clone()),
         "state.energy" => copy_payload_field(attrs, payload, "importedEnergy", "importedEnergy")?,
         "state.cover" => {
             let mut next = attrs.clone();
-            let mut allowed = vec!["openingState", "motionState"];
+            let mut allowed = vec![
+                "openingState",
+                "motionState",
+                "targetOpening",
+                "remainingTime",
+                "errors",
+            ];
             if bool_attr(attrs, "canGetPosition")? {
                 allowed.push("opening");
             }
@@ -1411,6 +1729,12 @@ fn apply_observed_payload_inner(
                 !payload.is_empty() && payload.keys().all(|key| allowed.contains(&key.as_str())),
                 "Unsupported cover observation"
             );
+            if payload.get("motionState").is_some_and(|v| v == "stopped")
+                && attrs.get("coverMotionState").and_then(Value::as_str) != Some("stopped")
+            {
+                // Apply explicit readings last, including unknown target or time.
+                stop_cover_motion(&mut next);
+            }
             copy_optional_payload_fields(
                 &mut next,
                 payload,
@@ -1418,13 +1742,23 @@ fn apply_observed_payload_inner(
                     ("openingState", "coverState"),
                     ("motionState", "coverMotionState"),
                     ("opening", "coverPosition"),
+                    ("targetOpening", "coverTarget"),
+                    ("remainingTime", "coverRemaining"),
+                    ("errors", "coverErrors"),
                 ],
             );
             cover_snapshot(&next)?;
             *attrs = next;
         }
         "state.contactSensor" => copy_payload_field(attrs, payload, "state", "contactState")?,
-        "state.doorLock" => copy_payload_field(attrs, payload, "lockState", "lockState")?,
+        "state.doorLock" => copy_optional_payload_fields(
+            attrs,
+            payload,
+            &[
+                ("lockState", "lockState"),
+                ("remoteOperationState", "remoteOperationState"),
+            ],
+        ),
         "state.battery" => {
             let mut staged = attrs.clone();
             let fields = battery_fields(model_id);
@@ -1440,7 +1774,15 @@ fn apply_observed_payload_inner(
             *attrs = staged;
         }
         "state.tamper" => copy_payload_field(attrs, payload, "state", "tamperState")?,
-        "state.motion" => copy_payload_field(attrs, payload, "state", "motionState")?,
+        "state.motion" => {
+            copy_payload_field(attrs, payload, "state", "motionState")?;
+            let remaining = if attrs["motionState"] == "motion" {
+                attrs["holdSeconds"].clone()
+            } else {
+                json!(0)
+            };
+            attrs.insert("remainingSeconds".into(), remaining);
+        }
         "state.illuminance" => {
             copy_payload_field(attrs, payload, "illuminanceLux", "illuminanceLux")?
         }
@@ -1471,7 +1813,7 @@ fn apply_observed_payload_inner(
                 !payload.is_empty()
                     && payload
                         .keys()
-                        .all(|k| ["mode", "speed", "oscillation"].contains(&k.as_str())),
+                        .all(|k| ["mode", "speed", "oscillation", "windMode"].contains(&k.as_str())),
                 "Invalid fan observation"
             );
             copy_optional_payload_fields(
@@ -1480,6 +1822,7 @@ fn apply_observed_payload_inner(
                 &[
                     ("mode", "fanMode"),
                     ("speed", "fanSpeed"),
+                    ("windMode", "fanWindMode"),
                     ("oscillation", "fanOscillation"),
                 ],
             );
@@ -1492,6 +1835,9 @@ fn apply_observed_payload_inner(
                 payload,
                 &[
                     ("temperature", "temperature"),
+                    ("outdoorTemperature", "outdoorTemperature"),
+                    ("errors", "errors"),
+                    ("occupancyState", "occupancyState"),
                     ("hvacMode", "hvacMode"),
                     ("presetMode", "presetMode"),
                     ("runningState", "runningState"),
@@ -1540,6 +1886,16 @@ pub fn handle_command(
     );
     let mut next = attrs.clone();
     let mut outcome = handle_command_inner(model_id, &mut next, capability, request)?;
+    if model_id == LIGHT_RGB_DIMMER_V1
+        && (matches!(
+            capability,
+            "command.setLightBrightness"
+                | "command.setLightColorTemperature"
+                | "command.setLightColor"
+        ) || (capability == "command.lightOnOff" && next["on"] == false))
+    {
+        settings::clear_lighting_mode(&mut next);
+    }
     validate_attributes(model_id, &next)?;
     // Commands may also change related observations (power, contact, track).
     // Publish those actual changes without duplicating explicit transition events.
@@ -1548,7 +1904,7 @@ pub fn handle_command(
         .filter(|c| c.starts_with("state."))
     {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(cap))
-            || robot_models::parameterized(cap)
+            || requires_selection(cap)
             || outcome.events.iter().any(|e| e.capability == *cap)
         {
             continue;
@@ -1576,6 +1932,9 @@ fn handle_command_inner(
     }
     if model_id == CAMERA_V1 {
         return camera_model::command(attrs, capability, request);
+    }
+    if model_id == BLASTER_V1 {
+        return blaster::command(attrs, capability, request);
     }
     if energy_models::supported(model_id) {
         return energy_models::command(model_id, attrs, capability, request);
@@ -1642,7 +2001,36 @@ fn handle_command_inner(
         | "command.setSmokeDetectorSensitivity"
         | "command.setSmokeDetectorMute"
         | "command.setCarbonMonoxideDetectorMute" => detector_command(attrs, capability, request),
-        "command.lightOnOff" => set_on_off(attrs, request, "state.lightOnOff"),
+        "command.selectLightPreset"
+        | "command.setLightEffect"
+        | "command.setLightStartupSetting"
+        | "command.setPowerStartupSetting"
+        | "command.contactSensorSetting"
+        | "command.waterDetectionSetting"
+        | "command.occupancySetting" => settings::command(attrs, capability, request),
+        "command.doorLockSetting" => {
+            settings::patch_configuration(attrs, "state.doorLockSetting", request)?;
+            projected_event(attrs, "state.doorLockSetting")
+        }
+        "command.playStream" => speaker_play_stream(attrs, request),
+        "command.setLightSetting" => {
+            patch_light_setting(attrs, request)?;
+            projected_event(attrs, "state.lightSetting")
+        }
+        "command.thermostatSetting" => {
+            settings::patch_configuration(attrs, "state.thermostatSetting", request)?;
+            projected_event(attrs, "state.thermostatSetting")
+        }
+        "command.lightOnOff" => {
+            if request.get("command").and_then(Value::as_str) == Some("on")
+                && !bool_attr(attrs, "on")?
+            {
+                if let Some(level) = attrs["turnOn"].get("turnOnBrightness").cloned() {
+                    attrs.insert("brightness".into(), level);
+                }
+            }
+            set_on_off(attrs, request, "state.lightOnOff")
+        }
         "command.powerOnOff" => set_on_off(attrs, request, "state.powerOnOff"),
         "command.setLightBrightness" => set_brightness(attrs, request),
         "command.setLightColorTemperature" => set_color_temperature(attrs, request),
@@ -1690,11 +2078,19 @@ fn set_on_off(
         "off" => false,
         _ => return Err(anyhow!("unsupported onOff command: {}", command)),
     };
+    apply_power(attrs, on);
+    projected_event(attrs, state_capability)
+}
+
+fn apply_power(attrs: &mut Map<String, Value>, on: bool) {
     attrs.insert("on".to_string(), Value::Bool(on));
     if attrs.contains_key("power") {
         attrs.insert("power".to_string(), json!(if on { 8.0 } else { 0.0 }));
     }
-    projected_event(attrs, state_capability)
+    if attrs.contains_key("reactivePower") {
+        attrs.insert("reactivePower".into(), json!(if on { 6.0 } else { 0.0 }));
+        attrs.insert("apparentPower".into(), json!(if on { 10.0 } else { 0.0 }));
+    }
 }
 
 fn set_brightness(
@@ -1768,6 +2164,60 @@ fn set_color(
     projected_event(attrs, "state.lightColor")
 }
 
+fn patch_light_setting(attrs: &mut Map<String, Value>, request: &Map<String, Value>) -> Result<()> {
+    let mut saved = object_map(value_attr(attrs, "turnOn")?)?;
+    ensure!(request.keys().any(|k| k != "device"), "Empty light setting");
+    if request.contains_key("turnOnBrightness") {
+        saved.remove("turnOnBrightnessMode");
+    }
+    if request.contains_key("turnOnBrightnessMode") {
+        saved.remove("turnOnBrightness");
+    }
+    saved.extend(
+        request
+            .iter()
+            .filter(|(k, _)| k.as_str() != "device")
+            .map(|(k, v)| (k.clone(), v.clone())),
+    );
+    attrs.insert("turnOn".into(), Value::Object(saved));
+    Ok(())
+}
+
+fn observed_duration(v: &Value) -> Result<()> {
+    ensure!(
+        v["_type"] == "Duration"
+            && matches!(
+                v["unit"].as_str(),
+                Some("ms" | "sec" | "min" | "hour" | "day")
+            )
+            && duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.),
+        "Invalid duration"
+    );
+    Ok(())
+}
+
+const COVER_ERRORS: [&str; 10] = [
+    "obstructed",
+    "safetyStop",
+    "motorJammed",
+    "overheated",
+    "positionFailure",
+    "interlockActive",
+    "maintenanceRequired",
+    "powerFault",
+    "hardwareFault",
+    "otherFault",
+];
+
+fn stop_cover_motion(attrs: &mut Map<String, Value>) {
+    attrs.insert("coverMotionState".into(), json!("stopped"));
+    attrs.insert("coverTarget".into(), Value::Null);
+    attrs.insert(
+        "coverRemaining".into(),
+        json!({"_type":"Duration","unit":"sec","value":0}),
+    );
+}
+
 fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
     let mut report = Map::new();
     for (field, attr, choices) in [
@@ -1800,11 +2250,35 @@ fn cover_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
         );
         report.insert("opening".into(), value);
     }
+    let target = value_attr(attrs, "coverTarget")?;
+    if !target.is_null() {
+        legacy_validation::number(&target, 0., 100.)?;
+    }
+    report.insert("targetOpening".into(), target);
+    let remaining = value_attr(attrs, "coverRemaining")?;
+    if !remaining.is_null() {
+        observed_duration(&remaining)?;
+    }
+    report.insert("remainingTime".into(), remaining);
+    let errors = value_attr(attrs, "coverErrors")?;
+    for error in errors
+        .as_array()
+        .ok_or_else(|| anyhow!("Invalid cover errors"))?
+    {
+        legacy_validation::choice(error, &COVER_ERRORS)?;
+    }
+    report.insert("errors".into(), errors);
     Ok(report)
 }
 
 fn cover_discovery(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
-    let mut states = vec!["openingState", "motionState"];
+    let mut states = vec![
+        "openingState",
+        "motionState",
+        "targetOpening",
+        "remainingTime",
+        "errors",
+    ];
     if bool_attr(attrs, "canGetPosition")? {
         states.push("opening");
     }
@@ -1815,6 +2289,7 @@ fn cover_discovery(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
         "requiredSettings": [],
         "openingStates": ["open", "closed", "partially open"],
         "motionStates": ["opening", "closing", "stopped"],
+        "reportableErrors":COVER_ERRORS,
         "deviceType": string_attr(attrs,"coverDeviceType")?
     }))
 }
@@ -1893,7 +2368,8 @@ fn control_cover(
             );
         }
     }
-    next.insert("coverMotionState".into(), json!("stopped"));
+    // This fixture completes immediately. Only injected in-flight observations carry a destination.
+    stop_cover_motion(&mut next);
     cover_snapshot(&next)?;
     let outcome = projected_event(&next, "state.cover")?;
     *attrs = next;
@@ -1909,6 +2385,12 @@ fn door_lock(
         "This door lock does not accept operation PINs"
     );
     let command = required_string(request, "command")?;
+    ensure!(
+        attrs
+            .get("remoteOperationState")
+            .is_none_or(|v| v != "disabled"),
+        "Remote operation is disabled"
+    );
     let lock_state = match command.as_str() {
         "lock" => "locked",
         "unlock" => "unlocked",
@@ -1919,7 +2401,16 @@ fn door_lock(
         "lockState".to_string(),
         Value::String(lock_state.to_string()),
     );
-    projected_event(attrs, "state.doorLock")
+    let mut result = projected_event(attrs, "state.doorLock")?;
+    if attrs.contains_key("lastOperation") {
+        let payload = json!({"operation":command,"result":"succeeded","source":"remote"});
+        attrs.insert("lastOperation".into(), payload.clone());
+        result.events.push(CommandEvent {
+            capability: "event.doorLockOperation".into(),
+            payload,
+        });
+    }
+    Ok(result)
 }
 
 fn fan_state(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
@@ -1927,6 +2418,7 @@ fn fan_state(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
     for (field, key, catalog) in [
         ("mode", "fanMode", Some("reportableFanModes")),
         ("speed", "fanSpeed", None),
+        ("windMode", "fanWindMode", Some("reportableFanWindModes")),
         (
             "oscillation",
             "fanOscillation",
@@ -1958,27 +2450,17 @@ fn set_fan(attrs: &mut Map<String, Value>, request: &Map<String, Value>) -> Resu
     ensure!(request.len() == 1, "Specify exactly one fan setting");
     let (field, value) = request.iter().next().unwrap();
     let (key, next) = match field.as_str() {
-        "mode" | "oscillation" => {
+        "mode" | "oscillation" | "windMode" => {
+            let (key, choices) = match field.as_str() {
+                "mode" => ("fanMode", "selectableFanModes"),
+                "windMode" => ("fanWindMode", "selectableFanWindModes"),
+                _ => ("fanOscillation", "selectableFanOscillationModes"),
+            };
             let name = value
                 .as_str()
                 .ok_or_else(|| anyhow!("Fan setting requires a string"))?;
-            ensure_in_string_list(
-                attrs,
-                if field == "mode" {
-                    "selectableFanModes"
-                } else {
-                    "selectableFanOscillationModes"
-                },
-                name,
-            )?;
-            (
-                if field == "mode" {
-                    "fanMode"
-                } else {
-                    "fanOscillation"
-                },
-                value.clone(),
-            )
+            ensure_in_string_list(attrs, choices, name)?;
+            (key, value.clone())
         }
         "speed" => {
             let n = value
@@ -2106,6 +2588,61 @@ fn speaker_set_audio_mute(
         "state.audioMute",
         Value::Object(payload),
     ))
+}
+
+fn speaker_play_stream(
+    a: &mut Map<String, Value>,
+    r: &Map<String, Value>,
+) -> Result<CommandOutcome> {
+    let url = url::Url::parse(&required_string(r, "url")?)?;
+    ensure!(
+        matches!(url.scheme(), "http" | "https") && url.host_str().is_some(),
+        "Expected HTTP(S) media"
+    );
+    legacy_validation::choice(&value_attr(r, "mediaKind")?, &["audio", "video", "image"])?;
+    for key in [
+        "mimeType",
+        "protocolInfo",
+        "title",
+        "artist",
+        "album",
+        "thumbnailUrl",
+    ] {
+        ensure!(
+            r.get(key).is_none_or(Value::is_string),
+            "Invalid stream {key}"
+        );
+    }
+    ensure!(
+        r.get("isLive").is_none_or(Value::is_boolean),
+        "Invalid live flag"
+    );
+    let total = if r.contains_key("duration") {
+        let n = duration_seconds(r.get("duration"))
+            .filter(|n| n.is_finite() && *n >= 0.)
+            .ok_or_else(|| anyhow!("Invalid stream duration"))?;
+        n.round()
+    } else {
+        0.
+    };
+    let mut track = object_map(json!({"mediaSource":"stream"}))?;
+    for key in ["title", "artist", "album"] {
+        if let Some(value) = r.get(key) {
+            track.insert(key.into(), value.clone());
+        }
+    }
+    a.insert("track".into(), json!(track));
+    a.insert("playbackState".into(), json!("playing"));
+    a.insert("elapsedTime".into(), json!(0));
+    a.insert(
+        "totalTime".into(),
+        json!(if r.get("isLive") == Some(&Value::Bool(true)) {
+            0.
+        } else {
+            total
+        }),
+    );
+    projected_event(a, "state.mediaPlayback")
 }
 
 fn speaker_play_media(
@@ -2270,9 +2807,7 @@ fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()>
     }
     for capability in capabilities(model_id)? {
         if (model_id == CAMERA_MEDIA_V1 && is_runtime_media_capability(&capability))
-            || alarm_models::parameterized_data(&capability)
-            || robot_models::parameterized(&capability)
-            || capability == "data.powerAdjustmentCheck"
+            || requires_selection(&capability)
         {
             continue;
         }
@@ -2536,7 +3071,15 @@ mod tests {
             .iter()
             .any(|s| s == "state.lock" || s == "command.lockUnlock"));
         let facts = project_discovery(LOCK_DEADBOLT_V1, &attrs, "state.doorLock", "$f1").unwrap();
-        assert_eq!(facts,object_map(json!({"supportedCommands":["lock","unlock","unlatch"],"canGetDoorState":false,"pinCodeRequirement":"unsupported"})).unwrap());
+        assert_eq!(
+            facts,
+            object_map(json!({
+                "supportedCommands": ["lock", "unlock", "unlatch"],
+                "reportableSoundVolumes": ["silent", "low", "medium", "high"],
+                "pinCodeRequirement": "unsupported"
+            }))
+            .unwrap()
+        );
         assert_eq!(
             project_state(LOCK_DEADBOLT_V1, &attrs, "data.doorLockAttributes").unwrap(),
             facts
@@ -2638,7 +3181,7 @@ mod tests {
                 project_discovery(model, &attrs, "state.cover", "$f1").unwrap()
             );
             let payload = object_map(
-                json!({"openingState":"partially open","motionState":"closing","opening":35.5}),
+                json!({"openingState":"partially open","motionState":"closing","opening":35.5,"targetOpening":0,"remainingTime":{"_type":"Duration","unit":"sec","value":4},"errors":[]}),
             )
             .unwrap();
             apply_observed_payload(model, &mut attrs, "state.cover", &payload).unwrap();
@@ -2647,7 +3190,7 @@ mod tests {
                 payload
             );
             let cleared =
-                object_map(json!({"openingState":null,"motionState":null,"opening":null})).unwrap();
+                object_map(json!({"openingState":null,"motionState":null,"opening":null,"targetOpening":null,"remainingTime":null,"errors":[]})).unwrap();
             apply_observed_payload(model, &mut attrs, "state.cover", &cleared).unwrap();
             assert_eq!(
                 project_state(model, &attrs, "state.cover").unwrap(),
@@ -2656,7 +3199,7 @@ mod tests {
             let outcome = handle_command(model, &mut attrs, "command.coverControl", &object_map(json!({"opening":52.25,"transitionDuration":{"_type":"Duration","unit":"ms","value":0}})).unwrap()).unwrap();
             assert_eq!(
                 outcome.events[0].payload,
-                json!({"openingState":"partially open","motionState":"stopped","opening":52.25})
+                json!({"openingState":"partially open","motionState":"stopped","opening":52.25,"targetOpening":null,"remainingTime":{"_type":"Duration","unit":"sec","value":0},"errors":[]})
             );
             let before = attrs.clone();
             for request in [
@@ -2688,7 +3231,13 @@ mod tests {
             let facts = project_discovery(model, &attrs, "state.cover", "$f1").unwrap();
             assert_eq!(
                 facts["supportedStates"],
-                json!(["openingState", "motionState"])
+                json!([
+                    "openingState",
+                    "motionState",
+                    "targetOpening",
+                    "remainingTime",
+                    "errors"
+                ])
             );
             assert_eq!(facts["supportedSettings"], json!(["opening"]));
             assert!(!project_state(model, &attrs, "state.cover")
@@ -2725,6 +3274,99 @@ mod tests {
         );
         attrs.remove("supportedPressTypes");
         assert!(project_discovery(BUTTON_SCENE_V1, &attrs, "event.buttonPress", "$f1").is_err());
+    }
+
+    #[test]
+    fn configurable_lock_keeps_feedback_alarm_and_control_independent() {
+        let model = LOCK_CONFIGURABLE_V1;
+        let mut attrs = default_attributes(model).unwrap();
+        let alarm = "event.doorLockAlarm";
+        assert!(!exposes_capability(LOCK_DEADBOLT_V1, alarm));
+        let facts = project_discovery(model, &attrs, alarm, "$f1").unwrap();
+        let before = attrs.clone();
+        for kind in facts["reportableAlarms"].as_array().unwrap() {
+            let r = object_map(json!({"alarm":kind})).unwrap();
+            apply_observed_payload(model, &mut attrs, alarm, &r).unwrap();
+            assert_eq!(project_state(model, &attrs, alarm).unwrap(), r);
+        }
+        assert!(apply_observed_payload(
+            model,
+            &mut attrs,
+            alarm,
+            &object_map(json!({"alarm":"invalidCredential"})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs["lastOperation"], before["lastOperation"]);
+        assert_eq!(attrs["lockState"], before["lockState"]);
+        let result = handle_command(
+            model,
+            &mut attrs,
+            "command.doorLockSetting",
+            &object_map(json!({"privacyButton":"enabled"})).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(result.events.len(), 1);
+        assert_eq!(attrs["privacyButton"], "enabled");
+        assert_eq!(attrs["lockSoundVolume"], before["lockSoundVolume"]);
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            "state.doorLock",
+            &object_map(json!({"remoteOperationState":"disabled"})).unwrap(),
+        )
+        .unwrap();
+        assert!(handle_command(
+            model,
+            &mut attrs,
+            "command.doorLock",
+            &object_map(json!({"command":"unlock"})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs["lockState"], "locked");
+        assert_eq!(attrs["operatingMode"], "normal");
+        let previous = attrs.clone();
+        assert!(handle_command(
+            model,
+            &mut attrs,
+            "command.doorLockSetting",
+            &object_map(json!({"soundVolume":"low","privacyButton":true})).unwrap()
+        )
+        .is_err());
+        assert_eq!(attrs, previous);
+    }
+
+    #[test]
+    fn thermostat_patch_changes_effective_bounds_only_and_rejects_partial_failures() {
+        let model = THERMOSTAT_FAN_V1;
+        let mut attrs = default_attributes(model).unwrap();
+        let command = "command.thermostatSetting";
+        let patch = |v| object_map(v).unwrap();
+        handle_command(model,&mut attrs,command,&patch(json!({"heatingUpperLimit":temperature(23.,"C"),"unoccupiedHeatingSetpoint":temperature(59.,"F")}))).unwrap();
+        let facts = project_discovery(model, &attrs, command, "$f1").unwrap();
+        assert_eq!(facts["hardwareMaxHeatingSetpoint"], temperature(32., "C"));
+        assert_eq!(facts["maxHeatingSetpoint"], temperature(23., "C"));
+        assert_eq!(attrs["heatingSetpoint"], temperature(20., "C"));
+        assert_eq!(attrs["displayTemperatureUnit"], "celsius");
+        let previous = attrs.clone();
+        for invalid in [
+            json!({}),
+            json!({"heatingUpperLimit":temperature(35.,"C")}),
+            json!({"displayTemperatureUnit":"fahrenheit","heatingLowerLimit":temperature(19.,"C")}),
+            json!({"unoccupiedHeatingSetpoint":temperature(23.,"C"),"unoccupiedCoolingSetpoint":temperature(20.,"C")}),
+        ] {
+            assert!(handle_command(model, &mut attrs, command, &patch(invalid)).is_err());
+            assert_eq!(attrs, previous);
+        }
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            "state.thermostat",
+            &patch(
+                json!({"occupancyState":"unoccupied","errors":["fanFault","outdoorSensorFault"]}),
+            ),
+        )
+        .unwrap();
+        assert_eq!(attrs["errors"], json!(["fanFault", "outdoorSensorFault"]));
     }
 
     #[test]
@@ -2908,6 +3550,7 @@ mod tests {
             json!({"speed":"50"}),
             json!({"speed":50,"mode":"auto"}),
             json!({"oscillation":"other"}),
+            json!({"windMode":"other"}),
         ] {
             assert!(handle_command(
                 FAN_PURIFIER_V1,
@@ -2926,6 +3569,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(out.events[0].payload["oscillation"], "on");
+        let out = handle_command(
+            FAN_PURIFIER_V1,
+            &mut attrs,
+            "command.setFan",
+            json!({"windMode":"natural"}).as_object().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(out.events[0].payload["windMode"], "natural");
+        assert_eq!(out.events[0].payload["oscillation"], "on");
+        assert_eq!(attrs["fanMode"], before["fanMode"]);
         assert_eq!(attrs["fanSpeed"], before["fanSpeed"]);
         apply_observed_payload(
             FAN_PURIFIER_V1,
@@ -3345,6 +3998,15 @@ mod tests {
             &object_map(json!({"sensitivity":"high"})).unwrap(),
         )
         .unwrap();
+        let facts = project_discovery(model, &attrs, "state.smokeDetectorSetting", "$f1").unwrap();
+        assert_eq!(
+            project_state(model, &attrs, "data.smokeDetectorAttributes").unwrap(),
+            facts
+        );
+        assert!(facts["supportedStates"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("sensitivity")));
         assert_eq!(
             project_state(model, &attrs, "state.smokeDetectorSetting").unwrap()["sensitivity"],
             "high"
@@ -3371,7 +4033,12 @@ mod tests {
             );
             assert_eq!(
                 project_discovery(model, &attrs, "state.power", "$f1").unwrap(),
-                object_map(json!({"supportedMeasurements":["activePower"]})).unwrap()
+                object_map(if model == PLUG_ENERGY_V1 {
+                    json!({"supportedMeasurements":["activePower","reactivePower","apparentPower"]})
+                } else {
+                    json!({"supportedMeasurements":["activePower"]})
+                })
+                .unwrap()
             );
             for value in [json!(12.5), json!(0), json!(0.25), Value::Null] {
                 apply_observed_payload(
@@ -3458,7 +4125,7 @@ mod battery_contract_tests {
             .unwrap();
             let state = project_state(model, &attrs, "state.battery").unwrap();
             assert_eq!(state["level"], value);
-            assert_eq!(state["chargingState"], "not charging");
+            assert_eq!(state["chargingState"], "notCharging");
         }
         for bad in [
             json!({"level":101}),
@@ -3485,7 +4152,11 @@ pub fn project_state_request(
     capability: &str,
     request: &Map<String, Value>,
 ) -> Result<Map<String, Value>> {
-    if alarm_models::parameterized_data(capability) {
+    if model_id == CAMERA_V1 && video_zones::parameterized(capability) {
+        video_zones::read(attrs, capability, request)
+    } else if model_id == DEVICE_ALARM_V1 && capability == alarm_models::THRESHOLD_STATE {
+        alarm_models::threshold(attrs, request)
+    } else if alarm_models::parameterized_data(capability) {
         let command = request
             .get("command")
             .and_then(Value::as_str)
@@ -3516,12 +4187,21 @@ pub fn project_discovery_request(
     }
 }
 
+// Keep the public clock in seconds, but do timer arithmetic in integer
+// seconds and nanoseconds so fractional ticks can reach an exact deadline.
+fn simulation_duration(seconds: f64) -> Result<std::time::Duration> {
+    std::time::Duration::try_from_secs_f64(seconds).map_err(|_| anyhow!("Invalid simulation time"))
+}
+
 /// Advance a Playground fixture clock without changing wall-clock time.
 pub fn advance_simulated_time(
     model: &str,
     attrs: &mut Map<String, Value>,
     seconds: f64,
 ) -> Result<CommandOutcome> {
+    if model == MOTION_SENSOR_V1 {
+        return settings::advance_motion(attrs, seconds);
+    }
     ensure!(
         model == ENERGY_MANAGER_V1,
         "This fixture has no simulation clock"

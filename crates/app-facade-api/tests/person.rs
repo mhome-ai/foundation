@@ -52,3 +52,133 @@ fn summary_references_are_hub_owned() {
         route_policy_for_target(app_facade_api::person::SUMMARY_IMAGES_BATCH_GET_TARGET).unwrap();
     assert_eq!(policy.execution, ExecutionSelector::Hub);
 }
+
+#[test]
+fn formal_person_routes_and_permissions_are_independent_of_recognition() {
+    use app_facade_api::{
+        authorization::{required, OperationPolicy::*},
+        routing::{route_policy_for_target, ExecutionSelector::*},
+    };
+    for (op, execution, permission) in [
+        ("list", SpaceMode, SpaceRead),
+        ("get", SpaceMode, SpaceRead),
+        ("me", SpaceMode, SpaceRead),
+        ("create", SpaceMode, SpaceWrite),
+        ("rename", SpaceMode, SpaceWrite),
+        ("clusters/name", Hub, SpaceWrite),
+        ("clusters/assign", Hub, SpaceWrite),
+        ("clusters/list", Hub, SpaceRead),
+        ("backup/export", Hub, SpaceWrite),
+        ("reset", Hub, SpaceWrite),
+    ] {
+        let target = format!("/app/person/{op}");
+        assert_eq!(
+            route_policy_for_target(&target).unwrap().execution,
+            execution
+        );
+        assert_eq!(required(&target), Some(permission));
+    }
+}
+
+#[test]
+fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions() {
+    use serde_json::{json, Value};
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let check = |name: &str| jsonschema::validator_for(&schema["$defs"][name]).unwrap();
+    let id = "h:00112233-4455-6677-8899-aabbccddeeff";
+    let mut profile = json!({"id":id,"name":"同名","revision":"1","member":true,"hasFaces":false});
+    let valid = check("Profile");
+    assert!(valid.is_valid(&profile));
+    for key in ["userId", "joinKey", "shortCode", "samples", "email"] {
+        profile[key] = json!("private");
+        assert!(!valid.is_valid(&profile));
+        profile.as_object_mut().unwrap().remove(key);
+    }
+    let rename = check("ProfileRenameInput");
+    assert!(rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":"3"})));
+    for rev in [
+        json!(3),
+        json!(""),
+        json!("0"),
+        json!("03"),
+        json!("10000000000000000000"),
+    ] {
+        assert!(!rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":rev})));
+    }
+    for name in [
+        "".to_owned(),
+        " \u{a0}".to_owned(),
+        "A ".to_owned(),
+        "🐾".repeat(81),
+    ] {
+        assert!(!check("ProfileCreateInput").is_valid(&json!({"name":name})));
+    }
+    assert!(check("ProfileCreateInput").is_valid(&json!({"name":"🐾".repeat(80)})));
+    assert!(!check("ProfileListInput").is_valid(&json!({"cursor":"u:x"})));
+}
+
+#[test]
+fn assignment_requires_both_versions_the_epoch_and_the_reviewed_photo() {
+    use app_facade_api::person::ClusterAssign;
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterAssign"]).unwrap();
+    let valid = serde_json::json!({"id":"g","expectedEpoch":"e","expectedRevision":"3","representativeSampleId":"photo",
+        "personId":"h:708a23b0-639f-44e1-a92c-b14b88d748ae","expectedPersonRevision":"9"});
+    assert!(validator.is_valid(&valid));
+    let input: ClusterAssign = serde_json::from_value(valid.clone()).unwrap();
+    assert_eq!(serde_json::to_value(input).unwrap(), valid);
+    for key in valid.as_object().unwrap().keys() {
+        let mut partial = valid.clone();
+        partial.as_object_mut().unwrap().remove(key);
+        assert!(!validator.is_valid(&partial));
+        assert!(serde_json::from_value::<ClusterAssign>(partial).is_err());
+    }
+    for (key, value) in [
+        ("personId", "h:wrong"),
+        ("expectedPersonRevision", "0"),
+        ("representativeSampleId", ""),
+        ("userId", "u"),
+    ] {
+        let mut invalid = valid.clone();
+        invalid[key] = serde_json::json!(value);
+        assert!(!validator.is_valid(&invalid));
+    }
+}
+
+#[test]
+fn me_takes_no_identity_and_returns_only_a_formal_base_reference() {
+    use serde_json::{json, Value};
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
+    let input = jsonschema::validator_for(&schema["$defs"]["ProfileMeInput"]).unwrap();
+    assert!(input.is_valid(&json!({})));
+    for invalid in [
+        json!(null),
+        json!([]),
+        json!({"userId":"u"}),
+        json!({"spaceId":"s"}),
+        json!({"principal":{}}),
+    ] {
+        assert!(!input.is_valid(&invalid));
+    }
+    let output = jsonschema::validator_for(&schema["$defs"]["ProfileMeOutput"]).unwrap();
+    let value = json!({"_type":"EntityRef","type":"Person","id":"h:00112233-4455-6677-8899-aabbccddeeff","source":{"integrationId":"base"},"context":{}});
+    assert!(output.is_valid(&value));
+    serde_json::from_str::<app_facade_api::object_reference::ObjectReference>(&value.to_string())
+        .unwrap()
+        .validate()
+        .unwrap();
+    for (key, bad) in [
+        ("userId", json!("u")),
+        ("type", json!("Room")),
+        ("id", json!("me")),
+        ("source", json!({})),
+        ("context", json!({"alias":"me"})),
+    ] {
+        let mut wrong = value.clone();
+        wrong[key] = bad;
+        assert!(!output.is_valid(&wrong));
+    }
+}

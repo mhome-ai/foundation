@@ -172,15 +172,18 @@ pub fn command(
         }
         "command.seekMediaPlayback" => {
             ensure!(r.len() == 1, "Unexpected seek fields");
-            let n = required_number(r, "position")?;
-            ensure!(
-                n.is_finite() && n >= 0.0 && n.fract() == 0.0,
-                "Invalid seek position"
-            );
+            let position = r
+                .get("position")
+                .ok_or_else(|| anyhow!("Missing playback position"))?;
+            observed_duration(position)?;
+            let n = duration_seconds(Some(position)).unwrap();
             let total = number_attr(a, "totalTime")?
                 .as_f64()
                 .ok_or_else(|| anyhow!("Invalid playback duration"))?;
-            ensure!(total <= 0.0 || n <= total, "Seek exceeds known duration");
+            ensure!(
+                n < total,
+                "Seek requires an item and position before its end"
+            );
             next.insert("elapsedTime".into(), json!(n));
             report = Some("state.mediaPlayback");
         }

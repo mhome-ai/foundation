@@ -1,6 +1,7 @@
 #![allow(clippy::derivable_impls, clippy::should_implement_trait)]
 
 pub mod client_identity;
+pub mod client_object_id;
 mod delivery;
 pub mod execution_budget;
 pub mod extension_preview;
@@ -16,6 +17,7 @@ pub mod node;
 mod node_commissioning;
 mod node_metadata;
 mod node_service;
+pub mod onboard_transport;
 pub mod plugin_contributions;
 pub mod plugin_operations;
 pub mod plugin_preview;
@@ -260,6 +262,16 @@ impl MwsSource {
     pub const LINUX: &'static str = "linux";
     pub const WEB: &'static str = "web";
     pub const MESSAGING: &'static str = "messaging";
+
+    /// Native sources permitted to register a durable application endpoint.
+    pub fn native_device_type(source: &str) -> Option<&'static str> {
+        match source {
+            Self::IOS | Self::ANDROID => Some("phone"),
+            Self::MAC | Self::WINDOWS | Self::LINUX => Some("desktop"),
+            "pod" => Some("pod"),
+            _ => None,
+        }
+    }
 
     pub fn is_desktop(source: &str) -> bool {
         matches!(source, Self::MAC | Self::WINDOWS | Self::LINUX)
@@ -595,9 +607,16 @@ impl Default for MwsMessage {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NodeAuthRequest {
+    pub protocol_version: node::connection::Version,
+    pub role: node::connection::Role,
+    pub server_nonce: String,
+    pub tenant_id: String,
+    pub plugin_public_key: String,
+    pub plugin_proof: String,
+    pub host_proof: String,
     /// Publisher-signed evidence for this running release, checked before auth succeeds.
     pub metadata: NodeMetadata,
     /// Revision of this Node type's Core-facing contract, independent of package versions.
@@ -606,19 +625,28 @@ pub struct NodeAuthRequest {
     pub hub_id: String,
     pub token: String,
     pub node_type: String,
-    #[serde(default)]
     pub node_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub space_id: Option<String>,
+    pub space_id: String,
     pub host_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_name: Option<String>,
     pub fingerprint: String,
 }
 
+impl std::fmt::Debug for NodeAuthRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NodeAuthRequest")
+            .field("node_type", &self.node_type)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NodeAuthResponse {
+    pub protocol_version: node::connection::Version,
+    pub role: node::connection::Role,
+    pub server_nonce: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub public_operations_version: Option<u32>,
     /// Exact release admitted by this authentication. Required when `ok` is true.
@@ -659,6 +687,16 @@ impl NodeAuthResponse {
             .as_ref()
             .ok_or("Core did not acknowledge the Node release")?;
         if !self.ok
+            || !node::connection::valid_nonce(&self.server_nonce)
+            || self.server_nonce != request.server_nonce
+            || self
+                .session_id
+                .as_deref()
+                .is_none_or(|id| id.trim().is_empty())
+            || self.hub_id.as_ref() != Some(&request.hub_id)
+            || self.tenant_id.as_ref() != Some(&request.tenant_id)
+            || self.space_id.as_ref() != Some(&request.space_id)
+            || self.node_id.as_ref() != Some(&request.node_id)
             || self.core_protocol_version != request.core_protocol_version
             || metadata.core_protocol != request.core_protocol_version
             || metadata.definition.node_type != request.node_type
@@ -1006,31 +1044,6 @@ pub struct SpaceMembership {
     pub user_id: String,
 }
 
-/// A service-owned AppClient materialized from an authoritative external model.
-/// This boundary intentionally carries no acting user: authorization belongs to
-/// the service that owns the source model, while Core validates the projection.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ServiceAppClientProjection {
-    pub tenant_id: String,
-    pub space_id: String,
-    pub app_client_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user_id: Option<String>,
-    pub source: String,
-    pub device_type: String,
-    #[serde(default)]
-    pub space_owned: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ServiceAppClientProjectionKey {
-    pub tenant_id: String,
-    pub space_id: String,
-    pub app_client_id: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ServiceCoreInput {
     MessagingCloudRequest {
@@ -1060,6 +1073,9 @@ pub enum ServiceCoreInput {
         tenant_id: String,
         space_id: String,
         actor_user_id: String,
+        /// Required exactly for a Messaging surface. This is the authenticated
+        /// relationship generation, never the return address or a provider ID.
+        messaging_client_id: Option<String>,
         surface_id: String,
         is_test: bool,
     },
@@ -1072,16 +1088,17 @@ pub enum ServiceCoreInput {
     SpaceMembershipList {
         request: SpaceMembershipListRequest,
     },
-    /// Idempotently materializes a trusted service-owned AppClient.
-    AppClientProjectionPut {
-        projection: ServiceAppClientProjection,
-    },
-    /// Idempotently removes a trusted service-owned AppClient.
-    AppClientProjectionDelete {
-        key: ServiceAppClientProjectionKey,
+    /// These connection keys come from the network adapter, never the wire payload.
+    NodeHello {
+        connection_key: String,
+        request: node::connection::Hello,
     },
     NodeAuth {
+        connection_key: String,
         request: NodeAuthRequest,
+    },
+    NodeHandshakeClosed {
+        connection_key: String,
     },
     HubConnectionProof {
         request: HubConnectionProofRequest,
@@ -1109,22 +1126,25 @@ pub enum ServiceCoreInput {
         status: Box<node::status::StatusPayload>,
     },
     ClientResponse {
+        session: AuthenticatedSession,
         message: MwsMessage,
     },
     NodeResponse {
+        connection_key: String,
         message: MwsMessage,
     },
+    /// Return only the credential of this authenticated local User session.
+    /// The transport supplies the original session, never peer-selected fields.
     IssueLocalSessionToken {
-        tenant_id: String,
-        space_id: String,
-        user_id: String,
-        app_client_id: String,
+        session: AuthenticatedSession,
     },
     SetLocalAppClientFocus {
+        session: AuthenticatedSession,
         ws_id: String,
         focused: bool,
     },
     RefreshLocalAppClient {
+        session: AuthenticatedSession,
         ws_id: String,
     },
 }
@@ -1155,9 +1175,7 @@ pub enum ServiceCoreResponse {
     SpaceMembershipList {
         memberships: Vec<SpaceMembership>,
     },
-    AppClientProjection {
-        applied: bool,
-    },
+    NodeHello(node::connection::HelloResponse),
     NodeAuth(NodeAuthResponse),
     HubConnectionProof(HubConnectionProofResponse),
     NodeRequest {
@@ -1302,7 +1320,7 @@ impl Default for AuthConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AuthRequest {
     pub token: String,
     pub source: String,

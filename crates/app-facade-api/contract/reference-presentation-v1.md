@@ -26,7 +26,7 @@ catalog (including global Automation-owned Widgets), not the narrower Widget-pag
 visibility rules. Device and Entity groups retain their existing capability
 resolution. Automation references include regular and temporary programs and
 Automation groups, with the existing internal-object exclusions and display names.
-Location and AppClient retain their dedicated discovery rules.
+Location, AppClient and MessagingClient retain their dedicated discovery rules.
 
 Reference reads omit room/enablement enrichment, group runtime state, Automation
 status and script hydration. They do not load Widget values, histories, owner

@@ -1,5 +1,6 @@
 //! Shared Host authentication rules and optional pinned LAN TLS transport.
 pub mod access;
+pub mod node_connection;
 pub mod policy;
 pub mod signatures;
 
@@ -28,6 +29,11 @@ pub mod windows_security;
 
 #[cfg(all(
     feature = "installation",
-    any(target_os = "linux", target_os = "android", target_os = "macos")
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos",
+        windows
+    )
 ))]
 pub mod installation;

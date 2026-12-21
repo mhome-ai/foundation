@@ -1,5 +1,7 @@
 # Resource read boundaries
 
+[Canonical capability compatibility](capability-compatibility-v1.md) governs schema evolution and write admission.
+
 Business reads separate persisted definitions/configuration from current observations,
 chronological history, and one-hop resource relationships. Tenant and Space are taken
 from authenticated request context. All targets require Space read authority and
@@ -10,10 +12,10 @@ follow the Space execution authority on both local Core and cloud.
 | Target | Input | Business data |
 | --- | --- | --- |
 | `/app/device/detail/get` | `{ids}` | Existing ordered `items` with `device` definitions, capabilities, group membership, physical Twin enablement or Group application state, source metadata; no online or state fields |
-| `/app/device/state/get` | `{ids}` | Ordered `items` with `resource: {entityId, online?, onlineUpdatedAtSec?, latest}` |
+| `/app/device/state/get` | `{ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`basic.device.state.online`) when supported |
 | `/app/entity/list` | `{entityType}` | Complete static directory metadata of the exact general Entity type; same-type Groups included; no list modes |
 | `/app/entity/detail/get` | `{entityType, ids}` | Selected metadata identical to list rows, under ordered `items[].entity` |
-| `/app/entity/state/get` | `{entityType, ids}` | Ordered `items` with `resource: {entityId, latest}`; no source refresh or derived online; see [Entity contract](entity-v1.md) |
+| `/app/entity/state/get` | `{entityType, ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`<domain>.<entity>.state.online`) when supported; no source refresh; see [Entity contract](entity-v1.md) |
 | `/app/widget/list` | `{}` | Summaries: id, displayName, description, type, tag; Data adds dataType/repeated. No list mode or full-definition catalog |
 | `/app/widget/detail/get` | `{ids}` | Existing ordered `items` with `widget` configuration; no value, next or nextTimestamp |
 | `/app/widget/value/get` | `{ids}` | Ordered `items` with `resource: {widgetId, revision, value, next?, nextTimestamp?}` |
@@ -39,7 +41,10 @@ See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and ret
 Observation batches accept one or more IDs, reject blanks, trim and deduplicate preserving
 request order. Every normalized ID gets `{requestedId, found, resource?}`; missing
 resources have `found: false, reason: "not_found"`. A known Device with no observations
-has `found: true` and `latest: []`. Unknown reachability omits `online`; it is not false.
+has `found: true` and `latest: []`. Managed availability is projected into `latest` as the
+canonical `<domain>.<entity>.state.online` observation (`state: "online" | "offline" | "unknown"`,
+`supported: true`, optional `observedAt`, optional `reason`) only when the Twin's provider supports
+availability detection; unsupported Twins omit that capability and observation.
 Device and Entity state isolate Group-definition, per-ID recovery and decoding failures:
 `found: false, reason: "unavailable", problem` omits resource. Reliable remaining
 results yield partial; all-unavailable diagnostics are in error.details.items.
@@ -51,15 +56,17 @@ Device state supports visible physical devices and Device groups. General Entity
 also requires entityType, supports same-type Groups and respects source visibility;
 saved Locations read their Twin observations, including retained weather matching
 the saved coordinates. Weather from an old address is omitted without refreshing
-the source. Known AppClient endpoints return empty latest without querying Twin. Automation status
+the source. Known AppClient and MessagingClient endpoints return empty latest without querying Twin. Automation status
 accepts user program IDs, including retained one-time programs, not groups or internal
 Twin programs. Widget value supports Data, Button and Circadian resources. JSON null
 is a value, not a missing resource. Button values may be null.
 
 `latest` contains one record per capability: `capabilityId`, optional `state`, `event`,
-`log`. These preserve the decoded Twin observation objects and their second timestamps.
-They contain no persistence tenant/Space keys. Reads use stored latest snapshots and
-retain the existing history fallback on cache miss; they do not refresh providers.
+`log`. These preserve the decoded Twin observation objects and their second timestamps,
+including live runtime-derived observations from `TwinAvailabilityManager` (which are never
+persisted into physical `TwinLatest` or reconstructed from history).
+They contain no persistence tenant/Space keys. Ordinary capability reads use stored latest
+snapshots and retain the existing history fallback on cache miss; they do not refresh providers.
 Definition reads do not load observations, history, related programs or visible Cards.
 
 Graph kinds are `device`, `entity`, `automation`, `widget`, `card`. Directional relations

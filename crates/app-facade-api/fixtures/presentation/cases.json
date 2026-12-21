@@ -4125,19 +4125,19 @@
           "entityIds": []
         },
         {
-          "id": "a:phone",
+          "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
           "name": "Desk",
           "entityType": "AppClient",
-          "integration": "demo.light",
+          "integration": "basic.app",
           "active": false,
           "capabilities": [
-            "state.powerOnOff"
+            "state.online"
           ],
           "data": {
-            "uid": "a:phone",
-            "id": "phone",
+            "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
             "displayName": "Phone",
-            "clientType": "iosPhone"
+            "clientType": "ios",
+            "deviceType": "phone"
           },
           "tags": [
             "demo.blueprint"
@@ -4207,16 +4207,16 @@
           "group": false
         },
         {
-          "id": "a:phone",
+          "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
           "name": "Desk",
           "entityType": "AppClient",
-          "integration": "demo.light",
+          "integration": "basic.app",
           "active": false,
           "capabilities": [
-            "state.powerOnOff"
+            "state.online"
           ],
           "data": {
-            "clientType": "iosPhone"
+            "clientType": "ios"
           },
           "availabilityStatus": "Unavailable",
           "issue": true,

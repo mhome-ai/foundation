@@ -589,21 +589,61 @@ mod tests {
         let metadata = host();
         let binding = metadata.verify(verify).unwrap();
         let mut wire = json!({"metadata":metadata,"hubId":"hub","token":"token","nodeType":metadata.node_type,
-            "nodeId":"node","hostId":"host","fingerprint":"fingerprint"});
+            "nodeId":"node","hostId":"host","fingerprint":"fingerprint",
+            "protocolVersion":2, "role":"node", "tenantId":"tenant", "spaceId":"space",
+            "serverNonce":"A".repeat(43),"pluginPublicKey":"key","pluginProof":"plugin","hostProof":"host"});
+        for key in [
+            "protocolVersion",
+            "role",
+            "serverNonce",
+            "tenantId",
+            "spaceId",
+            "nodeId",
+            "pluginPublicKey",
+            "pluginProof",
+            "hostProof",
+        ] {
+            let mut incomplete = wire.clone();
+            incomplete.as_object_mut().unwrap().remove(key);
+            assert!(
+                serde_json::from_value::<crate::NodeAuthRequest>(incomplete).is_err(),
+                "{key}"
+            );
+        }
         let request: crate::NodeAuthRequest = serde_json::from_value(wire.clone()).unwrap();
         wire.as_object_mut().unwrap().remove("metadata");
         assert!(serde_json::from_value::<crate::NodeAuthRequest>(wire).is_err());
         let response: crate::NodeAuthResponse =
-            serde_json::from_value(json!({"ok":true,"bindingMetadata":binding})).unwrap();
+            serde_json::from_value(json!({"ok":true,"bindingMetadata":binding,
+                "protocolVersion":2, "role":"node", "serverNonce":request.server_nonce,
+                "tenantId":"tenant","spaceId":"space","nodeId":"node","sessionId":"s","hubId":"hub"})).unwrap();
         assert_eq!(response.admitted_metadata(&request).unwrap(), &binding);
         let envelope = crate::MwsMessage::create(
             None,
-            "/node/auth".into(),
+            crate::node::connection::AUTH_TARGET.into(),
             "auth".into(),
             serde_json::to_string(&request).unwrap(),
             "nrq".into(),
         );
         assert!(serde_json::to_vec(&envelope).unwrap().len() < 32768);
+        for field in [
+            "nodeId",
+            "tenantId",
+            "spaceId",
+            "hubId",
+            "sessionId",
+            "serverNonce",
+        ] {
+            let mut bad = serde_json::to_value(&response).unwrap();
+            bad[field] = json!(if field == "sessionId" { "" } else { "wrong" });
+            assert!(
+                serde_json::from_value::<crate::NodeAuthResponse>(bad)
+                    .unwrap()
+                    .admitted_metadata(&request)
+                    .is_err(),
+                "{field}"
+            );
+        }
         for field in ["version", "manifestSha256", "delivery", "coreProtocol"] {
             let mut bad = serde_json::to_value(&response).unwrap();
             bad["bindingMetadata"][field] = match field {
@@ -619,7 +659,9 @@ mod tests {
                 "{field}"
             );
         }
-        let missing: crate::NodeAuthResponse = serde_json::from_value(json!({"ok":true})).unwrap();
+        assert!(serde_json::from_value::<crate::NodeAuthResponse>(json!({"ok":true})).is_err());
+        let mut missing = response.clone();
+        missing.binding_metadata = None;
         assert!(missing.admitted_metadata(&request).is_err());
     }
 }

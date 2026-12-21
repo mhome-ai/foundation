@@ -12,7 +12,7 @@ pub mod automation;
 pub mod automation_presentation;
 pub mod call;
 pub mod client_space;
-pub mod composition;
+pub mod collection_blueprint;
 pub mod entity_presentation;
 pub mod group;
 pub mod history;
@@ -51,6 +51,7 @@ pub mod forwarding;
 
 pub use conversation_api::execution::{FacadeProblem, FacadeResponse, FacadeStatus};
 
+pub mod reference_json;
 pub mod reference_presentation;
 pub mod reference_resolution;
 pub mod resource_read;

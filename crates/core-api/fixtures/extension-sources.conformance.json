@@ -199,7 +199,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -216,7 +218,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -235,7 +239,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -254,7 +260,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -273,7 +281,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -292,7 +302,9 @@
         "scriptDigests": {
           "read": "oops"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -311,7 +323,9 @@
         "scriptDigests": {
           "read.js": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
       }
     },
     {
@@ -344,6 +358,7 @@
         },
         "scriptDigests": {},
         "i18n": {
+          "en": "integration:\n  name: Garden\n",
           "zh-CN": "capabilities: {}"
         }
       }
@@ -351,7 +366,7 @@
     {
       "name": "english-translation",
       "kind": "material",
-      "valid": false,
+      "valid": true,
       "value": {
         "source": {
           "integrationId": "garden.device",
@@ -382,6 +397,7 @@
         },
         "scriptDigests": {},
         "i18n": {
+          "en": "integration:\n  name: Garden\n",
           "../zh": "x"
         }
       }
@@ -418,6 +434,7 @@
         },
         "scriptDigests": {},
         "i18n": {
+          "en": "integration:\n  name: Garden\n",
           "zh": ""
         }
       }
@@ -437,6 +454,7 @@
         },
         "scriptDigests": {},
         "i18n": {
+          "en": "integration:\n  name: Garden\n",
           "zh": 1
         }
       }
@@ -456,6 +474,7 @@
         },
         "scriptDigests": {},
         "i18n": {
+          "en": "integration:\n  name: Garden\n",
           "ZH": "x"
         }
       }
@@ -628,7 +647,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -648,7 +669,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -668,7 +691,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -688,7 +713,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -708,7 +735,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -727,7 +756,9 @@
         "scriptDigests": {
           "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         },
-        "i18n": {}
+        "i18n": {
+          "en": "capabilities:\n  state.extra:\n    intro: Extra\n"
+        }
       }
     },
     {
@@ -739,6 +770,66 @@
           "integrationId": "garden.device",
           "type": "standard",
           "version": 1
+        },
+        "integration": "basic.device",
+        "schemas": {
+          "state.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {
+          "en": "integration:\n  name: Garden\n"
+        }
+      }
+    },
+    {
+      "name": "source-material-missing-english",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "garden.device",
+          "type": "standard",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "schemas": {
+          "capabilities/read.yml": "capability: {}"
+        },
+        "scriptDigests": {
+          "read": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "i18n": {}
+      }
+    },
+    {
+      "name": "translation-missing-english",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "garden.device",
+          "type": "standard",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "schemas": {
+          "root.yml": "integration: {}"
+        },
+        "scriptDigests": {},
+        "i18n": {
+          "zh-CN": "capabilities: {}"
+        }
+      }
+    },
+    {
+      "name": "composite-material-missing-english",
+      "kind": "material",
+      "valid": false,
+      "value": {
+        "source": {
+          "integrationId": "camera.device",
+          "type": "composite",
+          "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "integration": "basic.device",
         "schemas": {

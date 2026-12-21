@@ -1,0 +1,11 @@
+{
+  "eventId": "membership-event",
+  "kind": "messagingRelationshipsRequested",
+  "expectsResponse": false,
+  "payload": {
+    "removedMemberships": [
+      {"tenantId":"tenant","spaceId":"office","userId":"alice"},
+      {"tenantId":"tenant","spaceId":"office","userId":"bob"}
+    ]
+  }
+}

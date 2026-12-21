@@ -8,14 +8,14 @@ use serde::{Deserialize, Serialize};
 
 pub use conversation_api::ClientPrincipal;
 
-/// `appClientId` identifies the installation, `credentialId` its current
-/// enrollment. Neither is a secret. A connection ID is a separate routing key.
-/// Personal Pods have a User principal and an enrollment credential, just as
-/// Space Pods do; a normal user login need not have an enrollment credential.
+/// A registered native AppClient has a durable ID. Web connections and trusted
+/// Messaging replies have a User principal without an AppClient. The ingress
+/// verifies their distinct transport and authority before attaching a principal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AuthenticatedClient {
-    pub app_client_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_client_id: Option<String>,
     pub principal: ClientPrincipal,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credential_id: Option<String>,
@@ -45,12 +45,16 @@ impl AuthenticatedClient {
     /// A User principal still requires current membership/role authorization at
     /// the operation boundary. This check never grants access by itself.
     pub fn validate_for(&self, tenant_id: &str, space_id: &str) -> Result<(), ClientIdentityError> {
-        let subject = self.app_client_id.strip_prefix("a:");
+        let endpoint_valid = match self.app_client_id.as_deref() {
+            Some(id) => crate::client_object_id::is_app_client_id(id),
+            None => {
+                matches!(self.principal, ClientPrincipal::User { .. })
+                    && self.credential_id.is_none()
+            }
+        };
         if !valid_id(tenant_id)
             || !valid_id(space_id)
-            || !subject.is_some_and(|value| {
-                valid_id(value) && !value.starts_with("a:") && !value.starts_with("p:")
-            })
+            || !endpoint_valid
             || self
                 .credential_id
                 .as_deref()
@@ -104,7 +108,7 @@ impl AuthenticatedClient {
     }
 }
 
-fn valid_id(value: &str) -> bool {
+pub(crate) fn valid_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 256
         && value.trim() == value

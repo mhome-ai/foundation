@@ -157,6 +157,8 @@ pub struct MessagingLinkedIdentity {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MessagingGroupBinding {
     pub binding_id: String,
+    /// Advances on each dialog switch, including across coalesced snapshots.
+    pub dialog_generation: u64,
     pub conversation_id: String,
     pub tenant_id: String,
     pub space_id: String,
@@ -185,11 +187,21 @@ pub struct IngressGrant {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IngressBindingUpdate {
     pub resource_id: String,
+    /// Original mc: identity, checked under the cloud route lock.
+    pub client_id: String,
     pub space_id: String,
     pub user_id: String,
     pub conversation_id: String,
     pub projections: Value,
 }
+/// Core to Host only. The cloud write succeeded even if local refresh could not be confirmed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IngressBindingUpdateResult {
+    pub projections: Value,
+    pub refreshed: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IngressUnbind {

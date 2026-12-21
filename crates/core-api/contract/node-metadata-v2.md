@@ -41,7 +41,7 @@ metadata before a challenge is a browsing hint only. Token-bearing commissioning
 requests still require the challenge-proven TLS key.
 
 Core persists `NodeBindingMetadata` with each binding for offline management.
-Every `/node/auth` request includes required `metadata` for the running release.
+Every `/node/v2/auth` request includes required `metadata` for the running release.
 Core authenticates the token and binding first, then verifies the publisher
 signature (or explicitly selected Host Preview proof), stable identity, runtime
 version and private protocol compatibility.

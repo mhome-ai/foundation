@@ -200,3 +200,30 @@ fn completion_outcome_is_required_and_distinct_from_current_ownership() {
     assert!(!schema.is_valid(&missing));
     assert!(serde_json::from_value::<ProvisionSession>(missing).is_err());
 }
+
+#[test]
+fn first_hub_receipts_bind_the_enrolled_space_and_are_not_wifi_updates() {
+    let schema = validator();
+    let mut sample: Value =
+        serde_json::from_str(include_str!("../fixtures/host-provision.completed.json")).unwrap();
+    sample["host"]["authorizationMode"] = Value::from("spaceSelf");
+    sample["enrollment"] =
+        serde_json::json!({"spaceId":"home","clientMode":"space","firstHub":true});
+    sample["result"]["hubId"] = Value::from("hub");
+    assert!(!schema.is_valid(&sample));
+    sample["result"]["spaceId"] = Value::from("home");
+    assert!(schema.is_valid(&sample));
+    let mut session: ProvisionSession = serde_json::from_value(sample.clone()).unwrap();
+    session.validate().unwrap();
+    session.result.as_mut().unwrap().space_id = Some("another".into());
+    assert!(session.validate().is_err());
+    sample["result"]["outcome"] = Value::from("wifiUpdated");
+    assert!(!schema.is_valid(&sample));
+    for field in ["hostId", "env"] {
+        let mut invalid = sample.clone();
+        invalid["result"]["outcome"] = Value::from("onboarded");
+        invalid["result"].as_object_mut().unwrap().remove(field);
+        assert!(!schema.is_valid(&invalid));
+        assert!(serde_json::from_value::<ProvisionSession>(invalid).is_err());
+    }
+}

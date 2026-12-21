@@ -188,6 +188,14 @@ repeat of a write whose response may have been lost. The same paired Host key
 and account remain required. Cancellation during `authorizing` is rejected as
 busy, as it is during `joining_wifi`.
 
+During local Space creation a dedicated Host may pause before Wi-Fi. Its
+authenticated owner may supply the new Space ID with explicit `firstHub`
+enrollment even when that ID is absent from the earlier membership snapshot.
+Before sending Wi-Fi the Client obtains an online intent for that exact Space
+and verified Host identity, or a recovery permit for its stored intent. A failed
+or mismatched grant stops the operation. Normal network changes and ordinary
+Pod enrollment retain their existing offered-Space checks.
+
 Space Hosts require an owner Space and explicit `firstHub` enrollment before
 Wi-Fi is sent. Ordinary Space Hosts must verify the existing exact Hub. Explicit
 first-Hub enrollment reuses the durable Hub setup engine after Host claim; the
@@ -208,8 +216,8 @@ It survives status/event reconciliation; callers must not infer the operation
 from the current `host.onboardingRequired` value. `wifiUpdated` never carries a
 `hubId`.
 
-Only `completed` carries `result`: `{hostId,outcome,wifiConfigured:true,commissioned:true,
-hubId?}`. `hubId` is present when this operation explicitly established the first
+Only `completed` carries `result`: `{hostId,env,outcome,wifiConfigured:true,commissioned:true,
+spaceId?, hubId?}`. Both IDs are present only when this operation explicitly established the first
 Hub. `host` and optional reported IPv4 `addresses` remain in the snapshot. No
 public snapshot, event, CLI or UI result contains `claimToken`. Terminal errors
 are `failed` and `timed_out`, both with `error`; cancellation uses `cancelling`

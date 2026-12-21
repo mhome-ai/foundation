@@ -4,6 +4,8 @@ pub use env::RuntimeEnv;
 #[cfg(unix)]
 mod unix_process;
 #[cfg(windows)]
+mod windows_host;
+#[cfg(windows)]
 mod windows_process;
 
 use std::fs;
@@ -18,6 +20,8 @@ pub use endpoint::{
 pub use unix_process::{
     clear_stale_unix_socket, is_pid_alive, process_executable_path, unix_peer_pid,
 };
+#[cfg(windows)]
+pub use windows_host::{meowhost_named_pipe_name_for_workdir, verify_meowhost_pipe_owner};
 #[cfg(windows)]
 pub use windows_process::{is_pid_alive, process_executable_path};
 
@@ -329,7 +333,7 @@ pub fn default_runtime_root() -> anyhow::Result<PathBuf> {
         let local_app_data = std::env::var_os("LOCALAPPDATA")
             .filter(|value| !value.is_empty())
             .ok_or_else(|| anyhow::anyhow!("LOCALAPPDATA is not set"))?;
-        return Ok(PathBuf::from(local_app_data).join(".meow"));
+        Ok(PathBuf::from(local_app_data).join(".meow"))
     }
 
     #[cfg(not(windows))]

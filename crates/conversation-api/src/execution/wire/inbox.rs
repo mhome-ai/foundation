@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::ProtocolError;
+use super::{ProtocolError, required_optional};
 use crate::execution::{
     ContextAuthority, ContextBoundary, ContextSnapshot, ConversationSurface, InvocationContext,
     MAX_CONTEXT_SEQUENCE, ThreadId,
@@ -101,6 +101,8 @@ pub enum InboxPayload {
         /// Known observation gap/new fact cache owner: reread the full authorized baseline,
         /// including existing connections. A set of dirty keys alone cannot express this.
         refresh_all: bool,
+        /// Empty on a warm freshness check. The fact host still checks its own
+        /// invalidations and member deadline even when no notice was captured.
         #[serde(deserialize_with = "unique_dependencies")]
         dependencies: BTreeSet<InboxDependency>,
     },
@@ -211,12 +213,8 @@ impl InboxMessage {
                 dependencies,
             } => {
                 invocation(context, dispatch_id)?;
-                if (!refresh_all && dependencies.is_empty())
-                    || dependencies.len() > MAX_INBOX_DEPENDENCIES
-                {
-                    return Err(invalid(
-                        "refresh requires a bounded set of changed dependencies",
-                    ));
+                if dependencies.len() > MAX_INBOX_DEPENDENCIES {
+                    return Err(invalid("too many refresh dependencies"));
                 }
                 for dependency in dependencies {
                     dependency.validate().map_err(invalid)?;
@@ -347,12 +345,6 @@ fn required(value: &str) -> Result<(), ProtocolError> {
 
 fn invalid(error: impl std::fmt::Display) -> ProtocolError {
     ProtocolError::InvalidBinding(error.to_string())
-}
-
-fn required_optional<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<ContextSnapshot>, D::Error> {
-    Option::deserialize(deserializer)
 }
 
 fn unique_dependencies<'de, D: serde::Deserializer<'de>>(

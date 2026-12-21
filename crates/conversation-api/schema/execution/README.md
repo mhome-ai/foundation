@@ -1,6 +1,6 @@
 # Schemas
 
-`envelope.v1.schema.json` is the normative JSON Schema 2020-12 contract. Protocol tests compile the
+`envelope.v2.schema.json` is the normative JSON Schema 2020-12 contract. Protocol tests compile the
 schema, validate every committed fixture, deserialize each fixture into Rust DTOs, and require
 fixtures to match canonical Rust serialization.
 

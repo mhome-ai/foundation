@@ -6,7 +6,7 @@ fn response_fixtures_match_rust_types_schema_and_execution_envelopes() {
     let fixtures: Value =
         serde_json::from_str(include_str!("../fixtures/response/conformance.json")).unwrap();
     let schema: Value =
-        serde_json::from_str(include_str!("../schema/execution/envelope.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
     let response_schema = json!({
         "$schema": schema["$schema"],
         "$defs": schema["$defs"],
@@ -15,7 +15,7 @@ fn response_fixtures_match_rust_types_schema_and_execution_envelopes() {
     let response_validator = jsonschema::validator_for(&response_schema).unwrap();
     let envelope_validator = jsonschema::validator_for(&schema).unwrap();
     let template: Value = serde_json::from_str(include_str!(
-        "../fixtures/execution/app-facade-prepared.v1.json"
+        "../fixtures/execution/app-facade-prepared.v2.json"
     ))
     .unwrap();
 

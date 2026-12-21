@@ -46,7 +46,7 @@ impl LocalClientClaims {
             _ => return Err(ClientIdentityError::InvalidIdentifier),
         };
         let client = AuthenticatedClient {
-            app_client_id: registered_id.to_owned(),
+            app_client_id: Some(registered_id.to_owned()),
             principal,
             credential_id: Some(self.jti.clone()),
         };
@@ -87,31 +87,50 @@ mod tests {
             exp: 100,
             iat: 1,
             is_test: false,
-            app_client_id: Some("a:device".into()),
+            app_client_id: Some("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I".into()),
         }
     }
 
     #[test]
     fn space_credential_has_no_user_and_binds_its_installation() {
         let claims = claims(SPACE_TOKEN_TYPE);
-        let client = claims.client("a:device").unwrap();
+        let client = claims
+            .client("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I")
+            .unwrap();
         assert_eq!(client.user_id(), None);
         assert!(client.is_space_client());
-        assert!(claims.client("a:another").is_err());
+        assert!(claims
+            .client("ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+            .is_err());
+        let mut legacy = claims.clone();
+        legacy.app_client_id = Some("a:device".into());
+        assert!(legacy.client("a:device").is_err());
         assert!(client.validate_for("tenant", "another").is_err());
     }
 
     #[test]
     fn user_and_space_claims_cannot_be_mixed() {
         let mut claims = claims(USER_TOKEN_TYPE);
-        assert!(claims.client("a:device").is_err());
+        assert!(claims
+            .client("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I")
+            .is_err());
         claims.app_client_id = None;
         claims.sub = "user".into();
-        assert_eq!(claims.client("a:device").unwrap().user_id(), Some("user"));
+        assert_eq!(
+            claims
+                .client("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I")
+                .unwrap()
+                .user_id(),
+            Some("user")
+        );
         claims.token_type = SPACE_TOKEN_TYPE.into();
-        assert!(claims.client("a:device").is_err());
-        claims.app_client_id = Some("a:device".into());
-        assert!(claims.client("a:device").is_err());
+        assert!(claims
+            .client("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I")
+            .is_err());
+        claims.app_client_id = Some("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I".into());
+        assert!(claims
+            .client("ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I")
+            .is_err());
     }
 }
 
@@ -120,9 +139,11 @@ mod stored_claim_regression {
     use super::*;
     #[test]
     fn opaque_credentials_keep_the_private_scope_claim() {
-        let old = serde_json::json!({"sub":"home","token_type":SPACE_TOKEN_TYPE,"tenant_id":"tenant","scope_id":"home","hub_id":"hub","jti":"id","exp":100,"iat":1,"app_client_id":"a:pod"});
+        let old = serde_json::json!({"sub":"home","token_type":SPACE_TOKEN_TYPE,"tenant_id":"tenant","scope_id":"home","hub_id":"hub","jti":"id","exp":100,"iat":1,"app_client_id":"ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"});
         let claims: LocalClientClaims = serde_json::from_value(old).unwrap();
-        assert!(claims.client("a:pod").is_ok());
+        assert!(claims
+            .client("ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+            .is_ok());
         let encoded = serde_json::to_value(claims).unwrap();
         assert_eq!(encoded["scope_id"], "home");
         assert!(encoded.get("space_id").is_none());

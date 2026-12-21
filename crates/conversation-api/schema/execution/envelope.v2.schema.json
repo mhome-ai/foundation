@@ -1,0 +1,3118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mhome:conversation-api:execution:envelope:v2",
+  "title": "Agent transport envelope v2",
+  "$ref": "#/$defs/envelope",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_error_code": {
+      "type": "string",
+      "enum": [
+        "CANCELLED",
+        "RUN_INTERRUPTED",
+        "EXECUTOR_TERMINATED",
+        "THREAD_EXPIRED",
+        "THREAD_ARCHIVED",
+        "AGENT_ADMISSION_TIMEOUT",
+        "AGENT_DEADLINE_EXCEEDED",
+        "AGENT_CONNECTION_LOST",
+        "AGENT_UNAVAILABLE",
+        "PROCESS_INTERRUPTED",
+        "PROTOCOL",
+        "INVALID_ENVELOPE",
+        "INVALID_FRAME",
+        "INVALID_JSON",
+        "STALE_DISPATCH",
+        "STALE_SESSION",
+        "UNSUPPORTED_VERSION",
+        "INVALID_FAMILY",
+        "INVALID_REQUEST",
+        "UNAUTHORIZED",
+        "UNAVAILABLE",
+        "RATE_LIMITED",
+        "CONTEXT_LIMIT",
+        "TIMEOUT",
+        "INTERNAL",
+        "OUTPUT_TRUNCATED",
+        "CREDIT_BUDGET_EXCEEDED",
+        "THREAD_BUSY",
+        "ADMISSION_REJECTED",
+        "AGENT_EXECUTION_FAILED",
+        "INVALID_MODEL_FINISH",
+        "INVALID_MODEL_TOOL_CALLS"
+      ]
+    },
+    "conversation_surface": {
+      "type": "string",
+      "pattern": "^cs1:(?:(?:cp|cg):[A-Za-z0-9_-]+|(?:mp|mg):[a-z0-9_]+:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)?)$"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "message_id",
+        "correlation_id",
+        "causation_id",
+        "sent_at_unix_ms",
+        "dispatch"
+      ],
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "message_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "correlation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "causation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sent_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dispatch": {
+          "$ref": "#/$defs/dispatch_binding"
+        }
+      }
+    },
+    "dispatch_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dispatch_id",
+        "agent_session_id"
+      ],
+      "properties": {
+        "dispatch_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "agent_session_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "checkpoint_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_key",
+        "sha256",
+        "format_version"
+      ],
+      "properties": {
+        "object_key": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "format_version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "client_id",
+        "credential_id"
+      ],
+      "properties": {
+        "client_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "principal": {
+          "$ref": "#/$defs/client_principal"
+        },
+        "credential_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space",
+        "actor",
+        "surface_id",
+        "thread_id",
+        "run_id",
+        "operation_id",
+        "deadline_unix_ms",
+        "traceparent"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/actor"
+        },
+        "surface_id": {
+          "$ref": "#/$defs/conversation_surface"
+        },
+        "thread_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "run_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "deadline_unix_ms": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "traceparent": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space": {
+          "$ref": "#/$defs/space_context"
+        }
+      }
+    },
+    "tool_call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "arguments": true
+      }
+    },
+    "content_part": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "uri"
+          ],
+          "properties": {
+            "type": {
+              "const": "artifact"
+            },
+            "uri": {
+              "type": "string",
+              "pattern": "^meow-artifact://v3/"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "name",
+            "arguments"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_call"
+            },
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "arguments": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "call_id",
+            "result",
+            "is_error"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_result"
+            },
+            "call_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "result": true,
+            "is_error": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "content"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "system",
+            "user",
+            "assistant",
+            "tool",
+            "context"
+          ]
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/content_part"
+          }
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "context"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  }
+                }
+              },
+              "continuation": false
+            }
+          }
+        }
+      ]
+    },
+    "run_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "use_case",
+        "access_mode",
+        "allow_tools",
+        "max_steps",
+        "credit_budget",
+        "debug"
+      ],
+      "properties": {
+        "use_case": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access_mode": {
+          "enum": [
+            "interactive",
+            "full_access",
+            "no_access"
+          ]
+        },
+        "allow_tools": {
+          "type": "boolean"
+        },
+        "max_steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "credit_budget": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "debug": {
+          "type": "boolean"
+        }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch_id",
+        "responses"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "responses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/interactionItemResponse"
+          }
+        }
+      }
+    },
+    "command": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "message",
+            "options"
+          ],
+          "properties": {
+            "type": {
+              "const": "enqueue"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "message": {
+              "$ref": "#/$defs/user_input_message"
+            },
+            "options": {
+              "$ref": "#/$defs/run_options"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context"
+          ],
+          "properties": {
+            "type": {
+              "const": "cancel"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "interaction"
+          ],
+          "properties": {
+            "type": {
+              "const": "submit_interaction"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "interaction": {
+              "$ref": "#/$defs/interaction"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "inputs"
+          ],
+          "properties": {
+            "type": {
+              "const": "steer"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "inputs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/steering_input"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "llm_route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "profile",
+        "model",
+        "provider_preferences",
+        "temperature",
+        "context_window_tokens",
+        "cache_control",
+        "reasoning_effort",
+        "model_snapshot"
+      ],
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/identifier"
+        },
+        "profile": {
+          "$ref": "#/$defs/identifier"
+        },
+        "model": {
+          "$ref": "#/$defs/identifier"
+        },
+        "provider_preferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "temperature": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "context_window_tokens": {
+          "type": "integer",
+          "exclusiveMinimum": 20000
+        },
+        "cache_control": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoning_effort": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thinking": {
+          "type": "boolean"
+        },
+        "fast_mode": {
+          "type": "boolean"
+        },
+        "model_snapshot": {
+          "$ref": "#/$defs/llm_model_snapshot"
+        }
+      }
+    },
+    "llm_execution_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "route"
+      ],
+      "properties": {
+        "revision": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route": {
+          "$ref": "#/$defs/llm_route"
+        }
+      }
+    },
+    "command_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "llm_plan",
+        "base_checkpoint",
+        "abandoned_run_id"
+      ],
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/command"
+        },
+        "llm_plan": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/llm_execution_plan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_checkpoint": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/checkpoint_reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abandoned_run_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "enqueue",
+                      "submit_interaction"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "then": {
+            "properties": {
+              "llm_plan": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "properties": {
+                  "type": {
+                    "const": "steer"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "then": {
+            "properties": {
+              "abandoned_run_id": {
+                "type": "null"
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "llm_plan": {
+                    "type": "null"
+                  },
+                  "base_checkpoint": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "llm_plan": {
+                    "type": "object"
+                  },
+                  "base_checkpoint": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "properties": {
+                  "type": {
+                    "const": "cancel"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          "then": {
+            "properties": {
+              "llm_plan": {
+                "type": "null"
+              },
+              "base_checkpoint": {
+                "type": "null"
+              },
+              "abandoned_run_id": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "abandoned_run_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "abandoned_run_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "base_checkpoint": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "prepared_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_id",
+        "operation_id",
+        "card",
+        "payload",
+        "revision"
+      ],
+      "properties": {
+        "action_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "payload": true,
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "card": {
+          "$ref": "#/$defs/interactionCard"
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_requests",
+        "reported_model_requests",
+        "input_tokens",
+        "output_tokens",
+        "cached_input_tokens",
+        "reasoning_output_tokens",
+        "peak_input_tokens",
+        "credits",
+        "tool_calls",
+        "window_truncations",
+        "trimmed_messages"
+      ],
+      "properties": {
+        "model_requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reported_model_requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached_input_tokens": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoning_output_tokens": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "peak_input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "credits": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "window_truncations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trimmed_messages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "agent_event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "started"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "batch_id",
+            "items",
+            "usage"
+          ],
+          "properties": {
+            "type": {
+              "const": "interaction_required"
+            },
+            "batch_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "usage": {
+              "$ref": "#/$defs/usage"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "item",
+                  "prepared_action_id"
+                ],
+                "properties": {
+                  "item": {
+                    "$ref": "#/$defs/interactionItem"
+                  },
+                  "prepared_action_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "result",
+            "usage"
+          ],
+          "properties": {
+            "type": {
+              "const": "completed"
+            },
+            "result": true,
+            "usage": {
+              "$ref": "#/$defs/usage"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code",
+            "message",
+            "usage"
+          ],
+          "properties": {
+            "type": {
+              "const": "failed"
+            },
+            "code": {
+              "$ref": "#/$defs/run_error_code"
+            },
+            "message": {
+              "type": "string"
+            },
+            "usage": {
+              "$ref": "#/$defs/usage"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "inputs"
+          ],
+          "properties": {
+            "type": {
+              "const": "steered"
+            },
+            "inputs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/steering_input"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "durable_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sequence",
+        "context",
+        "event"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "event": {
+          "$ref": "#/$defs/agent_event"
+        }
+      }
+    },
+    "event_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "checkpoint"
+      ],
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/durable_event"
+        },
+        "checkpoint": {
+          "$ref": "#/$defs/checkpoint_reference"
+        }
+      }
+    },
+    "agent_observation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "status"
+          ],
+          "properties": {
+            "type": {
+              "const": "progress"
+            },
+            "status": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "content"
+          ],
+          "properties": {
+            "type": {
+              "const": "companion_text"
+            },
+            "content": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "call_id",
+            "tool_name"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_started"
+            },
+            "call_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "tool_name": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "call_id",
+            "tool_name",
+            "result",
+            "is_error"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_result"
+            },
+            "call_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "tool_name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "result": true,
+            "is_error": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "tool_names"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_calls_scheduled"
+            },
+            "tool_names": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/identifier"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "count"
+          ],
+          "properties": {
+            "type": {
+              "const": "tool_calls_completed"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "scope",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "debug_data"
+            },
+            "scope": {
+              "$ref": "#/$defs/identifier"
+            },
+            "payload": true
+          }
+        }
+      ]
+    },
+    "observation_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "observation",
+        "sequence"
+      ],
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "observation": {
+          "$ref": "#/$defs/agent_observation"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "execution_failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "code": {
+          "$ref": "#/$defs/identifier"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "facade_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "target",
+        "input",
+        "response_detail"
+      ],
+      "properties": {
+        "operation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "target": {
+          "$ref": "#/$defs/identifier"
+        },
+        "input": true,
+        "response_detail": {
+          "enum": [
+            "full",
+            "essential"
+          ],
+          "default": "full"
+        }
+      }
+    },
+    "app_facade_request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase",
+            "context",
+            "request"
+          ],
+          "properties": {
+            "phase": {
+              "enum": [
+                "invoke",
+                "prepare"
+              ]
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "request": {
+              "$ref": "#/$defs/facade_request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phase",
+            "context",
+            "action"
+          ],
+          "properties": {
+            "phase": {
+              "enum": [
+                "commit",
+                "reject"
+              ]
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "action": {
+              "$ref": "#/$defs/prepared_action"
+            }
+          }
+        }
+      ]
+    },
+    "app_facade_response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "result"
+          ],
+          "properties": {
+            "type": {
+              "const": "result"
+            },
+            "result": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/facade_response"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action"
+          ],
+          "properties": {
+            "type": {
+              "const": "prepared"
+            },
+            "action": {
+              "$ref": "#/$defs/prepared_action"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "rejected"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code",
+            "message",
+            "retry_after_ms"
+          ],
+          "properties": {
+            "type": {
+              "const": "failed"
+            },
+            "code": {
+              "$ref": "#/$defs/identifier"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retry_after_ms": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "command_response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "disposition",
+            "queue_revision"
+          ],
+          "properties": {
+            "type": {
+              "const": "accepted"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "disposition": {
+              "enum": [
+                "queued",
+                "interaction_ready",
+                "cancel_requested",
+                "steering_queued"
+              ]
+            },
+            "queue_revision": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "context",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "rejected"
+            },
+            "context": {
+              "$ref": "#/$defs/context"
+            },
+            "code": {
+              "$ref": "#/$defs/identifier"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "event_ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "checkpoint"
+      ],
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "checkpoint": {
+          "$ref": "#/$defs/checkpoint_reference"
+        }
+      }
+    },
+    "checkpoint_purge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purge_id",
+        "conversation_key",
+        "space",
+        "surface_id",
+        "thread_id"
+      ],
+      "properties": {
+        "purge_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "conversation_key": {
+          "$ref": "#/$defs/identifier"
+        },
+        "surface_id": {
+          "$ref": "#/$defs/conversation_surface"
+        },
+        "thread_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "space": {
+          "$ref": "#/$defs/space_context"
+        }
+      }
+    },
+    "checkpoint_purge_ack": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "purge_id",
+            "conversation_key",
+            "thread_id",
+            "deleted_objects"
+          ],
+          "properties": {
+            "status": {
+              "const": "deleted"
+            },
+            "purge_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "conversation_key": {
+              "$ref": "#/$defs/identifier"
+            },
+            "thread_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "deleted_objects": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "purge_id",
+            "conversation_key",
+            "thread_id",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "status": {
+              "const": "failed"
+            },
+            "purge_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "conversation_key": {
+              "$ref": "#/$defs/identifier"
+            },
+            "thread_id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "code": {
+              "$ref": "#/$defs/identifier"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "command"
+            },
+            "payload": {
+              "$ref": "#/$defs/command_request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "command_response"
+            },
+            "payload": {
+              "$ref": "#/$defs/command_response"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "event"
+            },
+            "payload": {
+              "$ref": "#/$defs/event_message"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "event_ack"
+            },
+            "payload": {
+              "$ref": "#/$defs/event_ack"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "checkpoint_purge"
+            },
+            "payload": {
+              "$ref": "#/$defs/checkpoint_purge"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "checkpoint_purge_ack"
+            },
+            "payload": {
+              "$ref": "#/$defs/checkpoint_purge_ack"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "observation"
+            },
+            "payload": {
+              "$ref": "#/$defs/observation_message"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "execution_failure"
+            },
+            "payload": {
+              "$ref": "#/$defs/execution_failure"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "app_facade_request"
+            },
+            "payload": {
+              "$ref": "#/$defs/app_facade_request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "app_facade_response"
+            },
+            "payload": {
+              "$ref": "#/$defs/app_facade_response"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "payload"
+          ],
+          "properties": {
+            "family": {
+              "const": "suggestion"
+            },
+            "payload": {
+              "$ref": "#/$defs/suggestion_message"
+            }
+          }
+        }
+      ]
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metadata",
+        "payload"
+      ],
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "payload": {
+          "$ref": "#/$defs/payload"
+        }
+      }
+    },
+    "continuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "compatibility_key",
+        "payload"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compatibility_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": true
+      }
+    },
+    "llm_generation_support": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "maxTokens": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "thinking": {
+          "type": "boolean"
+        },
+        "reasoningEffortDefault": {
+          "type": "string"
+        },
+        "temperatureWithReasoning": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reasoningEfforts": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "enum": [
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "ultra"
+            ]
+          }
+        },
+        "temperatureMax": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "maxOutputTokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "fastMode": {
+          "type": "boolean"
+        }
+      }
+    },
+    "llm_model_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilities",
+        "generation_support"
+      ],
+      "properties": {
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "input",
+            "tool_calling",
+            "structured_output"
+          ],
+          "properties": {
+            "input": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video",
+                  "audio",
+                  "file"
+                ]
+              }
+            },
+            "tool_calling": {
+              "type": "boolean"
+            },
+            "structured_output": {
+              "type": "boolean"
+            }
+          }
+        },
+        "generation_support": {
+          "$ref": "#/$defs/llm_generation_support"
+        }
+      }
+    },
+    "client_principal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "userId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "user"
+            },
+            "userId": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tenantId",
+            "spaceId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "space"
+            },
+            "tenantId": {
+              "$ref": "#/$defs/identifier"
+            },
+            "spaceId": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        }
+      ]
+    },
+    "interactionCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "title",
+        "message",
+        "tone",
+        "continueLabel",
+        "cancelLabel",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9._]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "message": {
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "normal",
+            "danger"
+          ]
+        },
+        "continueLabel": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "cancelLabel": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "interactionAnswer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "const": "approve"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "const": "reject"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "data"
+          ],
+          "properties": {
+            "action": {
+              "const": "continue"
+            },
+            "data": {}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "const": "cancel"
+            }
+          }
+        }
+      ]
+    },
+    "interactionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionId",
+        "kind",
+        "card"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "approval",
+            "user_action"
+          ]
+        },
+        "expiresAt": {
+          "type": "string"
+        },
+        "card": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "title",
+            "message",
+            "tone",
+            "continueLabel",
+            "cancelLabel",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9._]+$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "message": {
+              "type": "string"
+            },
+            "tone": {
+              "enum": [
+                "normal",
+                "danger"
+              ]
+            },
+            "continueLabel": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "cancelLabel": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "data": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "interactionItemResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionId",
+        "response"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "const": "approve"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "const": "reject"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "data"
+              ],
+              "properties": {
+                "action": {
+                  "const": "continue"
+                },
+                "data": {}
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "const": "cancel"
+                }
+              }
+            }
+          ]
+        },
+        "clientReport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "warnings"
+          ],
+          "properties": {
+            "warnings": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "dependentSchemas": {
+        "clientReport": {
+          "properties": {
+            "response": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "enum": [
+                    "continue",
+                    "cancel"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "facade_response": {
+      "title": "App Facade final response",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "success"
+            },
+            "data": true,
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/facade_response/$defs/problem"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "data"
+          ],
+          "properties": {
+            "status": {
+              "const": "partial"
+            },
+            "data": true,
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/facade_response/$defs/problem"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "error"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "error": {
+              "$ref": "#/$defs/facade_response/$defs/problem"
+            },
+            "data": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "cancelled"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/facade_response/$defs/problem"
+              }
+            }
+          }
+        }
+      ],
+      "$defs": {
+        "problem": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": true
+          }
+        }
+      }
+    },
+    "space_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant_id",
+        "space_id"
+      ],
+      "properties": {
+        "tenant_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "steering_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id",
+        "actor",
+        "message"
+      ],
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "actor": {
+          "$ref": "#/$defs/actor"
+        },
+        "message": {
+          "$ref": "#/$defs/user_input_message"
+        }
+      }
+    },
+    "suggestion_Space": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "allOf": [
+            {
+              "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+            },
+            {
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+              }
+            }
+          ]
+        },
+        "space_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "allOf": [
+            {
+              "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+            },
+            {
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "tenant_id",
+        "space_id"
+      ],
+      "additionalProperties": false
+    },
+    "suggestion_Trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "SCHEDULED"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "EXPLICIT"
+            },
+            "userId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "allOf": [
+                {
+                  "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                },
+                {
+                  "not": {
+                    "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "userId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ADOPTION"
+            },
+            "principal": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "kind": {
+                      "const": "user"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "userId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "spaceId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "allOf": [
+                        {
+                          "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+                        },
+                        {
+                          "not": {
+                            "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                          }
+                        }
+                      ]
+                    },
+                    "kind": {
+                      "const": "space"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "tenantId",
+                    "spaceId"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "principal"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "suggestion_SuggestionInvocationContext": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/suggestion_Space"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "allOf": [
+            {
+              "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+            },
+            {
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+              }
+            }
+          ]
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "allOf": [
+            {
+              "pattern": "^[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000](?:[\\s\\S]*[^\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000])?$"
+            },
+            {
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+              }
+            }
+          ]
+        },
+        "trigger": {
+          "$ref": "#/$defs/suggestion_Trigger"
+        },
+        "deadlineUnixMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "traceparent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "space",
+        "runId",
+        "operationId",
+        "trigger",
+        "deadlineUnixMs"
+      ],
+      "additionalProperties": false
+    },
+    "suggestion_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "invalid_request",
+            "unauthorized",
+            "unavailable",
+            "rate_limited",
+            "context_limit",
+            "credit_budget_exceeded",
+            "timeout",
+            "cancelled",
+            "internal"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "retry_after_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "suggestion_facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "home_timezone",
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations",
+        "display_units"
+      ],
+      "properties": {
+        "home_timezone": {
+          "type": "string"
+        },
+        "user_space": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "integration_guide": {
+          "type": "string"
+        },
+        "installed_integrations": {
+          "type": "string"
+        },
+        "space_integrations": {
+          "type": "string"
+        },
+        "display_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "suggestion_failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "candidate_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "error": {
+          "$ref": "#/$defs/suggestion_error"
+        }
+      }
+    },
+    "suggestion_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "payload"
+      ],
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/suggestion_SuggestionInvocationContext"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "input",
+                "facts",
+                "llm_plan"
+              ],
+              "properties": {
+                "type": {
+                  "const": "generate"
+                },
+                "input": {
+                  "type": "object"
+                },
+                "facts": {
+                  "$ref": "#/$defs/suggestion_facts"
+                },
+                "llm_plan": {
+                  "$ref": "#/$defs/llm_execution_plan"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "input",
+                "facts",
+                "llm_plan"
+              ],
+              "properties": {
+                "type": {
+                  "const": "adopt"
+                },
+                "input": {
+                  "type": "object"
+                },
+                "facts": {
+                  "$ref": "#/$defs/suggestion_facts"
+                },
+                "llm_plan": {
+                  "$ref": "#/$defs/llm_execution_plan"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "cancel"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "request"
+              ],
+              "properties": {
+                "type": {
+                  "const": "read"
+                },
+                "request": {
+                  "$ref": "#/$defs/facade_request"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "result",
+                "failures",
+                "usage"
+              ],
+              "properties": {
+                "type": {
+                  "const": "completed"
+                },
+                "result": {
+                  "type": "object"
+                },
+                "failures": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/suggestion_failure"
+                  }
+                },
+                "usage": {
+                  "$ref": "#/$defs/usage"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "error"
+              ],
+              "properties": {
+                "type": {
+                  "const": "failed"
+                },
+                "error": {
+                  "$ref": "#/$defs/suggestion_error"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "context_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space",
+        "audience"
+      ],
+      "properties": {
+        "space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space_id"
+          ],
+          "properties": {
+            "tenant_id": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "space_id": {
+              "type": "string",
+              "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+            }
+          }
+        },
+        "audience": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "space"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "user_id"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "user"
+                },
+                "user_id": {
+                  "type": "string",
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "context_cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epoch",
+        "sequence"
+      ],
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f\\u007f]+$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "context_snapshot_generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "user_space": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "identity": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "memory": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "integration_guide": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "installed_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "space_integrations": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "operational_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "home_timezone",
+        "display_units",
+        "user_space",
+        "identity",
+        "memory",
+        "integration_guide",
+        "installed_integrations",
+        "space_integrations"
+      ],
+      "properties": {
+        "home_timezone": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "display_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "user_space": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "integration_guide": {
+          "type": "string"
+        },
+        "installed_integrations": {
+          "type": "string"
+        },
+        "space_integrations": {
+          "type": "string"
+        }
+      }
+    },
+    "context_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "cursor",
+        "generation",
+        "context"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/context_authority"
+        },
+        "cursor": {
+          "$ref": "#/$defs/context_cursor"
+        },
+        "generation": {
+          "$ref": "#/$defs/context_snapshot_generation"
+        },
+        "context": {
+          "$ref": "#/$defs/operational_context"
+        }
+      }
+    },
+    "context_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "snapshot"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "snapshot": {
+          "$ref": "#/$defs/context_snapshot"
+        }
+      }
+    },
+    "user_input_message": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/message"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "const": "user"
+            },
+            "continuation": false,
+            "content": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "text",
+                      "artifact"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

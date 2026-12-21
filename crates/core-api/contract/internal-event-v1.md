@@ -68,6 +68,7 @@ Integers stay within 0–9007199254740991. Receivers reject raw UTF-8 documents 
 | canvas_layout_changed | Space | Canvas |
 | card_content_changed | Space | Card |
 | canvas_document_changed | Space | Canvas |
+| twin_inventory_changed | Space | Entity |
 | entity_attributes_changed | Space | Entity |
 | automation_definition_changed | Space | Automation |
 | suggestion_run_changed | Space, optionally user-visible | Suggestion run |

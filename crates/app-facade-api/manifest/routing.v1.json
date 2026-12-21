@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.207.1",
+  "contractVersion": "1.241.1",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -51,6 +51,11 @@
       "/app/billing/subscription/change"
     ],
     "spaceModeTargets": [
+      "/app/person/create",
+      "/app/person/get",
+      "/app/person/list",
+      "/app/person/me",
+      "/app/person/rename",
       "/app/artifact/resolve",
       "/app/space/context/get",
       "/app/artifact/put",
@@ -100,7 +105,9 @@
       "/app/integration/preview/status",
       "/app/developer/contracts/list",
       "/app/developer/contracts/export",
-      "/app/onboard/lan/attach"
+      "/app/onboard/ble/discover",
+      "/app/onboard/attach",
+      "/app/onboard/result/get"
     ],
     "connectionTargets": [
       "/app/client/space/focus"

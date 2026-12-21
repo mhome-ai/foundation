@@ -1,8 +1,152 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "mhome.person.v1",
-  "title": "Person management inputs",
+  "title": "Person management",
   "$defs": {
+    "ProfileListInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "ProfileMeInput": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ProfileMeOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["_type", "type", "id", "source", "context"],
+      "properties": {
+        "_type": { "const": "EntityRef" },
+        "type": { "const": "Person" },
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "source": { "const": { "integrationId": "base" } },
+        "context": { "const": {} }
+      }
+    },
+    "ProfileGetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ProfileCreateInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "ProfileRenameInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "expectedRevision"
+      ]
+    },
+    "ProfileWriteOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "hasFaces": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "revision",
+        "member",
+        "hasFaces"
+      ]
+    },
     "ListInput": {
       "type": "object",
       "additionalProperties": false,
@@ -178,6 +322,44 @@
         "expectedEpoch",
         "name",
         "representativeSampleId"
+      ]
+    },
+    "ClusterAssign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedRevision": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "expectedEpoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "representativeSampleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedPersonRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        }
+      },
+      "required": [
+        "id",
+        "expectedRevision",
+        "expectedEpoch",
+        "representativeSampleId",
+        "personId",
+        "expectedPersonRevision"
       ]
     },
     "ImageInput": {

@@ -41,6 +41,8 @@ pub const ERROR_BACKBONE_NO_IPV6: &str = "THREAD_BACKBONE_NO_IPV6";
 pub const ERROR_RCP_UNHEALTHY: &str = "THREAD_RCP_UNHEALTHY";
 pub const ERROR_UNAUTHORIZED: &str = "THREAD_UNAUTHORIZED";
 pub const ERROR_INVALID_INPUT: &str = "INVALID_INPUT";
+pub const ERROR_STALE_EPOCH: &str = "THREAD_STALE_EPOCH";
+pub const ERROR_PROTOCOL: &str = "THREAD_PROTOCOL_ERROR";
 pub const ERROR_TIMEOUT: &str = "THREAD_TIMEOUT";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -253,6 +255,12 @@ mod tests {
             panic!("node-thread conformance fixture failed schema validation: {err}");
         }
 
+        let errors = &fixture_val["routerProblems"];
+        assert_eq!(errors[0]["code"], ERROR_STALE_EPOCH);
+        assert_eq!(errors[1]["code"], ERROR_PROTOCOL);
+        for problem in errors.as_array().unwrap() {
+            serde_json::from_value::<ThreadProblem>(problem.clone()).unwrap();
+        }
         let status_req: RuntimeRequest<ThreadStatusRequest> =
             serde_json::from_value(fixture_val["statusRequest"].clone()).unwrap();
         assert_eq!(status_req.version, V1);

@@ -5,13 +5,20 @@ use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
 struct Fake {
+    root: std::path::PathBuf,
+    replies: Mutex<std::collections::VecDeque<(&'static str, Value)>>,
+    calls: Mutex<Vec<(String, Value)>>,
+    views: AtomicUsize,
+    observation: Mutex<Value>,
     context: Mutex<String>,
     ready: AtomicBool,
     local_ready: AtomicBool,
     hub_host: Mutex<String>,
     offline: AtomicBool,
+    installed: AtomicBool,
     operation: Mutex<Option<api::HubOperation>>,
     cloud_outcome: Mutex<String>,
+    rejection: Mutex<Option<Value>>,
     cloud_delay: Mutex<Duration>,
     cloud_count: AtomicUsize,
     wrong_peer: AtomicBool,
@@ -25,13 +32,20 @@ struct Fake {
 impl Fake {
     fn new() -> Arc<Self> {
         Arc::new(Self {
+            root: std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()),
+            calls: Default::default(),
+            replies: Default::default(),
+            views: 0.into(),
+            observation: Default::default(),
             context: Mutex::new("login-one".into()),
             ready: false.into(),
             local_ready: true.into(),
             hub_host: Mutex::new("host".into()),
             offline: false.into(),
+            installed: true.into(),
             operation: Mutex::new(None),
             cloud_outcome: Mutex::new("COMPLETED".into()),
+            rejection: Mutex::new(None),
             cloud_delay: Mutex::new(Duration::ZERO),
             cloud_count: 0.into(),
             wrong_peer: false.into(),
@@ -71,6 +85,17 @@ impl Fake {
 }
 #[async_trait]
 impl Platform for Fake {
+    async fn creation_account(&self, context: &str) -> Result<creation::Account, String> {
+        Ok(creation::Account {
+            root: self.root.clone(),
+            user: context.into(),
+            tenant: "tenant".into(),
+            environment: "testing".into(),
+        })
+    }
+    async fn creation_observation(&self, _: &str, _: bool) -> Result<Value, String> {
+        Ok(self.observation.lock().unwrap().clone())
+    }
     async fn account_context(&self) -> Result<String, String> {
         Ok(self.context.lock().unwrap().clone())
     }
@@ -78,9 +103,13 @@ impl Platform for Fake {
         if self.offline.load(SeqCst) {
             return Err("LAN unavailable".into());
         }
+        if !self.installed.load(SeqCst) {
+            return Ok(vec![]);
+        }
         Ok(vec![Self::candidate()])
     }
     async fn view(&self, _: &str, scope: &str) -> Result<api::LocalHubState, String> {
+        self.views.fetch_add(1, SeqCst);
         let ready = self.ready.load(SeqCst);
         serde_json::from_value(json!({"spaceId":scope,"configured":ready,"operation":self.operation.lock().unwrap().clone(),"hub":if ready{json!({"id":"hub-one","hostId":self.hub_host.lock().unwrap().as_str(),"type":"linux","isTest":false,"status":"ready","cloud":{},"local":{"discovered":true,"connected":true,"ready":self.local_ready.load(SeqCst)}})}else{Value::Null}})).map_err(|e|e.to_string())
     }
@@ -92,12 +121,36 @@ impl Platform for Fake {
         body: Value,
         _: Duration,
     ) -> Result<Value, String> {
+        if let Some(verb) = path.strip_prefix("/app/space/create/") {
+            let (expected, reply) = self
+                .replies
+                .lock()
+                .unwrap()
+                .pop_front()
+                .expect("unexpected Space call");
+            assert_eq!(verb, expected);
+            assert!(body["input"].is_object());
+            self.calls
+                .lock()
+                .unwrap()
+                .push((verb.to_owned(), body["input"].clone()));
+            if reply["status"] == "error" {
+                return Ok(reply);
+            }
+            if reply.is_null() {
+                return Err("Reply lost".into());
+            }
+            return Ok(json!({"status":"success","data":reply}));
+        }
         assert_eq!(path, "/hub/setup/initiate");
         self.cloud_count.fetch_add(1, SeqCst);
         let delay = *self.cloud_delay.lock().unwrap();
         tokio::time::sleep(delay).await;
         if self.fail.load(SeqCst) {
             return Err("Cloud unavailable".into());
+        }
+        if let Some(reply) = self.rejection.lock().unwrap().take() {
+            return Ok(reply);
         }
         if body["hubId"] == "hub-one" {
             assert_eq!(body["hostId"], "host");
@@ -176,6 +229,69 @@ async fn start(engine: &Arc<Commissioning>) -> String {
         api::HubSetupStartResponse::PairingRequired { session_id, .. } => session_id,
         _ => panic!("Expected pairing"),
     }
+}
+
+#[test]
+fn cloud_rejection_without_a_message_does_not_expose_the_reply() {
+    for message in [Value::Null, json!("  "), json!({"detail": "unexpected"})] {
+        let reply =
+            json!({"error":"PRECONDITION_FAIL", "message":message, "details":{"id":"internal"}});
+        assert_eq!(
+            check_setup_reply(&reply).unwrap_err(),
+            "Cloud declined Hub setup. Try again later."
+        );
+    }
+    assert!(check_setup_reply(&json!({"error":null, "hubId":"hub-one"})).is_ok());
+}
+
+#[tokio::test(start_paused = true)]
+async fn cloud_rejection_explains_pending_save_before_setup_and_allows_retry() {
+    let platform = Fake::new();
+    let reason = "A Circadian Widget is still being saved. Try moving this Space again later.";
+    *platform.rejection.lock().unwrap() = Some(json!({
+        "error": "PRECONDITION_FAIL", "message": reason, "details": {"ignored": true}
+    }));
+    let engine = Commissioning::new(platform.clone());
+    let pair = start(&engine).await;
+    engine.confirm("home", &pair).await.unwrap();
+    tokio::task::yield_now().await;
+    let failed = engine.status("home", &pair).await.unwrap().pairing.unwrap();
+    assert_eq!(failed.state, "FAILED");
+    assert_eq!(failed.failure.unwrap().reason, reason);
+    let view = engine.view("home").await.unwrap();
+    assert_eq!(view.pairing.unwrap().failure.unwrap().reason, reason);
+    assert!(failed.hub_id.is_none());
+    assert_eq!(platform.setup.load(SeqCst), 0);
+
+    let retry = start(&engine).await;
+    engine.confirm("home", &retry).await.unwrap();
+    platform.entered.notified().await;
+    assert_eq!(platform.cloud_count.load(SeqCst), 2);
+    assert_eq!(platform.setup.load(SeqCst), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn cloud_rejection_preserves_the_committed_attempt_even_with_a_matching_hub_id() {
+    let platform = Fake::new();
+    *platform.operation.lock().unwrap() = Some(finalizing());
+    *platform.rejection.lock().unwrap() = Some(json!({
+        "error": "PRECONDITION_FAIL", "message": "Retry after saving.",
+        "hubId": "hub-one", "outcome": "COMPLETED"
+    }));
+    let engine = Commissioning::new(platform.clone());
+    let result = engine
+        .start(
+            "home",
+            api::HubSetupStartRequest {
+                host_id: "host".into(),
+                endpoint: None,
+            },
+        )
+        .await;
+    assert_eq!(result.err().as_deref(), Some("Retry after saving."));
+    assert!(engine.view("home").await.unwrap().operation.is_some());
+    assert_eq!(platform.setup.load(SeqCst), 0);
+    assert_eq!(platform.count.load(SeqCst), 0);
 }
 
 #[tokio::test(start_paused = true)]
@@ -686,4 +802,367 @@ async fn cloud_completion_waits_for_business_readiness_without_repeating_setup()
     platform.local_ready.store(true, SeqCst);
     assert!(engine.status("home", &pair).await.unwrap().complete);
     assert_eq!(platform.connected.load(SeqCst), 1);
+}
+
+impl Drop for Fake {
+    fn drop(&mut self) {
+        if self.root.is_dir() {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+}
+impl Fake {
+    fn reply(&self, verb: &'static str, data: Value) {
+        self.replies.lock().unwrap().push_back((verb, data));
+    }
+    fn expect_preparation(&self) {
+        self.reply("status", json!({"action":"NotStarted"}));
+        self.reply("prepare", prepared());
+    }
+    fn sent(&self, verb: &str) -> Vec<Value> {
+        self.calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(v, _)| v == verb)
+            .map(|(_, i)| i.clone())
+            .collect()
+    }
+}
+fn creation_start() -> Value {
+    json!({"action":"start","input":{"requestId":"id","hostId":"host","name":"Home","addressId":"address"}})
+}
+fn prepared() -> Value {
+    json!({"action":"SetupRequired","spaceId":"home","hostId":"host","name":"Home"})
+}
+fn activated() -> Value {
+    json!({"action":"Created","spaceId":"home","hostId":"host","hubId":"hub-one","name":"Home"})
+}
+fn progress() -> Value {
+    json!({"action":"continue","requestId":"id","poll":true})
+}
+async fn create(engine: &Arc<Commissioning>, command: Value) -> Result<Value, String> {
+    let output = engine
+        .handle("", api::LOCAL_CREATION_TARGET, &command.to_string())
+        .await?;
+    serde_json::from_str(&output).map_err(|err| err.to_string())
+}
+
+#[tokio::test]
+async fn creation_is_account_only_even_when_a_space_is_open() {
+    let engine = Commissioning::new(Fake::new());
+    assert!(api::LOCAL_TARGETS.contains(&"/local/hub/creation"));
+    assert_eq!(
+        engine
+            .handle(
+                "home",
+                api::LOCAL_CREATION_TARGET,
+                &creation_start().to_string()
+            )
+            .await
+            .unwrap_err(),
+        "Space creation must be unscoped"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn creation_one_submit_pairs_once_and_only_activates_after_ready() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    p.expect_preparation();
+    let pair = create(&engine, creation_start()).await.unwrap();
+    assert_eq!(pair["action"], "PairingRequired");
+    assert_eq!(pair["pairingCode"], "123456");
+    p.reply("status", prepared());
+    assert_eq!(create(&engine, creation_start()).await.unwrap(), pair);
+    p.reply("status", prepared());
+    let step = json!({"action":"continue","requestId":"id","pairingSession":pair["sessionId"]});
+    assert_eq!(create(&engine, step).await.unwrap()["action"], "Waiting");
+    p.entered.notified().await;
+    p.ready.store(true, SeqCst);
+    p.local_ready.store(false, SeqCst);
+    p.reply("status", prepared());
+    assert_eq!(
+        create(&engine, progress()).await.unwrap()["action"],
+        "Waiting"
+    );
+    assert!(p.sent("confirm").is_empty());
+    p.local_ready.store(true, SeqCst);
+    p.reply("status", prepared());
+    p.reply("confirm", activated());
+    assert_eq!(create(&engine, progress()).await.unwrap(), activated());
+    assert_eq!(p.sent("prepare"), vec![creation_start()["input"].clone()]);
+    assert_eq!(p.count.load(SeqCst), 1);
+    assert_eq!(p.setup.load(SeqCst), 1);
+    assert_eq!(
+        p.sent("confirm"),
+        vec![json!({"requestId":"id","hostId":"host","spaceId":"home","hubId":"hub-one"})]
+    );
+}
+
+#[tokio::test]
+async fn creation_not_started_rechecks_lan_after_restart_and_cannot_change_input() {
+    let p = Fake::new();
+    p.reply("status", json!({"action":"NotStarted"}));
+    p.reply("prepare", Value::Null);
+    p.reply("status", json!({"action":"NotStarted"}));
+    assert!(create(&Commissioning::new(p.clone()), creation_start())
+        .await
+        .is_err());
+    let engine = Commissioning::new(p.clone());
+    p.offline.store(true, SeqCst);
+    p.reply("status", json!({"action":"NotStarted"}));
+    assert_eq!(
+        create(&engine, creation_start()).await.unwrap_err(),
+        "LAN unavailable"
+    );
+    let mut other = creation_start();
+    other["input"]["addressId"] = json!("wrong");
+    assert!(create(&engine, other).await.is_err());
+    assert_eq!(p.sent("prepare").len(), 1);
+    assert_eq!(p.views.load(SeqCst), 0);
+    for user in ["login-two", "login-one"] {
+        *p.context.lock().unwrap() = user.into();
+        p.reply("pending", json!({"action":"Pending","pending":[]}));
+        let items = create(&engine, json!({"action":"pending"})).await.unwrap();
+        assert_eq!(
+            items["pending"].as_array().unwrap().len(),
+            usize::from(user == "login-one")
+        );
+    }
+    p.offline.store(false, SeqCst);
+    p.expect_preparation();
+    assert_eq!(
+        create(&engine, creation_start()).await.unwrap()["action"],
+        "PairingRequired"
+    );
+    assert_eq!(p.sent("prepare")[0], p.sent("prepare")[1]);
+}
+
+#[tokio::test]
+async fn creation_lost_activation_and_status_reopens_without_hub_or_writes() {
+    for offline in [true, false] {
+        let p = Fake::new();
+        p.ready.store(true, SeqCst);
+        p.expect_preparation();
+        p.reply("confirm", Value::Null);
+        p.reply("status", Value::Null);
+        assert!(create(&Commissioning::new(p.clone()), creation_start())
+            .await
+            .is_err());
+        let engine = Commissioning::new(p.clone());
+        p.offline.store(offline, SeqCst);
+        p.ready.store(!offline, SeqCst);
+        p.reply("pending", json!({"action":"Pending","pending":[]}));
+        let pending = create(&engine, json!({"action":"pending"})).await.unwrap();
+        assert_eq!(pending["pending"][0]["requestId"], "id");
+        for field in ["spaceId", "hostId", "hubId"] {
+            let mut wrong = activated();
+            wrong[field] = json!("wrong");
+            p.reply("status", wrong);
+            assert!(create(&engine, creation_start()).await.is_err());
+        }
+        for command in [creation_start(), progress()] {
+            p.reply("status", activated());
+            assert_eq!(create(&engine, command).await.unwrap(), activated());
+        }
+        assert_eq!(p.views.load(SeqCst), 1);
+        assert_eq!(p.sent("prepare").len(), 1);
+        assert_eq!(p.sent("confirm").len(), 1);
+        assert_eq!(p.count.load(SeqCst), 0);
+        p.reply("status", activated());
+        create(
+            &engine,
+            json!({"action":"acknowledge","requestId":"id","hubId":"hub-one","spaceId":"home"}),
+        )
+        .await
+        .unwrap();
+        p.reply("pending", json!({"action":"Pending","pending":[]}));
+        assert_eq!(
+            create(&engine, json!({"action":"pending"})).await.unwrap()["pending"],
+            json!([])
+        );
+    }
+}
+#[tokio::test]
+async fn creation_storage_failure_prevents_any_allocation() {
+    let p = Fake::new();
+    std::fs::write(&p.root, "blocked").unwrap();
+    assert!(create(&Commissioning::new(p.clone()), creation_start())
+        .await
+        .is_err());
+    assert!(p.sent("prepare").is_empty());
+    std::fs::remove_file(&p.root).unwrap();
+}
+#[tokio::test]
+async fn creation_unknown_external_id_must_pass_server_input_check() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    for _ in 0..2 {
+        p.reply("status", activated());
+        p.reply("prepare", Value::Null);
+        assert!(create(&engine, creation_start()).await.is_err());
+    }
+    assert_eq!(p.sent("prepare").len(), 2);
+    assert!(p.sent("confirm").is_empty());
+}
+#[tokio::test]
+async fn creation_dedicated_session_stays_ephemeral_and_completed_product_never_pairs_again() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let mut cmd = creation_start();
+    cmd["route"] = json!("dedicated");
+    cmd["sessionId"] = json!("ble-session");
+    *p.observation.lock().unwrap() = json!({"session":{"state":"awaiting_wifi","host":{"hostId":"host","authorizationMode":"spaceSelf","onboardingRequired":true},"authorization":{},"sessionId":"ble-session"}});
+    p.expect_preparation();
+    let binding = create(&engine, cmd).await.unwrap();
+    assert_eq!(binding["action"], "BindingRequired");
+    assert_eq!(binding["sessionId"], "ble-session");
+    let root = std::fs::read_dir(p.root.join("space-creation"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let file = std::fs::read_dir(root)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert!(!std::fs::read_to_string(&file)
+        .unwrap()
+        .contains("ble-session"));
+    p.reply("status", Value::Null);
+    assert!(create(
+        &engine,
+        json!({"action":"continue","requestId":"id","productHub":"hub-one"})
+    )
+    .await
+    .is_err());
+    let engine = Commissioning::new(p.clone());
+    let mut other = activated();
+    other["hubId"] = json!("wrong");
+    p.reply("status", other);
+    assert!(create(&engine, progress()).await.is_err());
+    p.reply("status", prepared());
+    assert_eq!(
+        create(
+            &engine,
+            json!({"action":"continue","requestId":"id","productHub":"hub-one"})
+        )
+        .await
+        .unwrap()["action"],
+        "Waiting"
+    );
+    p.ready.store(true, SeqCst);
+    p.reply("status", prepared());
+    p.reply("confirm", activated());
+    assert_eq!(create(&engine, progress()).await.unwrap(), activated());
+    assert_eq!(p.count.load(SeqCst), 0);
+    assert_eq!(p.setup.load(SeqCst), 0);
+}
+
+#[tokio::test]
+async fn creation_install_requires_native_admin_info_then_returns_to_the_same_space() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let mut command = creation_start();
+    command["route"] = json!("install");
+    let mut item = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host","mode":"admin","claim":{}},"info":{"hostId":"other"}});
+    for key in ["identity", "relay", "claim"] {
+        let mut invalid = item.clone();
+        match key {
+            "relay" => {
+                invalid["route"] = json!("core");
+                invalid["info"]["hostId"] = json!("host");
+            }
+            "claim" => {
+                invalid["authorization"]["claim"] = Value::Null;
+                invalid["info"]["hostId"] = json!("host");
+            }
+            _ => (),
+        }
+        *p.observation.lock().unwrap() = json!({"hosts":[invalid]});
+        p.reply("status", json!({"action":"NotStarted"}));
+        assert!(create(&engine, command.clone()).await.is_err());
+    }
+    assert!(p.sent("prepare").is_empty());
+    item["info"]["hostId"] = json!("host");
+    *p.observation.lock().unwrap() = json!({"hosts":[item]});
+    p.expect_preparation();
+    p.installed.store(false, SeqCst);
+    assert_eq!(
+        create(&engine, command).await.unwrap()["action"],
+        "InstallRequired"
+    );
+    assert_eq!(p.count.load(SeqCst), 0);
+    p.installed.store(true, SeqCst);
+    p.reply("status", prepared());
+    let pair = create(&engine, json!({"action":"continue","requestId":"id"}))
+        .await
+        .unwrap();
+    assert_eq!(pair["action"], "PairingRequired");
+    assert_eq!(p.sent("prepare").len(), 1);
+    create(
+        &engine,
+        json!({"action":"declinePairing","requestId":"id","pairingSession":pair["sessionId"]}),
+    )
+    .await
+    .unwrap();
+    assert!(engine.view("home").await.unwrap().preparation.is_none());
+    assert!(p.sent("cancel").is_empty());
+    p.reply("cancel", json!({"state":"DELETED","deleted":true}));
+    create(&engine, json!({"action":"cancel","requestId":"id"}))
+        .await
+        .unwrap();
+    p.reply("pending", json!({"action":"Pending","pending":[]}));
+    assert_eq!(
+        create(&engine, json!({"action":"pending"})).await.unwrap()["pending"],
+        json!([])
+    );
+}
+
+#[tokio::test]
+async fn creation_rejects_bad_input_before_allocation_but_never_unpins_an_uncertain_attempt() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let invalid = json!({"status":"error","error":{"code":"BAD_REQUEST","message":"Choose a different address"}});
+    p.reply("status", json!({"action":"NotStarted"}));
+    p.reply("prepare", invalid.clone());
+    let rejected = create(&engine, creation_start()).await.unwrap();
+    assert_eq!(rejected["action"], "InputRejected");
+    let mut corrected = creation_start();
+    corrected["input"]["addressId"] = json!("corrected");
+    p.reply("status", json!({"action":"NotStarted"}));
+    p.reply("prepare", Value::Null);
+    p.reply("status", Value::Null);
+    assert!(create(&engine, corrected.clone()).await.is_err());
+    p.reply("status", json!({"action":"NotStarted"}));
+    p.reply("prepare", invalid);
+    assert!(create(&engine, corrected).await.is_err());
+    assert!(create(&engine, creation_start()).await.is_err());
+    assert_eq!(p.sent("prepare").len(), 3);
+}
+
+#[tokio::test]
+async fn creation_without_consent_can_only_deliver_a_completed_request() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let mut cmd = creation_start();
+    cmd["requireCreated"] = json!(true);
+    for state in [json!({"action":"NotStarted"}), prepared()] {
+        p.reply("status", state);
+        assert!(create(&engine, cmd.clone())
+            .await
+            .unwrap_err()
+            .contains("interactive terminal"));
+    }
+    assert_eq!(p.views.load(SeqCst), 0);
+    assert!(p.sent("prepare").is_empty());
+    p.reply("status", activated());
+    p.reply("prepare", activated());
+    assert_eq!(create(&engine, cmd).await.unwrap(), activated());
+    assert_eq!(p.count.load(SeqCst), 0);
+    assert!(p.sent("confirm").is_empty());
 }

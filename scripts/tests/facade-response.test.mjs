@@ -18,7 +18,7 @@ const conversation = PROTOCOL_PACKAGES.conversation;
 const responseSchema = read(path.join(root, app.crateDir, app.schemas.response));
 const executionSchema = read(path.join(root, conversation.crateDir, conversation.schemas.execution));
 const fixtures = read(path.join(root, conversation.crateDir, conversation.fixtures.facadeResponse));
-const preparedEnvelope = read(path.join(root, conversation.crateDir, "fixtures/execution/app-facade-prepared.v1.json"));
+const preparedEnvelope = read(path.join(root, conversation.crateDir, "fixtures/execution/app-facade-prepared.v2.json"));
 
 function compile(schema) {
   const ajv = new Ajv2020({ allErrors: true, strict: true });

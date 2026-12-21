@@ -512,7 +512,9 @@ The schemas are `schema/pod-discovery.v1.schema.json` and
 issuance. Only the current Space owner may assist. The Space must be local and have one
 published Hub with business and Host TLS identities. Cloud Spaces must complete
 Hub setup first. The issuer derives `appClientId` from tenant, Space and the validated
-persistent device-key fingerprint. The same device in the same Space retains this
+persistent device-key fingerprint using the `space-app` derivation in the
+[client object contract](../../core-api/contract/client-object-id-v1.md).
+The same device in the same Space retains this
 ID across retries; a factory reset rotates its key. Candidate local JWTs use the
 existing Space signing key and local-client audience.
 
@@ -541,13 +543,17 @@ Host TLS public key, bound to `tenantId`, `spaceId`, `hubId` and `hostId`.
 The secured LAN `pod-credential` delivery is:
 
 ```json
-{"op":"deliver","clientMode":"space","credentialId":"…","appClientId":"a:…","jwtToken":"…","tenantId":"…","spaceId":"…","hubIdentity":{}}
+{"op":"deliver","clientMode":"space","credentialId":"…","appClientId":"ac:…","jwtToken":"…","tenantId":"…","spaceId":"…","hubIdentity":{}}
 ```
 
 The actual `hubIdentity` is the complete issuer response. User credential fields
 (`refreshToken`, cloud endpoints, `podId`) are rejected in this variant. Space
 credential fields are rejected in the User variant. LAN credential plaintext is
 bounded to 8192 bytes; BLE credential delivery remains disabled.
+
+A personal Pod uses the same persistent installation UUIDv4 on Cloud and Hub
+login, independently of the commissioning `deviceId`. Signing out preserves
+the UUID. Factory reset replaces both installation and key.
 
 The Pod discovers the matching runtime environment and Space's Hub, pins TLS,
 verifies the signed Hub proof, and authenticates with the local JWT and signed

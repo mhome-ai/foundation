@@ -25,7 +25,8 @@
           "enabled": true
         }
       },
-      "providerData": {}
+      "providerData": {},
+      "clientId": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     }
   }
 }

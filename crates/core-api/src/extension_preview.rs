@@ -113,7 +113,7 @@ mod tests {
                 "root.yml".into(),
                 "integration:\n  domain: garden\n  entity: device\n".into(),
             )]),
-            i18n: BTreeMap::new(),
+            i18n: BTreeMap::from([("en".into(), "integration:\n  name: Garden\n".into())]),
             scripts: BTreeMap::new(),
         }
     }
@@ -143,6 +143,21 @@ mod tests {
         raw["configuration"] = serde_json::json!({"token":"private"});
         assert!(serde_json::from_value::<PreviewManifest>(raw).is_err());
     }
+    #[test]
+    fn english_is_part_of_preview_identity_and_required_for_both_kinds() {
+        let mut value = manifest();
+        let original = value.material().unwrap().source.snapshot;
+        value
+            .i18n
+            .insert("en".into(), "integration:\n  name: Patio\n".into());
+        assert_ne!(original, value.material().unwrap().source.snapshot);
+        value.i18n = BTreeMap::from([("zh".into(), "integration:\n  name: 庭院\n".into())]);
+        assert_eq!(value.material().unwrap_err(), "missing i18n/en.yml");
+        value.package_type = PackageType::Composite;
+        value.integration = Some("basic.device".into());
+        assert_eq!(value.material().unwrap_err(), "missing i18n/en.yml");
+    }
+
     #[test]
     fn composite_preview_binds_owner_and_target_into_content_identity() {
         let mut value = manifest();

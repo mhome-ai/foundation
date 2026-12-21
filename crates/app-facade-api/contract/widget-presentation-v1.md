@@ -18,6 +18,18 @@ Complete configuration uses `/app/widget/detail/get`; runtime uses
 `/app/widget/value/get`, both selected-ID reads. Full timestamps are milliseconds;
 Essential renders explicit timestamps and typed Timestamp values in Home timezone.
 
+String choices retain the exact allowed codes in `options`. A compiled Widget
+may persist one `optionLabelRef` (`<package>#<key>`) when its active fields agree
+on the meaning. Only the selected schema package owns translations. Configuration
+reads can project `valueOptions` as ordered `{value, title}` pairs, limited to
+those same codes. Choose a title per code using the Space language, then
+English, then the code. If the reference cannot be resolved, omit the projection
+and display the raw choices. Authority failures propagate.
+
+Use titles only for presentation. Selection, writes, runtime reads and history
+use the original typed values. A changed option domain or reference invalidates
+the cached titles. Value reports alone require no label lookup.
+
 `/app/widget/list` remains the shared summary catalog. Optional `type` limits the
 physical Widget-table read; optional `excludeSources` filters known sources
 (`widget`, `automation`, `special`, `twin`, `weather`). Omitted filters preserve

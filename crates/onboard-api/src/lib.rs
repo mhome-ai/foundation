@@ -8,7 +8,9 @@ pub mod admission;
 pub mod authority;
 pub mod carrier;
 pub mod control;
+pub mod result;
 pub mod trust;
+pub mod wave_discovery;
 
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const MAX_ID_BYTES: usize = 64;
@@ -325,13 +327,16 @@ impl Start {
 impl Status {
     pub fn validate(&self, product: &Product) -> Result<(), &'static str> {
         self.plan.validate(product)?;
+        result::validate_progress(
+            product,
+            self.phase,
+            self.state,
+            self.reason.as_deref(),
+            self.updated_at_ms,
+        )?;
         let expected: BTreeSet<_> = product.components.iter().map(|c| c.role).collect();
         let actual: BTreeSet<_> = self.components.iter().map(|c| c.role).collect();
-        if actual != expected
-            || actual.len() != self.components.len()
-            || self.updated_at_ms == 0
-            || self.updated_at_ms > MAX_SAFE_TIMESTAMP
-        {
+        if actual != expected || actual.len() != self.components.len() {
             return Err("invalid operation result");
         }
         let rank = |phase| match phase {
@@ -343,36 +348,16 @@ impl Status {
             Phase::Wave => 5,
             Phase::Complete => 6,
         };
-        if matches!(self.phase, Phase::Host) && !expected.contains(&Role::Host)
-            || matches!(self.phase, Phase::Pod) && !expected.contains(&Role::Pod)
-            || matches!(self.phase, Phase::Wave) && !expected.contains(&Role::Wave)
-            || self.components.iter().any(|c| {
-                let completed = rank(self.phase)
-                    > match c.role {
-                        Role::Host => 2,
-                        Role::Pod => 4,
-                        Role::Wave => 5,
-                    };
-                completed != (c.state == ComponentState::Confirmed)
-            })
-        {
+        if self.components.iter().any(|c| {
+            let completed = rank(self.phase)
+                > match c.role {
+                    Role::Host => 2,
+                    Role::Pod => 4,
+                    Role::Wave => 5,
+                };
+            completed != (c.state == ComponentState::Confirmed)
+        }) {
             return Err("component results disagree with the current phase");
-        }
-        if (self.state == State::Complete) != (self.phase == Phase::Complete)
-            || (self.state == State::Complete
-                && self
-                    .components
-                    .iter()
-                    .any(|c| c.state != ComponentState::Confirmed))
-        {
-            return Err("incomplete product cannot report success");
-        }
-        if self.reason.as_ref().is_some_and(|r| !id(r))
-            || (self.state != State::Running
-                && self.state != State::Complete
-                && self.reason.is_none())
-        {
-            return Err("blocked operations require a bounded reason code");
         }
         Ok(())
     }

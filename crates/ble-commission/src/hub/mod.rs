@@ -1,6 +1,7 @@
 //! Native LAN Hub commissioning shared by desktop, Android and iOS.
 //! Platform adapters own discovery, account-bound I/O and connection scheduling.
 //! This engine owns the protocol, trust checks, deadlines and retry state.
+pub mod creation;
 mod proof;
 #[cfg(test)]
 mod tests;
@@ -58,6 +59,16 @@ pub struct LanResponse {
 #[async_trait]
 pub trait Platform: Send + Sync + 'static {
     async fn account_context(&self) -> Result<String, String>;
+    async fn creation_account(&self, _context: &str) -> Result<creation::Account, String> {
+        Err("Client account storage is unavailable".into())
+    }
+    async fn creation_observation(
+        &self,
+        _context: &str,
+        _provision: bool,
+    ) -> Result<Value, String> {
+        Err("Host discovery is unavailable".into())
+    }
     async fn candidates(&self, context: &str, scope: &str) -> Result<Vec<Candidate>, String>;
     async fn view(&self, context: &str, scope: &str) -> Result<api::LocalHubState, String>;
     async fn cloud(
@@ -125,12 +136,14 @@ struct State {
 pub struct Commissioning {
     platform: Arc<dyn Platform>,
     state: Mutex<State>,
+    creation: tokio::sync::Mutex<()>,
 }
 impl Commissioning {
     pub fn new(platform: Arc<dyn Platform>) -> Arc<Self> {
         Arc::new(Self {
             platform,
             state: Mutex::new(State::default()),
+            creation: tokio::sync::Mutex::new(()),
         })
     }
     async fn current(&self, expected: &str) -> Result<(), String> {
@@ -427,6 +440,7 @@ impl Commissioning {
         .await
         .map_err(|_| "Hub finalization request timed out; reload its status")??;
         self.current(context).await?;
+        check_setup_reply(&reply)?;
         if reply["hubId"].as_str() != Some(hub) {
             return Err("Cloud returned a different Hub setup target".into());
         }
@@ -782,6 +796,7 @@ impl Commissioning {
             let challenge = self.challenge(&session.context,&session.candidate,&session.base,Some(&session.key),&nonce).await?;
             self.update(&key,&id, |op| op.view.phase = "INITIATING_SETUP".into());
             let initiated = self.cloud(&session, "/hub/setup/initiate", json!({"hostId":session.candidate.host_id,"hubType":session.candidate.hub_type,"name":session.candidate.host_name,"candidateFingerprint":session.candidate.fingerprint,"clientNonce":nonce,"isTest":is_test})).await?;
+            check_setup_reply(&initiated)?;
             let hub_id = text(&initiated,"hubId")?;
             self.update(&key,&id, |op| { op.view.hub_id = Some(hub_id); op.view.phase = "STARTING_SETUP".into(); });
             if matches!(initiated["outcome"].as_str(), Some("COMPLETED" | "RUNNING")) { return Ok(()); }
@@ -944,6 +959,15 @@ impl Commissioning {
         payload: &str,
     ) -> Result<String, String> {
         let output = match target {
+            api::LOCAL_CREATION_TARGET => {
+                if !scope.is_empty() {
+                    return Err("Space creation must be unscoped".into());
+                }
+                return self
+                    .create_space(payload)
+                    .await
+                    .map(|value| value.to_string());
+            }
             api::LOCAL_GET_TARGET => serde_json::to_value(self.view(scope).await?),
             api::LOCAL_CANDIDATES_TARGET => serde_json::to_value(self.candidates(scope).await?),
             api::LOCAL_SETUP_START_TARGET => serde_json::to_value(
@@ -1072,6 +1096,19 @@ impl Commissioning {
         Err(last)
     }
 }
+
+// Setup can return a cloud error in an HTTP success response, before a Hub ID exists.
+fn check_setup_reply(reply: &Value) -> Result<(), String> {
+    if reply["error"].is_null() {
+        return Ok(());
+    }
+    let reason = reply["message"]
+        .as_str()
+        .filter(|message| !message.trim().is_empty())
+        .unwrap_or("Cloud declined Hub setup. Try again later.");
+    Err(reason.to_owned())
+}
+
 fn text(value: &Value, key: &str) -> Result<String, String> {
     value[key]
         .as_str()

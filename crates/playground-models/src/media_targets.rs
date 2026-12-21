@@ -96,9 +96,9 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
     ]
     .contains(&cap)
     {
-        return Ok(if cap == "data.mediaAttributes" {
+        return Ok(if model == TV_V1 {
             object_map(
-                json!({"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+                json!({"supportedStates":["elapsedTime","totalTime","seekable","playbackSpeed","seekableFrom","seekableTo"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack","startOver","fastForward","rewind","skipForward","skipBackward"],"supportedSources":["providerMediaContentId","mediaContent"]}),
             )?
         } else {
             Map::new()
@@ -153,7 +153,26 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
         return media_controls::state(attrs, cap);
     }
     if model == TV_V1 && cap == "state.mediaPlayback" {
-        return project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap);
+        let mut out = project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap)?;
+        let total = out["totalTime"]["value"].as_f64().unwrap_or_default();
+        out.insert("seekable".into(), json!(total > 0.));
+        if total > 0. {
+            out.insert(
+                "seekableFrom".into(),
+                json!({"_type":"Duration","unit":"ms","value":0}),
+            );
+            out.insert(
+                "seekableTo".into(),
+                json!({"_type":"Duration","unit":"ms","value":(total*1000.).ceil()-1.}),
+            );
+        }
+        let speed = if out["state"] == "playing" {
+            attrs.get("speed").cloned().unwrap_or(json!(1))
+        } else {
+            json!(0)
+        };
+        out.insert("playbackSpeed".into(), speed);
+        return Ok(out);
     }
     if cap.starts_with("data.") {
         return discovery(model, attrs, cap);
@@ -228,7 +247,11 @@ pub fn observe(
         return media_controls::observe(attrs, cap, payload);
     }
     if model == TV_V1 && cap == "state.mediaPlayback" {
-        return apply_observed_payload(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap, payload);
+        apply_observed_payload(SPEAKER_MEDIA_BROADCAST_V1, attrs, cap, payload)?;
+        if payload.get("state").is_some_and(|v| v == "stopped") {
+            attrs.remove("speed");
+        }
+        return Ok(());
     }
     let allowed = if application(cap) {
         vec!["applicationId", "name", "activity"]
@@ -278,11 +301,60 @@ pub fn command(
     if model == TV_V1 && media_controls::handles(cap) {
         return media_controls::command(attrs, cap, req);
     }
-    if model == TV_V1 && cap == "command.playMedia" {
-        return speaker_play_media(attrs, req);
-    }
-    if model == TV_V1 && cap == "command.controlMediaPlayback" {
-        return speaker_control_media_playback(attrs, req);
+    if model == TV_V1 && matches!(cap, "command.playMedia" | "command.controlMediaPlayback") {
+        let mut next = attrs.clone();
+        if cap == "command.playMedia" {
+            speaker_play_media(&mut next, req)?;
+            next.remove("speed");
+        } else {
+            let cmd = required_string(req, "command")?;
+            let skip = matches!(cmd.as_str(), "skipForward" | "skipBackward");
+            ensure!(
+                req.len() == if skip { 2 } else { 1 },
+                "Unexpected playback fields"
+            );
+            match cmd.as_str() {
+                "startOver" | "skipForward" | "skipBackward" | "rewind" | "fastForward" => {
+                    let total = required_number(attrs, "totalTime")?;
+                    ensure!(total > 0., "No media selected");
+                    if skip {
+                        let v = req
+                            .get("skipDuration")
+                            .ok_or_else(|| anyhow!("Missing skip duration"))?;
+                        observed_duration(v)?;
+                        let delta = duration_seconds(Some(v)).unwrap();
+                        ensure!(delta >= 0.001, "Invalid skip duration");
+                        let target = required_number(attrs, "elapsedTime")?
+                            + if cmd == "skipForward" { delta } else { -delta };
+                        ensure!(target >= 0. && target < total, "Skip outside media");
+                        next.insert("elapsedTime".into(), json!(target));
+                    } else {
+                        if cmd == "startOver" {
+                            next.insert("elapsedTime".into(), json!(0));
+                        }
+                        next.insert("playbackState".into(), json!("playing"));
+                        next.insert(
+                            "speed".into(),
+                            json!(match cmd.as_str() {
+                                "rewind" => -2,
+                                "fastForward" => 2,
+                                _ => 1,
+                            }),
+                        );
+                    }
+                }
+                _ => {
+                    speaker_control_media_playback(&mut next, req)?;
+                    next.remove("speed");
+                }
+            }
+        }
+        let payload = state(model, &next, "state.mediaPlayback")?;
+        *attrs = next;
+        return Ok(CommandOutcome::with_event(
+            "state.mediaPlayback",
+            json!(payload),
+        ));
     }
     let mut next = attrs.clone();
     if cap == "command.launchMediaApplication" {

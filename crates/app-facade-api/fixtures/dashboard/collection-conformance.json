@@ -1,0 +1,737 @@
+{
+  "commands": [
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setPower",
+      "power": true
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setBrightness",
+      "brightness": 1
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setCoverCommand",
+      "command": "open"
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setCoverPosition",
+      "position": 0
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "turnOffClimate"
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setClimateTemperature",
+      "target": "cooling",
+      "temperature": 16,
+      "unit": "C"
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "lockAll"
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "pauseMedia"
+    },
+    {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setAudioMute",
+      "mute": false
+    }
+  ],
+  "invalidCommand": {
+    "canvasId": "home",
+    "itemId": "collection-home",
+    "action": "setCoverCommand",
+    "command": " open "
+  },
+  "invalidCreate": {
+    "canvasId": "home",
+    "expectedRevision": 0,
+    "blueprintId": "basic.device.collection.lights",
+    "scope": {
+      "kind": "space"
+    },
+    "excludeEntityIds": [
+      "a\nb"
+    ]
+  },
+  "invalidRecommendations": {
+    "canvasId": ""
+  },
+  "exhausted": {
+    "canvasId": "home",
+    "collectionId": "collection-home",
+    "expectedRevision": 2147483647
+  },
+  "kelvin": {
+    "attributes": {
+      "minCoolingSetpoint": {
+        "_type": "Temperature",
+        "value": 293.15,
+        "unit": "K"
+      }
+    },
+    "expected": {
+      "coolingSetpoint": {
+        "_type": "Temperature",
+        "unit": "C",
+        "value": 20.0
+      }
+    }
+  },
+  "disabled": {
+    "outcome": "skipped",
+    "reason": "device_disabled"
+  },
+  "outcomes": [
+    {
+      "members": [
+        "dispatched",
+        "skipped"
+      ],
+      "result": "complete"
+    },
+    {
+      "members": [
+        "skipped"
+      ],
+      "result": "skipped"
+    },
+    {
+      "members": [
+        "dispatched",
+        "failed"
+      ],
+      "result": "partial"
+    },
+    {
+      "members": [
+        "failed"
+      ],
+      "result": "failed"
+    }
+  ],
+  "document": {
+    "schemaVersion": 1,
+    "items": [
+      {
+        "kind": "combo",
+        "id": "combo-home",
+        "layouts": {
+          "sm": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          },
+          "md": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          },
+          "lg": {
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 1
+          }
+        },
+        "members": [
+          {
+            "cardId": "a",
+            "layouts": {
+              "sm": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              },
+              "md": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              },
+              "lg": {
+                "x": 0,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              }
+            }
+          },
+          {
+            "cardId": "b",
+            "layouts": {
+              "sm": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              },
+              "md": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              },
+              "lg": {
+                "x": 0,
+                "y": 1,
+                "w": 1,
+                "h": 1
+              }
+            }
+          }
+        ],
+        "presentation": {
+          "mode": "fused",
+          "blueprintId": "basic.device.collection.lights",
+          "roles": {
+            "lights": [
+              {
+                "cardId": "a",
+                "viewId": "primary"
+              },
+              {
+                "cardId": "b",
+                "viewId": "primary"
+              }
+            ]
+          },
+          "gridSizes": {
+            "sm": {
+              "w": 1,
+              "h": 2
+            },
+            "md": {
+              "w": 1,
+              "h": 2
+            },
+            "lg": {
+              "w": 1,
+              "h": 2
+            }
+          },
+          "fusionSizes": {
+            "sm": {
+              "w": 2,
+              "h": 1
+            },
+            "md": {
+              "w": 2,
+              "h": 1
+            },
+            "lg": {
+              "w": 2,
+              "h": 1
+            }
+          }
+        }
+      },
+      {
+        "kind": "collection",
+        "id": "collection-home",
+        "blueprintId": "basic.device.collection.lights",
+        "layouts": {
+          "sm": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "md": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          },
+          "lg": {
+            "x": 0,
+            "y": 2,
+            "w": 2,
+            "h": 2
+          }
+        },
+        "scope": {
+          "kind": "room",
+          "roomId": "living"
+        },
+        "excludeEntityIds": [
+          "excluded"
+        ]
+      }
+    ]
+  },
+  "multiViewDevice": {
+    "entityId": "sensor-1",
+    "name": "Hall",
+    "matches": [
+      {
+        "role": "lights",
+        "blueprintId": "basic.device.light"
+      },
+      {
+        "role": "sensors",
+        "blueprintId": "basic.device.presence"
+      },
+      {
+        "role": "sensors",
+        "blueprintId": "basic.device.motion"
+      }
+    ],
+    "excluded": false
+  },
+  "controlledRoles": [
+    {
+      "action": "setPower",
+      "patterns": [
+        "basic.device.light",
+        "basic.device.powerOnOff"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setPower",
+      "patterns": [
+        "basic.device.light",
+        "basic.device.powerOnOff",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setBrightness",
+      "patterns": [
+        "basic.device.light",
+        "basic.device.powerOnOff"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setBrightness",
+      "patterns": [
+        "basic.device.light",
+        "basic.device.powerOnOff",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setBrightness",
+      "patterns": [
+        "basic.device.powerOnOff"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setCoverCommand",
+      "patterns": [
+        "basic.device.cover"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setCoverCommand",
+      "patterns": [
+        "basic.device.cover",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setCoverPosition",
+      "patterns": [
+        "basic.device.cover"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setCoverPosition",
+      "patterns": [
+        "basic.device.cover",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "turnOffClimate",
+      "patterns": [
+        "basic.device.thermostat",
+        "basic.device.fan"
+      ],
+      "valid": true
+    },
+    {
+      "action": "turnOffClimate",
+      "patterns": [
+        "basic.device.thermostat",
+        "basic.device.fan",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setClimateTemperature",
+      "patterns": [
+        "basic.device.thermostat",
+        "basic.device.fan"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setClimateTemperature",
+      "patterns": [
+        "basic.device.thermostat",
+        "basic.device.fan",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setClimateTemperature",
+      "patterns": [
+        "basic.device.fan"
+      ],
+      "valid": false
+    },
+    {
+      "action": "lockAll",
+      "patterns": [
+        "basic.device.lockUnlock",
+        "basic.device.contactSensor"
+      ],
+      "valid": true
+    },
+    {
+      "action": "lockAll",
+      "patterns": [
+        "basic.device.lockUnlock",
+        "basic.device.contactSensor",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "lockAll",
+      "patterns": [
+        "basic.device.contactSensor"
+      ],
+      "valid": false
+    },
+    {
+      "action": "pauseMedia",
+      "patterns": [
+        "basic.device.media"
+      ],
+      "valid": true
+    },
+    {
+      "action": "pauseMedia",
+      "patterns": [
+        "basic.device.media",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setAudioMute",
+      "patterns": [
+        "basic.device.media"
+      ],
+      "valid": true
+    },
+    {
+      "action": "setAudioMute",
+      "patterns": [
+        "basic.device.media",
+        "basic.device.valve"
+      ],
+      "valid": false
+    },
+    {
+      "action": "setPower",
+      "patterns": [
+        "basic.device.light"
+      ],
+      "max": 0,
+      "valid": false
+    }
+  ],
+  "emptyOptionalRole": {
+    "blueprint": {
+      "blueprintId": "basic.device.collection.room",
+      "inputs": {
+        "sensors": {
+          "blueprintIds": [
+            "basic.device.motion"
+          ],
+          "cardinality": {
+            "min": 2
+          }
+        },
+        "lamps": {
+          "blueprintIds": [
+            "basic.device.light"
+          ],
+          "cardinality": {
+            "min": 0
+          }
+        }
+      },
+      "controls": [
+        {
+          "action": "setPower",
+          "role": "lamps"
+        }
+      ]
+    },
+    "bindings": {
+      "sensors": [
+        {
+          "cardId": "a",
+          "viewId": "basic.device.motion"
+        },
+        {
+          "cardId": "b",
+          "viewId": "basic.device.motion"
+        }
+      ]
+    },
+    "request": {
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "action": "setPower",
+      "power": true
+    },
+    "response": {
+      "spaceId": "space",
+      "canvasId": "home",
+      "itemId": "collection-home",
+      "outcome": "skipped",
+      "members": []
+    },
+    "status": "success",
+    "warnings": [],
+    "undeclaredAction": "lockAll",
+    "error": "BAD_REQUEST"
+  },
+  "nativeCommands": [
+    {"action": "setPower", "pattern": "basic.device.light", "attributes": {}, "command": "lightOnOff", "payload": {"command": "on"}},
+    {"action": "setBrightness", "pattern": "basic.device.light", "attributes": {}, "command": "setLightBrightness", "payload": {"brightness": 1}},
+    {"action": "setCoverCommand", "pattern": "basic.device.cover", "attributes": {"supportedCommands": ["open"]}, "command": "coverControl", "payload": {"command": "open"}},
+    {"action": "setCoverPosition", "pattern": "basic.device.cover", "attributes": {"supportedSettings": ["opening"], "requiredSettings": []}, "command": "coverControl", "payload": {"opening": 0}},
+    {"action": "turnOffClimate", "pattern": "basic.device.thermostat", "attributes": {"supportedSettings": ["hvacMode"], "selectableHvacModes": ["off"]}, "command": "setThermostatMode", "payload": {"hvacMode": "off"}},
+    {"action": "setClimateTemperature", "pattern": "basic.device.thermostat", "attributes": {}, "command": "setThermostatTemperature", "payload": {"coolingSetpoint": {"_type": "Temperature", "unit": "C", "value": 16}}},
+    {"action": "lockAll", "pattern": "basic.device.lockUnlock", "attributes": {"pinCodeRequirement": "unsupported", "supportedCommands": ["lock"]}, "command": "doorLock", "payload": {"command": "lock"}},
+    {"action": "pauseMedia", "pattern": "basic.device.media", "attributes": {"supportedCommands": ["pause"]}, "command": "controlMediaPlayback", "payload": {"command": "pause"}},
+    {"action": "setAudioMute", "pattern": "basic.device.media", "attributes": {}, "command": "setAudioMute", "payload": {"command": "unmute"}}
+  ],
+  "commandAdmission": [
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": ["command.coverControl", "data.coverAttributes"],
+      "visibleCapabilities": ["command.coverControl"],
+      "attributes": {"supportedSettings": ["opening"]},
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
+    {
+      "action": "setPower",
+      "pattern": "basic.device.light",
+      "capabilities": [
+        "command.lightOnOff"
+      ],
+      "visibleCapabilities": [],
+      "dispatch": false,
+      "reason": "command_unsupported"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [
+          "opening",
+          "tiltOpening"
+        ],
+        "requiredSettings": [
+          "opening"
+        ]
+      },
+      "dispatch": true
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [
+          "opening",
+          "tiltOpening"
+        ],
+        "requiredSettings": [
+          "opening",
+          "tiltOpening"
+        ]
+      },
+      "dispatch": false,
+      "reason": "required_settings_unmet"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [
+          "opening",
+          "tiltOpening"
+        ],
+        "requiredSettings": [
+          "unknown"
+        ]
+      },
+      "dispatch": false,
+      "reason": "required_settings_unmet"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {},
+      "dispatch": false,
+      "reason": "invalid_cover_limits"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [],
+        "requiredSettings": []
+      },
+      "dispatch": false,
+      "reason": "cover_opening_unsupported"
+    },
+    {
+      "action": "setCoverPosition",
+      "pattern": "basic.device.cover",
+      "capabilities": [
+        "command.coverControl",
+        "data.coverAttributes"
+      ],
+      "visibleCapabilities": [
+        "command.coverControl"
+      ],
+      "attributes": {
+        "supportedSettings": [
+          "tiltOpening"
+        ],
+        "requiredSettings": [
+          "tiltOpening"
+        ]
+      },
+      "dispatch": true,
+      "axis": "tiltOpening"
+    }
+  ],
+  "sameEntitySelection": [
+    {
+      "action": "lockAll",
+      "views": [
+        "basic.device.contactSensor",
+        "basic.device.lockUnlock"
+      ],
+      "selected": "basic.device.lockUnlock",
+      "otherReason": "redundant_binding"
+    },
+    {
+      "action": "turnOffClimate",
+      "views": [
+        "basic.device.fan",
+        "basic.device.thermostat"
+      ],
+      "selected": "basic.device.thermostat",
+      "otherReason": "redundant_binding"
+    },
+    {
+      "action": "setClimateTemperature",
+      "views": [
+        "basic.device.fan",
+        "basic.device.thermostat"
+      ],
+      "selected": "basic.device.thermostat",
+      "otherReason": "redundant_binding"
+    },
+    {
+      "action": "setBrightness",
+      "views": [
+        "basic.device.powerOnOff",
+        "basic.device.light"
+      ],
+      "selected": "basic.device.light",
+      "otherReason": "redundant_binding"
+    }
+  ]
+}

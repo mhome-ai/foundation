@@ -28,6 +28,7 @@
     "192.168.1.42"
   ],
   "result": {
+    "env": "prod",
     "hostId": "host-0f3c9a",
     "wifiConfigured": true,
     "commissioned": true,

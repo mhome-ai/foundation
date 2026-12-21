@@ -32,13 +32,21 @@ pub struct Checkout {
     pub url: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PublicTier {
+    Free,
+    Go,
+    Plus,
+    Internal,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Subscription {
-    pub current_tier: Option<String>,
+    pub current_tier: Option<PublicTier>,
     pub cancel_at_period_end: bool,
     pub current_period_end_timestamp: i64,
-    pub scheduled_tier: Option<String>,
+    pub scheduled_tier: Option<PublicTier>,
     pub scheduled_tier_start_timestamp: i64,
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -56,19 +64,17 @@ pub struct CreditUsageInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Summary {
     pub user_id: String,
-    /// Current codes: E (Internal), T/V0 (Free), V1 (Go), V2 (Plus). Null is unknown.
-    pub current_tier: Option<String>,
-    /// Plan at the next refresh; same codes as current_tier. Null is unknown.
-    pub refresh_tier: Option<String>,
+    pub current_tier: Option<PublicTier>,
+    pub refresh_tier: Option<PublicTier>,
     pub stripe_subscription_status: Option<String>,
-    /// Period allowance in raw account credits, not remaining credits. 100 credits = 1 App product token.
-    pub total_balance: i32,
-    /// Used raw account credits; product tokens are distinct from LLM input/output tokens.
-    pub used_automation: i32,
-    /// Used raw account credits (100 per App product token).
-    pub used_chat: i32,
-    /// Used raw account credits (100 per App product token).
-    pub used_integration: i32,
+    /// Product tokens for display. Only the ledger uses integer credits.
+    pub allowance_tokens: f64,
+    pub used_tokens: f64,
+    /// Signed allowance less usage, computed before conversion to product tokens.
+    pub remaining_tokens: f64,
+    pub used_automation_tokens: f64,
+    pub used_chat_tokens: f64,
+    pub used_integration_tokens: f64,
     /// Unix milliseconds.
     pub next_refresh_timestamp: i64,
 }

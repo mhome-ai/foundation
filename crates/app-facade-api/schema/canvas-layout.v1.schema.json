@@ -33,7 +33,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512,
-                "pattern": "^\\S(?:.*\\S)?$"
+                "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
               },
               "layouts": {
                 "$ref": "#/definitions/profiles"
@@ -51,13 +51,16 @@
             ],
             "properties": {
               "kind": {
-                "const": "composition"
+                "const": "combo"
               },
               "id": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 512,
-                "pattern": "^\\S(?:.*\\S)?$"
+                "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$",
+                "not": {
+                  "pattern": "^collection-"
+                }
               },
               "title": {
                 "type": "string",
@@ -77,6 +80,9 @@
                 "$ref": "#/definitions/presentation"
               }
             }
+          },
+          {
+            "$ref": "#/definitions/collection"
           }
         ]
       }
@@ -147,7 +153,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "layouts": {
           "$ref": "#/definitions/profiles"
@@ -168,14 +174,14 @@
         "mode": {
           "enum": [
             "grid",
-            "blueprint"
+            "fused"
           ]
         },
         "blueprintId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512,
-          "pattern": "^\\S(?:.*\\S)?$"
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
         },
         "roles": {
           "type": "object",
@@ -194,13 +200,13 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "^\\S(?:.*\\S)?$"
+                  "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
                 },
                 "viewId": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 512,
-                  "pattern": "^\\S(?:.*\\S)?$"
+                  "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
                 }
               }
             }
@@ -346,6 +352,113 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "collectionScope": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "space"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "roomId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "room"
+            },
+            "roomId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "roomIds"
+          ],
+          "properties": {
+            "kind": {
+              "const": "rooms"
+            },
+            "roomIds": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "layouts",
+        "blueprintId",
+        "scope"
+      ],
+      "properties": {
+        "kind": {
+          "const": "collection"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^collection-[^\\s\\u0085\\uFEFF]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "layouts": {
+          "$ref": "#/definitions/profiles"
+        },
+        "blueprintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*[.][A-Za-z][A-Za-z0-9_-]*[.]collection[.][A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$"
+        },
+        "scope": {
+          "$ref": "#/definitions/collectionScope"
+        },
+        "excludeEntityIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
           }
         }
       }

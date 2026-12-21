@@ -465,8 +465,8 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
 
     let person_targets = [
         ("/app/person/directory/list", SpaceRead),
+        ("/app/person/directory/create", SpaceWrite),
         ("/app/person/directory/get", SpaceRead),
-        ("/app/person/create", SpaceWrite),
         ("/app/person/update", SpaceWrite),
         ("/app/person/delete", SpaceWrite),
         ("/app/person/clusters/link", SpaceWrite),

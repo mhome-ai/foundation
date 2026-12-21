@@ -43,7 +43,8 @@ fresh connection binding and actual root possession before authorizing access.
 No saved-mode zero-root fallback is permitted. Discovery advertises
 `_meow-onboard._tcp.local.` on the control stream port; operating Wave discovery
 retains `_meow-wave._tcp.local.`. BLE byte carriers use the same bounded read;
-their radio service/reassembly implementation remains a separate acceptance gate.
+[Wave discovery](wave-discovery-v1.md) selects a permitted radio before that read.
+Radio service/reassembly implementation remains a separate acceptance gate.
 
 Reuse Wave's selected SRP-6a/3072/SHA-512 and pinned mutual TLS 1.3 primitives,
 including CertificateVerify, Finished and bidirectional encrypted context
@@ -193,7 +194,7 @@ operation grant and fresh root proof. Core rechecks exact approval/Hub/role and
 durably saves its independent per-device operational candidate before device
 commit. Device verifies the candidate's private-key possession; Core confirms its
 own durable result. `MO_CONFIRMED` requires both that result and authenticated
-operational access, not a caller assertion or bare grant lookup.
+operational access. A transport acknowledgement alone proves neither.
 
 Core's check includes an online read/redemption against the actual Cloud approval
 record with current Owner/Hub policy before creating/committing a candidate.
@@ -223,7 +224,9 @@ No public HTTP/IPC route is registered by this table.
 | `authority.challenge` / `{proof}` | `authority.possession` / `{proof}` | Cloud challenge -> product root signer; product proof -> Cloud redemption |
 | `control.authorize` / `{proof}` | `control.authorized` / `{access}` | Cloud ControlGrant -> actual Client-session authorization |
 | `start` / `{plan,authorizationProof}` | `status` / `{status}` after durable acceptance | Authorized Client -> common engine; never directly to roles |
+| `wifi.input` / `{operationId,hubPublicPoint,hostPublicPoint,ssid,password}` | `status` / `{status}` | Current Client over protected Wi-Fi setup BLE to the firmware network owner |
 | `status.get` / `{operationId}` | `status` / `{status}`, or `empty` / `{}` | Authorized Client -> saved operation reader |
+| `result.get` / `{}` | `result` / `{onboarding:OperationResult}` | Only the authenticated selected Hub for its exact saved Plan, read-only |
 | `hub.authorize` / `{proof}` | `ok` / `{}` | Actual selected Hub key -> device control gate |
 | `wave.begin` / `{product,operationProof,deviceNonce,profile}` | `wave.challenge` / `{nonce}` | Pending device Wave action without a saved native grant -> Core; Core creates fresh root-possession challenge |
 | `wave.possession` / `{proof}` | `wave.candidate` / `{proof}` after durable candidate save | Product root -> Core approval verifier; Core candidate key -> device |
@@ -245,8 +248,40 @@ Before authorization only describe/trust/authorization.begin/authority.challenge
 and the appropriate authorize request are available. Mode 1/2 Clients cannot call
 Wave role messages. Mode 3 Hub cannot call user Start or choose a Plan. All grants
 and actual state/time/window/phase checks still apply after envelope validation.
-Wi-Fi user-input messages are frozen with the real network owner in M3 before
-exposing that additional capability; this M1 grammar exposes no Wi-Fi handler.
+## Initial Wi-Fi input
+
+Only the physical Wi-Fi setup BLE carrier (local or Relay) for a product-owned,
+LAN + BLE product may request this input. Public reads, ordinary LAN, pure BLE,
+Hub control and observation can never submit it. The device must have an
+eligible unconfigured network owner. A Host creating its first Hub needs its
+own separately authorized network permit and cannot use this join-Hub input.
+
+On successful continue-authorized Start, first persist the original pending
+network action with `needsInput` and reason `wifi_input_required`. Consume
+the physical window. Start consumes continue access, leaving observation
+and **one** input on this same authenticated session, fenced to this
+dispatch, unchanged Plan and the earlier of both expiries. Starting a new
+authorization, closing the session or restarting discards the input permission.
+An explicit retry uses fresh continue authority and the original Plan. Do
+not reopen initial pairing, replay a password or change carrier on ambiguity.
+
+The strict `wifi.input` body uses the exact saved operationId. Both public
+points are 65-byte uncompressed P-256 in lowercase hexadecimal. The Client
+obtains them from the selected authenticated Hub identity. Check the Hub
+thumbprint against the approved Plan. The Host point pins the TLS endpoint
+but never substitutes for the signed Hub proof. SSID is 1..32 UTF-8 bytes,
+password is 0..63 UTF-8 bytes, both NUL-free, without normalization or trimming.
+The firmware enforces supported network security and credential rules. Never
+log, echo, persist in the journal, or forward these credentials outside the
+protected channel and the actual firmware network owner. Clear temporary copies.
+
+Consume the permission before dispatch. Return the actual current Status,
+including running while the independent worker is active. Recheck eligibility,
+clock and deadline before effects. If dispatch fails or the trial fails, require
+explicit retry. An unknown commit requires reconciliation. After commit, retire
+the setup carrier and use the existing LAN attachment for this exact operation.
+A lost input reply never authorizes another trial. A successful transport ACK
+does not settle the operation. This wire body is not an additional App Facade.
 
 ## Wave admission possession and durable receipt
 
@@ -317,7 +352,7 @@ the original same-operation candidate. No recovery path replays business command
 or silently manufactures replacement credentials.
 
 Only after verifying this receipt may a pending role admit the narrow operating
-mTLS probe (`session.open` and exact `grant.lookup`). Business commands, inventory,
+mTLS probe (`session.open` and exact `binding.get`). Business commands, inventory,
 subscriptions and removal remain blocked until the common engine confirms the
 Wave role. A reboot loses the volatile receipt/probe permission and requires a
 fresh explicitly authorized confirmation. Healthy previously confirmed roles
@@ -326,8 +361,49 @@ keep their ordinary offline operating behavior.
 The two-session limit is retained. Core closes the control session after its
 durable receipt before opening the separately keyed operational session. Client
 closure after required input/handoff does not stop device execution. Pure BLE
-requires Client link release followed by authenticated Hub Relay attachment;
-attachment does not itself create candidates or issue role writes.
+uses the selected Hub's Relay throughout. The Client's protected user session
+runs through that carrier. End the user session before the selected Hub takes
+over with a separately authenticated session. A logical session transition can
+require physical release and reacquisition by the Relay. Never use Client BLE.
+Attachment creates no candidates or role writes. This does not grant mode 3
+user Start or full status access. Completion still requires actual device evidence.
+
+## Current operation result
+
+After `hub.authorize`, mode 3 may use `result.get` in an idle control exchange.
+It has no selector. Check the authorized connection and the entire saved Plan
+again on each read. Do not interleave it with outstanding device role messages.
+It cannot start, renew, retry or advance work. Client modes retain `status.get`
+under current user authority. The Hub may forward only the scoped projection
+to a currently authorized Client. Recheck account, Space, selected Hub,
+Product, generation and Plan. An operation ID alone grants nothing.
+
+The common engine projects `OperationResult` from one validated durable Status:
+`operationId`, `generation`, `phase`, `state`, required, nullable, bounded `reason` and
+`updatedAtMs` (positive UTC epoch milliseconds). Use Status phase, state, error
+and time rules. A complete result requires confirmation of every installed role.
+It carries no Plan, secrets, role records or grant. Missing, frozen, uncertain
+or reset-pending storage cannot yield a successful result. A stored observation
+is scoped to the same installation and operation. Invalidate it on removal,
+replacement or reset. Unavailable reads never invent a device state.
+
+On the authenticated Wave operating session, use the parameterless
+`binding.get` request. Its sole successful result is `WaveBinding` with
+`grant:{grantId,attemptId,keyHash}` and `onboarding:OperationResult`. The first
+two IDs encode the respective 16-byte values in lowercase hex. The last field
+is lowercase SHA-256 hex of the 65-byte uncompressed operating public point.
+Match all three against the current stored candidate, scoped to the actual
+authenticated device, Hub, Space, generation and Plan. Require the exact
+operation result independently. The Hub must never expose the grant in its
+App result. No alternate grant-only wire format is accepted.
+
+The operating proof follows the existing verified Core receipt. The device
+must finish the pending role and persist the actual engine result before
+reporting completion. Lost replies permit another read through an authenticated
+operating connection. A read cannot repair an absent receipt, create a grant
+or replay Start. Once proof succeeds, a user connection need not be reopened
+to report completion. Business inventory/Integration readiness is independent.
+See the [cross-language vectors](../fixtures/operation-results.json).
 
 ## Network preparation is part of Start
 

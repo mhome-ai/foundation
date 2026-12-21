@@ -1,8 +1,11 @@
 # General Entity reads
 
 All reads use authenticated tenant and Space. Device, Automation and Widget types
-belong to their dedicated domains. Location and concrete AppClient endpoints are
-built-in Entity types; other types are Integration-defined.
+belong to their dedicated domains. Location, AppClient and MessagingClient are
+built-in Entity types. The two client catalogs accept an exact type without a
+Provider or Connection filter. They do not enumerate Groups or Web sessions.
+Resolve every retained client ID again within the authorized Space. See
+[chat selection and delivery](messaging-route-updates.md).
 
 - `/app/entity/list`: `{entityType, includeGroups?, integrationId?, connectId?}` returns `{entities: [EntityMetadata]}` for the
   exact type, including same-type Groups by default. `includeGroups:false` reads only
@@ -14,12 +17,15 @@ built-in Entity types; other types are Integration-defined.
 - `/app/entity/state/get`: `{entityType, ids}` (one or more nonblank IDs before
   deduplication) returns ordered `{items: [{requestedId, found, reason?, resource?, problem?}]}`.
   `resource` is `{entityId, latest: [{capabilityId, state?, event?, log?}]}`.
-  These are latest persisted observations, without refreshing a Provider or deriving
-  online status. Groups read their own observations without expanding members.
+  Ordinary observations come from persisted latest state without refreshing a Provider;
+  managed Twin availability (`<domain>.<entity>.state.online`) is projected at read time from
+  `TwinAvailabilityManager` with explicit `online | offline | unknown` tri-state when the Twin
+  supports availability detection (unsupported Twins omit it). Groups read their own
+  observations without expanding members.
   Saved Locations read their Twin observations, including retained current weather
   only when its coordinates match the saved Location. Weather from an old address
-  is omitted; reads do not fetch replacement weather. Existing AppClient endpoints
-  return `latest: []`. Failed per-ID Group or observation reads use `unavailable`
+  is omitted; reads do not fetch replacement weather. Existing AppClient and
+  MessagingClient endpoints return `latest: []`. Failed per-ID Group or observation reads use `unavailable`
   with a structured problem and no resource; they never imply absence or empty state.
   Mixed reliable/failed reads are partial; all-unavailable returns error with
   error.details.items. Input, authority and mandatory shared-read failures remain

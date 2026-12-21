@@ -24,7 +24,6 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "appClientId",
           "sessionId",
           "source",
           "deviceType",
@@ -33,13 +32,16 @@
         ],
         "properties": {
           "appClientId": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^ac:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
           },
           "sessionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "source": {
-            "type": "string"
+            "type": "string",
+            "enum": ["web", "android", "ios", "macos", "windows", "linux", "pod"]
           },
           "deviceType": {
             "type": "string"
@@ -59,6 +61,30 @@
                 "type": "null"
               }
             ]
+          }
+        },
+        "if": {
+          "properties": {
+            "source": {
+              "const": "web"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "appClientId": false
+          }
+        },
+        "else": {
+          "required": [
+            "appClientId"
+          ],
+          "properties": {
+            "deviceType": {
+              "not": {
+                "enum": ["web", "pwa", "messaging"]
+              }
+            }
           }
         }
       }

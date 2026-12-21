@@ -45,8 +45,9 @@ The read request contains one exact `source`. The response echoes that exact
 source, optional `integration` (required target for a Composite, absent for a standard
 package), `schemas` (normalized relative YAML paths to UTF-8 text), and
 `scriptDigests` (function name to lowercase SHA-256), and required `i18n`
-(language tag to intro-translation YAML; an empty map is valid). English remains
-in the schema. Language tags follow the existing intro-i18n grammar; path-like,
+(language tag to display YAML). Standard and Composite packages require a nonblank
+`en` entry. Additional languages are optional. The platform `base` uses an empty map.
+Language tags follow the package language grammar. Path-like,
 empty, or malformed tags and empty content are rejected. Relative paths may include
 directories but reject empty/dot/parent segments, backslashes, colons and NULs.
 Each inventory has at most 1,000 members; the encoded material is at most

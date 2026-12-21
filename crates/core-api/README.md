@@ -5,6 +5,9 @@ provider runtimes. Public `/app/*` contracts belong to
 `mhome-app-facade-api`; this crate owns internal MWS, authentication, LLM,
 Messaging normalization, Node runtime, and Storage contracts.
 
+The [client object ID contract](contract/client-object-id-v1.md) defines the
+canonical derivation of AppClient and MessagingClient identifiers.
+
 Plugin management uses the [generic transport contract](contract/plugin-management-v1.md).
 This package distributes shared Node wire contracts, including Matter and Camera
 management schemas; each Plugin owns their execution. App consumers use the

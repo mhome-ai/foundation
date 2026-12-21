@@ -30,7 +30,9 @@ Generic App and Plugin callers are rejected by MeowCore; only Core-internal rout
 1. **Canonical TLV Digest**: `datasetDigest` is the lowercase SHA-256 over the active dataset's TLVs
    sorted strictly ascending by MeshCoP TLV type byte (duplicate TLVs, extended `0xff` lengths, and
    Pending/DelayTimer TLVs are rejected). This guarantees digest parity across Core and OpenThread
-   regardless of OpenThread's internal TLV storage ordering.
+   regardless of OpenThread's internal TLV storage ordering. Imported PSKc, if present, must be
+   exactly 16 bytes. An included Channel Mask must have one page-0 entry enabling the selected
+   channel. Datasets missing PSKc or the mask remain incomplete for Border Router operation.
 2. **Serialized Authority & Conflict Safety**: Core serializes Space dataset formation, import,
    replacement, and deletion under a monotonic `(ownershipEpoch, revision)` fence. In `joinOrForm`
    mode, Core and BR never silently overwrite an existing router holding a conflicting dataset;
@@ -48,4 +50,5 @@ Generic App and Plugin callers are rejected by MeowCore; only Core-internal rout
 6. **Standardized Error Codes**: `THREAD_ROUTER_NOT_CONFIGURED`, `THREAD_ROUTER_OFFLINE`,
    `THREAD_DATASET_NOT_READY`, `THREAD_DATASET_MISMATCH`, `THREAD_CUSTODY_MISSING`,
    `THREAD_BACKBONE_NO_IPV6`, `THREAD_RCP_UNHEALTHY`, `THREAD_UNAUTHORIZED`, `INVALID_INPUT`,
-   `THREAD_TIMEOUT`.
+   `THREAD_TIMEOUT`, `THREAD_STALE_EPOCH` (older fence or conflicting reuse of a fence),
+   and `THREAD_PROTOCOL_ERROR` (invalid or inconsistent router payload).

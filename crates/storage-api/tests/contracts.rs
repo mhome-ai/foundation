@@ -25,10 +25,34 @@ fn immutable_path_requests_have_no_settings_or_implicit_recursive_deletion() {
             .unwrap()
             .recursive
     );
+    validate("deleteFolder", &json!({"folderId":"home/photos"}));
     validate(
         "deleteFolder",
-        &json!({"folderId":"home/photos","recursive":true}),
+        &json!({"folderId":"home/photos","recursive":false}),
     );
+    validate(
+        "deleteFolder",
+        &json!({"folderId":"home/photos","recursive":true,"expectedIncarnation":"selected"}),
+    );
+    validate(
+        "deleteFolder",
+        &json!({"folderId":"plugin/camera/one/photos","recursive":true}),
+    );
+    let mut schema: Value =
+        serde_json::from_str(include_str!("../schema/storage.v1.schema.json")).unwrap();
+    schema["$ref"] = json!("#/$defs/deleteFolder");
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    for invalid in [
+        json!({"folderId":"home/photos","recursive":true}),
+        json!({"folderId":"home/photos","recursive":true,"expectedIncarnation":""}),
+        json!({"folderId":"home/photos","recursive":true,"expectedIncarnation":"   "}),
+        json!({"folderId":"home/photos","recursive":true,"expectedIncarnation":1}),
+        json!({"folderId":"home/photos","recursive":false,"expectedIncarnation":"selected"}),
+        json!({"folderId":"home/photos","expectedIncarnation":"selected"}),
+        json!({"folderId":"plugin/camera/one/photos","recursive":true,"expectedIncarnation":"selected"}),
+    ] {
+        assert!(!validator.is_valid(&invalid), "{invalid}");
+    }
     for field in ["name", "maxBytes", "overflowStrategy", "expectedRevision"] {
         let mut value = json!({"folderId":"home/photos"});
         value[field] = json!("legacy");
@@ -83,7 +107,12 @@ fn management_contract_covers_system_folders_and_multiple_repositories() {
     let folder = json!({"quota":{"maxBytes":null,"usedBytes":"5","reservedBytes":"0","remainingBytes":null,"exceeded":false},"system":true,"deleting":false,"id":"artifact","usedBytes":"5","reservedBytes":"0","objectCount":"1","createdAtMs":"1","updatedAtMs":"1"});
     let typed: ObjectStorageFolder = serde_json::from_value(folder.clone()).unwrap();
     validate("folder", &serde_json::to_value(typed).unwrap());
-    validate("folderList", &json!({"folders":[folder]}));
+    let mut home = folder.clone();
+    home["id"] = json!("home/photos");
+    home["system"] = json!(false);
+    home["incarnation"] = json!("selected");
+    validate("folder", &home);
+    validate("folderList", &json!({"folders":[folder,home]}));
     let capacity = json!({"totalBytes":"1000","availableBytes":"500"});
     let overview = json!({"backends":[{"kind":"internal","repositoryId":"internal-uuid","online":true,"capacity":capacity},{"kind":"external","repositoryId":"external-uuid","online":false,"capacity":null}],"protocolVersion":PROTOCOL_VERSION,"writeState":"writable","writeAvailable":true,"filesystem":capacity,"storage":{"usedBytes":"5","reservedBytes":"0","writableBytes":"400"},"safety":{"warningAtAvailableBytes":"200","stopAtAvailableBytes":"100"},"folderCount":"1","objectCount":"1","currentSpaceFolderCount":"1","currentSpaceObjectCount":"1","currentSpaceUsedBytes":"5","currentSpaceReservedBytes":"0","otherSpacesUsedBytes":"0","activeUploadCount":"0","pendingDeletionCount":"0"});
     validate("overview", &overview);

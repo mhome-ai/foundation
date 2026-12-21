@@ -9,6 +9,8 @@ permissions:
   contents: read
 
 jobs:
+  windows-host:
+    uses: ./.github/workflows/windows-host.yml
   service-custody-linux:
     runs-on: ubuntu-latest
     steps:

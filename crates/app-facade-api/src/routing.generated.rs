@@ -44,6 +44,11 @@ pub const CLOUD_TARGETS: &[&str] = &[
 ];
 
 const SPACE_MODE_TARGETS: &[&str] = &[
+    "/app/person/create",
+    "/app/person/get",
+    "/app/person/list",
+    "/app/person/me",
+    "/app/person/rename",
     "/app/artifact/resolve",
     "/app/space/context/get",
     "/app/artifact/put",
@@ -102,5 +107,7 @@ pub const HUB_TARGETS: &[&str] = &[
     "/app/integration/preview/status",
     "/app/developer/contracts/list",
     "/app/developer/contracts/export",
-    "/app/onboard/lan/attach",
+    "/app/onboard/ble/discover",
+    "/app/onboard/attach",
+    "/app/onboard/result/get",
 ];

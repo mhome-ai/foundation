@@ -521,6 +521,35 @@
       }
     },
     {
+      "name": "twin_inventory_changed",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-twin_inventory_changed",
+        "event_type": "twin_inventory_changed",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "space",
+          "tenant_id": "tenant-1",
+          "space_id": "space-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "committed",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
+    {
       "name": "entity_attributes_changed",
       "value": {
         "schema_version": 1,

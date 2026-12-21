@@ -8,7 +8,7 @@ const root = new URL("../../crates/onboard-api/", import.meta.url);
 const schema = JSON.parse(fs.readFileSync(new URL("schema/onboard.v1.schema.json", root)));
 const cases = ["fixtures/conformance.json", "fixtures/authority.conformance.json",
   "fixtures/control.conformance.json", "fixtures/trust.conformance.json",
-  "fixtures/admission.conformance.json"]
+  "fixtures/admission.conformance.json", "fixtures/operation-results.json"]
   .flatMap(file => JSON.parse(fs.readFileSync(new URL(file, root))).cases);
 
 test("onboarding validates the canonical corpus without business Integration fields", () => {

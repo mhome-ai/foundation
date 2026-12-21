@@ -1,12 +1,12 @@
 # Dashboard card copy
 
-`/app/dashboard/card/copy` is a direct Space-write operation. `cardIds` selects Card or composition IDs; optional `toCanvasId` selects a destination, otherwise each selection stays on its original Canvas.
+`/app/dashboard/card/copy` is a direct Space-write operation. `cardIds` selects Card, combo or collection IDs. optional `toCanvasId` selects a destination, otherwise each selection stays on its original Canvas.
 
-Optional `operationId` contains 1–128 ASCII letters, digits, hyphens or underscores. Reuse the same value and input for a retry; a distinct user copy action uses a new value. The key is local to the authenticated Space and executing backend. Omitting it means a new copy command on every call. Full/Essential preserve the existing `spaceId` and ordered `copied` result identity. No legacy field aliases are accepted.
+Optional `operationId` contains 1–128 ASCII letters, digits, hyphens or underscores. Reuse the same value and input for a retry; a distinct user copy action uses a new value. The key is local to the authenticated Space and executing backend. Omitting it means a new copy command on every call. Full/Essential preserve the existing `spaceId` and ordered `copied` and `copiedCollections` results. Each copied Scene Card has `sourceCollectionId`, `collectionId` and `canvasId`. A scene-only copy returns an empty `copied` array. Replays retain the same IDs. No legacy field aliases are accepted.
 
 The backend records allocated IDs and the copy snapshot before body writes. It writes bodies in internal batches of 20 and publishes the complete Canvas write set using revision checks. A checkpoint never grants placement or permission. Source Widgets must all be readable, present and available before any clone write.
 
-A completed operation returns its original result without recreating later moved/deleted Cards. Key reuse with a different input is rejected. A pending operation may resume with its allocated IDs while source definitions remain unchanged. New commands first retire abandoned attempts without deleting authoritative placements.
+A completed operation returns its original result without recreating later moved/deleted Cards. Key reuse with a different input is rejected. A pending operation may resume with its allocated IDs while each source Canvas still contains the selected group structure or scene rule, including title, scope and exclusions. A changed or deleted source invalidates a prepared copy. New commands first retire abandoned attempts without deleting authoritative placements.
 
 After an unknown publication result, only an authoritative membership read or unchanged target revisions can settle the outcome. Changed revisions plus missing/partial copies are indeterminate: do not automatically replay or delete published copies. Unavailable reads are never absence. Receipt persistence failure after confirmed publication does not turn a successful copy into a failed business result.
 

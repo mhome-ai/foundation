@@ -41,8 +41,10 @@ not group membership, decides access. After BlueZ refuses a request (`AccessDeni
 the user, and that a systemd user service only gains the group after the user service manager
 restarts (`sudo systemctl restart user@<uid>.service`) or a reboot.
 
-Windows desktop apps need no Bluetooth consent: Bluetooth reports `notRequired` / `platform` when
-a radio is present and `unsupported` when there is none. Permission reports contain authorization only; device/session availability and
+Native Windows desktop processes report local networking as `notRequired` / `platform`.
+This lets discovery start. It makes no claim about routing or Windows Firewall rules.
+Bluetooth reports `notRequired` / `platform` when a radio is present and `unsupported` when
+there is none. Permission reports describe authorization only. Device/session availability and
 business-operation results belong to service diagnostics. A sandbox or portal can impose
 additional restrictions. macOS-specific Reminders and Apple Events report `unsupported` on Linux.
 Other permissions and operating systems explicitly report an unimplemented adapter.

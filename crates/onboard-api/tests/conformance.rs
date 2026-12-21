@@ -1,6 +1,7 @@
 use onboard_api::admission::*;
 use onboard_api::authority::*;
 use onboard_api::control::*;
+use onboard_api::result::*;
 use onboard_api::trust::*;
 use onboard_api::*;
 use serde_json::Value;
@@ -15,6 +16,7 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
         include_str!("../fixtures/control.conformance.json"),
         include_str!("../fixtures/trust.conformance.json"),
         include_str!("../fixtures/admission.conformance.json"),
+        include_str!("../fixtures/operation-results.json"),
     ]
     .into_iter()
     .flat_map(|text| {
@@ -58,6 +60,16 @@ fn rust_and_schema_accept_the_same_canonical_corpus() {
             "status" => serde_json::from_value::<Status>(value).is_ok_and(|s| {
                 s.validate(&serde_json::from_value(case["product"].clone()).unwrap())
                     .is_ok()
+            }),
+            "operationResult" => {
+                serde_json::from_value::<OperationResult>(value).is_ok_and(|result| {
+                    let (product, plan) = product_and_plan();
+                    result.validate(&product, &plan).is_ok()
+                })
+            }
+            "waveBinding" => serde_json::from_value::<WaveBinding>(value).is_ok_and(|binding| {
+                let (product, plan) = product_and_plan();
+                binding.validate(&product, &plan, &grant()).is_ok()
             }),
             "operationGrant" => serde_json::from_value::<OperationGrant>(value).is_ok_and(|s| {
                 s.validate(
@@ -321,4 +333,62 @@ fn readback_receipt_can_refresh_nonce_and_channel_but_never_replace_the_saved_ca
         let changed: AdmissionFact = serde_json::from_value(value).unwrap();
         assert!(!changed.same_candidate(&saved), "{path}");
     }
+}
+
+fn grant() -> WaveGrantFact {
+    WaveGrantFact {
+        grant_id: "aa".repeat(16),
+        attempt_id: "bb".repeat(16),
+        key_hash: "cc".repeat(32),
+    }
+}
+
+#[test]
+fn only_the_current_operation_can_report_whole_product_completion() {
+    let (product, plan) = product_and_plan();
+    let corpus: Value = serde_json::from_str(include_str!("../fixtures/conformance.json")).unwrap();
+    let mut status: Status = serde_json::from_value(
+        corpus["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["name"] == "status-complete")
+            .unwrap()["value"]
+            .clone(),
+    )
+    .unwrap();
+    let result = status.operation_result(&product).unwrap();
+    let mut binding = WaveBinding {
+        grant: grant(),
+        onboarding: result.clone(),
+    };
+    binding.validate(&product, &plan, &grant()).unwrap();
+    let json = serde_json::to_value(&result).unwrap();
+    assert!(json.get("plan").is_none() && json.get("components").is_none());
+    status.components[0].state = ComponentState::Pending;
+    assert!(status.operation_result(&product).is_err());
+    for field in [
+        "operationId",
+        "generation",
+        "grantId",
+        "attemptId",
+        "keyHash",
+    ] {
+        let mut value = serde_json::to_value(&binding).unwrap();
+        let owner = if matches!(field, "operationId" | "generation") {
+            "onboarding"
+        } else {
+            "grant"
+        };
+        value[owner][field] = "dd".repeat(if field == "keyHash" { 32 } else { 16 }).into();
+        let changed: WaveBinding = serde_json::from_value(value).unwrap();
+        assert!(
+            changed.validate(&product, &plan, &grant()).is_err(),
+            "{field}"
+        );
+    }
+    binding.onboarding.phase = Phase::Wave;
+    binding.onboarding.state = State::Running;
+    binding.validate(&product, &plan, &grant()).unwrap();
+    assert_ne!(binding.onboarding.state, State::Complete);
 }

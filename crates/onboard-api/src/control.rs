@@ -26,16 +26,7 @@ impl PublicDescription {
     /// Possession and authenticity still belong to the crypto/carrier consumer.
     pub fn root_point(&self) -> Result<[u8; 65], &'static str> {
         self.product.validate()?;
-        if !hex(&self.root_public_point, 130) || !self.root_public_point.starts_with("04") {
-            return Err("invalid public root encoding");
-        }
-        let mut point = [0u8; 65];
-        for (i, byte) in point.iter_mut().enumerate() {
-            *byte = u8::from_str_radix(&self.root_public_point[i * 2..i * 2 + 2], 16)
-                .map_err(|_| "invalid public root encoding")?;
-        }
-        let verifying = crypto::VerifyingKey::from_sec1_bytes(&point)
-            .map_err(|_| "invalid public root point")?;
+        let (verifying, point) = public_point(&self.root_public_point)?;
         if self.product.identity.key_id != crypto::key_id(&verifying) {
             return Err("public root key ID mismatch");
         }
@@ -139,4 +130,67 @@ impl HubControlProof {
         }
         Ok(())
     }
+}
+
+/// One initial network submission on a protected setup session. Never include
+/// this body in diagnostics or the operation journal. The carrier clears its
+/// own serialized buffers. The firmware owns supported network security.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WifiInput {
+    pub operation_id: String,
+    pub hub_public_point: String,
+    pub host_public_point: String,
+    pub ssid: String,
+    pub password: String,
+}
+
+impl Drop for WifiInput {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.ssid.zeroize();
+        self.password.zeroize();
+    }
+}
+
+impl WifiInput {
+    /// Verify structural context. Only the live, Start-authorized setup
+    /// session may dispatch to an eligible product network owner.
+    pub fn validate(&self, product: &Product, plan: &Plan) -> Result<(), &'static str> {
+        plan.validate(product)?;
+        let Hub::Join { key_id, .. } = &plan.hub else {
+            return Err("initial network requires an existing Hub");
+        };
+        if product.network.owner != crate::NetworkOwner::Product
+            || !product.network.ble
+            || !product.network.lan
+            || plan.operation_id != self.operation_id
+            || !(1..=32).contains(&self.ssid.len())
+            || self.password.len() > 63
+            || self.ssid.contains('\0')
+            || self.password.contains('\0')
+        {
+            return Err("invalid initial network input");
+        }
+        let (hub, _) = public_point(&self.hub_public_point)?;
+        public_point(&self.host_public_point)?;
+        if crypto::key_id(&hub) != *key_id {
+            return Err("unexpected Hub key");
+        }
+        Ok(())
+    }
+}
+
+fn public_point(encoded: &str) -> Result<(crypto::VerifyingKey, [u8; 65]), &'static str> {
+    if !hex(encoded, 130) || !encoded.starts_with("04") {
+        return Err("invalid public encoding");
+    }
+    let mut point = [0u8; 65];
+    for (i, byte) in point.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&encoded[i * 2..i * 2 + 2], 16)
+            .map_err(|_| "invalid public encoding")?;
+    }
+    let verifying =
+        crypto::VerifyingKey::from_sec1_bytes(&point).map_err(|_| "invalid public point")?;
+    Ok((verifying, point))
 }

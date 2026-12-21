@@ -30,6 +30,15 @@
       "history.*.timestamp"
     ]
   },
+  "/app/notification/detail": {
+    "ms": ["items.*.resource.timestamp"]
+  },
+  "/app/dialog/detail": {
+    "ms": ["items.*.resource.createdAt", "items.*.resource.expiresAt", "items.*.resource.statusUpdatedAt"]
+  },
+  "/app/dialog/reply": {
+    "ms": ["dialog.createdAt", "dialog.expiresAt", "dialog.statusUpdatedAt"]
+  },
   "/app/notification/list": {
     "ms": [
       "notifications.*.timestamp"
@@ -77,8 +86,9 @@
   },
   "/app/device/state/get": {
     "sec": [
-      "items.*.resource.onlineUpdatedAtSec",
       "items.*.resource.latest.*.state.timestamp",
+      "items.*.resource.latest.*.state.state.observedAt",
+      "items.*.resource.latest.*.state.state.changedAt",
       "items.*.resource.latest.*.event.timestamp",
       "items.*.resource.latest.*.log.timestamp"
     ]
@@ -135,6 +145,8 @@
   "/app/entity/state/get": {
     "sec": [
       "items.*.resource.latest.*.state.timestamp",
+      "items.*.resource.latest.*.state.state.observedAt",
+      "items.*.resource.latest.*.state.state.changedAt",
       "items.*.resource.latest.*.event.timestamp",
       "items.*.resource.latest.*.log.timestamp"
     ]
@@ -165,6 +177,8 @@
   },
   "/app/presentation/device/online/list": {
     "sec": [
+      "devices.*.observedAtSec",
+      "devices.*.changedAtSec",
       "devices.*.updatedAtSec"
     ]
   },
@@ -418,18 +432,6 @@
       "permissions.*.observation.observedAtMs"
     ]
   },
-  "/app/person/list": {
-    "ms": [
-      "items.*.createdAtMs",
-      "items.*.updatedAtMs"
-    ]
-  },
-  "/app/person/get": {
-    "ms": [
-      "createdAtMs",
-      "updatedAtMs"
-    ]
-  },
   "/app/object-storage/folders/list": {
     "decimalMs": [
       "folders.*.createdAtMs",
@@ -551,17 +553,27 @@
       "expiresAt"
     ]
   },
-  "/local/onboard/lan/start": {
+  "/app/onboard/result/get": {
+    "ms": [
+      "updatedAtMs"
+    ]
+  },
+  "/local/onboard/input": {
     "ms": [
       "status.updatedAtMs"
     ]
   },
-  "/local/onboard/lan/retry": {
+  "/local/onboard/start": {
     "ms": [
       "status.updatedAtMs"
     ]
   },
-  "/local/onboard/lan/observe": {
+  "/local/onboard/retry": {
+    "ms": [
+      "status.updatedAtMs"
+    ]
+  },
+  "/local/onboard/observe": {
     "ms": [
       "status.updatedAtMs"
     ]

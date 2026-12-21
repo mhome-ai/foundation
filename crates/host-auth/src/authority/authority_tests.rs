@@ -984,3 +984,72 @@ async fn dependent_host_reads_client_binding_and_reset_intent_immediately_invali
     assert!(f.host.status().is_err());
     assert!(f.host.authenticate(&token, Permission::Read).await.is_err());
 }
+
+#[tokio::test]
+async fn node_proof_is_limited_to_the_local_release_and_host_policy() {
+    use core_api::node::connection::{Challenge, Hello, Role, Signer, Version};
+    use p256::ecdsa::{signature::Verifier, Signature};
+    let f = Fixture::admin().await;
+    let digest = "a".repeat(64);
+    let mut c = Challenge {
+        hello: Hello {
+            protocol_version: Version,
+            role: Role::Node,
+            env: RuntimeEnv::Prod,
+            hub_id: "hub".into(),
+            tenant_id: "tenant".into(),
+            space_id: "space".into(),
+            node_type: "mac".into(),
+            node_id: "node".into(),
+            host_id: "host".into(),
+            fingerprint: "b".repeat(64),
+            manifest_sha256: digest.clone(),
+            core_protocol_version: Some(4),
+            client_nonce: random_id(),
+        },
+        server_nonce: random_id(),
+        hub_key_id: random_id(),
+    };
+    let signature = f
+        .host
+        .node_connection_proof("mac", &digest, c.clone())
+        .await
+        .unwrap();
+    let sig = Signature::from_slice(&URL_SAFE_NO_PAD.decode(signature).unwrap()).unwrap();
+    let public = verifying_key(&f.host.public_key()).unwrap();
+    public
+        .verify(&c.signing_payload(Signer::Host).unwrap(), &sig)
+        .unwrap();
+    assert!(public
+        .verify(&c.signing_payload(Signer::Plugin).unwrap(), &sig)
+        .is_err());
+    assert!(f
+        .host
+        .node_connection_proof("camera", &digest, c.clone())
+        .await
+        .is_err());
+    assert!(f
+        .host
+        .node_connection_proof("mac", &"c".repeat(64), c.clone())
+        .await
+        .is_err());
+    let unclaimed = Fixture::new(HostMode::SpaceSelf).await;
+    assert!(unclaimed
+        .host
+        .node_connection_proof("mac", &digest, c.clone())
+        .await
+        .is_err());
+    c.hello.env = RuntimeEnv::Dev;
+    assert!(f
+        .host
+        .node_connection_proof("mac", &digest, c.clone())
+        .await
+        .is_err());
+    c.hello.env = RuntimeEnv::Prod;
+    c.hello.host_id = "other".into();
+    assert!(f
+        .host
+        .node_connection_proof("mac", &digest, c)
+        .await
+        .is_err());
+}

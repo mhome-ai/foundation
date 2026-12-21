@@ -58,7 +58,7 @@ fn embedded_execution_definitions_do_not_drift() {
     ))
     .unwrap();
     let envelope: Value =
-        serde_json::from_str(include_str!("../schema/execution/envelope.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
     for (name, value) in schema["$defs"].as_object().unwrap() {
         if !name.starts_with("inbox_") {
             assert_eq!(value, &envelope["$defs"][name], "{name}");
@@ -83,6 +83,28 @@ fn shared_dependency_names_match_storage_and_wire_spelling() {
     for section in InboxDependency::BASELINE {
         assert_eq!(serde_json::to_value(&section).unwrap(), section.key());
     }
+}
+
+#[test]
+fn freshness_check_requires_a_matching_previous_snapshot_and_session() {
+    let mut request = fixture("check-freshness");
+    request.validate_for_session("agent-session-1").unwrap();
+    assert!(request.validate_for_session("other-session").is_err());
+    fixture("refreshed")
+        .validate_response_to(&request, "agent-session-1")
+        .unwrap();
+    let InboxPayload::Refresh {
+        previous: Some(previous),
+        refresh_all,
+        dependencies,
+        ..
+    } = &mut request.payload
+    else {
+        panic!("expected a warm refresh");
+    };
+    assert!(!*refresh_all && dependencies.is_empty());
+    previous.authority.space.space_id = "other-space".into();
+    assert!(request.validate().is_err());
 }
 
 #[test]

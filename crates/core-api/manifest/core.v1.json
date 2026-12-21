@@ -1,7 +1,22 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.89.0",
+  "contractVersion": "1.103.1",
   "protocols": {
+    "spacePreferenceReport": {
+      "target": "/space/preference/reportUpdate",
+      "contract": "contract/space-preference-report-v1.md",
+      "fixtures": "fixtures/space-preference-report.conformance.json"
+    },
+    "clientObjectId": {
+      "contract": "contract/client-object-id-v1.md",
+      "fixtures": "fixtures/client-object-id.conformance.json"
+    },
+    "onboardTransport": {
+      "contract": "contract/onboard-transport-v1.md",
+      "openTarget": "/onboard/ble/open",
+      "exchangeTarget": "/onboard/ble/exchange",
+      "closeTarget": "/onboard/ble/close"
+    },
     "pluginRouting": {
       "contract": "contract/plugin-routing-v1.md",
       "instanceListTarget": "/plugin/instance/list",
@@ -67,6 +82,8 @@
       "agentReplyTarget": "/audiobridge/agent/reply"
     },
     "messaging": {
+      "clientContract": "contract/messaging-client-v1.md",
+      "clientFixtures": "fixtures/messaging-client.conformance.json",
       "normalizedInboundSchema": "schema/normalized-inbound.v4.schema.json",
       "commandsSchema": "schema/messaging-commands.v1.schema.json",
       "gatewayBehaviorFixtures": "fixtures/messaging-gateway-behavior.conformance.json"
@@ -77,7 +94,18 @@
       "contract": "contract/storage-v1.md"
     },
     "hostDelivery": {
-      "externalProtocolVersion": 26,
+      "externalProtocolVersion": 31,
+      "messagingClientDiscovery": {
+        "kind": "messagingClientsRequested",
+        "expectsResponse": true,
+        "contract": "contract/messaging-client-v1.md"
+      },
+      "messagingMembershipRemoval": {
+        "kind": "messagingRelationshipsRequested",
+        "expectsResponse": false,
+        "fixture": "fixtures/messaging-membership-removal.json",
+        "contract": "contract/messaging-client-v1.md"
+      },
       "requestKind": "deliveryRequested",
       "connectionControlKind": "connectionControlRequested",
       "acceptanceBoundaries": [
@@ -121,6 +149,13 @@
       "renewTarget": "/plugin/capability/renew",
       "unsubscribeTarget": "/plugin/capability/unsubscribe",
       "reportTarget": "/plugin/capability/report"
+    },
+    "nodeConnection": {
+      "version": 2,
+      "helloTarget": "/node/v2/hello",
+      "authTarget": "/node/v2/auth",
+      "contract": "contract/node-connection-v2.md",
+      "fixtures": "fixtures/node-connection-v2.json"
     },
     "nodeBle": {
       "contract": "contract/node-ble-v1.md",

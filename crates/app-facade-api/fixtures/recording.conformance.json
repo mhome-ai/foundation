@@ -1,5 +1,35 @@
 [
   {
+    "target": "/app/dashboard/canvas/collection/command",
+    "input": {
+      "canvasId": "c",
+      "itemId": "group",
+      "action": "setPower",
+      "power": true,
+      "internal": "secret"
+    },
+    "outcome": {
+      "status": "partial",
+      "data": {
+        "outcome": "partial",
+        "members": [
+          {
+            "reason": "private"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "event": "dashboard.collection.command",
+      "canvasId": "c",
+      "itemId": "group",
+      "action": "setPower",
+      "power": true,
+      "outcome": "partial",
+      "status": "partial"
+    }
+  },
+  {
     "target": "/app/widget/data/update",
     "input": {
       "widgetId": "lamp-d",
@@ -1327,7 +1357,7 @@
       "capabilityId": "basic.device.command.setCameraSetting",
       "request": {
         "device": "camera",
-        "monitoringMode": "record only",
+        "monitoringMode": "recordOnly",
         "internal": "private-request",
         "analysisDetail": "high",
         "watchStream": "internal-low",
@@ -1345,7 +1375,7 @@
       "capabilityId": "basic.device.command.setCameraSetting",
       "parameters": {
         "device": "camera",
-        "monitoringMode": "record only"
+        "monitoringMode": "recordOnly"
       },
       "status": "success"
     }

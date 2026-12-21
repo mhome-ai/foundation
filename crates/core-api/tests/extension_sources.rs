@@ -75,10 +75,25 @@ fn material_inventory_is_bounded_and_retains_relative_schema_paths() {
         },
         integration: None,
         schemas: BTreeMap::from([("capabilities/read.yml".into(), "capability: {}".into())]),
-        i18n: BTreeMap::new(),
+        i18n: BTreeMap::from([("en".into(), "integration:\n  name: Garden\n".into())]),
         script_digests: BTreeMap::from([("read".into(), "b".repeat(64))]),
     };
     material.validate().unwrap();
+    let mut base = material.clone();
+    base.source.integration_id = "base".into();
+    base.source.version = Some(1);
+    base.source.snapshot = None;
+    assert!(base.validate().is_err());
+    base.i18n.clear();
+    base.validate().unwrap();
+    for language in ["en-US", "zh", "../en"] {
+        let mut missing = material.clone();
+        missing.i18n = BTreeMap::from([(language.into(), "test".into())]);
+        assert!(missing.validate().is_err());
+    }
+    let mut blank = material.clone();
+    blank.i18n.insert("en".into(), "  ".into());
+    assert!(blank.validate().is_err());
     for invalid in [
         "../read.yml",
         "/read.yml",

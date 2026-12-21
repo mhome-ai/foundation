@@ -65,30 +65,6 @@ pub struct OperationalContext {
     pub space_integrations: String,
 }
 
-/// Delta returned for sections whose generation differs from the caller's cached vector.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OperationalContextDelta {
-    /// Refreshed with the user_space generation, from the same scope snapshot.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub home_timezone: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub display_units: Option<std::collections::BTreeMap<String, String>>,
-    pub generation: ContextGeneration,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user_space: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub identity: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memory: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub integration_guide: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub installed_integrations: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub space_integrations: Option<String>,
-}
-
 /// Loads typed facts used by the canonical Agent prompt.
 /// The default context preserves chat callers; deployments can separately load
 /// authorized Space facts for a non-conversation execution context.

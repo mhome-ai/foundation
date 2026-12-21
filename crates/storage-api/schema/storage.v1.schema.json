@@ -71,6 +71,10 @@
         },
         "quota": {
           "$ref": "#/$defs/folderQuota"
+        },
+        "incarnation": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -84,7 +88,21 @@
         "deleting",
         "quota"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "id": {
+            "pattern": "^home/"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "incarnation"
+          ]
+        }
+      }
     },
     "object": {
       "type": "object",
@@ -460,11 +478,40 @@
         "recursive": {
           "type": "boolean",
           "default": false
+        },
+        "expectedIncarnation": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
       "required": [
         "folderId"
-      ]
+      ],
+      "if": {
+        "properties": {
+          "folderId": {
+            "pattern": "^home/"
+          },
+          "recursive": {
+            "const": true
+          }
+        },
+        "required": [
+          "recursive"
+        ]
+      },
+      "then": {
+        "required": [
+          "expectedIncarnation"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "expectedIncarnation"
+          ]
+        }
+      }
     },
     "deleteFolderResponse": {
       "type": "object",

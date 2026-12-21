@@ -5,11 +5,29 @@ authenticated interactive Client. Pod is a device form, not a principal kind.
 Personal Pods use `ClientPrincipal::User`; Space Pods use
 `ClientPrincipal::Space` and never inherit the initializing user's identity.
 
-The stable application identifier is `appClientId` (the existing `a:` namespace).
-The connection identifier remains a separate, ephemeral routing value.
-`credentialId` identifies an enrollment, formerly called `podId` in Pod-specific
-code. Re-enrollment may keep the installation identifier while replacing the
-credential and key. Neither identifier proves possession of a credential.
+A native application session carries a canonical `appClientId` from the
+[client ID contract](client-object-id-v1.md). A Web session carries a User
+principal without `appClientId` or `credentialId`. Its connection identifier
+is ephemeral and cannot be used as an endpoint or notification target.
+A trusted Messaging reply likewise carries the verified actor and its own
+Messaging surface without claiming an AppClient. Absence of an endpoint does
+not identify the transport. Local Hub login and enrolled devices require a
+concrete AppClient ID.
+
+For a direct User connection, `credentialId` is the verified local JWT's
+`jti`, including when login exchanges a cloud token. Registration, business
+request admission and local token retrieval require this same live credential
+for the tenant, Space, Hub, purpose, user and AppClient. A replacement credential
+invalidates sessions using the previous one without renaming the AppClient.
+Rejoining with the same role cannot restore those sessions. External Core
+protocol 30 also carries the original authenticated session for token
+retrieval, app replies, focus and heartbeat renewal. Failed presence renewal
+closes the transport. Cleanup must work even after revocation.
+This rule does not apply to cloud relay or headless requests.
+
+For a Space Client, `credentialId` identifies an enrollment. Renewing a credential for the same
+Space and device key preserves the endpoint. A factory reset replaces the
+key. Neither identifier proves possession of a credential.
 
 A Space Client is bound to one `(tenantId, spaceId)` and has a required enrollment
 identifier. Its principal is not a Space owner, Core service, or user. User

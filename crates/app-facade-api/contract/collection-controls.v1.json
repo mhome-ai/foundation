@@ -1,0 +1,65 @@
+{
+  "commandAdmission": "visibleCapabilities",
+  "discoveryAdmission": "capabilities",
+  "selection": ["actionable", "preferredPattern", "catalogOrder"],
+  "redundantReason": "redundant_binding",
+  "actions": {
+    "setPower": {
+      "actionable": {
+        "basic.device.light": { "command": "command.lightOnOff", "unsupportedReason": "command_unsupported" },
+        "basic.device.powerOnOff": { "command": "command.powerOnOff", "unsupportedReason": "command_unsupported" }
+      },
+      "skipped": {}
+    },
+    "setBrightness": {
+      "actionable": {
+        "basic.device.light": { "command": "command.setLightBrightness", "unsupportedReason": "command_unsupported" }
+      },
+      "skipped": { "basic.device.powerOnOff": "command_unsupported" }
+    },
+    "setCoverCommand": {
+      "actionable": {
+        "basic.device.cover": { "command": "command.coverControl", "discovery": "data.coverAttributes", "unsupportedReason": "command_unsupported" }
+      },
+      "skipped": {}
+    },
+    "setCoverPosition": {
+      "actionable": {
+        "basic.device.cover": { "command": "command.coverControl", "discovery": "data.coverAttributes", "unsupportedReason": "command_unsupported" }
+      },
+      "skipped": {}
+    },
+    "turnOffClimate": {
+      "preferredPattern": "basic.device.thermostat",
+      "actionable": {
+        "basic.device.thermostat": { "command": "command.setThermostatMode", "discovery": "data.thermostatAttributes", "unsupportedReason": "command_unsupported" },
+        "basic.device.fan": { "command": "command.setFan", "discovery": "data.fanAttributes", "unsupportedReason": "command_unsupported" }
+      },
+      "skipped": {}
+    },
+    "setClimateTemperature": {
+      "actionable": {
+        "basic.device.thermostat": { "command": "command.setThermostatTemperature", "discovery": "data.thermostatAttributes", "unsupportedReason": "thermostat_temperature_unsupported" }
+      },
+      "skipped": { "basic.device.fan": "fan_has_no_temperature_setpoint" }
+    },
+    "lockAll": {
+      "actionable": {
+        "basic.device.lockUnlock": { "command": "command.doorLock", "discovery": "data.doorLockAttributes", "unsupportedReason": "lock_command_unsupported" }
+      },
+      "skipped": { "basic.device.contactSensor": "contact_sensor_not_lockable" }
+    },
+    "pauseMedia": {
+      "actionable": {
+        "basic.device.media": { "command": "command.controlMediaPlayback", "discovery": "data.mediaAttributes", "unsupportedReason": "media_playback_unsupported" }
+      },
+      "skipped": {}
+    },
+    "setAudioMute": {
+      "actionable": {
+        "basic.device.media": { "command": "command.setAudioMute", "unsupportedReason": "audio_mute_unsupported" }
+      },
+      "skipped": {}
+    }
+  }
+}

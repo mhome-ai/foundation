@@ -3,6 +3,45 @@
   "$id": "https://schemas.mhome.ai/onboard/v1",
   "title": "MeowLink product onboarding v1",
   "$defs": {
+    "wifiInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "hubPublicPoint",
+        "hostPublicPoint",
+        "ssid",
+        "password"
+      ],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}(?![\\s\\S])"
+        },
+        "hubPublicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        },
+        "hostPublicPoint": {
+          "type": "string",
+          "pattern": "^04[0-9a-f]{128}(?![\\s\\S])"
+        },
+        "ssid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[^\\u0000]*(?![\\s\\S])",
+          "description": "Also enforce the byte limit on decoded UTF-8."
+        },
+        "password": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 63,
+          "pattern": "^[^\\u0000]*(?![\\s\\S])",
+          "description": "Also enforce the byte limit on decoded UTF-8."
+        }
+      }
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,
@@ -538,30 +577,104 @@
           }
         },
         {
+          "$ref": "#/$defs/blockedReason"
+        }
+      ]
+    },
+    "operationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "generation",
+        "phase",
+        "state",
+        "reason",
+        "updatedAtMs"
+      ],
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/plan/properties/operationId"
+        },
+        "generation": {
+          "$ref": "#/$defs/plan/properties/generation"
+        },
+        "phase": {
+          "$ref": "#/$defs/status/properties/phase"
+        },
+        "state": {
+          "$ref": "#/$defs/status/properties/state"
+        },
+        "updatedAtMs": {
+          "$ref": "#/$defs/status/properties/updatedAtMs"
+        },
+        "reason": {
+          "$ref": "#/$defs/status/properties/reason"
+        }
+      },
+      "allOf": [
+        {
           "if": {
             "properties": {
               "state": {
-                "enum": [
-                  "needsInput",
-                  "needsAuthorization",
-                  "recoveryRequired"
-                ]
+                "const": "complete"
               }
             }
           },
           "then": {
             "properties": {
-              "reason": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_.:-]{1,64}(?![\\s\\S])"
+              "phase": {
+                "const": "complete"
               }
-            },
-            "required": [
-              "reason"
-            ]
+            }
+          },
+          "else": {
+            "properties": {
+              "phase": {
+                "not": {
+                  "const": "complete"
+                }
+              }
+            }
           }
+        },
+        {
+          "$ref": "#/$defs/blockedReason"
         }
       ]
+    },
+    "waveBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grant",
+        "onboarding"
+      ],
+      "properties": {
+        "grant": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "grantId",
+            "attemptId",
+            "keyHash"
+          ],
+          "properties": {
+            "grantId": {
+              "$ref": "#/$defs/plan/properties/operationId"
+            },
+            "attemptId": {
+              "$ref": "#/$defs/plan/properties/operationId"
+            },
+            "keyHash": {
+              "$ref": "#/$defs/plan/properties/descriptorDigest"
+            }
+          }
+        },
+        "onboarding": {
+          "$ref": "#/$defs/operationResult"
+        }
+      }
     },
     "operationGrant": {
       "type": "object",
@@ -1149,6 +1262,30 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
         }
+      }
+    },
+    "blockedReason": {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "needsInput",
+              "needsAuthorization",
+              "recoveryRequired"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}(?![\\s\\S])"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       }
     }
   }

@@ -161,6 +161,26 @@ test("facade approval fields follow the selected control mode", () => {
   );
 });
 
+test("personal route updates only select a Space under strict AJV", () => {
+  const config = PROTOCOL_PACKAGES.appFacade;
+  const crate = path.join(root, config.crateDir);
+  const validate = compiler().compile(readJson(path.join(crate, config.schemas.frame)));
+  const frame = readJson(path.join(crate, "fixtures/route-update.request.json"));
+  const { spaceId, ...route } = frame.body;
+  const projections = { notificationEnabled: false };
+  const accepts = (fields) => validate({ ...frame, body: { ...route, ...fields } });
+  assert.equal(accepts({ spaceId }), true, JSON.stringify(validate.errors));
+  assert.equal(accepts({ projections }), false);
+  assert.equal(accepts({ spaceId, audience: "shared" }), false);
+  assert.equal(accepts({ spaceId, notificationEnabled: false }), false);
+  assert.equal(accepts({ spaceId: "" }), false);
+  assert.equal(accepts({ spaceId: "office" }), true);
+  assert.equal(accepts({ spaceId: "office", projections }), false);
+  assert.equal(accepts({}), false);
+  assert.equal(accepts({ spaceId: null }), false);
+  assert.equal(accepts({ projections: null }), false);
+});
+
 test("Pod completion retains its client mode rules under strict AJV", () => {
   const config = PROTOCOL_PACKAGES.appFacade;
   const crate = path.join(root, config.crateDir);
@@ -336,4 +356,49 @@ test("App Facade Thread v1 conformance fixture passes strict AJV and rejects sec
   const blankRouterFilter = structuredClone(fixture);
   blankRouterFilter.diagnosticsInput.routerNodeId = "   ";
   assert.equal(validate(blankRouterFilter), false, "blank routerNodeId must be rejected");
+});
+
+
+test("Host provisioning ownership fields stay paired under strict AJV", () => {
+  const config = PROTOCOL_PACKAGES.appFacade;
+  const crate = path.join(root, config.crateDir);
+  const ajv = compiler();
+  for (const name of ["podDiscovery", "podCommission"]) {
+    ajv.addSchema(readJson(path.join(crate, config.schemas[name])));
+  }
+  const validate = ajv.compile(readJson(path.join(crate, config.schemas.hostProvision)));
+  const fixture = readJson(path.join(crate, "fixtures/host-provision.completed.json"));
+  for (const outcome of ["onboarded", "wifiUpdated"]) {
+    for (const [ownership, expected] of [
+      [{}, true],
+      [{ spaceId: "space-1" }, false],
+      [{ hubId: "hub-1" }, false],
+      [{ spaceId: "space-1", hubId: "hub-1" }, outcome === "onboarded"],
+    ]) {
+      const snapshot = structuredClone(fixture);
+      snapshot.result = { ...snapshot.result, outcome, ...ownership };
+      assert.equal(validate(snapshot), expected,
+        `${outcome} ${JSON.stringify(ownership)}: ${JSON.stringify(validate.errors)}`);
+    }
+  }
+});
+
+test("integration display dictionaries preserve exact codes and reject invalid choices", () => {
+  const load = name => readJson(path.join(root, "crates/app-facade-api/schema", name + ".v1.schema.json"));
+  const schema = load("integration-presentation");
+  const validate = compiler().addSchema(load("capability-descriptor")).addSchema(schema)
+    .getSchema(schema.$id + "#/$defs/output");
+  const data = { integrationId: "basic.device", integrationNames: {}, integrationIconUrls: {},
+    fieldLabels: {}, typeNames: {}, twinNames: {}, typeKinds: {}, groupSupported: {}, capabilities: [] };
+  assert.ok(validate(data));
+  data.optionLabelRefs = { "state.device.response.mode": "provider.device#mode" };
+  data.valueOptions = { "provider.device#mode": [{ value: "ecoPlus", title: "Eco +" }] };
+  assert.ok(validate(data));
+  assert.equal(validate({ ...data, optionLabelRefs: {} }), false);
+  assert.equal(validate({ ...data, valueOptions: {} }), false);
+  assert.equal(validate({ ...data, optionLabelRefs: { "state.device.response.mode": "" } }), false);
+  for (const choices of [[], [{ value: 1, title: "A" }], [{ value: "a" }],
+    [{ value: "ecoPlus", title: "Eco +", supported: true }]]) {
+    assert.equal(validate({ ...data, valueOptions: { ref: choices } }), false);
+  }
 });

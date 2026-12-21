@@ -3,7 +3,6 @@ use mhome_crypto::custody::{P256Signer, ProtectionLevel};
 use p256::ecdsa::signature::Verifier;
 use rustls::sign::Signer;
 use std::{
-    os::unix::fs::PermissionsExt,
     sync::{
         atomic::{AtomicUsize, Ordering},
         Arc, Condvar, Mutex,
@@ -12,8 +11,25 @@ use std::{
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+
+#[cfg(unix)]
+async fn connect(path: &std::path::Path) -> tokio::net::UnixStream {
+    tokio::net::UnixStream::connect(path).await.unwrap()
+}
+
+#[cfg(windows)]
+async fn connect(path: &std::path::Path) -> tokio::net::windows::named_pipe::NamedPipeClient {
+    let name = windows::pipe_name(path).unwrap();
+    tokio::net::windows::named_pipe::ClientOptions::new()
+        .open(name)
+        .unwrap()
+}
+
 fn directory() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
     std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     dir
 }
@@ -73,7 +89,7 @@ async fn wrong_key_and_malformed_frames_cannot_obtain_an_accepted_signature() {
             .is_err()
     );
     for header in [[0, 32], [VERSION, 31], [VERSION, 49], [VERSION, 255]] {
-        let mut stream = tokio::net::UnixStream::connect(&path).await.unwrap();
+        let mut stream = connect(&path).await;
         stream.write_all(&header).await.unwrap();
         let mut result = Vec::new();
         tokio::time::timeout(Duration::from_secs(1), stream.read_to_end(&mut result))
@@ -98,7 +114,7 @@ async fn silent_peer_expires_without_blocking_another_signing_request() {
         Duration::from_millis(200),
     )
     .unwrap();
-    let mut silent = tokio::net::UnixStream::connect(&path).await.unwrap();
+    let mut silent = connect(&path).await;
     let remote = client(&path, &key);
     tokio::task::spawn_blocking(move || remote.sign(&signing_message(&[8; 32]).unwrap()))
         .await
@@ -115,11 +131,53 @@ async fn silent_peer_expires_without_blocking_another_signing_request() {
     broker.shutdown().await.unwrap();
 }
 
+#[cfg(windows)]
+#[tokio::test]
+async fn windows_broker_waits_for_delayed_fragments_but_rejects_a_short_reply() {
+    let dir = directory();
+    let path = dir.path().join("s");
+    let (_lease, mut listener) = windows::Listener::bind(&path).unwrap();
+    for complete in [true, false] {
+        let endpoint = path.clone();
+        let request = tokio::task::spawn_blocking(move || {
+            windows::request(&endpoint, &[7; 32], Instant::now() + TIMEOUT)
+        });
+        let mut pipe = listener.accept().await.unwrap().unwrap();
+        let mut frame = [0; 34];
+        pipe.read_exact(&mut frame).await.unwrap();
+        assert_eq!(&frame[..2], &[VERSION, 32]);
+        assert_eq!(&frame[2..], &[7; 32]);
+
+        // Exercise an empty, still connected pipe both before and during
+        // the fixed-length reply. No second signing request is necessary.
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        pipe.write_all(&[1; 19]).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        if complete {
+            pipe.write_all(&[2; 45]).await.unwrap();
+            let reply = request.await.unwrap().unwrap();
+            assert_eq!(&reply[..19], &[1; 19]);
+            assert_eq!(&reply[19..], &[2; 45]);
+        } else {
+            drop(pipe);
+            let error = tokio::time::timeout(Duration::from_secs(2), request)
+                .await
+                .expect("a disconnected pipe must not wait until the signing deadline")
+                .unwrap()
+                .unwrap_err();
+            assert_ne!(error.to_string(), "Host signing broker timed out");
+        }
+    }
+}
+
 #[tokio::test]
 async fn stalled_broker_response_is_bounded_without_an_async_runtime_in_the_client() {
     let dir = directory();
     let path = dir.path().join("s");
+    #[cfg(unix)]
     let listener = tokio::net::UnixListener::bind(&path).unwrap();
+    #[cfg(windows)]
+    let (_lease, mut listener) = windows::Listener::bind(&path).unwrap();
     let mut remote = client(&path, &crate::signatures::new_key());
     remote.timeout = Duration::from_millis(80);
     // A plain OS thread verifies the sync signer does not require block_on or
@@ -129,7 +187,10 @@ async fn stalled_broker_response_is_bounded_without_an_async_runtime_in_the_clie
         assert!(remote.sign(&signing_message(&[8; 32]).unwrap()).is_err());
         assert!(start.elapsed() < Duration::from_secs(2));
     });
-    let (_peer, _) = listener.accept().await.unwrap();
+    let _peer = tokio::time::timeout(Duration::from_secs(2), listener.accept())
+        .await
+        .unwrap()
+        .unwrap();
     tokio::task::spawn_blocking(move || request.join().unwrap())
         .await
         .unwrap();
@@ -223,6 +284,7 @@ async fn cancelled_shutdown_retains_lease_and_worker_budget_until_os_call_return
     replacement.shutdown().await.unwrap();
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn exclusive_socket_ownership_reclaims_only_safe_stale_sockets() {
     let dir = directory();
@@ -274,7 +336,7 @@ fn expired_queued_work_never_starts_signing() {
         let broker =
             SigningBroker::bind_limits(&path, signer.clone(), 2, 1, Duration::from_millis(60))
                 .unwrap();
-        let mut peer = tokio::net::UnixStream::connect(&path).await.unwrap();
+        let mut peer = connect(&path).await;
         let mut frame = vec![VERSION, 32];
         frame.extend_from_slice(&[7; 32]);
         peer.write_all(&frame).await.unwrap();
@@ -299,6 +361,7 @@ fn expired_queued_work_never_starts_signing() {
     });
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn linked_lock_and_symlink_socket_are_rejected_without_deleting_the_target() {
     let dir = directory();
@@ -346,6 +409,7 @@ async fn cancelling_listener_supervision_keeps_the_handle_available_for_shutdown
         .unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn full_listen_backlog_never_blocks_connect_or_becomes_a_peer_identity_error() {
     use socket2::{Domain, SockAddr, Socket, Type};
@@ -379,6 +443,7 @@ fn full_listen_backlog_never_blocks_connect_or_becomes_a_peer_identity_error() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn disconnected_writes_do_not_raise_sigpipe_in_an_embedding_process() {
     let result = std::process::Command::new(std::env::current_exe().unwrap())
@@ -397,6 +462,7 @@ fn disconnected_writes_do_not_raise_sigpipe_in_an_embedding_process() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 #[ignore = "isolated subprocess changes its own SIGPIPE disposition"]
 fn default_sigpipe_child() {

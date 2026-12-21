@@ -1,0 +1,53 @@
+[
+  {
+    "challenge": {
+      "hello": {
+        "protocolVersion": 2,
+        "role": "node",
+        "env": "prod",
+        "tenantId": "tenant",
+        "spaceId": "space",
+        "hubId": "hub",
+        "nodeId": "node",
+        "nodeType": "example-extension",
+        "hostId": "host",
+        "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "clientNonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"
+      },
+      "serverNonce": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+      "hubKeyId": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"
+    },
+    "signingPayloadSha256": {
+      "plugin": "1c559da39954a74a1000ebc8b0d876ab4a797403f41f48e722fa8d5b2cbb9626",
+      "host": "be1ec97bf2ad6dec42e57b5a6fbb046be663d3bcecaa9176760f9e963fb7e855",
+      "hub": "e82e83c72835512ed649d824f3b9e6b6dc48dda970b207b9ac471458adef9f5a"
+    }
+  },
+  {
+    "challenge": {
+      "hello": {
+        "protocolVersion": 2,
+        "role": "node",
+        "env": "dev",
+        "tenantId": "tenant",
+        "spaceId": "space",
+        "hubId": "hub",
+        "nodeId": "node",
+        "nodeType": "ble-relay",
+        "hostId": "host",
+        "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "clientNonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+        "coreProtocolVersion": 3
+      },
+      "serverNonce": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+      "hubKeyId": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"
+    },
+    "signingPayloadSha256": {
+      "plugin": "e5c980f62b094fddb5752e11ed0b5d53606e1bb622285aa63cb7fc10563e9c5b",
+      "host": "46ca5ebb2c741335a21bc75c7d89435ca7fdd5d79fe56fbce20e50b26c8a8e7f",
+      "hub": "b12502cd541d78134838c2e129483f751689dcea3ab66a6bb6a17ba99988c7eb"
+    }
+  }
+]

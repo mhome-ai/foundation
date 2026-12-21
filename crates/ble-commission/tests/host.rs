@@ -191,8 +191,19 @@ async fn space_host_requires_explicit_space_and_prepares_its_exact_hub_before_wi
 
 #[tokio::test(start_paused = true)]
 async fn space_host_bootstrap_requires_the_explicit_first_hub_intent() {
-    for first_hub in [false, true] {
+    for (first_hub, creating) in [(false, false), (true, false), (true, true)] {
         let harness = Harness::with_discovery("ble").await;
+        if creating {
+            harness
+                .cloud
+                .account
+                .lock()
+                .unwrap()
+                .as_mut()
+                .unwrap()
+                .spaces
+                .clear();
+        }
         harness.cloud.bootstrap.store(true, Ordering::SeqCst);
         let mut script = Script::host();
         script.host_mode = core_api::host::access::HostMode::SpaceSelf;
@@ -238,6 +249,7 @@ async fn existing_own_hub_changes_only_wifi_without_looking_up_a_remote_hub() {
     valid(&done);
     assert!(done.get("claimToken").is_none());
     assert_eq!(done["result"]["outcome"], "wifiUpdated");
+    assert_eq!(done["result"]["env"], "prod");
     assert!(done["result"].get("hubId").is_none());
     assert!(harness.cloud.calls.lock().unwrap().is_empty());
     assert_eq!(
@@ -258,6 +270,7 @@ async fn claimed_admin_wifi_update_keeps_its_outcome_in_status_without_claiming_
     let done = complete(&harness).await;
     valid(&done);
     assert_eq!(done["result"]["outcome"], "wifiUpdated");
+    assert_eq!(done["result"]["env"], "prod");
     assert!(done["result"].get("hubId").is_none());
     assert!(!harness.journal().iter().any(|step| step == "host:claim"));
     let reopened = harness.ok("/local/host/provision/status", json!({})).await;
@@ -600,7 +613,7 @@ async fn authorization_requires_explicit_confirmation_and_never_exposes_the_toke
     let done = complete(&harness).await;
     assert_eq!(
         done["result"],
-        json!({"hostId":"host-1","outcome":"onboarded","wifiConfigured":true,"commissioned":true})
+        json!({"hostId":"host-1","env":"prod","outcome":"onboarded","wifiConfigured":true,"commissioned":true})
     );
     assert!(harness.position("device:disconnected") < harness.position("host:claim"));
     for event in harness.events(PROVISION_CHANGED_EVENT) {
@@ -726,6 +739,7 @@ async fn first_hub_failure_preserves_the_paired_claim_for_explicit_recovery() {
     harness.cloud.fail_hub_setup.store(false, Ordering::SeqCst);
     let done = complete(&harness).await;
     assert_eq!(done["result"]["hubId"], "hub");
+    assert_eq!(done["result"]["spaceId"], "scope-a");
     assert!(harness.position("host:claimed") < harness.position("product:hub-ready"));
     assert_eq!(
         harness
@@ -764,6 +778,7 @@ async fn claimed_first_hub_resumes_after_wifi_without_reclaiming_or_exposing_tok
     let done = complete(&h).await;
     valid(&done);
     assert_eq!(done["result"]["hubId"], "hub");
+    assert_eq!(done["result"]["spaceId"], "scope-a");
     let commands = device.network_requests.lock().unwrap();
     assert_eq!(commands.len(), 1);
     assert_eq!(commands[0]["mode"], "bootstrapRecovery");

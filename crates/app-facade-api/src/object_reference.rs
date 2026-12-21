@@ -2,6 +2,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+/// Canonical text projection cases shared by registry-only consumers.
+pub const PROJECTION_CONFORMANCE_JSON: &str =
+    include_str!("../fixtures/chat-reference-projection.conformance.json");
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReferenceSource {
@@ -32,7 +36,7 @@ pub struct ReferenceSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "_type", deny_unknown_fields)]
+#[serde(remote = "Self", tag = "_type", deny_unknown_fields)]
 pub enum ObjectReference {
     EntityRef {
         #[serde(rename = "type")]
@@ -48,6 +52,23 @@ pub enum ObjectReference {
     },
 }
 
+// An internally tagged enum buffers its fields before dispatching on _type.
+// Capture JSON before that buffer can round a context literal to f64.
+impl<'de> Deserialize<'de> for ObjectReference {
+    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        let raw = Box::<serde_json::value::RawValue>::deserialize(de)?;
+        let value =
+            crate::reference_json::reference(raw.get()).map_err(serde::de::Error::custom)?;
+        Self::deserialize(value).map_err(serde::de::Error::custom)
+    }
+}
+
+impl Serialize for ObjectReference {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Self::serialize(self, serializer)
+    }
+}
+
 impl ObjectReference {
     /// Protocol validation only; this does not validate a provider's business object.
     pub fn validate(&self) -> Result<(), &'static str> {
@@ -56,21 +77,6 @@ impl ObjectReference {
                 Err("Reference identity must not be blank")
             } else {
                 Ok(())
-            }
-        }
-        fn value(item: &Value) -> Result<(), &'static str> {
-            match item {
-                Value::Array(items) => items.iter().try_for_each(value),
-                Value::Object(items) => {
-                    if matches!(
-                        items.get("_type").and_then(Value::as_str),
-                        Some("EntityRef" | "TwinRef" | "GroupTarget")
-                    ) {
-                        return Err("Reference context must contain only Value data");
-                    }
-                    items.values().try_for_each(value)
-                }
-                _ => Ok(()),
             }
         }
         match self {
@@ -93,7 +99,21 @@ impl ObjectReference {
                 if let Some(id) = &source.association_id {
                     text(id)?;
                 }
-                value(&Value::Object(context.clone()))
+                for (name, item) in context {
+                    let valid = match item {
+                        Value::String(_) | Value::Bool(_) => true,
+                        Value::Number(n) => {
+                            crate::reference_json::integer(&n.to_string()).is_some()
+                        }
+                        _ => false,
+                    };
+                    if name == "_type" || name.trim().is_empty() || !valid {
+                        return Err(
+                            "Entity context requires named String, Bool or safe Integer fields",
+                        );
+                    }
+                }
+                Ok(())
             }
             Self::TwinRef { object_type, uid } => {
                 text(object_type)?;
@@ -109,14 +129,6 @@ impl ObjectReference {
                 (Value::Number(a), Value::Number(b)) => {
                     a.as_f64().map(f64::to_bits) == b.as_f64().map(f64::to_bits)
                 }
-                (Value::Array(a), Value::Array(b)) => {
-                    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| value(a, b))
-                }
-                (Value::Object(a), Value::Object(b)) => {
-                    a.len() == b.len()
-                        && a.iter()
-                            .all(|(key, a)| b.get(key).is_some_and(|b| value(a, b)))
-                }
                 _ => a == b,
             }
         }
@@ -125,7 +137,9 @@ impl ObjectReference {
         }
         match (self, other) {
             (Self::EntityRef { context: a, .. }, Self::EntityRef { context: b, .. }) => {
-                value(&Value::Object(a.clone()), &Value::Object(b.clone()))
+                a.len() == b.len()
+                    && a.iter()
+                        .all(|(key, item)| b.get(key).is_some_and(|other| value(item, other)))
             }
             _ => true,
         }

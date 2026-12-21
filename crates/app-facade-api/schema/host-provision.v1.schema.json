@@ -166,6 +166,7 @@
       "additionalProperties": false,
       "required": [
         "hostId",
+        "env",
         "outcome",
         "wifiConfigured",
         "commissioned"
@@ -175,12 +176,14 @@
           "type": "string",
           "minLength": 1
         },
+        "env": { "enum": ["prod", "dev", "e2e"] },
         "wifiConfigured": {
           "const": true
         },
         "commissioned": {
           "const": true
         },
+        "spaceId": { "type": "string", "minLength": 1 },
         "hubId": {
           "type": "string",
           "minLength": 1
@@ -191,6 +194,10 @@
             "wifiUpdated"
           ]
         }
+      },
+      "dependentRequired": {
+        "hubId": ["spaceId"],
+        "spaceId": ["hubId"]
       },
       "allOf": [
         {

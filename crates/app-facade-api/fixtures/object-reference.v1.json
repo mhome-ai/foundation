@@ -35,16 +35,9 @@
         "connectionId": "connection-a"
       },
       "context": {
-        "library": {
-          "_type": "LibraryLocator",
-          "zone": "cn",
-          "index": 2
-        },
-        "filters": [
-          "local",
-          true,
-          null
-        ]
+        "zone": "cn",
+        "index": 2,
+        "local": true
       }
     },
     {
@@ -55,6 +48,21 @@
         "packageId": "common.media"
       },
       "context": {}
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "min": -9007199254740991,
+        "max": 9007199254740991,
+        "flag": false,
+        "key": ""
+      }
     }
   ],
   "invalid": [
@@ -240,6 +248,168 @@
           "id": "g:x",
           "uid": "g:x"
         }
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "library": {
+          "_type": "LibraryLocator",
+          "zone": "cn",
+          "index": 2
+        },
+        "filters": [
+          "local",
+          true,
+          null
+        ]
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": null
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": []
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": {}
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": [
+          "one"
+        ]
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": 1.25
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": 9007199254740992
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": -9007199254740992
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": {
+          "_type": "Duration",
+          "value": 1,
+          "unit": "sec"
+        }
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "part": {
+          "_type": "String",
+          "value": "a"
+        }
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        "_type": "x"
+      }
+    },
+    {
+      "_type": "EntityRef",
+      "type": "mlink.mac.Playlist",
+      "id": "playlist-7",
+      "source": {
+        "integrationId": "mlink.mac",
+        "connectionId": "connection-a"
+      },
+      "context": {
+        " ": "x"
       }
     }
   ],
@@ -446,30 +616,6 @@
     {
       "value": {
         "_type": "EntityRef",
-        "type": "mlink.mac.Playlist",
-        "id": "playlist-7",
-        "source": {
-          "integrationId": "mlink.mac",
-          "connectionId": "connection-a"
-        },
-        "context": {
-          "library": {
-            "_type": "LibraryLocator",
-            "zone": "cn",
-            "index": 2
-          },
-          "filters": [
-            "local",
-            true,
-            null
-          ]
-        }
-      },
-      "hex": "1005055f747970650109456e7469747952656607636f6e7465787410020766696c74657273130301056c6f63616c0200076c6962726172791003055f74797065010e4c6962726172794c6f6361746f7205696e646578040000000000000040047a6f6e650102636e026964010a706c61796c6973742d3706736f7572636510020c636f6e6e656374696f6e4964010c636f6e6e656374696f6e2d610d696e746567726174696f6e496401096d6c696e6b2e6d6163047479706501126d6c696e6b2e6d61632e506c61796c697374"
-    },
-    {
-      "value": {
-        "_type": "EntityRef",
         "type": "common.media.Collection",
         "id": "playlist-7",
         "source": {
@@ -478,6 +624,41 @@
         "context": {}
       },
       "hex": "1005055f747970650109456e7469747952656607636f6e746578741000026964010a706c61796c6973742d3706736f757263651001097061636b6167654964010c636f6d6d6f6e2e6d6564696104747970650117636f6d6d6f6e2e6d656469612e436f6c6c656374696f6e"
+    },
+    {
+      "value": {
+        "_type": "EntityRef",
+        "type": "mlink.mac.Playlist",
+        "id": "playlist-7",
+        "source": {
+          "integrationId": "mlink.mac",
+          "connectionId": "connection-a"
+        },
+        "context": {
+          "zone": "cn",
+          "index": 2,
+          "local": true
+        }
+      },
+      "hex": "1005055f747970650109456e7469747952656607636f6e74657874100305696e646578040000000000000040056c6f63616c02047a6f6e650102636e026964010a706c61796c6973742d3706736f7572636510020c636f6e6e656374696f6e4964010c636f6e6e656374696f6e2d610d696e746567726174696f6e496401096d6c696e6b2e6d6163047479706501126d6c696e6b2e6d61632e506c61796c697374"
+    },
+    {
+      "value": {
+        "_type": "EntityRef",
+        "type": "mlink.mac.Playlist",
+        "id": "playlist-7",
+        "source": {
+          "integrationId": "mlink.mac",
+          "connectionId": "connection-a"
+        },
+        "context": {
+          "min": -9007199254740991,
+          "max": 9007199254740991,
+          "flag": false,
+          "key": ""
+        }
+      },
+      "hex": "1005055f747970650109456e7469747952656607636f6e74657874100404666c616703036b65790100036d617804ffffffffffff3f43036d696e04ffffffffffff3fc3026964010a706c61796c6973742d3706736f7572636510020c636f6e6e656374696f6e4964010c636f6e6e656374696f6e2d610d696e746567726174696f6e496401096d6c696e6b2e6d6163047479706501126d6c696e6b2e6d61632e506c61796c697374"
     }
   ]
 }

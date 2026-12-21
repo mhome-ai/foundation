@@ -82,21 +82,21 @@
     },
     {
       "id": "CTRL-07",
-      "scenario": "unsupported_notification_projection",
+      "scenario": "reject_notification_on_selection",
       "target": "/app/messaging/route/update",
       "expectedCode": "BAD_REQUEST"
     },
     {
       "id": "CTRL-08",
-      "scenario": "unsupported_dialog_projection",
+      "scenario": "reject_dialog_on_selection",
       "target": "/app/messaging/route/update",
       "expectedCode": "BAD_REQUEST"
     },
     {
       "id": "CTRL-09",
-      "scenario": "disable_unsupported_projections_allowed",
+      "scenario": "reject_disable_on_selection",
       "target": "/app/messaging/route/update",
-      "expectedCode": "SUCCESS"
+      "expectedCode": "BAD_REQUEST"
     },
     {
       "id": "CTRL-10",
@@ -122,7 +122,6 @@
       "targets": [
         "/app/messaging/shared-account-grant/create",
         "/app/messaging/shared-account-grant/delete",
-        "/app/messaging/route/update",
         "/app/messaging/route/delete"
       ],
       "expectedCode": "UNAUTHORIZED"

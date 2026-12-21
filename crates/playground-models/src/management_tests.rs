@@ -20,6 +20,8 @@ fn every_catalog_data_capability_has_a_business_read_projection() {
                 continue;
             }
             let request = match cap.as_str() {
+                "data.videoZoneAttributes" => json!({"zone":"zone-1"}),
+                "data.videoZoneCreationAttributes" => json!({"purpose":"privacy"}),
                 "data.alarmControlAttributes" => json!({"command":"reset"}),
                 "data.securitySystemCommandAttributes" => json!({"command":"disarm"}),
                 "data.consumableAttributes" => json!({"consumable":"hepaFilter"}),
