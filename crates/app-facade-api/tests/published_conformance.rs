@@ -21,9 +21,9 @@ fn dynamic_views_count_once_per_entity_and_role() {
     let device: AvailableCollectionDevice =
         serde_json::from_value(corpus["multiViewDevice"].clone()).unwrap();
     let template: CollectionBlueprint = serde_json::from_value(serde_json::json!({
-        "blueprintId":"basic.device.collection.light_occupancy",
+        "blueprintId":"basic.device.collection.lightOccupancy",
         "inputs":{"lights":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]},
-        "sensors":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.presence","basic.device.motion"]}}
+        "sensors":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.presenceDetection","basic.device.motionDetection"]}}
     })).unwrap();
     let mut roles = std::collections::BTreeMap::<String, Vec<MemberBinding>>::new();
     for m in device.device.matches {

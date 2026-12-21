@@ -290,11 +290,11 @@
       },
       {
         "role": "sensors",
-        "blueprintId": "basic.device.presence"
+        "blueprintId": "basic.device.presenceDetection"
       },
       {
         "role": "sensors",
-        "blueprintId": "basic.device.motion"
+        "blueprintId": "basic.device.motionDetection"
       }
     ],
     "excluded": false
@@ -415,7 +415,7 @@
     {
       "action": "lockAll",
       "patterns": [
-        "basic.device.lockUnlock",
+        "basic.device.doorLock",
         "basic.device.contactSensor"
       ],
       "valid": true
@@ -423,7 +423,7 @@
     {
       "action": "lockAll",
       "patterns": [
-        "basic.device.lockUnlock",
+        "basic.device.doorLock",
         "basic.device.contactSensor",
         "basic.device.valve"
       ],
@@ -481,7 +481,7 @@
       "inputs": {
         "sensors": {
           "blueprintIds": [
-            "basic.device.motion"
+            "basic.device.motionDetection"
           ],
           "cardinality": {
             "min": 2
@@ -507,11 +507,11 @@
       "sensors": [
         {
           "cardId": "a",
-          "viewId": "basic.device.motion"
+          "viewId": "basic.device.motionDetection"
         },
         {
           "cardId": "b",
-          "viewId": "basic.device.motion"
+          "viewId": "basic.device.motionDetection"
         }
       ]
     },
@@ -540,7 +540,7 @@
     {"action": "setCoverPosition", "pattern": "basic.device.cover", "attributes": {"supportedSettings": ["opening"], "requiredSettings": []}, "command": "coverControl", "payload": {"opening": 0}},
     {"action": "turnOffClimate", "pattern": "basic.device.thermostat", "attributes": {"supportedSettings": ["hvacMode"], "selectableHvacModes": ["off"]}, "command": "setThermostatMode", "payload": {"hvacMode": "off"}},
     {"action": "setClimateTemperature", "pattern": "basic.device.thermostat", "attributes": {}, "command": "setThermostatTemperature", "payload": {"coolingSetpoint": {"_type": "Temperature", "unit": "C", "value": 16}}},
-    {"action": "lockAll", "pattern": "basic.device.lockUnlock", "attributes": {"pinCodeRequirement": "unsupported", "supportedCommands": ["lock"]}, "command": "doorLock", "payload": {"command": "lock"}},
+    {"action": "lockAll", "pattern": "basic.device.doorLock", "attributes": {"pinCodeRequirement": "unsupported", "supportedCommands": ["lock"]}, "command": "doorLock", "payload": {"command": "lock"}},
     {"action": "pauseMedia", "pattern": "basic.device.media", "attributes": {"supportedCommands": ["pause"]}, "command": "controlMediaPlayback", "payload": {"command": "pause"}},
     {"action": "setAudioMute", "pattern": "basic.device.media", "attributes": {}, "command": "setAudioMute", "payload": {"command": "unmute"}}
   ],
@@ -701,9 +701,9 @@
       "action": "lockAll",
       "views": [
         "basic.device.contactSensor",
-        "basic.device.lockUnlock"
+        "basic.device.doorLock"
       ],
-      "selected": "basic.device.lockUnlock",
+      "selected": "basic.device.doorLock",
       "otherReason": "redundant_binding"
     },
     {

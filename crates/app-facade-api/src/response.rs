@@ -269,7 +269,7 @@ fn entity_metadata(target: &str, data: &Value) -> Value {
             if fields.get("group").and_then(Value::as_bool) != Some(true) {
                 fields.remove("entityIds");
             }
-            for field in ["integration", "availabilityStatus"] {
+            for field in ["integration", "availabilityStatus", "mediaEligibility"] {
                 if fields.get(field).is_some_and(Value::is_null) {
                     fields.remove(field);
                 }
@@ -372,6 +372,7 @@ fn device_briefs(data: &Value) -> Value {
                             | "roomName"
                             | "capabilities"
                             | "visibleCapabilities"
+                            | "mediaEligibility"
                             | "group"
                             | "integration"
                             | "parent"
@@ -672,6 +673,33 @@ mod tests {
         assert!(rows["devices"][0].get("manufacturerId").is_none());
         assert!(rows["devices"][0].get("password").is_none());
         assert!(rows["devices"][1].get("parent").is_none());
+    }
+    #[test]
+    fn media_eligibility_survives_essential_discovery_and_omits_null() {
+        let devices = json!({"devices":[{
+            "entityId":"cam-1",
+            "capabilities":["state.capturePrivacy","command.captureSnapshots"],
+            "visibleCapabilities":["state.capturePrivacy","command.captureSnapshots"],
+            "mediaEligibility":{"liveVideo":true,"listenAudio":true},
+            "connectId":"node1"
+        }]});
+        let brief = essential("/app/device/list", &devices);
+        assert_eq!(
+            brief["devices"][0]["mediaEligibility"],
+            json!({"liveVideo":true,"listenAudio":true})
+        );
+        assert!(brief["devices"][0].get("connectId").is_none());
+
+        let entities = json!({"entities":[
+            {"entityId":"cam-1","entityType":"Device","mediaEligibility":{"liveVideo":true}},
+            {"entityId":"lamp-1","entityType":"Device","mediaEligibility":null}
+        ]});
+        let projected = essential("/app/entity/list", &entities);
+        assert_eq!(
+            projected["entities"][0]["mediaEligibility"],
+            json!({"liveVideo":true})
+        );
+        assert!(projected["entities"][1].get("mediaEligibility").is_none());
     }
     #[test]
     fn widget_display_name_survives_full_and_essential_without_touching_object_fields() {

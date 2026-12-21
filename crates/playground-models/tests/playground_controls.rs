@@ -31,7 +31,7 @@ fn reject(model: &str, a: &mut Fields, cap: &str, r: Value) {
 fn startup_partial_writes_preserve_other_settings_and_normal_power_transitions() {
     let m = LIGHT_RGB_DIMMER_V1;
     let mut a = default_attributes(m).unwrap();
-    let set = "command.setLightStartupSetting";
+    let set = "command.lightStartupSetting";
     let attr = read(m, &a, "data.lightStartupAttributes");
     assert_eq!(attr["minColorTemperature"], 2200);
     assert_eq!(
@@ -41,7 +41,7 @@ fn startup_partial_writes_preserve_other_settings_and_normal_power_transitions()
     write(
         m,
         &mut a,
-        "command.setLightSetting",
+        "command.lightSetting",
         json!({"turnOnBrightness":17}),
     );
     let first = write(
@@ -77,7 +77,7 @@ fn startup_partial_writes_preserve_other_settings_and_normal_power_transitions()
     );
     let m = PLUG_ENERGY_V1;
     let mut a = default_attributes(m).unwrap();
-    let set = "command.setPowerStartupSetting";
+    let set = "command.powerStartupSetting";
     for behavior in read(m, &a, "data.powerStartupAttributes")["selectableOnOffBehaviors"]
         .as_array()
         .unwrap()
@@ -149,7 +149,7 @@ fn effects_presets_and_static_lighting_never_claim_each_others_mode() {
 fn detection_restarts_the_hold_timer_and_expires_exactly_once() {
     let m = MOTION_SENSOR_V1;
     let mut a = default_attributes(m).unwrap();
-    let c = "command.occupancySetting";
+    let c = "command.motionDetectionSetting";
     for bad in [
         json!({}),
         json!({"holdDuration":0}),
@@ -161,18 +161,18 @@ fn detection_restarts_the_hold_timer_and_expires_exactly_once() {
     let duration = json!({"_type":"Duration","value":1500,"unit":"ms"});
     write(m, &mut a, c, json!({"holdDuration":duration}));
     assert_eq!(
-        read(m, &a, "state.occupancySetting")["holdDuration"]["value"],
+        read(m, &a, "state.motionDetectionSetting")["holdDuration"]["value"],
         1.5
     );
     assert_eq!(
-        read(m, &a, "data.occupancyAttributes")["minHoldDuration"]["value"],
+        read(m, &a, "data.motionDetectionAttributes")["minHoldDuration"]["value"],
         1.0
     );
     for _ in 0..2 {
         apply_observed_payload(
             m,
             &mut a,
-            "state.motion",
+            "state.motionDetection",
             &fields(json!({"state":"motion"})),
         )
         .unwrap();
@@ -569,17 +569,17 @@ fn fractional_ticks_expire_motion_once_at_the_deadline() {
     write(
         m,
         &mut a,
-        "command.occupancySetting",
+        "command.motionDetectionSetting",
         json!({"holdDuration":"1sec"}),
     );
     apply_observed_payload(
         m,
         &mut a,
-        "state.motion",
+        "state.motionDetection",
         &fields(json!({"state":"motion"})),
     )
     .unwrap();
-    check_fractional_ticks(m, a, "state.motion", 10);
+    check_fractional_ticks(m, a, "state.motionDetection", 10);
 }
 
 #[test]
@@ -683,8 +683,8 @@ fn selected_area_jobs_publish_ordered_progress_and_skip_once() {
 #[test]
 fn distinct_sensors_offer_only_their_own_controls_and_reject_invalid_patches_atomically() {
     for (m, name) in [
-        (MOTION_SENSOR_V1, "occupancy"),
-        (PRESENCE_SENSOR_V1, "occupancy"),
+        (MOTION_SENSOR_V1, "motionDetection"),
+        (PRESENCE_SENSOR_V1, "presenceDetection"),
         (CONTACT_SENSOR_V1, "contactSensor"),
         (LEAK_SENSOR_V1, "waterDetection"),
     ] {
@@ -1163,7 +1163,8 @@ fn cooking_only_exposes_declared_readings_and_limits_extensions() {
     let mut a = default_attributes(m).unwrap();
     a.get_mut("metadata").unwrap()["supportedStates"] = json!(["temperature", "mode"]);
     let current = read(m, &a, "state.microwave");
-    assert_eq!(current.as_object().unwrap().len(), 1);
+    assert_eq!(current.as_object().unwrap().len(), 2);
+    assert!(current.get("state").is_some());
     assert!(current.get("temperature").is_some());
     assert!(apply_observed_payload(
         m,
@@ -1252,7 +1253,10 @@ fn temperature_only_reports_without_a_task_state_are_writable() {
         let cap = &format!("state.{t}");
         let v = json!({"temperature":{"_type":"Temperature","value":23,"unit":"C"}});
         observe_state(m, &mut a, cap, v.clone());
-        assert_eq!(read(m, &a, cap), v);
+        assert_eq!(
+            read(m, &a, cap),
+            json!({"state":"idle","temperature":{"_type":"Temperature","value":23,"unit":"C"}})
+        );
     }
 }
 
@@ -1404,64 +1408,70 @@ fn rain_and_freeze_sensitivities_are_independent_across_all_paths() {
         json!({"sensitivity":2}),
     );
     assert_eq!(read(m, &a, "state.rainDetectionSetting")["sensitivity"], 1);
-    assert_eq!(read(m, &a, "state.freeze")["state"], "notDetected");
+    assert_eq!(read(m, &a, "state.freezeDetection")["state"], "notDetected");
+    assert_eq!(read(m, &a, "state.rainDetection")["state"], "notDetected");
 }
 
 #[test]
-fn temperature_thresholds_are_selected_by_alarm_and_never_change_alarm_feedback() {
+fn temperature_thresholds_are_aggregate_settings_and_never_change_alarm_feedback() {
     let m = DEVICE_ALARM_V1;
     let mut a = default_attributes(m).unwrap();
     let state = "state.temperatureAlarmSetting";
     let command = "command.temperatureAlarmSetting";
-    let facts = read(m, &a, "data.alarmAttributes");
-    let alarms = read(m, &a, "state.alarm");
-    let high = json!({"alarm":"majorOverTemperature"});
-    let low = json!({"alarm":"majorUnderTemperature"});
-    let get =
-        |a: &Fields, sel: &Value| project_state_request(m, a, state, sel.as_object().unwrap());
+    let facts = read(m, &a, "data.temperatureAlarmAttributes");
+    let alarms = read(m, &a, "state.temperatureAlarm");
     assert!(exposes_capability(m, state) && exposes_capability(m, command));
-    assert!(!project_capability_data(m, &a).unwrap().contains_key(state));
-    assert_eq!(
-        facts["readableTemperatureThresholds"],
-        facts["writableTemperatureThresholds"]
-    );
-    for name in facts["readableTemperatureThresholds"].as_array().unwrap() {
-        assert!(facts["alarms"].as_array().unwrap().contains(name));
-        assert!(get(&a, &json!({"alarm":name})).is_ok());
-    }
-    let original = get(&a, &low).unwrap();
-    for selection in [
-        json!({}),
-        json!({"alarm":"doorFault"}),
-        json!({"alarm":null}),
-    ] {
-        assert!(get(&a, &selection).is_err());
-    }
+    assert!(project_capability_data(m, &a).unwrap().contains_key(state));
+    assert_eq!(facts["readableThresholds"], facts["writableThresholds"]);
+    let original = read(m, &a, state);
     for invalid in [
+        json!({}),
         json!({"alarm":"majorOverTemperature"}),
-        json!({"threshold":5}),
-        json!({"alarm":"doorFault","threshold":{"_type":"Temperature","unit":"C","value":12}}),
-        json!({"alarm":"majorOverTemperature","threshold":{"_type":"Duration","unit":"sec","value":4}}),
+        json!({"enabledState":"disabled"}),
+        json!({"majorOverTemperatureThreshold":5}),
+        json!({"alarm":"doorFault","enabledState":"disabled"}),
+        json!({"majorOverTemperatureThreshold":{"_type":"Duration","unit":"sec","value":4}}),
+        json!({"majorOverTemperatureThreshold":{"_type":"Temperature","unit":"C","value":200}}),
     ] {
         reject(m, &mut a, command, invalid.clone());
         let before = a.clone();
         assert!(apply_observed_payload(m, &mut a, state, &fields(invalid)).is_err());
         assert_eq!(before, a);
     }
-    let input = json!({"alarm":"majorOverTemperature","threshold":{"_type":"Temperature","value":100,"unit":"F"}});
+    let input = json!({
+        "majorOverTemperatureThreshold": {"_type":"Temperature","value":100,"unit":"F"},
+        "alarm": "majorUnderTemperature",
+        "enabledState": "disabled"
+    });
     let outcome = handle_command(m, &mut a, command, input.as_object().unwrap()).unwrap();
     assert_eq!(outcome.events.len(), 1);
     assert_eq!(outcome.events[0].capability, state);
-    assert_eq!(outcome.events[0].payload, json!(get(&a, &high).unwrap()));
-    assert_eq!(get(&a, &high).unwrap()["threshold"], input["threshold"]);
-    assert_eq!(get(&a, &low).unwrap(), original);
+    assert_eq!(outcome.events[0].payload, read(m, &a, state));
+    assert_eq!(
+        read(m, &a, state)["majorOverTemperatureThreshold"],
+        input["majorOverTemperatureThreshold"]
+    );
+    assert_eq!(
+        read(m, &a, state)["majorUnderTemperatureThreshold"],
+        original["majorUnderTemperatureThreshold"]
+    );
+    assert_eq!(
+        read(m, &a, state)["enabledAlarms"],
+        json!(["majorOverTemperature"])
+    );
     observe_state(
         m,
         &mut a,
         state,
-        json!({"alarm":"majorUnderTemperature","threshold":{"_type":"Temperature","value":-2,"unit":"C"}}),
+        json!({"majorUnderTemperatureThreshold":{"_type":"Temperature","value":-2,"unit":"C"}}),
     );
-    assert_eq!(get(&a, &low).unwrap()["threshold"]["value"], -2);
-    assert_eq!(get(&a, &high).unwrap()["threshold"], input["threshold"]);
-    assert_eq!(read(m, &a, "state.alarm"), alarms);
+    assert_eq!(
+        read(m, &a, state)["majorUnderTemperatureThreshold"]["value"],
+        -2
+    );
+    assert_eq!(
+        read(m, &a, state)["majorOverTemperatureThreshold"],
+        input["majorOverTemperatureThreshold"]
+    );
+    assert_eq!(read(m, &a, "state.temperatureAlarm"), alarms);
 }

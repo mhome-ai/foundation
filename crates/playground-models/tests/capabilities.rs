@@ -66,7 +66,7 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
                 select
             }
         }
-        "resetConsumable" => json!({"consumable":"hepaFilter"}),
+        "resetConsumable" => json!({"consumableId":"hepaFilter"}),
         "setControlLock" => json!({"mode":"locked"}),
         "identify"
         | "enterStandby"
@@ -101,18 +101,19 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         "humidistatSetting" => json!({"targetHumidity":55}),
         "chimeControl" => json!({"command":"play"}),
         "chimeSetting" => json!({"enabledState":"disabled"}),
-        "alarmControl" => json!({"command":"reset","scope":"all"}),
+        "alarmControl" | "electricalProtectionControl" => json!({"command":"reset","scope":"all"}),
         "alarmSetting" => json!({"alarm":"doorFault","enabledState":"disabled"}),
         "temperatureAlarmSetting" => {
-            json!({"alarm":"majorOverTemperature","threshold":{"_type":"Temperature","value":36,"unit":"C"}})
+            json!({"majorOverTemperatureThreshold":{"_type":"Temperature","value":36,"unit":"C"}})
         }
+        "electricalProtectionSetting" => json!({"overVoltageThreshold":245}),
         "sirenControl" => json!({"command":"light"}),
         "sirenSetting" => json!({"alarmOutput":"disabled"}),
         "securitySystemControl" => json!({"command":"armAway"}),
-        "setLightStartupSetting" | "setPowerStartupSetting" => json!({"onOffBehavior":"off"}),
+        "lightStartupSetting" | "powerStartupSetting" => json!({"onOffBehavior":"off"}),
         "selectLightPreset" => json!({"preset":"reading"}),
         "setLightEffect" => json!({"effect":"pulse"}),
-        "setLightSetting" => json!({"turnOnBrightness":17}),
+        "lightSetting" => json!({"turnOnBrightness":17}),
         "setLightBrightness" => json!({"brightness":75}),
         "setLightColorTemperature" => json!({"colorTemperature":5000}),
         "setLightColor" => json!({"hue":145,"saturation":50}),
@@ -125,7 +126,8 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         | "freezeDetectionSetting"
         | "contactSensorSetting"
         | "waterDetectionSetting"
-        | "occupancySetting" => json!({"sensitivity":3}),
+        | "motionDetectionSetting"
+        | "presenceDetectionSetting" => json!({"sensitivity":3}),
         "setSmokeDetectorSensitivity" => json!({"sensitivity":"high"}),
         "setSmokeDetectorMute" | "setCarbonMonoxideDetectorMute" => json!({"muteState":"muted"}),
         "thermostatSetting" => json!({"displayTemperatureUnit":"fahrenheit"}),
@@ -201,9 +203,9 @@ fn exercise(m: &str, cap: &str) -> anyhow::Result<()> {
         let request = match cap {
             "state.videoZoneSetting" | "data.videoZoneAttributes" => json!({"zone":"zone-1"}),
             "data.videoZoneCreationAttributes" => json!({"purpose":"privacy"}),
-            "state.consumable" | "data.consumableAttributes" => json!({"consumable":"hepaFilter"}),
-            "state.temperatureAlarmSetting" => json!({"alarm":"majorUnderTemperature"}),
-            "data.alarmControlAttributes" => json!({"command":"reset"}),
+            "data.alarmControlAttributes" | "data.electricalProtectionControlAttributes" => {
+                json!({"command":"reset"})
+            }
             "data.securitySystemCommandAttributes" => json!({"command":"disarm"}),
             "data.powerAdjustmentCheck" => {
                 json!({"power":1000,"duration":{"_type":"Duration","unit":"sec","value":30}})

@@ -60,10 +60,10 @@ pub(super) fn reading(
                 "unknown",
             ],
         )?,
-        "state.tamper" => choice(state, &["clear", "detected"])?,
-        "state.motion" => choice(state, &["motion", "noMotion"])?,
-        "state.presence" => choice(state, &["present", "notPresent"])?,
-        "state.water" => choice(state, &["dry", "wet"])?,
+        "state.tamperDetection" => choice(state, &["clear", "detected"])?,
+        "state.motionDetection" => choice(state, &["motion", "noMotion"])?,
+        "state.presenceDetection" => choice(state, &["present", "notPresent"])?,
+        "state.waterDetection" => choice(state, &["dry", "wet"])?,
         "state.audioMute" => choice(state, &["mute", "unmute"])?,
         "state.lightSetting" => {
             ensure!(
@@ -194,7 +194,7 @@ pub(super) fn reading(
                 temperature_range(&out[field], &a[min], &a[max])?;
             }
         }
-        "state.airCompositionSensor" | "state.airQualitySensor" => {
+        "state.airComposition" | "state.airQuality" => {
             for field in air_sensor_fields(model, cap) {
                 let raw = a.get(field).ok_or_else(|| anyhow!("Missing {field}"))?;
                 ensure!(raw.is_null() || !out[field].is_null(), "Invalid {field}");
@@ -261,15 +261,17 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         | "command.controlMediaPlayback" => &["command"],
         "command.selectLightPreset" => &["preset"],
         "command.setLightEffect" => &["effect", "command"],
-        "command.setLightStartupSetting" => &[
+        "command.lightStartupSetting" => &[
             "onOffBehavior",
             "brightness",
             "brightnessMode",
             "colorTemperature",
             "colorTemperatureMode",
         ],
-        "command.setPowerStartupSetting" => &["onOffBehavior"],
-        "command.occupancySetting" => &["holdDuration", "sensitivity"],
+        "command.powerStartupSetting" => &["onOffBehavior"],
+        "command.motionDetectionSetting" | "command.presenceDetectionSetting" => {
+            &["holdDuration", "sensitivity"]
+        }
         "command.contactSensorSetting" | "command.waterDetectionSetting" => &["sensitivity"],
         "command.doorLockSetting" | "command.thermostatSetting" => return Ok(()), // Patch validated against the model fields before mutation.
         "command.playStream" => &[
@@ -284,7 +286,7 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
             "duration",
             "isLive",
         ],
-        "command.setLightSetting" => &[
+        "command.lightSetting" => &[
             "turnOnBrightness",
             "turnOnBrightnessMode",
             "fadeInDuration",

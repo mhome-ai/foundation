@@ -13,7 +13,7 @@ test('Attention has a strict viewer-free input and preserves source failure and 
   assert.ok(validate('Input')({}));
   assert.equal(validate('Input')({userId: 'other'}), false);
   const item = {id: 'device:water:episode', reasonCode: 'device.waterDetected', title: 'Water detected', summary: '',
-    source: {kind: 'device', id: 'water', capabilityId: 'state.water'}, score: 74,
+    source: {kind: 'device', id: 'water', capabilityId: 'state.waterDetection'}, score: 74,
     time: {mode: 'persistent'}, sourceUpdatedAt: 1000, verificationRequired: true};
   const automationItem = {id: 'automation:auto-1:recovery:2', reasonCode: 'task.manualRecovery',
     title: 'Evening routine needs recovery', summary: 'Updating this automation did not finish.',

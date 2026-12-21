@@ -36,7 +36,7 @@ pub fn capabilities(m: &str) -> Vec<String> {
 }
 pub fn defaults(m: &str) -> Map<String, Value> {
     object_map(match m {
- VALVE_V1=>json!({"online":true,"state":"closed","position":0,"faults":[],"defaultOpening":100,"targetPosition":null,"targetState":null,"timeUntilAutoClose":null}),
+ VALVE_V1=>json!({"online":true,"state":"closed","position":0,"errors":[],"defaultOpening":100,"targetPosition":null,"targetState":null,"timeUntilAutoClose":null}),
  PUMP_V1=>json!({"online":true,"state":"stopped","speed":0,"totalRunTime":{"_type":"Duration","unit":"sec","value":0},"errors":[],"effectiveOperationMode":"normal","effectiveControlMode":"constantPressure","operationMode":"normal","controlMode":"constantPressure","level":50}),
  WATER_TANK_V1=>json!({"online":true,"level":75,"state":"normal","installed":true,"purpose":"supply"}),
  _=>json!({"online":true,"temperature":temperature(45.0,"C"),"heatingState":"idle","boostState":"inactive","hotWaterPercentage":70,"estimatedHeatRequired":null,"mode":"auto","targetTemperature":temperature(55.0,"C"),"awayState":"disabled"})}).unwrap()
@@ -46,7 +46,7 @@ fn metadata(m: &str, a: &Map<String, Value>) -> Result<Value> {
         VALVE_V1 => {
             json!({
                 "supportedCommands": ["open", "close", "stop"],
-                "supportedStates": ["position", "targetState", "targetPosition", "timeUntilAutoClose", "faults", "defaultOpening"],
+                "supportedStates": ["position", "targetState", "targetPosition", "timeUntilAutoClose", "errors", "defaultOpening"],
                 "supportedSettings": ["position", "defaultOpening"],
                 "reportableTargetStates": ["open", "closed"],
                 "selectableDefaultOpenings": [25,50,75,100]
@@ -88,7 +88,7 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
             "targetState",
             "targetPosition",
             "timeUntilAutoClose",
-            "faults",
+            "errors",
         ],
         "state.pump" => &[
             "state",
@@ -351,14 +351,30 @@ fn validate_feedback(m: &str, meta: &Value, r: &Map<String, Value>) -> Result<()
             continue;
         }
         if k == "errors" {
-            let errors = v.as_array().ok_or_else(|| anyhow!("Invalid pump faults"))?;
-            for (i, error) in errors.iter().enumerate() {
-                choice(error, &meta["reportableErrors"])?;
-                ensure!(!errors[..i].contains(error), "Duplicate pump fault");
+            let errors = v.as_array().ok_or_else(|| anyhow!("Invalid faults"))?;
+            if m == PUMP_V1 {
+                for (i, error) in errors.iter().enumerate() {
+                    choice(error, &meta["reportableErrors"])?;
+                    ensure!(!errors[..i].contains(error), "Duplicate pump fault");
+                }
+            } else {
+                ensure!(
+                    errors.iter().all(|v| json!([
+                        "general",
+                        "blocked",
+                        "leaking",
+                        "notConnected",
+                        "shortCircuit",
+                        "overCurrent"
+                    ])
+                    .as_array()
+                    .unwrap()
+                    .contains(v)),
+                    "Invalid valve errors"
+                );
             }
             continue;
         }
-        ensure!(k != "faults" || v.is_array(), "Faults must be an array");
         if !v.is_null() {
             match k.as_str() {
                 "level" | "position" | "targetPosition" | "hotWaterPercentage" => {
@@ -381,20 +397,6 @@ fn validate_feedback(m: &str, meta: &Value, r: &Map<String, Value>) -> Result<()
                         _ => json!(["normal", "warning", "critical"]),
                     },
                 )?,
-                "faults" => ensure!(
-                    v.as_array().is_some_and(|a| a.iter().all(|v| json!([
-                        "general",
-                        "blocked",
-                        "leaking",
-                        "notConnected",
-                        "shortCircuit",
-                        "overCurrent"
-                    ])
-                    .as_array()
-                    .unwrap()
-                    .contains(v))),
-                    "Invalid valve faults"
-                ),
                 "effectiveOperationMode" | "operationMode" => {
                     choice(v, &meta["reportableOperationModes"])?
                 }
@@ -431,7 +433,7 @@ mod tests {
                 "targetState",
                 "targetPosition",
                 "timeUntilAutoClose",
-                "faults",
+                "errors",
                 "defaultOpening"
             ])
         );

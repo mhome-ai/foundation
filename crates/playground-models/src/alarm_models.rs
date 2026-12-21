@@ -1,59 +1,103 @@
-//! Deterministic endpoint-like alarm, warning-output and security-system models.
+//! Deterministic endpoint-like general alarm, temperature-alarm, electrical-protection,
+//! warning-output and security-system models.
 use super::*;
 use std::collections::BTreeSet;
 pub const DEVICE_ALARM_V1: &str = "playground.alarm.device.v1";
 pub const SIREN_V1: &str = "playground.alarm.siren.v1";
 pub const SECURITY_SYSTEM_V1: &str = "playground.security.system.v1";
+
+const GENERAL_CONDITIONS: &[&str] = &["waterDrainFault", "doorFault"];
 const TEMPERATURE_ALARMS: &[&str] = &["majorOverTemperature", "majorUnderTemperature"];
-const CONDITIONS: &[&str] = &[
-    "waterDrainFault",
-    "doorFault",
-    TEMPERATURE_ALARMS[0],
-    TEMPERATURE_ALARMS[1],
+const TEMPERATURE_THRESHOLD_FIELDS: &[(&str, &str)] = &[
+    ("majorOverTemperature", "majorOverTemperatureThreshold"),
+    ("majorUnderTemperature", "majorUnderTemperatureThreshold"),
 ];
-pub(super) const THRESHOLD_STATE: &str = "state.temperatureAlarmSetting";
+const ELECTRICAL_ALARMS: &[&str] = &["overVoltage", "overCurrent"];
+const ELECTRICAL_THRESHOLD_FIELDS: &[&str] = &["overVoltageThreshold", "overCurrentThreshold"];
 const SECURITY_COMMANDS: &[&str] = &["armHome", "armAway", "armNight", "disarm", "trigger"];
 const OUTPUTS: &[&str] = &["disabled", "sound", "light", "soundAndLight"];
 const SIREN_COMMANDS: &[&str] = &["on", "off", "sound", "light", "soundAndLight"];
+
 fn object(value: Value) -> Result<Map<String, Value>> {
     value
         .as_object()
         .cloned()
         .ok_or_else(|| anyhow!("Expected alarm object"))
 }
+
 pub fn defaults(model: &str) -> Option<Map<String, Value>> {
     let attrs = match model {
         DEVICE_ALARM_V1 => {
-            let states = CONDITIONS
+            let general_states = GENERAL_CONDITIONS
+                .iter()
+                .map(|name| (name.to_string(), json!("clear")))
+                .collect::<Map<_, _>>();
+            let temp_states = TEMPERATURE_ALARMS
+                .iter()
+                .map(|name| (name.to_string(), json!("clear")))
+                .collect::<Map<_, _>>();
+            let electrical_states = ELECTRICAL_ALARMS
                 .iter()
                 .map(|name| (name.to_string(), json!("clear")))
                 .collect::<Map<_, _>>();
             json!({
-                "online":true, "alarmStates":states, "alarmSeverities":{},
-                "enabledAlarms":CONDITIONS, "acknowledgedAlarms":[],
-                "thresholds":{"majorOverTemperature":temperature(40.,"C"),"majorUnderTemperature":temperature(5.,"C")}
+                "online": true,
+                "alarmStates": general_states,
+                "alarmSeverities": {},
+                "enabledAlarms": GENERAL_CONDITIONS,
+                "acknowledgedAlarms": [],
+                "temperatureAlarmStates": temp_states,
+                "temperatureAlarmSeverities": {},
+                "enabledTemperatureAlarms": TEMPERATURE_ALARMS,
+                "temperatureThresholds": {
+                    "majorOverTemperature": temperature(40., "C"),
+                    "majorUnderTemperature": temperature(5., "C")
+                },
+                "electricalAlarmStates": electrical_states,
+                "electricalAlarmSeverities": {},
+                "enabledElectricalAlarms": ELECTRICAL_ALARMS,
+                "acknowledgedElectricalAlarms": [],
+                "electricalThresholds": {
+                    "overVoltageThreshold": 250.0,
+                    "overCurrentThreshold": 16.0
+                }
             })
         }
         SIREN_V1 => json!({
-            "online":true,"alarmOutput":"sound","sirenState":"off","sirenMode":"sound",
-            "sirenActivationMode":"sound","sirenTone":"alarm","sirenVolume":80,"availableSirenTones":["alarm","warning"]
+            "online": true,
+            "alarmOutput": "sound",
+            "sirenState": "off",
+            "sirenMode": "sound",
+            "sirenActivationMode": "sound",
+            "sirenTone": "alarm",
+            "sirenVolume": 80,
+            "availableSirenTones": ["alarm", "warning"]
         }),
-        SECURITY_SYSTEM_V1 => json!({"online":true,"securitySystemState":"disarmed"}),
+        SECURITY_SYSTEM_V1 => json!({"online": true, "securitySystemState": "disarmed"}),
         _ => return None,
     };
     attrs.as_object().cloned()
 }
+
 pub fn capabilities(model: &str) -> Option<&'static [&'static str]> {
     match model {
         DEVICE_ALARM_V1 => Some(&[
             "state.alarm",
             "state.alarmSetting",
-            THRESHOLD_STATE,
-            "command.temperatureAlarmSetting",
             "command.alarmControl",
             "command.alarmSetting",
             "data.alarmAttributes",
             "data.alarmControlAttributes",
+            "state.temperatureAlarm",
+            "state.temperatureAlarmSetting",
+            "command.temperatureAlarmSetting",
+            "data.temperatureAlarmAttributes",
+            "state.electricalProtection",
+            "state.electricalProtectionSetting",
+            "command.electricalProtectionSetting",
+            "command.electricalProtectionControl",
+            "data.electricalProtectionAttributes",
+            "data.electricalProtectionControlAttributes",
         ]),
         SIREN_V1 => Some(&[
             "state.siren",
@@ -71,56 +115,14 @@ pub fn capabilities(model: &str) -> Option<&'static [&'static str]> {
         _ => None,
     }
 }
+
 pub(crate) fn parameterized_data(cap: &str) -> bool {
     matches!(
         cap,
-        "data.alarmControlAttributes" | "data.securitySystemCommandAttributes"
+        "data.alarmControlAttributes"
+            | "data.electricalProtectionControlAttributes"
+            | "data.securitySystemCommandAttributes"
     )
-}
-fn temperature_alarm(req: &Map<String, Value>) -> Result<&str> {
-    req.get("alarm")
-        .and_then(Value::as_str)
-        .filter(|name| TEMPERATURE_ALARMS.contains(name))
-        .ok_or_else(|| anyhow!("Select a temperature alarm"))
-}
-
-pub(super) fn threshold(
-    attrs: &Map<String, Value>,
-    req: &Map<String, Value>,
-) -> Result<Map<String, Value>> {
-    let name = temperature_alarm(req)?;
-    ensure!(
-        req.keys().all(|k| matches!(k.as_str(), "alarm" | "device")),
-        "Unexpected threshold selection"
-    );
-    object(json!({"threshold":threshold_value(attrs,name)?}))
-}
-fn threshold_value<'a>(attrs: &'a Map<String, Value>, name: &str) -> Result<&'a Value> {
-    let v = attrs
-        .get("thresholds")
-        .and_then(|a| a.get(name))
-        .ok_or_else(|| anyhow!("Missing alarm threshold"))?;
-    legacy_validation::celsius(v)?;
-    Ok(v)
-}
-
-fn set_threshold(
-    attrs: &mut Map<String, Value>,
-    req: &Map<String, Value>,
-) -> Result<Map<String, Value>> {
-    let name = temperature_alarm(req)?;
-    ensure!(
-        req.len() == 2 && req.contains_key("threshold"),
-        "Specify only alarm and threshold"
-    );
-    let value = &req["threshold"];
-    legacy_validation::celsius(value)?;
-    let thresholds = attrs
-        .get_mut("thresholds")
-        .and_then(Value::as_object_mut)
-        .ok_or_else(|| anyhow!("Missing thresholds"))?;
-    thresholds.insert(name.into(), value.clone());
-    object(json!({"threshold":value}))
 }
 
 fn valid_list(value: Option<&Value>, allowed: &[&str]) -> Result<Vec<String>> {
@@ -139,6 +141,7 @@ fn valid_list(value: Option<&Value>, allowed: &[&str]) -> Result<Vec<String>> {
     }
     Ok(seen.into_iter().collect())
 }
+
 fn state_value(value: Option<&Value>, allowed: &[&str]) -> Result<Value> {
     let value = value.ok_or_else(|| anyhow!("Alarm state is unavailable"))?;
     ensure!(
@@ -147,34 +150,37 @@ fn state_value(value: Option<&Value>, allowed: &[&str]) -> Result<Value> {
     );
     Ok(value.clone())
 }
-fn alarm_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
-    for name in TEMPERATURE_ALARMS {
-        threshold_value(attrs, name)?;
-    }
+
+fn condition_snapshot(
+    attrs: &Map<String, Value>,
+    states_key: &str,
+    severities_key: &str,
+    allowed: &[&str],
+) -> Result<Map<String, Value>> {
     let states = attrs
-        .get("alarmStates")
+        .get(states_key)
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("Alarm states are unavailable"))?;
     ensure!(
-        states.len() == CONDITIONS.len() && states.keys().all(|k| CONDITIONS.contains(&k.as_str())),
+        states.len() == allowed.len() && states.keys().all(|k| allowed.contains(&k.as_str())),
         "Alarm snapshot must contain exactly its readable conditions"
     );
-    let mut active = false;
-    let mut unknown = false;
-    let mut records = vec![];
     let severities = attrs
-        .get("alarmSeverities")
+        .get(severities_key)
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("Alarm severity record is unavailable"))?;
     ensure!(
-        severities.keys().all(|k| CONDITIONS.contains(&k.as_str())),
+        severities.keys().all(|k| allowed.contains(&k.as_str())),
         "Unsupported alarm severity condition"
     );
-    for name in CONDITIONS {
+    let mut active = false;
+    let mut unknown = false;
+    let mut records = Vec::with_capacity(allowed.len());
+    for name in allowed {
         let value = state_value(states.get(*name), &["clear", "active"])?;
         active |= value == "active";
         unknown |= value.is_null();
-        let mut record = json!({"alarm":name,"state":value});
+        let mut record = json!({"alarm": name, "state": value});
         if let Some(severity) = severities.get(*name) {
             ensure!(
                 severity.is_null()
@@ -185,10 +191,122 @@ fn alarm_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
         }
         records.push(record);
     }
-    object(
-        json!({"state":if active{json!("active")}else if unknown{Value::Null}else{json!("clear")},"alarms":records}),
-    )
+    object(json!({
+        "state": if active { json!("active") } else if unknown { Value::Null } else { json!("clear") },
+        "alarms": records
+    }))
 }
+
+fn temperature_threshold_value<'a>(attrs: &'a Map<String, Value>, name: &str) -> Result<&'a Value> {
+    let value = attrs
+        .get("temperatureThresholds")
+        .and_then(|v| v.get(name))
+        .ok_or_else(|| anyhow!("Missing temperature alarm threshold"))?;
+    let c = legacy_validation::celsius(value)?;
+    ensure!(
+        (-40.0 - 0.0001..=120.0 + 0.0001).contains(&c),
+        "Temperature threshold is outside bounds"
+    );
+    Ok(value)
+}
+
+fn temperature_alarm_setting_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
+    let enabled = valid_list(attrs.get("enabledTemperatureAlarms"), TEMPERATURE_ALARMS)?;
+    let mut out = Map::new();
+    out.insert("enabledAlarms".into(), json!(enabled));
+    for (alarm, field) in TEMPERATURE_THRESHOLD_FIELDS {
+        out.insert(
+            (*field).into(),
+            temperature_threshold_value(attrs, alarm)?.clone(),
+        );
+    }
+    Ok(out)
+}
+
+fn electrical_protection_setting_snapshot(
+    attrs: &Map<String, Value>,
+) -> Result<Map<String, Value>> {
+    let enabled = valid_list(attrs.get("enabledElectricalAlarms"), ELECTRICAL_ALARMS)?;
+    let thresholds = attrs
+        .get("electricalThresholds")
+        .and_then(Value::as_object)
+        .ok_or_else(|| anyhow!("Missing electrical protection thresholds"))?;
+    let mut out = Map::new();
+    out.insert("enabledAlarms".into(), json!(enabled));
+    for field in ELECTRICAL_THRESHOLD_FIELDS {
+        let value = thresholds
+            .get(*field)
+            .ok_or_else(|| anyhow!("Missing electrical threshold {field}"))?;
+        legacy_validation::number(value, 0.0, f64::MAX)?;
+        out.insert((*field).into(), value.clone());
+    }
+    Ok(out)
+}
+
+fn apply_condition_observation(
+    staged: &mut Map<String, Value>,
+    payload: &Map<String, Value>,
+    states_key: &str,
+    severities_key: &str,
+    allowed: &[&str],
+) -> Result<()> {
+    let records = payload
+        .get("alarms")
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("Alarm snapshot requires its condition records"))?;
+    let mut states = Map::new();
+    let mut severities = Map::new();
+    for record in records {
+        let name = record["alarm"]
+            .as_str()
+            .ok_or_else(|| anyhow!("Alarm identifier is required"))?;
+        ensure!(
+            allowed.contains(&name) && !states.contains_key(name),
+            "Unsupported or duplicate alarm identifier"
+        );
+        states.insert(
+            name.into(),
+            record
+                .get("state")
+                .cloned()
+                .ok_or_else(|| anyhow!("Alarm state is required"))?,
+        );
+        if let Some(v) = record.get("severity") {
+            severities.insert(name.into(), v.clone());
+        }
+    }
+    staged.insert(states_key.into(), json!(states));
+    staged.insert(severities_key.into(), json!(severities));
+    let snapshot = condition_snapshot(staged, states_key, severities_key, allowed)?;
+    ensure!(
+        payload.get("state") == snapshot.get("state"),
+        "Overall alarm state contradicts individual conditions"
+    );
+    Ok(())
+}
+
+fn toggle_alarm_enablement(
+    attrs: &mut Map<String, Value>,
+    attr_key: &str,
+    allowed: &[&str],
+    alarm: &str,
+    enabled_state: &str,
+) -> Result<Vec<String>> {
+    ensure!(allowed.contains(&alarm), "Unsupported alarm condition");
+    ensure!(
+        ["enabled", "disabled"].contains(&enabled_state),
+        "Unsupported enabledState"
+    );
+    let mut values = valid_list(attrs.get(attr_key), allowed)?;
+    values.retain(|v| v != alarm);
+    if enabled_state == "enabled" {
+        values.push(alarm.into());
+    }
+    values.sort();
+    attrs.insert(attr_key.into(), json!(values));
+    Ok(values)
+}
+
 pub fn state(
     model: &str,
     attrs: &Map<String, Value>,
@@ -199,15 +317,31 @@ pub fn state(
         return Some(Err(anyhow!("Capability is not exposed by this model")));
     }
     Some(match cap {
-        "state.alarm" => alarm_snapshot(attrs),
-        "state.alarmSetting" => valid_list(attrs.get("enabledAlarms"), CONDITIONS)
-            .and_then(|values| object(json!({"enabledAlarms":values}))),
+        "state.alarm" => {
+            condition_snapshot(attrs, "alarmStates", "alarmSeverities", GENERAL_CONDITIONS)
+        }
+        "state.alarmSetting" => valid_list(attrs.get("enabledAlarms"), GENERAL_CONDITIONS)
+            .and_then(|values| object(json!({"enabledAlarms": values}))),
+        "state.temperatureAlarm" => condition_snapshot(
+            attrs,
+            "temperatureAlarmStates",
+            "temperatureAlarmSeverities",
+            TEMPERATURE_ALARMS,
+        ),
+        "state.temperatureAlarmSetting" => temperature_alarm_setting_snapshot(attrs),
+        "state.electricalProtection" => condition_snapshot(
+            attrs,
+            "electricalAlarmStates",
+            "electricalAlarmSeverities",
+            ELECTRICAL_ALARMS,
+        ),
+        "state.electricalProtectionSetting" => electrical_protection_setting_snapshot(attrs),
         "state.sirenSetting" => state_value(attrs.get("alarmOutput"), OUTPUTS)
-            .and_then(|v| object(json!({"alarmOutput":v}))),
+            .and_then(|v| object(json!({"alarmOutput": v}))),
         "state.siren" => (|| {
             let state = state_value(attrs.get("sirenState"), &["on", "off"])?;
             let mode = state_value(attrs.get("sirenMode"), &["sound", "light", "soundAndLight"])?;
-            object(json!({"mode":if state=="on"{mode}else{Value::Null},"state":state}))
+            object(json!({"mode": if state == "on" { mode } else { Value::Null }, "state": state}))
         })(),
         "state.securitySystem" => state_value(
             attrs.get("securitySystemState"),
@@ -225,16 +359,19 @@ pub fn state(
                 "triggered",
             ],
         )
-        .and_then(|v| object(json!({"state":v}))),
-        "data.alarmAttributes" | "data.sirenAttributes" | "data.securitySystemAttributes" => {
-            discovery(model, attrs, cap, "$f1").unwrap()
-        }
+        .and_then(|v| object(json!({"state": v}))),
+        "data.alarmAttributes"
+        | "data.temperatureAlarmAttributes"
+        | "data.electricalProtectionAttributes"
+        | "data.sirenAttributes"
+        | "data.securitySystemAttributes" => discovery(model, attrs, cap, "$f1").unwrap(),
         cap if cap.starts_with("data.") => Err(anyhow!(
             "This data capability requires operation parameters"
         )),
         _ => Err(anyhow!("Unsupported alarm state capability")),
     })
 }
+
 fn siren_tones(attrs: &Map<String, Value>) -> Result<Vec<String>> {
     let values = attrs
         .get("availableSirenTones")
@@ -251,6 +388,7 @@ fn siren_tones(attrs: &Map<String, Value>) -> Result<Vec<String>> {
     ensure!(!seen.is_empty(), "Empty siren tone catalog");
     Ok(seen.into_iter().collect())
 }
+
 pub fn discovery(
     model: &str,
     attrs: &Map<String, Value>,
@@ -262,29 +400,98 @@ pub fn discovery(
         return Some(Err(anyhow!("Capability is not exposed by this model")));
     }
     Some((|| match model {
-        DEVICE_ALARM_V1 => {
-            if (cap == "command.alarmControl" && alias != "$f1")
-                || cap == "data.alarmControlAttributes"
-            {
+        DEVICE_ALARM_V1 => match cap {
+            "data.alarmControlAttributes" => {
                 ensure!(
                     ["reset", "acknowledge"].contains(&alias),
                     "Unsupported alarm operation"
                 );
-                return object(
-                    json!({"availableScopes":["all","selected"],"selectableAlarms":CONDITIONS}),
-                );
+                object(json!({
+                    "availableScopes": ["all", "selected"],
+                    "selectableAlarms": GENERAL_CONDITIONS
+                }))
             }
-            object(json!({
-                "alarms":CONDITIONS,"readableAlarms":CONDITIONS,"configurableAlarms":CONDITIONS,
-                "readableTemperatureThresholds":TEMPERATURE_ALARMS,"writableTemperatureThresholds":TEMPERATURE_ALARMS,
-                "supportedCommands":["acknowledge","reset"]
-            }))
-        }
+            "command.alarmControl" if alias != "$f1" => {
+                ensure!(
+                    ["reset", "acknowledge"].contains(&alias),
+                    "Unsupported alarm operation"
+                );
+                object(json!({
+                    "availableScopes": ["all", "selected"],
+                    "selectableAlarms": GENERAL_CONDITIONS
+                }))
+            }
+            "state.alarm"
+            | "state.alarmSetting"
+            | "command.alarmSetting"
+            | "command.alarmControl"
+            | "data.alarmAttributes" => object(json!({
+                "alarms": GENERAL_CONDITIONS,
+                "readableAlarms": GENERAL_CONDITIONS,
+                "configurableAlarms": GENERAL_CONDITIONS,
+                "supportedCommands": ["acknowledge", "reset"]
+            })),
+            "state.temperatureAlarm"
+            | "state.temperatureAlarmSetting"
+            | "command.temperatureAlarmSetting"
+            | "data.temperatureAlarmAttributes" => object(json!({
+                "supportedAlarms": TEMPERATURE_ALARMS,
+                "readableAlarms": TEMPERATURE_ALARMS,
+                "readableEnabledAlarms": true,
+                "configurableAlarms": TEMPERATURE_ALARMS,
+                "readableThresholds": TEMPERATURE_ALARMS,
+                "writableThresholds": TEMPERATURE_ALARMS,
+                "minThreshold": temperature(-40., "C"),
+                "maxThreshold": temperature(120., "C")
+            })),
+            "data.electricalProtectionControlAttributes" => {
+                ensure!(
+                    ["reset", "acknowledge"].contains(&alias),
+                    "Unsupported electrical protection operation"
+                );
+                object(json!({
+                    "availableScopes": ["all", "selected"],
+                    "selectableAlarms": ELECTRICAL_ALARMS
+                }))
+            }
+            "command.electricalProtectionControl" if alias != "$f1" => {
+                ensure!(
+                    ["reset", "acknowledge"].contains(&alias),
+                    "Unsupported electrical protection operation"
+                );
+                object(json!({
+                    "availableScopes": ["all", "selected"],
+                    "selectableAlarms": ELECTRICAL_ALARMS
+                }))
+            }
+            "state.electricalProtection"
+            | "state.electricalProtectionSetting"
+            | "command.electricalProtectionSetting"
+            | "command.electricalProtectionControl"
+            | "data.electricalProtectionAttributes" => object(json!({
+                "supportedAlarms": ELECTRICAL_ALARMS,
+                "readableAlarms": ELECTRICAL_ALARMS,
+                "configurableAlarms": ELECTRICAL_ALARMS,
+                "supportedSettingStates": [
+                    "enabledAlarms",
+                    "overVoltageThreshold",
+                    "overCurrentThreshold"
+                ],
+                "supportedSettings": ["overVoltageThreshold", "overCurrentThreshold"],
+                "supportedCommands": ["acknowledge", "reset"]
+            })),
+            _ => Err(anyhow!("Unsupported alarm discovery capability")),
+        },
         SIREN_V1 => {
             let tones = siren_tones(attrs)?;
-            object(
-                json!({"supportedStates":["mode","alarmOutput"],"supportedCommands":SIREN_COMMANDS,"supportedSettings":["tone","volume","alarmOutput"],"reportableAlarmOutputs":OUTPUTS,"selectableAlarmOutputs":OUTPUTS,"availableTones":tones}),
-            )
+            object(json!({
+                "supportedStates": ["mode", "alarmOutput"],
+                "supportedCommands": SIREN_COMMANDS,
+                "supportedSettings": ["tone", "volume", "alarmOutput"],
+                "reportableAlarmOutputs": OUTPUTS,
+                "selectableAlarmOutputs": OUTPUTS,
+                "availableTones": tones
+            }))
         }
         SECURITY_SYSTEM_V1 => {
             if (cap == "command.securitySystemControl" && alias != "$f1")
@@ -294,13 +501,14 @@ pub fn discovery(
                     SECURITY_COMMANDS.contains(&alias),
                     "Unsupported security operation"
                 );
-                return object(json!({"codeRequirement":"unsupported"}));
+                return object(json!({"codeRequirement": "unsupported"}));
             }
-            object(json!({"supportedCommands":SECURITY_COMMANDS}))
+            object(json!({"supportedCommands": SECURITY_COMMANDS}))
         }
         _ => unreachable!(),
     })())
 }
+
 pub fn observe(
     model: &str,
     attrs: &mut Map<String, Value>,
@@ -311,46 +519,79 @@ pub fn observe(
     Some((|| {
         let mut staged = attrs.clone();
         match cap {
-            THRESHOLD_STATE => {
-                set_threshold(&mut staged, payload)?;
+            "state.alarm" => apply_condition_observation(
+                &mut staged,
+                payload,
+                "alarmStates",
+                "alarmSeverities",
+                GENERAL_CONDITIONS,
+            )?,
+            "state.alarmSetting" => {
+                ensure!(
+                    payload.len() == 1 && payload.contains_key("enabledAlarms"),
+                    "Expected only enabledAlarms"
+                );
+                let values = valid_list(payload.get("enabledAlarms"), GENERAL_CONDITIONS)?;
+                staged.insert("enabledAlarms".into(), json!(values));
             }
-            "state.alarm" => {
-                let records = payload
-                    .get("alarms")
-                    .and_then(Value::as_array)
-                    .ok_or_else(|| anyhow!("Alarm snapshot requires its condition records"))?;
-                let mut states = Map::new();
-                let mut severity = Map::new();
-                for record in records {
-                    let name = record["alarm"]
-                        .as_str()
-                        .ok_or_else(|| anyhow!("Alarm identifier is required"))?;
-                    ensure!(
-                        CONDITIONS.contains(&name) && !states.contains_key(name),
-                        "Unsupported or duplicate alarm identifier"
-                    );
-                    states.insert(
-                        name.into(),
-                        record
-                            .get("state")
-                            .cloned()
-                            .ok_or_else(|| anyhow!("Alarm state is required"))?,
-                    );
-                    if let Some(v) = record.get("severity") {
-                        severity.insert(name.into(), v.clone());
+            "state.temperatureAlarm" => apply_condition_observation(
+                &mut staged,
+                payload,
+                "temperatureAlarmStates",
+                "temperatureAlarmSeverities",
+                TEMPERATURE_ALARMS,
+            )?,
+            "state.temperatureAlarmSetting" => {
+                ensure!(!payload.is_empty(), "Empty temperature alarm setting");
+                for (key, value) in payload {
+                    if key == "enabledAlarms" {
+                        let values = valid_list(Some(value), TEMPERATURE_ALARMS)?;
+                        staged.insert("enabledTemperatureAlarms".into(), json!(values));
+                    } else if let Some((alarm, _)) = TEMPERATURE_THRESHOLD_FIELDS
+                        .iter()
+                        .find(|(_, field)| *field == key.as_str())
+                    {
+                        let c = legacy_validation::celsius(value)?;
+                        ensure!(
+                            (-40.0 - 0.0001..=120.0 + 0.0001).contains(&c),
+                            "Temperature threshold is outside bounds"
+                        );
+                        staged
+                            .get_mut("temperatureThresholds")
+                            .and_then(Value::as_object_mut)
+                            .ok_or_else(|| anyhow!("Missing temperatureThresholds"))?
+                            .insert((*alarm).into(), value.clone());
+                    } else {
+                        return Err(anyhow!("Unsupported temperature alarm setting field"));
                     }
                 }
-                staged.insert("alarmStates".into(), json!(states));
-                staged.insert("alarmSeverities".into(), json!(severity));
-                let snapshot = alarm_snapshot(&staged)?;
-                ensure!(
-                    payload.get("state") == snapshot.get("state"),
-                    "Overall alarm state contradicts individual conditions"
-                );
+                temperature_alarm_setting_snapshot(&staged)?;
             }
-            "state.alarmSetting" => {
-                valid_list(payload.get("enabledAlarms"), CONDITIONS)?;
-                staged.insert("enabledAlarms".into(), payload["enabledAlarms"].clone());
+            "state.electricalProtection" => apply_condition_observation(
+                &mut staged,
+                payload,
+                "electricalAlarmStates",
+                "electricalAlarmSeverities",
+                ELECTRICAL_ALARMS,
+            )?,
+            "state.electricalProtectionSetting" => {
+                ensure!(!payload.is_empty(), "Empty electrical protection setting");
+                for (key, value) in payload {
+                    if key == "enabledAlarms" {
+                        let values = valid_list(Some(value), ELECTRICAL_ALARMS)?;
+                        staged.insert("enabledElectricalAlarms".into(), json!(values));
+                    } else if ELECTRICAL_THRESHOLD_FIELDS.contains(&key.as_str()) {
+                        legacy_validation::number(value, 0.0, f64::MAX)?;
+                        staged
+                            .get_mut("electricalThresholds")
+                            .and_then(Value::as_object_mut)
+                            .ok_or_else(|| anyhow!("Missing electricalThresholds"))?
+                            .insert(key.clone(), value.clone());
+                    } else {
+                        return Err(anyhow!("Unsupported electrical protection setting field"));
+                    }
+                }
+                electrical_protection_setting_snapshot(&staged)?;
             }
             "state.sirenSetting" => {
                 ensure!(payload.len() == 1, "Expected only alarmOutput");
@@ -386,6 +627,55 @@ pub fn observe(
         Ok(())
     })())
 }
+
+fn execute_alarm_control(
+    attrs: &mut Map<String, Value>,
+    req: &Map<String, Value>,
+    states_key: &str,
+    severities_key: &str,
+    ack_key: &str,
+    state_cap: &str,
+    allowed: &[&str],
+) -> Result<CommandOutcome> {
+    let action = req.get("command").and_then(Value::as_str).unwrap_or("");
+    ensure!(
+        ["acknowledge", "reset"].contains(&action),
+        "Unsupported alarm operation"
+    );
+    let selected = match req.get("scope").and_then(Value::as_str) {
+        Some("all") => {
+            ensure!(
+                !req.contains_key("alarms"),
+                "alarms is unavailable for all scope"
+            );
+            allowed.iter().map(|v| v.to_string()).collect::<Vec<_>>()
+        }
+        Some("selected") => {
+            let values = valid_list(req.get("alarms"), allowed)?;
+            ensure!(!values.is_empty(), "Selected alarm list is empty");
+            values
+        }
+        _ => return Err(anyhow!("Alarm scope is required")),
+    };
+    if action == "reset" {
+        let mut states = attrs[states_key]
+            .as_object()
+            .cloned()
+            .ok_or_else(|| anyhow!("Alarm states are unavailable"))?;
+        for name in selected {
+            states.insert(name, json!("clear"));
+        }
+        let mut staged = attrs.clone();
+        staged.insert(states_key.into(), json!(states));
+        let snapshot = condition_snapshot(&staged, states_key, severities_key, allowed)?;
+        *attrs = staged;
+        Ok(CommandOutcome::with_event(state_cap, json!(snapshot)))
+    } else {
+        attrs.insert(ack_key.into(), json!(selected));
+        Ok(CommandOutcome::no_response())
+    }
+}
+
 pub fn command(
     model: &str,
     attrs: &mut Map<String, Value>,
@@ -397,73 +687,140 @@ pub fn command(
         let action = req.get("command").and_then(Value::as_str).unwrap_or("");
         match cap {
             "command.temperatureAlarmSetting" => {
-                let report = set_threshold(attrs, req)?;
-                Ok(CommandOutcome::with_event(THRESHOLD_STATE, json!(report)))
+                ensure!(!req.is_empty(), "Specify temperature alarm settings");
+                ensure!(
+                    req.contains_key("alarm") == req.contains_key("enabledState"),
+                    "alarm and enabledState must be provided together"
+                );
+                let mut staged = attrs.clone();
+                if let (Some(alarm), Some(enabled)) = (
+                    req.get("alarm").and_then(Value::as_str),
+                    req.get("enabledState").and_then(Value::as_str),
+                ) {
+                    toggle_alarm_enablement(
+                        &mut staged,
+                        "enabledTemperatureAlarms",
+                        TEMPERATURE_ALARMS,
+                        alarm,
+                        enabled,
+                    )?;
+                } else if req.contains_key("alarm") || req.contains_key("enabledState") {
+                    return Err(anyhow!("Invalid alarm enablement parameter"));
+                }
+                for (key, value) in req {
+                    if matches!(key.as_str(), "alarm" | "enabledState") {
+                        continue;
+                    }
+                    let Some((alarm, _)) = TEMPERATURE_THRESHOLD_FIELDS
+                        .iter()
+                        .find(|(_, field)| *field == key.as_str())
+                    else {
+                        return Err(anyhow!("Unsupported temperature alarm setting"));
+                    };
+                    let c = legacy_validation::celsius(value)?;
+                    ensure!(
+                        (-40.0 - 0.0001..=120.0 + 0.0001).contains(&c),
+                        "Temperature threshold is outside bounds"
+                    );
+                    staged
+                        .get_mut("temperatureThresholds")
+                        .and_then(Value::as_object_mut)
+                        .ok_or_else(|| anyhow!("Missing temperatureThresholds"))?
+                        .insert((*alarm).into(), value.clone());
+                }
+                let snapshot = temperature_alarm_setting_snapshot(&staged)?;
+                *attrs = staged;
+                Ok(CommandOutcome::with_event(
+                    "state.temperatureAlarmSetting",
+                    json!(snapshot),
+                ))
+            }
+            "command.electricalProtectionSetting" => {
+                ensure!(!req.is_empty(), "Specify electrical protection settings");
+                ensure!(
+                    req.contains_key("alarm") == req.contains_key("enabledState"),
+                    "alarm and enabledState must be provided together"
+                );
+                let mut staged = attrs.clone();
+                if let (Some(alarm), Some(enabled)) = (
+                    req.get("alarm").and_then(Value::as_str),
+                    req.get("enabledState").and_then(Value::as_str),
+                ) {
+                    toggle_alarm_enablement(
+                        &mut staged,
+                        "enabledElectricalAlarms",
+                        ELECTRICAL_ALARMS,
+                        alarm,
+                        enabled,
+                    )?;
+                } else if req.contains_key("alarm") || req.contains_key("enabledState") {
+                    return Err(anyhow!("Invalid alarm enablement parameter"));
+                }
+                for (key, value) in req {
+                    if matches!(key.as_str(), "alarm" | "enabledState") {
+                        continue;
+                    }
+                    ensure!(
+                        ELECTRICAL_THRESHOLD_FIELDS.contains(&key.as_str()),
+                        "Unsupported electrical protection setting"
+                    );
+                    legacy_validation::number(value, 0.0, f64::MAX)?;
+                    staged
+                        .get_mut("electricalThresholds")
+                        .and_then(Value::as_object_mut)
+                        .ok_or_else(|| anyhow!("Missing electricalThresholds"))?
+                        .insert(key.clone(), value.clone());
+                }
+                let snapshot = electrical_protection_setting_snapshot(&staged)?;
+                *attrs = staged;
+                Ok(CommandOutcome::with_event(
+                    "state.electricalProtectionSetting",
+                    json!(snapshot),
+                ))
             }
             "command.alarmSetting" => {
+                ensure!(
+                    req.len() == 2 && req.contains_key("alarm") && req.contains_key("enabledState"),
+                    "Specify alarm and enabledState"
+                );
                 let name = req
                     .get("alarm")
                     .and_then(Value::as_str)
                     .ok_or_else(|| anyhow!("Alarm condition is required"))?;
-                ensure!(CONDITIONS.contains(&name), "Unsupported alarm condition");
                 let enabled = req
                     .get("enabledState")
                     .and_then(Value::as_str)
                     .ok_or_else(|| anyhow!("enabledState is required"))?;
-                ensure!(
-                    ["enabled", "disabled"].contains(&enabled),
-                    "Unsupported enabledState"
-                );
-                let mut values = valid_list(attrs.get("enabledAlarms"), CONDITIONS)?;
-                values.retain(|v| v != name);
-                if enabled == "enabled" {
-                    values.push(name.into());
-                }
-                values.sort();
-                attrs.insert("enabledAlarms".into(), json!(values));
+                let values = toggle_alarm_enablement(
+                    attrs,
+                    "enabledAlarms",
+                    GENERAL_CONDITIONS,
+                    name,
+                    enabled,
+                )?;
                 Ok(CommandOutcome::with_event(
                     "state.alarmSetting",
-                    json!({"enabledAlarms":values}),
+                    json!({"enabledAlarms": values}),
                 ))
             }
-            "command.alarmControl" => {
-                ensure!(
-                    ["acknowledge", "reset"].contains(&action),
-                    "Unsupported alarm operation"
-                );
-                let selected = match req.get("scope").and_then(Value::as_str) {
-                    Some("all") => {
-                        ensure!(
-                            !req.contains_key("alarms"),
-                            "alarms is unavailable for all scope"
-                        );
-                        CONDITIONS.iter().map(|v| v.to_string()).collect::<Vec<_>>()
-                    }
-                    Some("selected") => {
-                        let values = valid_list(req.get("alarms"), CONDITIONS)?;
-                        ensure!(!values.is_empty(), "Selected alarm list is empty");
-                        values
-                    }
-                    _ => return Err(anyhow!("Alarm scope is required")),
-                };
-                if action == "reset" {
-                    let mut states = attrs["alarmStates"]
-                        .as_object()
-                        .cloned()
-                        .ok_or_else(|| anyhow!("Alarm states are unavailable"))?;
-                    for name in selected {
-                        states.insert(name, json!("clear"));
-                    }
-                    let mut staged = attrs.clone();
-                    staged.insert("alarmStates".into(), json!(states));
-                    let snapshot = alarm_snapshot(&staged)?;
-                    *attrs = staged;
-                    Ok(CommandOutcome::with_event("state.alarm", json!(snapshot)))
-                } else {
-                    attrs.insert("acknowledgedAlarms".into(), json!(selected));
-                    Ok(CommandOutcome::no_response())
-                }
-            }
+            "command.alarmControl" => execute_alarm_control(
+                attrs,
+                req,
+                "alarmStates",
+                "alarmSeverities",
+                "acknowledgedAlarms",
+                "state.alarm",
+                GENERAL_CONDITIONS,
+            ),
+            "command.electricalProtectionControl" => execute_alarm_control(
+                attrs,
+                req,
+                "electricalAlarmStates",
+                "electricalAlarmSeverities",
+                "acknowledgedElectricalAlarms",
+                "state.electricalProtection",
+                ELECTRICAL_ALARMS,
+            ),
             "command.sirenSetting" => {
                 ensure!(
                     req.len() == 1 && req.get("alarmOutput").is_some_and(Value::is_string),
@@ -542,7 +899,7 @@ pub fn command(
                 attrs.insert("securitySystemState".into(), json!(state));
                 Ok(CommandOutcome::with_event(
                     "state.securitySystem",
-                    json!({"state":state}),
+                    json!({"state": state}),
                 ))
             }
             _ => Err(anyhow!("Unsupported alarm command capability")),
@@ -573,6 +930,9 @@ mod tests {
                 .contains_key("data.alarmControlAttributes"));
             assert!(!snapshot
                 .capability_data
+                .contains_key("data.electricalProtectionControlAttributes"));
+            assert!(!snapshot
+                .capability_data
                 .contains_key("data.securitySystemCommandAttributes"));
             assert!(snapshot
                 .capabilities
@@ -585,25 +945,30 @@ mod tests {
             .unwrap()
             .contains_key("alarmMode"));
     }
-    fn alarm_report(mut report: Value) -> Value {
-        for name in TEMPERATURE_ALARMS {
-            report["alarms"]
-                .as_array_mut()
-                .unwrap()
-                .push(json!({"alarm":name,"state":"clear"}));
-        }
-        report
-    }
 
     #[test]
     fn compound_alarm_updates_reset_only_selected_conditions_and_keep_settings_separate() {
         let mut attrs = default_attributes(DEVICE_ALARM_V1).unwrap();
-        apply_observed_payload(DEVICE_ALARM_V1,&mut attrs,"state.alarm",&request(alarm_report(json!({"state":"active","alarms":[{"alarm":"waterDrainFault","state":"active","severity":"critical"},{"alarm":"doorFault","state":"active","severity":"warning"}]})))).unwrap();
+        apply_observed_payload(
+            DEVICE_ALARM_V1,
+            &mut attrs,
+            "state.alarm",
+            &request(json!({
+                "state": "active",
+                "alarms": [
+                    {"alarm": "waterDrainFault", "state": "active", "severity": "critical"},
+                    {"alarm": "doorFault", "state": "active", "severity": "warning"}
+                ]
+            })),
+        )
+        .unwrap();
         let outcome = handle_command(
             DEVICE_ALARM_V1,
             &mut attrs,
             "command.alarmControl",
-            &request(json!({"command":"reset","scope":"selected","alarms":["waterDrainFault"]})),
+            &request(
+                json!({"command": "reset", "scope": "selected", "alarms": ["waterDrainFault"]}),
+            ),
         )
         .unwrap();
         assert_eq!(outcome.events.len(), 1);
@@ -614,16 +979,12 @@ mod tests {
             DEVICE_ALARM_V1,
             &mut attrs,
             "command.alarmSetting",
-            &request(json!({"alarm":"doorFault","enabledState":"disabled"})),
+            &request(json!({"alarm": "doorFault", "enabledState": "disabled"})),
         )
         .unwrap();
         assert_eq!(
             project_state(DEVICE_ALARM_V1, &attrs, "state.alarmSetting").unwrap()["enabledAlarms"],
-            json!([
-                "majorOverTemperature",
-                "majorUnderTemperature",
-                "waterDrainFault"
-            ])
+            json!(["waterDrainFault"])
         );
         assert_eq!(
             project_state(DEVICE_ALARM_V1, &attrs, "state.alarm").unwrap()["state"],
@@ -634,7 +995,7 @@ mod tests {
             DEVICE_ALARM_V1,
             &mut attrs,
             "command.alarmControl",
-            &request(json!({"command":"acknowledge","scope":"all"})),
+            &request(json!({"command": "acknowledge", "scope": "all"})),
         )
         .unwrap();
         assert!(acknowledged.events.is_empty());
@@ -643,7 +1004,7 @@ mod tests {
             DEVICE_ALARM_V1,
             &mut attrs,
             "command.alarmControl",
-            &request(json!({"command":"reset","scope":"all"})),
+            &request(json!({"command": "reset", "scope": "all"})),
         )
         .unwrap();
         assert_eq!(
@@ -651,6 +1012,55 @@ mod tests {
             "clear"
         );
     }
+
+    #[test]
+    fn electrical_protection_is_independent_from_general_and_temperature_alarms() {
+        let mut attrs = default_attributes(DEVICE_ALARM_V1).unwrap();
+        apply_observed_payload(
+            DEVICE_ALARM_V1,
+            &mut attrs,
+            "state.electricalProtection",
+            &request(json!({
+                "state": "active",
+                "alarms": [
+                    {"alarm": "overVoltage", "state": "active", "severity": "critical"},
+                    {"alarm": "overCurrent", "state": "clear"}
+                ]
+            })),
+        )
+        .unwrap();
+        assert_eq!(
+            project_state(DEVICE_ALARM_V1, &attrs, "state.alarm").unwrap()["state"],
+            "clear"
+        );
+        handle_command(
+            DEVICE_ALARM_V1,
+            &mut attrs,
+            "command.electricalProtectionSetting",
+            &request(json!({
+                "overVoltageThreshold": 245.5,
+                "alarm": "overCurrent",
+                "enabledState": "disabled"
+            })),
+        )
+        .unwrap();
+        let setting =
+            project_state(DEVICE_ALARM_V1, &attrs, "state.electricalProtectionSetting").unwrap();
+        assert_eq!(setting["overVoltageThreshold"], 245.5);
+        assert_eq!(setting["enabledAlarms"], json!(["overVoltage"]));
+        handle_command(
+            DEVICE_ALARM_V1,
+            &mut attrs,
+            "command.electricalProtectionControl",
+            &request(json!({"command": "reset", "scope": "selected", "alarms": ["overVoltage"]})),
+        )
+        .unwrap();
+        assert_eq!(
+            project_state(DEVICE_ALARM_V1, &attrs, "state.electricalProtection").unwrap()["state"],
+            "clear"
+        );
+    }
+
     #[test]
     fn malformed_partial_unknown_and_duplicate_snapshots_do_not_silently_clear_alarms() {
         let mut attrs = default_attributes(DEVICE_ALARM_V1).unwrap();
@@ -665,7 +1075,7 @@ mod tests {
                 DEVICE_ALARM_V1,
                 &mut attrs,
                 "state.alarm",
-                &request(alarm_report(snapshot))
+                &request(snapshot)
             )
             .is_err());
             assert_eq!(attrs, before);
@@ -675,7 +1085,19 @@ mod tests {
             (Value::Null, json!("active"), json!("active")),
             (json!("clear"), json!("clear"), json!("clear")),
         ] {
-            apply_observed_payload(DEVICE_ALARM_V1,&mut attrs,"state.alarm",&request(alarm_report(json!({"state":overall,"alarms":[{"alarm":"waterDrainFault","state":a},{"alarm":"doorFault","state":b}]})))).unwrap();
+            apply_observed_payload(
+                DEVICE_ALARM_V1,
+                &mut attrs,
+                "state.alarm",
+                &request(json!({
+                    "state": overall,
+                    "alarms": [
+                        {"alarm": "waterDrainFault", "state": a},
+                        {"alarm": "doorFault", "state": b}
+                    ]
+                })),
+            )
+            .unwrap();
             assert_eq!(
                 project_state(DEVICE_ALARM_V1, &attrs, "state.alarm").unwrap()["state"],
                 overall
@@ -698,6 +1120,7 @@ mod tests {
             assert_eq!(attrs, before);
         }
     }
+
     #[test]
     fn siren_activation_and_security_arming_have_independent_native_effects() {
         let mut siren = default_attributes(SIREN_V1).unwrap();
@@ -774,6 +1197,7 @@ mod tests {
             "unsupported"
         );
     }
+
     #[test]
     fn discovery_and_direct_reads_reject_invalid_tone_catalogs_and_wrong_model_capabilities() {
         let mut attrs = default_attributes(SIREN_V1).unwrap();
@@ -803,6 +1227,7 @@ mod tests {
             assert_eq!(attrs, before);
         }
     }
+
     #[test]
     fn explicit_unknown_output_mode_replaces_observation_without_changing_activation_behavior() {
         let mut attrs = default_attributes(SIREN_V1).unwrap();

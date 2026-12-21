@@ -33,16 +33,24 @@ Resolve every retained client ID again within the authorized Space. See
   `found: false, reason: "not_found"` and omit resource. No observations is not missing.
 - `/app/entity/history/list` remains independent and returns all retained matching records, with optional explicit time bounds.
 
-Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, data,
+Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, mediaEligibility?, data,
 tags (Blueprint IDs), availabilityStatus?, issue, group and entityIds (Group members).
-`capabilities` retains the complete callable set; `visibleCapabilities` is the
-default UI/Agent discovery set after author-declared shadow rules. Both use the
-same capability-part notation. Explicit calls may still use a shadowed capability.
+Runtime projection separates internal execution support `S` from external
+projections: `capabilities` (`C = S ∩ {visibility != internal}`) retains the
+complete public callable set and excludes `interface.ui.visibility: internal`
+capabilities (including `basic.app.command.*Webrtc*` on `AppClient` and raw
+media/WebRTC transport leaves on devices); `visibleCapabilities` (`V = C - shadow(S)`)
+is the default UI/Agent discovery set after author-declared shadow rules over
+`S`. Both use the same capability-part notation. Explicit external calls may
+still use a shadowed public capability, never an `internal` one. Optional
+`mediaEligibility` (`{liveVideo?, listenAudio?}`) reports structural live-media
+entry-point availability derived from `S` without probing providers; omitted
+fields mean unknown.
 An empty visible list is authoritative; an omitted list means its projection is
 unknown and must not fall back to the complete set. No caller recomputes shadow.
 It contains no current capability values. Full retains the complete metadata.
 Essential omits Blueprint tags, ordinary entityIds, absent optional values and
-redundant built-in data identity fields. It preserves arbitrary Integration data,
+redundant built-in data identity fields, while preserving `mediaEligibility`. It preserves arbitrary Integration data,
 including Provider-local data.id, falsy values and Group entityIds. State payloads
 are not trimmed; only declared observation timestamps are localized by the shared
 presentation-time rules. No arbitrary business-data timestamp inference is used.

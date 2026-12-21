@@ -294,6 +294,28 @@
     "expected": null
   },
   {
+    "target": "/app/media/session/open",
+    "input": {
+      "sessionHandle": "h-1",
+      "sdpOffer": "v=0"
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/playground/media/session/open",
+    "input": {
+      "sessionHandle": "h-pg-1",
+      "sdpOffer": "v=0"
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
     "target": "/app/capability/invoke/json",
     "input": {
       "capabilityId": "basic.device.command.prepareWebrtcSession",

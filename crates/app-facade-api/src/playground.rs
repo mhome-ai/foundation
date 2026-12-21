@@ -93,6 +93,8 @@ pub struct Device {
     pub display_name: String,
     pub model_id: String,
     pub capabilities: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_eligibility: Option<crate::media_session::MediaEligibility>,
     pub attributes: Map<String, Value>,
     pub capability_data: Map<String, Value>,
     pub command_history: Vec<CommandHistory>,
@@ -108,6 +110,8 @@ pub struct Model {
     pub model_id: String,
     pub display_name: String,
     pub capabilities: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_eligibility: Option<crate::media_session::MediaEligibility>,
     pub default_attributes: Map<String, Value>,
     pub capability_data: Map<String, Value>,
 }

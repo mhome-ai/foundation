@@ -23,9 +23,11 @@ empty after eligibility filtering and still have `nextCursor`; callers may
 continue it. Reading never changes an association or chooses a default instance.
 
 An extension view contains `entityUid`, optimistic concurrency `revision`,
-`extensionBindings`, full `capabilities`, `visibleCapabilities`, and `candidates`
-(service ID, Node ID and full canonical capability IDs). Candidates come from
-verified instance offers and current dependencies. A retained association is not
+`extensionBindings`, public callable `capabilities` (`C`), `visibleCapabilities` (`V`), and `candidates`
+(service ID, Node ID and public canonical capability IDs). Internal association
+eligibility evaluates full execution support `S`, while externally returned
+capability lists and candidates filter out `interface.ui.visibility: internal`
+capabilities. Candidates come from verified instance offers and current dependencies. A retained association is not
 reassigned when a different candidate appears.
 
 An entity item contains `requestedId`, `found`, optional `name`, `entityType`,
@@ -122,7 +124,9 @@ and preserve completed onboarding if this optional step fails. Permanent entity
 and instance management use the same Facades. Agent/CLI/UI adapters present and
 forward choices; they do not reproduce backend matching or mutation orchestration.
 
-Full support remains the invocation contract. Visible support applies authored
-shadow solely to presentation. Pure Plan composites can still be derived without
+Public callable support (`C`) remains the external invocation contract;
+internal execution support (`S`) stays private to Core, Native Plugins, declared
+Composite dependencies and backend domain Facades. Visible support applies
+authored shadow solely to presentation. Pure Plan composites can still be derived without
 an instance. Installation, inventory refresh and reconnect never implicitly add
 an instance-backed association.

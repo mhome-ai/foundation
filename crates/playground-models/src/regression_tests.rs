@@ -48,7 +48,7 @@ fn invalid_types_options_and_ranges_never_commit_and_valid_partial_updates_round
         ),
         (
             AIR_MONITOR_V1,
-            "state.airCompositionSensor",
+            "state.airComposition",
             json!({"pm25":-1}),
             json!({"pm25":null}),
         ),

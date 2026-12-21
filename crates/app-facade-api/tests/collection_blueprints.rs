@@ -27,7 +27,7 @@ fn matching_is_full_coverage_unique_and_excludes_business_groups() {
     assert_eq!(result.roles["lights"][1].view_id, "view-b");
     assert!(match_blueprints(
         std::slice::from_ref(&lights),
-        &[members.clone(), vec![view("c", "temp_humi")]].concat()
+        &[members.clone(), vec![view("c", "temperatureHumidity")]].concat()
     )
     .is_none());
     let mut group = members.clone();
@@ -50,7 +50,7 @@ fn matching_is_full_coverage_unique_and_excludes_business_groups() {
 fn overlapping_roles_are_invalid_even_when_cardinality_would_force_assignment() {
     let t = template(
         "overlap",
-        json!({"a":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.light","basic.device.temp_humi"]},"b":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]}}),
+        json!({"a":{"cardinality":{"min":1,"max":1},"blueprintIds":["basic.device.light","basic.device.temperatureHumidity"]},"b":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]}}),
     );
     assert!(t.validate().is_err());
     assert!(match_blueprints(&[t], &[view("a", "light"), view("b", "light")]).is_none());
@@ -58,10 +58,10 @@ fn overlapping_roles_are_invalid_even_when_cardinality_would_force_assignment() 
 #[test]
 fn occupancy_accepts_presence_or_motion_and_sensors_accept_zero_of_either_measurement() {
     let occupancy = template(
-        "light_occupancy",
-        json!({"lights":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]},"sensors":{"cardinality":{"min":1},"blueprintIds":["basic.device.presence","basic.device.motion"]}}),
+        "lightOccupancy",
+        json!({"lights":{"cardinality":{"min":1},"blueprintIds":["basic.device.light"]},"sensors":{"cardinality":{"min":1},"blueprintIds":["basic.device.presenceDetection","basic.device.motionDetection"]}}),
     );
-    for pattern in ["presence", "motion"] {
+    for pattern in ["presenceDetection", "motionDetection"] {
         assert!(match_blueprints(
             std::slice::from_ref(&occupancy),
             &[view("a", "light"), view("b", pattern)]
@@ -69,11 +69,11 @@ fn occupancy_accepts_presence_or_motion_and_sensors_accept_zero_of_either_measur
         .is_some());
     }
     let sensors = template(
-        "temp_humi",
-        json!({"sensors":{"cardinality":{"min":2},"blueprintIds":["basic.device.temp_humi"]}}),
+        "temperatureHumidity",
+        json!({"sensors":{"cardinality":{"min":2},"blueprintIds":["basic.device.temperatureHumidity"]}}),
     );
     {
-        let pattern = "temp_humi";
+        let pattern = "temperatureHumidity";
         assert!(match_blueprints(
             std::slice::from_ref(&sensors),
             &[view("a", pattern), view("b", pattern)]
@@ -794,12 +794,12 @@ fn rooms_are_closed_canonical_and_warn_without_losing_members() {
 fn device_matches_require_unique_entity_views_and_canonical_roles() {
     assert!(serde_json::from_value::<CollectionDeviceMatch>(json!({
         "role": "motion_2",
-        "blueprintId": "basic.device.motion"
+        "blueprintId": "basic.device.motionDetection"
     }))
     .is_ok());
     for (role, id) in [
-        ("", "basic.device.motion"),
-        ("Motion", "basic.device.motion"),
+        ("", "basic.device.motionDetection"),
+        ("Motion", "basic.device.motionDetection"),
         ("lights", "basic.device.collection"),
         ("lights", "basic.device.collection.lights"),
     ] {
@@ -824,9 +824,9 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
         }))
         .is_ok()
     };
-    assert!(accepts("motion_2", "basic.device.motion"));
+    assert!(accepts("motion_2", "basic.device.motionDetection"));
     for role in ["", "Motion", "_alarm", "role-x", "kind ", "role\n"] {
-        assert!(!accepts(role, "basic.device.motion"));
+        assert!(!accepts(role, "basic.device.motionDetection"));
     }
     for id in [
         "basic.device.light",
@@ -865,7 +865,7 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
             "name": "Lamp",
             "matches": [
                 {"role": "lights", "blueprintId": "basic.device.light"},
-                {"role": "motion_2", "blueprintId": "basic.device.motion"}
+                {"role": "motion_2", "blueprintId": "basic.device.motionDetection"}
             ]
         });
         if def == "availableCollectionDevice" {
@@ -893,7 +893,7 @@ fn every_control_needs_positive_capacity_and_an_explicit_actionable_pattern() {
         let mut blueprint = template(
             "test",
             json!({
-                "required":{"cardinality":{"min":2},"blueprintIds":["basic.device.motion"]},
+                "required":{"cardinality":{"min":2},"blueprintIds":["basic.device.motionDetection"]},
                 "controlled":{"cardinality":{"min":0,"max":max},"blueprintIds":ids}
             }),
         );
