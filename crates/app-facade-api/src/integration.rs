@@ -42,7 +42,7 @@ impl CapabilityDescriptor {
         if self.kind != method.to_ascii_uppercase() {
             return Err("type must match the capability method");
         }
-        if !matches!(self.visibility.as_str(), "full" | "internal") {
+        if !matches!(self.visibility.as_str(), "full" | "protocol" | "internal") {
             return Err("invalid capability visibility");
         }
         if self

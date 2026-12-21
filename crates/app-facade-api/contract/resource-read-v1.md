@@ -31,11 +31,13 @@ Twin lookup; `ready` confirms application, not member reachability. Group diagno
 and application errors are available through Group detail. Device enable/disable
 accepts physical IDs only. This does not add Group enablement or alter lifecycle writes.
 
-Device discovery keeps caller-callable `capabilities` (`C_client` for App/Client
-SDKs, `C_public` for Agent/MCP) and separate default `visibleCapabilities` after
-schema shadow. `visibility: internal` capabilities never appear in external lists
-or cached attributes; `visibility: protocol` capabilities appear on client
-surfaces and are excluded from Agent/MCP/Automation. Empty visibility is
+Device discovery keeps externally visible `capabilities` (`C_client` for clients,
+`C_agent` for Agent/MCP discovery) and separate default `visibleCapabilities` after
+schema shadow. `visibility: internal` capabilities never appear in external lists,
+cached attributes, state/history reads, or external `/app/capability/invoke*` calls;
+`visibility: protocol` capabilities appear in client discovery and remain callable
+by client SDKs through generic invocation, while excluded from Agent/MCP discovery,
+general UI capability lists and Automation authoring. Empty visibility is
 authoritative; unknown projections omit it without falling back to full support.
 Both Full and Essential preserve this distinction. See [Entity discovery](entity-v1.md).
 
@@ -102,7 +104,7 @@ adapters, separate from the shared definition/state/history contracts.
 `twin` contains `entityId`, `entityType`, `integration`, `capabilities`,
 `visibleCapabilities`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical non-internal data capability IDs as
 keys and preserve typed JSON values, including units, false, zero and empty arrays, excluding `visibility: internal` data capabilities.
-`capabilities` retains caller-callable support (`full` and `protocol` on client surfaces; `full` only on Agent/MCP), including shadowed dependencies, while excluding `visibility: internal` capabilities.
+`capabilities` retains externally visible support (`full` and `protocol` on client views; `full` only in Agent/MCP discovery), including shadowed dependencies, while excluding `visibility: internal` capabilities.
 `visibleCapabilities` is the authoritative presentation subset computed from schema
 shadow declarations. Use it to select visible actions and default client protocol
 entrypoints (such as WebRTC families); use `capabilities` to validate helper

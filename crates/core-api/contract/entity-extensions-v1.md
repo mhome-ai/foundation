@@ -45,8 +45,9 @@ while the lease bounds cleanup after cancellation or connection loss.
 WebRTC device and Camera plugin signaling capabilities use
 `interface.ui.visibility: protocol`: client SDKs select the unshadowed family
 from entity projections and invoke them through generic capability invocation,
-while Agent, MCP and Automation remain restricted to `visibility: full`. Core
-retains a bounded in-memory route keyed by Space, device, opening contract and
+while Agent/MCP discovery, general UI lists and Automation authoring exclude
+`protocol` capabilities without adding a separate caller-identity invoke block.
+Core retains a bounded in-memory route keyed by Space, device, opening contract and
 session ID. Signaling retains the original source/Connection/Node lifetime.
 Source change or association removal revokes normal use; `close` can still
 release the admitted owner. Unknown close is idempotent and cannot select a new

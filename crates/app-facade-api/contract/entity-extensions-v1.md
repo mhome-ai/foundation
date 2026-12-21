@@ -23,11 +23,12 @@ empty after eligibility filtering and still have `nextCursor`; callers may
 continue it. Reading never changes an association or chooses a default instance.
 
 An extension view contains `entityUid`, optimistic concurrency `revision`,
-`extensionBindings`, caller-visible `capabilities`, `visibleCapabilities`, and `candidates`
-(service ID, Node ID and canonical `full` capability IDs). Internal association
+`extensionBindings`, externally visible `capabilities`, `visibleCapabilities`, and `candidates`
+(service ID, Node ID and canonical `full` capability IDs; candidates whose
+visible capability set is empty after `full` filtering are omitted). Internal association
 eligibility evaluates full execution support `S`, while externally returned
 entity capability lists exclude `interface.ui.visibility: internal` (and Agent/MCP
-surfaces exclude `protocol` as well) and human-facing candidate summaries keep
+discovery excludes `protocol` as well) and human-facing candidate summaries keep
 only `full` capabilities. Candidates come from verified instance offers and current dependencies. A retained association is not
 reassigned when a different candidate appears.
 
@@ -125,10 +126,11 @@ and preserve completed onboarding if this optional step fails. Permanent entity
 and instance management use the same Facades. Agent/CLI/UI adapters present and
 forward choices; they do not reproduce backend matching or mutation orchestration.
 
-Audience-filtered callable support (`C_client` for App/Client SDKs, `C_public`
-for Agent/MCP/Automation) remains the external invocation contract; internal
-execution support (`S`) stays private to Core, Native Plugins and declared
-Composite dependencies. Visible support applies authored shadow solely to
-presentation. Pure Plan composites can still be derived without
-an instance. Installation, inventory refresh and reconnect never implicitly add
-an instance-backed association.
+Non-`internal` support (`full` and `protocol`) remains externally callable
+through generic capability invocation (`protocol` is hidden from Agent/MCP
+discovery, general UI controls and Automation without a separate caller-identity
+invocation block); internal execution support (`S`) stays private to Core,
+Native Plugins and declared Composite dependencies. Visible support applies
+authored shadow solely to presentation. Pure Plan composites can still be
+derived without an instance. Installation, inventory refresh and reconnect never
+implicitly add an instance-backed association.

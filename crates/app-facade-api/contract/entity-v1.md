@@ -36,17 +36,23 @@ Resolve every retained client ID again within the authorized Space. See
 Metadata contains id, name, entityType, integration?, connectId?, active, capabilities, visibleCapabilities, data,
 tags (Blueprint IDs), availabilityStatus?, issue, group and entityIds (Group members).
 Runtime projection separates internal execution support `S` from external
-projections according to `interface.ui.visibility` (`full` | `protocol` | `internal`)
-and caller audience:
-- App/Client/Pod/Playground surfaces receive `capabilities` (`C_client = S ∩ {visibility != internal}`)
+projections according to `interface.ui.visibility` (`full` | `protocol` | `internal`):
+- Client discovery surfaces receive `capabilities` (`C_client = S ∩ {visibility != internal}`)
   and `visibleCapabilities` (`V_client = C_client - shadow(S)`), retaining `protocol`
-  capabilities (such as device-side WebRTC signaling) so client SDKs select
-  families through `shadow` and call generic invocation while excluding `internal`
-  primitives (`data.rtspSource`, `command.playStream`, `basic.app.command.*Webrtc*`).
-- Agent, MCP and Automation surfaces receive and admit only `full` capabilities
-  (`C_public = S ∩ {visibility == full}`, `V_public = C_public - shadow(S)`).
-Both lists use the same capability-part notation. Explicit external client calls
-may still use a shadowed `full` or `protocol` capability, never an `internal` one.
+  capabilities (such as device-side WebRTC signaling and `data.resolveMedia`) so client
+  SDKs select families through `shadow` and call generic invocation while excluding
+  `internal` primitives (`data.rtspSource`, `command.playStream`, `basic.app.command.*Webrtc*`).
+- Agent/MCP discovery surfaces hide `protocol` in addition to `internal`
+  (`C_agent = S ∩ {visibility == full}`, `V_agent = C_agent - shadow(S)`), and
+  Automation definitions and Blueprint actionable controls admit `full` only.
+- External `/app/capability/invoke` and `/app/capability/invoke/json` hard-reject
+  `internal` capabilities; `protocol` is a soft discovery/authoring boundary and
+  remains externally callable under normal Space authorization and session ownership.
+- External state and history reads (`/app/entity/state/get`, `/app/device/state/get`,
+  `/app/entity/history/list`) exclude `internal` capabilities and non-`full`
+  signaling records.
+Both lists use the same capability-part notation. Explicit external calls may
+still use a shadowed `full` or `protocol` capability, never an `internal` one.
 An empty visible list is authoritative; an omitted list means its projection is
 unknown and must not fall back to the complete set. No caller recomputes shadow.
 It contains no current capability values. Full retains the complete metadata.

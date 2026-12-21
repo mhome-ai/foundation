@@ -37,6 +37,7 @@
     "visibility": {
       "enum": [
         "full",
+        "protocol",
         "internal"
       ]
     },

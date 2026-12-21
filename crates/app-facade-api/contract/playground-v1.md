@@ -29,8 +29,10 @@ standard names such as `state.lightBrightness` and `command.vacuumControl`. Payl
 business arguments only. Management routes (`/app/playground/capability/get`,
 `/app/playground/command/invoke`, `/app/playground/state/update`, `/app/playground/event/trigger`)
 admit `full` and `protocol` capabilities while rejecting `interface.ui.visibility: internal`
-capabilities, and simulator capability lists returned by `/app/playground/get` and
-`/app/playground/model/list` exclude `internal` capabilities.
+capabilities, and simulator snapshots returned by `/app/playground/get` and
+`/app/playground/model/list` exclude `internal` capabilities from `capabilities`,
+`capabilityData` and `commandHistory` (Agent/MCP discovery additionally hides
+`protocol` capabilities).
 Names, fields, ranges and commands are checked by the model before mutation. A
 failed compound update has no partial state effects.
 

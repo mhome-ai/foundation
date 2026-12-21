@@ -18,10 +18,12 @@ omitted. Option codes and their labels use the existing option reference contrac
 These maps describe the schema, never an instance's active state. `twinNames`
 labels the root's applicable production Twin templates, not entity instances.
 Developer draft overrides belong to developer tooling, not ordinary App display.
-`capabilities` uses the shared CapabilityDescriptor with `visibility` (`full` or
-`protocol` on client surfaces; `full` only on Agent/MCP surfaces). Capabilities
-marked `interface.ui.visibility: internal`, along with their `fieldLabels` and
-`optionLabelRefs` entries, are filtered out of external presentation responses.
+`capabilities` uses the shared CapabilityDescriptor with effective merged
+`visibility` (`internal` > `protocol` > `full`, inheriting canonical parent
+restrictions: `full` or `protocol` on client views; `full` only in Agent/MCP
+discovery). Capabilities marked `interface.ui.visibility: internal`, along with
+their `fieldLabels` and `optionLabelRefs` entries, are filtered out of external
+presentation responses. Generic UI capability lists hide non-`full` descriptors.
 No scripts, entity instances, live states or connection data are read.
 
 The optional display maps are omitted when empty. For state, event, data,
