@@ -88,6 +88,10 @@ pub struct InstanceSnapshot {
     pub identity: IdentityPhase,
     pub hub: HubPhase,
     pub connection: ConnectionPhase,
+    /// Local admission for new work owned by this identity. Independent of
+    /// transport. A Hub still needs a current, initialized session and may
+    /// never infer drain completion from this flag.
+    pub business_ready: bool,
     pub runtime: RuntimePhase,
     pub runtime_generation: u64,
     pub connection_generation: u64,
@@ -207,6 +211,22 @@ mod tests {
             "updatedAtMs": 9,
             "future": true
         });
+        // Without an explicit admission decision this snapshot is not valid.
+        assert!(serde_json::from_value::<StatusPayload>(value.clone()).is_err());
+        for connection in ["connected", "disconnected"] {
+            for ready in [false, true] {
+                let mut payload = value.clone();
+                payload["instance"]["connection"] = connection.into();
+                payload["instance"]["businessReady"] = ready.into();
+                let status: StatusPayload = serde_json::from_value(payload).unwrap();
+                assert_eq!(status.instance.business_ready, ready);
+                let wire = serde_json::to_value(status).unwrap();
+                assert_eq!(wire["instance"]["businessReady"], ready);
+                assert_eq!(wire["instance"]["connection"], connection);
+            }
+        }
+        let mut value = value;
+        value["instance"]["businessReady"] = true.into();
         let status: StatusPayload = serde_json::from_value(value).unwrap();
         assert_eq!(status.instance.node_id, "node-1");
         assert_eq!(status.runtime.runtime_id, "instance:node-1");
