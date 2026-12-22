@@ -49,8 +49,8 @@ projections according to `interface.ui.visibility` (`full` | `protocol` | `inter
   `internal` capabilities; `protocol` is a soft discovery/authoring boundary and
   remains externally callable under normal Space authorization and session ownership.
 - External state and history reads (`/app/entity/state/get`, `/app/device/state/get`,
-  `/app/entity/history/list`) exclude `internal` capabilities and non-`full`
-  signaling records.
+  `/app/entity/history/list`) exclude `internal` capabilities; command history skips
+  recording all non-`full` (`protocol` and `internal`) commands at write time.
 Both lists use the same capability-part notation. Explicit external calls may
 still use a shadowed `full` or `protocol` capability, never an `internal` one.
 An empty visible list is authoritative; an omitted list means its projection is

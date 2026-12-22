@@ -37,7 +37,7 @@ A complete data response must be non-null. A successful command resolves
 to its business result or null if it declares no response fields. Reject
 partial failures, never replay effects and preserve error codes while
 redacting sensitive provider details. An unsupported bound subject reports
-`DEPENDENCY_UNSUPPORTED`. Optional reads may explicitly handle this condition.
+`UNSUPPORTED`. Optional reads may explicitly handle this condition.
 The deadline and cancellation of the originating operation remain in force.
 
 ## Media sessions

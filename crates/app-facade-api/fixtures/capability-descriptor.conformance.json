@@ -64,9 +64,11 @@
         "description": "Opens a device WebRTC signaling session.",
         "visibility": "protocol"
       }
-    },
+    }
+  ],
+  "invalid": [
     {
-      "name": "internal capability",
+      "name": "internal capability excluded from external presentation",
       "value": {
         "capabilityId": "basic.device.data.rtspSource",
         "type": "DATA",
@@ -74,9 +76,7 @@
         "description": "Reads an internal RTSP source URL.",
         "visibility": "internal"
       }
-    }
-  ],
-  "invalid": [
+    },
     {
       "name": "unknown visibility",
       "value": {

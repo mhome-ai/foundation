@@ -41,8 +41,9 @@ fn parent_is_an_actual_override_not_self_or_an_unrelated_method() {
 }
 
 #[test]
-fn visibility_accepts_full_protocol_internal_and_rejects_other_values() {
-    for visibility in ["full", "protocol", "internal"] {
+fn visibility_accepts_full_and_protocol_and_rejects_internal_or_unknown() {
+    assert_eq!(CapabilityDescriptor::default().visibility, "full");
+    for visibility in ["full", "protocol"] {
         let descriptor = CapabilityDescriptor {
             capability_id: "basic.device.command.openWebrtcSession".into(),
             kind: "COMMAND".into(),
@@ -51,7 +52,7 @@ fn visibility_accepts_full_protocol_internal_and_rejects_other_values() {
         };
         assert!(descriptor.validate().is_ok(), "{visibility}");
     }
-    for visibility in ["", "hidden", "PROTOCOL", "INTERNAL", "private"] {
+    for visibility in ["", "internal", "hidden", "PROTOCOL", "INTERNAL", "private"] {
         let descriptor = CapabilityDescriptor {
             capability_id: "basic.device.command.openWebrtcSession".into(),
             kind: "COMMAND".into(),
