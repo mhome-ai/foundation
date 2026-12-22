@@ -1087,7 +1087,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v3/",
+          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/",
           "maxLength": 2048
         },
         "kind": {
@@ -1282,7 +1282,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096,
-              "pattern": "^meow-artifact://v3/"
+              "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/"
             },
             {
               "type": "null"

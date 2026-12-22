@@ -4,6 +4,6 @@
   "body": {
     "ownerId": "core:one",
     "operationId": "operation",
-    "uri": "meow-artifact://v3/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0"
+    "uri": "meow-artifact://v4/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0"
   }
 }

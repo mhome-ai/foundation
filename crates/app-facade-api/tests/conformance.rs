@@ -905,7 +905,10 @@ fn topology_snapshot_matches_public_schema() {
 
 #[test]
 fn artifact_is_registered_as_a_scope_mode_app_facade_domain() {
-    use app_facade_api::artifact::{EXTERNAL_RESOLVE_TARGET, REQUEST_TARGETS, RESOLVE_TARGET};
+    use app_facade_api::artifact::{
+        EXTERNAL_RESOLVE_TARGET, REQUEST_TARGETS, RESOLVE_TARGET, SESSION_CLOSE_TARGET,
+        SESSION_RENEW_TARGET, SESSION_SIGNAL_TARGET,
+    };
     use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
 
     let manifest: Value =
@@ -925,6 +928,17 @@ fn artifact_is_registered_as_a_scope_mode_app_facade_domain() {
             .execution,
         ExecutionSelector::Cloud
     );
+    for session_target in [
+        SESSION_RENEW_TARGET,
+        SESSION_CLOSE_TARGET,
+        SESSION_SIGNAL_TARGET,
+    ] {
+        assert_eq!(
+            route_policy_for_target(session_target).unwrap().execution,
+            ExecutionSelector::Hub,
+            "{session_target}"
+        );
+    }
 }
 
 #[test]

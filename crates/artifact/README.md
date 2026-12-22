@@ -2,18 +2,23 @@
 
 Storage-independent artifact references shared by mHome runtimes.
 
-The crate is the source of truth for the `meow-artifact://v3/` URI format and its
-immutable image, audio, video, and file metadata. The published schema and conformance
-fixtures are intended for non-Rust runtimes.
+The crate is the source of truth for the unified `meow-artifact://v4/` URI format and its
+immutable image, audio, video, and file metadata across both content-addressed stored artifacts
+(`std` / `tmp`) and zero-storage real-time proxy artifacts (`proxy/direct` / `proxy/inline`).
+The published schema and conformance fixtures are intended for non-Rust runtimes. Versions 1–3
+are unconditionally rejected.
 
 The crate also defines the transport-neutral `/artifact/resolve`, `/artifact/put`, and
 `/artifact/upload/prepare` request and response contracts. The upload preparation
 contract keeps large artifact bytes on an authenticated HTTP data plane instead of
 embedding them in a control-plane message.
-Delivery is an explicit `DATA_URL` or `SIGNED_URL` union; a signed URL may point to a
-cloud object store or an authenticated local streaming endpoint.
+Delivery is an explicit `DATA_URL`, `SIGNED_URL`, or `SESSION` union; a signed URL may point to
+a cloud object store or an authenticated local streaming endpoint, while `SESSION` grants a
+Hub-authoritative renewable playback/read lease for proxy artifacts (`proxy/direct` MUST always
+use `SESSION` and never cloud HTTPS delivery).
 
-Resolve accepts optional `delivery: {"transport":"https","route":"local"|"cloud"}`.
+Resolve accepts optional `delivery: {"transport":"https","route":"local"|"cloud"}` or
+`delivery: {"transport":"native","route":"auto"|"local"|"p2p","clientKey":{"x":...,"y":...}}`.
 Omitting it preserves the runtime's existing delivery behavior. Explicit requests
 must return HTTPS on the selected route or fail; they never downgrade or switch
 routes. Local delivery reuses the Host's self-signed HTTPS endpoint and does not
@@ -33,7 +38,7 @@ do not implement a runtime endpoint or change the existing known-file upload.
 Retention mode and resource identity are encoded in the reference. Exact TTL deadlines,
 filesystem paths, signed URLs, and cloud object keys remain runtime concerns.
 
-Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v3/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/scope at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs only at consumers. Conversation media sources retain their existing tagged artifact protocol. Video storage remains unsupported by the runtimes.
+Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v4/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
 
 Upload/import preserves bytes. Callers perform conversion before upload. Public ingress is limited to 1 MiB; internal producers retain their own limits. The shared reference and storage contracts do not impose the public ingress limit.
 
@@ -58,12 +63,15 @@ report both dimensions. All four combinations are supported. Removed `lifecycle`
 and `temporary` fields are rejected. Optional fields must be omitted when absent;
 explicit `null` is rejected.
 
-The canonical URI is
-`meow-artifact://v3/<tenant>/<scope>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`.
-SHA-256 always hashes the original bytes. Both policy dimensions participate in
-resource identity and deletion. The same bytes stored as std and tmp are independent.
-Metadata remains canonical base64url JSON. Versions 1 and 2 are rejected; callers
-and runtimes must cut over together, without automatic legacy data migration.
+The canonical stored URI is
+`meow-artifact://v4/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
+and the canonical proxy URI is
+`meow-artifact://v4/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
+(`policy` = `direct` | `inline`, 22-character canonical unpadded base64url 128-bit `resourceId`
+and `revision`). SHA-256 always hashes the original bytes for stored artifacts. Both policy
+dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
+are independent. Metadata remains canonical base64url JSON. Versions 1, 2, and 3 are rejected;
+callers and runtimes must cut over together, without automatic legacy data migration.
 
 - `auto`: resource ID equals the content digest. Repeated identical content shares
   a resource within the same tenant, Space and retention namespace.

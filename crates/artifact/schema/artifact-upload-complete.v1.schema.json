@@ -61,7 +61,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v3/",
+          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/",
           "maxLength": 2048
         },
         "kind": {

@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "valid": [
+    {
+      "name": "direct-video-finite",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/parts/42/file.mp4",
+        "query": {
+          "download": "1"
+        },
+        "variant": "original",
+        "policy": "direct",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "sizeBytes": 53687091200,
+        "width": 3840,
+        "height": 2160,
+        "durationMillis": 7200000
+      }
+    },
+    {
+      "name": "direct-video-unknown-length",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/video/transcode/live.mp4",
+        "variant": "transcode:720p",
+        "policy": "direct",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4"
+      }
+    },
+    {
+      "name": "direct-subtitle-file",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/streams/99/en%20sub.vtt",
+        "variant": "sub.en",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/vtt",
+        "sizeBytes": 4096
+      }
+    },
+    {
+      "name": "inline-poster-image",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/metadata/10/thumb",
+        "query": {
+          "width": "600",
+          "height": "900"
+        },
+        "variant": "poster:600x900",
+        "policy": "inline",
+        "kind": "IMAGE",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 65536,
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "name": "proxy-register-response",
+      "definition": "response",
+      "value": {
+        "uri": "meow-artifact://v4/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "absolute-url-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "https://192.168.1.50/movie.mp4",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4"
+      }
+    },
+    {
+      "name": "protocol-relative-path-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "//169.254.169.254/latest/meta-data",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "dotdot-traversal-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/../etc/passwd",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "encoded-dot-traversal-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/%2e%2e/secret",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "encoded-slash-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/%2fsecret",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "query-in-path-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/item?token=leak",
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "headers-field-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/item",
+        "headers": {
+          "Authorization": "Bearer secret"
+        },
+        "variant": "original",
+        "policy": "direct",
+        "kind": "FILE",
+        "mimeType": "text/plain"
+      }
+    },
+    {
+      "name": "inline-video-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/movie.mp4",
+        "variant": "original",
+        "policy": "inline",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "sizeBytes": 1024
+      }
+    },
+    {
+      "name": "inline-missing-size-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/poster.jpg",
+        "variant": "poster",
+        "policy": "inline",
+        "kind": "IMAGE",
+        "mimeType": "image/jpeg"
+      }
+    },
+    {
+      "name": "inline-over-1mib-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/poster.jpg",
+        "variant": "poster",
+        "policy": "inline",
+        "kind": "IMAGE",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 1048577
+      }
+    },
+    {
+      "name": "stored-uri-in-proxy-response-rejected",
+      "definition": "response",
+      "value": {
+        "uri": "meow-artifact://v4/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
+      }
+    }
+  ]
+}

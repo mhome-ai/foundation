@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "valid": [
+    {
+      "name": "offer-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 1,
+        "action": {
+          "type": "OFFER",
+          "ufrag": "abcd1234",
+          "pwd": "0123456789abcdefghijkl",
+          "candidates": [
+            "candidate:1 1 udp 2122252543 192.168.1.10 54321 typ host",
+            "candidate:2 1 UDP 1694498815 198.51.100.1 60000 typ srflx raddr 192.168.1.10 rport 54321"
+          ],
+          "endOfCandidates": false
+        }
+      }
+    },
+    {
+      "name": "candidate-trickle-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:3 1 udp 2122187007 2001:db8::10 54322 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "candidate-end-of-candidates-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 3,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [],
+          "endOfCandidates": true
+        }
+      }
+    },
+    {
+      "name": "poll-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 4,
+        "action": {
+          "type": "POLL",
+          "ackSequence": 0
+        }
+      }
+    },
+    {
+      "name": "signal-response-with-credentials",
+      "definition": "response",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "lastSequence": 2,
+        "remoteUfrag": "hubufrag1",
+        "remotePwd": "abcdefghijklmnopqrstuvwx",
+        "candidates": [
+          "candidate:1 1 udp 2122252543 192.168.1.2 49000 typ host"
+        ],
+        "endOfCandidates": false
+      }
+    },
+    {
+      "name": "signal-response-empty-poll",
+      "definition": "response",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "lastSequence": 2,
+        "candidates": [],
+        "endOfCandidates": true
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "zero-ice-generation",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 0,
+        "sequence": 1,
+        "action": {
+          "type": "POLL",
+          "ackSequence": 0
+        }
+      }
+    },
+    {
+      "name": "zero-sequence",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 0,
+        "action": {
+          "type": "POLL",
+          "ackSequence": 0
+        }
+      }
+    },
+    {
+      "name": "relay-candidate-forbidden",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:4 1 udp 16777215 203.0.113.10 50000 typ relay raddr 192.0.2.1 rport 40000"
+          ]
+        }
+      }
+    },
+    {
+      "name": "tcp-candidate-forbidden",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:5 1 tcp 1518280447 192.168.1.10 9 typ host tcptype active"
+          ]
+        }
+      }
+    },
+    {
+      "name": "component-2-candidate-forbidden",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:6 2 udp 2122252543 192.168.1.10 54321 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-candidate-without-eoc-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [],
+          "endOfCandidates": false
+        }
+      }
+    },
+    {
+      "name": "short-pwd-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 1,
+        "action": {
+          "type": "OFFER",
+          "ufrag": "abcd1234",
+          "pwd": "too-short"
+        }
+      }
+    },
+    {
+      "name": "unpaired-remote-ufrag-rejected",
+      "definition": "response",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "lastSequence": 1,
+        "remoteUfrag": "hubufrag1"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 use artifact_api::{
-    ArtifactKind, ArtifactReference, PrepareArtifactUploadRequest, PrepareArtifactUploadResponse,
-    PutArtifactRequest, PutArtifactResponse, ResolveArtifactRequest, ResolveArtifactResponse,
+    ArtifactKind, ArtifactProxyPolicy, ArtifactReference, PrepareArtifactUploadRequest,
+    PrepareArtifactUploadResponse, PutArtifactRequest, PutArtifactResponse, ResolveArtifactRequest,
+    ResolveArtifactResponse, StoredArtifactReference,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use serde::Deserialize;
@@ -18,10 +19,12 @@ struct Fixture {
 #[serde(rename_all = "camelCase")]
 struct ValidCase {
     name: String,
+    mode: Option<String>,
+    proxy_policy: Option<String>,
     uri: String,
     kind: String,
     mime_type: String,
-    size_bytes: u64,
+    size_bytes: Option<u64>,
     width: Option<u32>,
     height: Option<u32>,
     duration_millis: Option<u64>,
@@ -65,27 +68,36 @@ fn reference_fixture_matches_rust_contract_and_schema() {
     .unwrap();
     assert_eq!(fixture.schema_version, 1);
 
-    let schema: Value =
+    let stored_schema: Value =
         serde_json::from_str(include_str!("../schema/artifact-metadata.v1.schema.json")).unwrap();
-    let validator = jsonschema::validator_for(&schema).unwrap();
+    let stored_validator = jsonschema::validator_for(&stored_schema).unwrap();
+    let proxy_schema: Value = serde_json::from_str(include_str!(
+        "../schema/artifact-proxy-metadata.v1.schema.json"
+    ))
+    .unwrap();
+    let proxy_validator = jsonschema::validator_for(&proxy_schema).unwrap();
 
     for case in fixture.valid {
         let reference = ArtifactReference::parse(&case.uri)
             .unwrap_or_else(|error| panic!("{} must parse: {error}", case.name));
-        let metadata = reference.metadata();
-        let kind = match metadata.kind() {
+        let kind = match reference.kind() {
             ArtifactKind::Image => "image",
             ArtifactKind::Audio => "audio",
             ArtifactKind::Video => "video",
             ArtifactKind::File => "file",
         };
         assert_eq!(kind, case.kind, "{} kind", case.name);
-        assert_eq!(metadata.mime_type(), case.mime_type, "{} MIME", case.name);
-        assert_eq!(metadata.size_bytes(), case.size_bytes, "{} size", case.name);
-        assert_eq!(metadata.width(), case.width, "{} width", case.name);
-        assert_eq!(metadata.height(), case.height, "{} height", case.name);
+        assert_eq!(reference.mime_type(), case.mime_type, "{} MIME", case.name);
         assert_eq!(
-            metadata.duration_millis(),
+            reference.size_bytes(),
+            case.size_bytes,
+            "{} size",
+            case.name
+        );
+        assert_eq!(reference.width(), case.width, "{} width", case.name);
+        assert_eq!(reference.height(), case.height, "{} height", case.name);
+        assert_eq!(
+            reference.duration_millis(),
             case.duration_millis,
             "{} duration",
             case.name
@@ -100,7 +112,33 @@ fn reference_fixture_matches_rust_contract_and_schema() {
         let encoded = case.uri.rsplit('/').next().unwrap();
         let metadata_json: Value =
             serde_json::from_slice(&URL_SAFE_NO_PAD.decode(encoded).unwrap()).unwrap();
-        assert!(validator.is_valid(&metadata_json), "{} schema", case.name);
+        if case.mode.as_deref() == Some("proxy") {
+            let proxy = reference
+                .as_proxy()
+                .unwrap_or_else(|| panic!("{} must parse as proxy reference", case.name));
+            let expected_policy = match case.proxy_policy.as_deref() {
+                Some("direct") => ArtifactProxyPolicy::Direct,
+                Some("inline") => ArtifactProxyPolicy::Inline,
+                other => panic!("unexpected proxy policy {other:?} in {}", case.name),
+            };
+            assert_eq!(proxy.proxy_policy(), expected_policy, "{}", case.name);
+            assert!(
+                proxy_validator.is_valid(&metadata_json),
+                "{} proxy metadata schema",
+                case.name
+            );
+        } else {
+            assert!(
+                reference.is_stored(),
+                "{} must parse as stored reference",
+                case.name
+            );
+            assert!(
+                stored_validator.is_valid(&metadata_json),
+                "{} stored metadata schema",
+                case.name
+            );
+        }
     }
 
     for case in fixture.invalid {
@@ -238,7 +276,7 @@ fn media_and_import_schemas_reject_legacy_shapes() {
     let schema: Value =
         serde_json::from_str(include_str!("../schema/media-reference.v1.schema.json")).unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
-    let uri = ArtifactReference::new(
+    let uri = StoredArtifactReference::new(
         "tenant",
         "scope",
         "a".repeat(64),
@@ -364,7 +402,7 @@ fn identity_and_retention_form_four_independent_resource_namespaces() {
         for retention in [ArtifactRetention::Std, ArtifactRetention::Tmp] {
             let policy = ArtifactPolicy::new(identity, retention);
             let creation = (identity == ArtifactIdentity::Man).then(|| "Caller-A".to_owned());
-            let reference = ArtifactReference::with_policy(
+            let reference = StoredArtifactReference::with_policy(
                 "tenant",
                 "scope",
                 "a".repeat(64),
@@ -375,11 +413,13 @@ fn identity_and_retention_form_four_independent_resource_namespaces() {
             .unwrap();
             let uri = reference.uri().unwrap();
             assert!(uris.insert(uri.clone()));
-            let parsed = ArtifactReference::parse(&uri).unwrap();
+            let parsed = StoredArtifactReference::parse(&uri).unwrap();
             assert_eq!(parsed.policy(), policy);
             assert_eq!(parsed.creation_id(), creation.as_deref());
             assert_eq!(parsed.sha256(), "a".repeat(64));
-            assert!(ArtifactReference::parse(&uri.replace("//v3/", "//v2/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v3/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v2/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v1/")).is_err());
         }
     }
 }

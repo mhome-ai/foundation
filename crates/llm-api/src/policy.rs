@@ -3,7 +3,10 @@ use std::collections::BTreeSet;
 
 use artifact_api::ArtifactKind;
 #[cfg(test)]
-use artifact_api::ArtifactReference;
+use artifact_api::{
+    encode_proxy_token, ArtifactProxyPolicy, ProxyArtifactMetadata, ProxyArtifactReference,
+    StoredArtifactReference,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{ContentPart, Message, ModelConstraints};
@@ -513,7 +516,7 @@ mod tests {
     use artifact_api::ArtifactMetadata;
 
     fn image_uri() -> (String, String) {
-        let artifact = ArtifactReference::new(
+        let artifact = StoredArtifactReference::new(
             "tenant-1",
             "scope-1",
             "a".repeat(64),
@@ -524,7 +527,7 @@ mod tests {
     }
 
     fn audio_uri() -> (String, String) {
-        let artifact = ArtifactReference::new(
+        let artifact = StoredArtifactReference::new(
             "tenant-1",
             "scope-1",
             "b".repeat(64),
@@ -625,6 +628,25 @@ mod tests {
         .is_err());
         assert!(serde_json::from_value::<ContentPart>(serde_json::json!({
             "type":"artifact", "uri":"https://example.com/a.png"
+        }))
+        .is_err());
+        let proxy_uri = ProxyArtifactReference::new(
+            "tenant-1",
+            "scope-1",
+            ArtifactProxyPolicy::Inline,
+            encode_proxy_token([0x11; 16]),
+            encode_proxy_token([0x22; 16]),
+            ProxyArtifactMetadata::image("image/jpeg", Some(1024), Some((10, 10))).unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        assert!(serde_json::from_value::<ContentPart>(serde_json::json!({
+            "type":"artifact", "uri": proxy_uri
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<ContentPart>(serde_json::json!({
+            "type":"artifact", "uri": image_uri.replace("//v4/", "//v3/")
         }))
         .is_err());
     }

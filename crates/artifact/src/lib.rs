@@ -1,4 +1,9 @@
-//! Stable, storage-independent artifact references shared across mHome runtimes.
+//! Stable, storage-independent unified Artifact v4 references shared across MeowLink and MeowCore.
+//!
+//! Version 4 unifies stored (`std`, `tmp`) and zero-storage real-time proxy (`proxy/direct`,
+//! `proxy/inline`) references under `meow-artifact://v4/...`, while separating stored and proxy
+//! references into distinct Rust types so storage operations (`put`, `upload`, `delete`, and
+//! stored-only consumers) reject proxy URIs at compile time.
 
 use std::fmt;
 
@@ -8,43 +13,58 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[macro_use]
 mod object_message;
 
-mod policy;
-pub use policy::{ArtifactIdentity, ArtifactPolicy, ArtifactRetention};
 mod media;
+mod policy;
+mod proxy;
 mod put;
 mod resolve;
+mod session;
 mod stream_upload;
 mod upload;
 
+pub use media::{ArtifactUri, ImportArtifactRequest, MediaReference, StoredArtifactUri};
+pub use policy::{
+    ArtifactIdentity, ArtifactPolicy, ArtifactProxyPolicy, ArtifactRetention,
+    MAX_PROXY_INLINE_BYTES,
+};
+pub use proxy::{
+    RegisterArtifactProxyRequest, RegisterArtifactProxyResponse,
+    RegisterArtifactProxyValidationError,
+};
+pub use put::{PutArtifactRequest, PutArtifactResponse, PutArtifactValidationError};
+pub use resolve::{
+    ArtifactDelivery, ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport,
+    ArtifactHttpsRoute, ArtifactNativeRoute, ArtifactSessionAccess, ResolveArtifactRequest,
+    ResolveArtifactResponse, ResolveArtifactResponseError,
+};
+pub use session::{
+    ArtifactSessionSignalAction, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
+    RenewArtifactSessionRequest, RenewArtifactSessionResponse, SessionContractValidationError,
+    SignalArtifactSessionRequest, SignalArtifactSessionResponse, MAX_SESSION_SIGNAL_CANDIDATES,
+    MAX_SESSION_SIGNAL_CANDIDATE_BYTES,
+};
 pub use stream_upload::{
     ArtifactUploadReceipt, CancelArtifactUploadRequest, CancelArtifactUploadResponse,
     CompleteArtifactUploadRequest, CompleteArtifactUploadResponse, StartArtifactUploadRequest,
     StartArtifactUploadResponse,
-};
-
-pub use media::{ArtifactUri, ImportArtifactRequest, MediaReference};
-
-pub use put::{PutArtifactRequest, PutArtifactResponse, PutArtifactValidationError};
-
-pub use resolve::{
-    ArtifactDelivery, ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport,
-    ResolveArtifactRequest, ResolveArtifactResponse, ResolveArtifactResponseError,
 };
 pub use upload::{
     PrepareArtifactUploadRequest, PrepareArtifactUploadResponse,
     PrepareArtifactUploadValidationError,
 };
 
-/// Prefix of the version 3 artifact URI format.
-pub const ARTIFACT_URL_PREFIX: &str = "meow-artifact://v3/";
+/// Prefix of the unified version 4 artifact URI format.
+pub const ARTIFACT_URL_PREFIX: &str = "meow-artifact://v4/";
 const MAX_URI_LENGTH: usize = 2_048;
 const MAX_SEGMENT_LENGTH: usize = 256;
 const MAX_MIME_LENGTH: usize = 255;
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 const MAX_DIMENSION: u32 = i32::MAX as u32;
+/// Exact character length of canonical unpadded base64url(128 random bits).
+pub const PROXY_TOKEN_LEN: usize = 22;
 
 /// Logical media kind encoded in an artifact reference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ArtifactKind {
     Image,
@@ -75,7 +95,7 @@ impl ArtifactKind {
     }
 }
 
-/// Immutable metadata encoded into an artifact URI.
+/// Immutable metadata encoded into a stored (`std` or `tmp`) artifact URI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArtifactMetadata {
     kind: ArtifactKind,
@@ -96,7 +116,7 @@ impl ArtifactMetadata {
         Self::build(
             ArtifactKind::Image,
             mime_type,
-            size_bytes,
+            size_bytes as u64,
             Some(width),
             Some(height),
             None,
@@ -111,7 +131,7 @@ impl ArtifactMetadata {
         Self::build(
             ArtifactKind::Audio,
             mime_type,
-            size_bytes,
+            size_bytes as u64,
             None,
             None,
             duration_millis,
@@ -122,7 +142,14 @@ impl ArtifactMetadata {
         mime_type: impl Into<String>,
         size_bytes: usize,
     ) -> Result<Self, ArtifactReferenceError> {
-        Self::build(ArtifactKind::File, mime_type, size_bytes, None, None, None)
+        Self::build(
+            ArtifactKind::File,
+            mime_type,
+            size_bytes as u64,
+            None,
+            None,
+            None,
+        )
     }
 
     pub fn video(
@@ -135,7 +162,7 @@ impl ArtifactMetadata {
         Self::build(
             ArtifactKind::Video,
             mime_type,
-            size_bytes,
+            size_bytes as u64,
             Some(width),
             Some(height),
             duration_millis,
@@ -145,7 +172,7 @@ impl ArtifactMetadata {
     fn build(
         kind: ArtifactKind,
         mime_type: impl Into<String>,
-        size_bytes: usize,
+        size_bytes: u64,
         width: Option<u32>,
         height: Option<u32>,
         duration_millis: Option<u64>,
@@ -153,7 +180,7 @@ impl ArtifactMetadata {
         let metadata = Self {
             kind,
             mime_type: mime_type.into(),
-            size_bytes: size_bytes as u64,
+            size_bytes,
             width,
             height,
             duration_millis,
@@ -196,52 +223,220 @@ impl ArtifactMetadata {
         validate_mime_type(&self.mime_type)?;
         validate_size_bytes(self.size_bytes).map_err(invalid)?;
         validate_duration_millis(self.kind, self.duration_millis).map_err(invalid)?;
-        match self.kind {
-            ArtifactKind::Image => {
-                if !self.mime_type.starts_with("image/") {
-                    return Err(invalid("image artifact MIME type is invalid"));
-                }
-                if self
-                    .width
-                    .is_none_or(|value| value == 0 || value > MAX_DIMENSION)
-                    || self
-                        .height
-                        .is_none_or(|value| value == 0 || value > MAX_DIMENSION)
-                {
-                    return Err(invalid("image artifact metadata is invalid"));
-                }
+        validate_kind_mime_and_dimensions(self.kind, &self.mime_type, self.width, self.height, true)
+    }
+}
+
+/// Immutable metadata encoded into a zero-storage `proxy` artifact URI.
+///
+/// Uses the exact same canonical JSON key order (`k, m, s, w, h, d`) as stored metadata,
+/// except `s` is optional for `proxy/direct` (e.g. live or real-time transcoded streams) and
+/// `w`/`h` are optional as a pair for `IMAGE`/`VIDEO` proxy resources.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProxyArtifactMetadata {
+    kind: ArtifactKind,
+    mime_type: String,
+    size_bytes: Option<u64>,
+    width: Option<u32>,
+    height: Option<u32>,
+    duration_millis: Option<u64>,
+}
+
+impl ProxyArtifactMetadata {
+    pub fn new(
+        kind: ArtifactKind,
+        mime_type: impl Into<String>,
+        size_bytes: Option<u64>,
+        width: Option<u32>,
+        height: Option<u32>,
+        duration_millis: Option<u64>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        let metadata = Self {
+            kind,
+            mime_type: mime_type.into(),
+            size_bytes,
+            width,
+            height,
+            duration_millis,
+        };
+        metadata.validate()?;
+        Ok(metadata)
+    }
+
+    pub fn image(
+        mime_type: impl Into<String>,
+        size_bytes: Option<u64>,
+        dimensions: Option<(u32, u32)>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        let (width, height) = dimensions.map_or((None, None), |(w, h)| (Some(w), Some(h)));
+        Self::new(
+            ArtifactKind::Image,
+            mime_type,
+            size_bytes,
+            width,
+            height,
+            None,
+        )
+    }
+
+    pub fn audio(
+        mime_type: impl Into<String>,
+        size_bytes: Option<u64>,
+        duration_millis: Option<u64>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        Self::new(
+            ArtifactKind::Audio,
+            mime_type,
+            size_bytes,
+            None,
+            None,
+            duration_millis,
+        )
+    }
+
+    pub fn video(
+        mime_type: impl Into<String>,
+        size_bytes: Option<u64>,
+        dimensions: Option<(u32, u32)>,
+        duration_millis: Option<u64>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        let (width, height) = dimensions.map_or((None, None), |(w, h)| (Some(w), Some(h)));
+        Self::new(
+            ArtifactKind::Video,
+            mime_type,
+            size_bytes,
+            width,
+            height,
+            duration_millis,
+        )
+    }
+
+    pub fn file(
+        mime_type: impl Into<String>,
+        size_bytes: Option<u64>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        Self::new(ArtifactKind::File, mime_type, size_bytes, None, None, None)
+    }
+
+    #[must_use]
+    pub const fn kind(&self) -> ArtifactKind {
+        self.kind
+    }
+
+    #[must_use]
+    pub fn mime_type(&self) -> &str {
+        &self.mime_type
+    }
+
+    #[must_use]
+    pub const fn size_bytes(&self) -> Option<u64> {
+        self.size_bytes
+    }
+
+    #[must_use]
+    pub const fn width(&self) -> Option<u32> {
+        self.width
+    }
+
+    #[must_use]
+    pub const fn height(&self) -> Option<u32> {
+        self.height
+    }
+
+    #[must_use]
+    pub const fn duration_millis(&self) -> Option<u64> {
+        self.duration_millis
+    }
+
+    fn validate(&self) -> Result<(), ArtifactReferenceError> {
+        validate_mime_type(&self.mime_type)?;
+        if let Some(size) = self.size_bytes {
+            validate_size_bytes(size).map_err(invalid)?;
+        }
+        validate_duration_millis(self.kind, self.duration_millis).map_err(invalid)?;
+        validate_kind_mime_and_dimensions(
+            self.kind,
+            &self.mime_type,
+            self.width,
+            self.height,
+            false,
+        )
+    }
+
+    pub fn validate_for_policy(
+        &self,
+        policy: ArtifactProxyPolicy,
+    ) -> Result<(), ArtifactReferenceError> {
+        self.validate()?;
+        if policy == ArtifactProxyPolicy::Inline {
+            if self.kind == ArtifactKind::Video {
+                return Err(invalid("video artifacts cannot use inline proxy policy"));
             }
-            ArtifactKind::Audio => {
-                if !self.mime_type.starts_with("audio/") {
-                    return Err(invalid("audio artifact MIME type is invalid"));
+            match self.size_bytes {
+                Some(size) if size <= MAX_PROXY_INLINE_BYTES => {}
+                Some(_) => {
+                    return Err(invalid(
+                        "inline proxy artifact exceeds the 1 MiB finite size limit",
+                    ));
                 }
-                if self.width.is_some() || self.height.is_some() {
-                    return Err(invalid("audio artifact metadata is invalid"));
-                }
-            }
-            ArtifactKind::Video => {
-                if !self.mime_type.starts_with("video/")
-                    || self
-                        .width
-                        .is_none_or(|value| value == 0 || value > MAX_DIMENSION)
-                    || self
-                        .height
-                        .is_none_or(|value| value == 0 || value > MAX_DIMENSION)
-                {
-                    return Err(invalid("video artifact metadata is invalid"));
-                }
-            }
-            ArtifactKind::File => {
-                if self.mime_type.starts_with("video/") {
-                    return Err(invalid("video artifacts are not supported"));
-                }
-                if self.width.is_some() || self.height.is_some() {
-                    return Err(invalid("file artifact metadata is invalid"));
+                None => {
+                    return Err(invalid(
+                        "inline proxy artifacts require a known finite size",
+                    ));
                 }
             }
         }
         Ok(())
     }
+}
+
+fn validate_kind_mime_and_dimensions(
+    kind: ArtifactKind,
+    mime_type: &str,
+    width: Option<u32>,
+    height: Option<u32>,
+    require_visual_dimensions: bool,
+) -> Result<(), ArtifactReferenceError> {
+    let valid_dim = |value: u32| value > 0 && value <= MAX_DIMENSION;
+    match kind {
+        ArtifactKind::Image => {
+            if !mime_type.starts_with("image/") {
+                return Err(invalid("image artifact MIME type is invalid"));
+            }
+            match (width, height) {
+                (Some(w), Some(h)) if valid_dim(w) && valid_dim(h) => {}
+                (None, None) if !require_visual_dimensions => {}
+                _ => return Err(invalid("image artifact metadata is invalid")),
+            }
+        }
+        ArtifactKind::Audio => {
+            if !mime_type.starts_with("audio/") {
+                return Err(invalid("audio artifact MIME type is invalid"));
+            }
+            if width.is_some() || height.is_some() {
+                return Err(invalid("audio artifact metadata is invalid"));
+            }
+        }
+        ArtifactKind::Video => {
+            if !mime_type.starts_with("video/") {
+                return Err(invalid("video artifact metadata is invalid"));
+            }
+            match (width, height) {
+                (Some(w), Some(h)) if valid_dim(w) && valid_dim(h) => {}
+                (None, None) if !require_visual_dimensions => {}
+                _ => return Err(invalid("video artifact metadata is invalid")),
+            }
+        }
+        ArtifactKind::File => {
+            if mime_type.starts_with("video/") {
+                return Err(invalid("video artifacts are not supported"));
+            }
+            if width.is_some() || height.is_some() {
+                return Err(invalid("file artifact metadata is invalid"));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -306,27 +501,94 @@ impl<'de> Deserialize<'de> for ArtifactMetadata {
     }
 }
 
-/// Canonical, scope-owned, content-addressed artifact identity.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProxyArtifactMetadata {
+    k: String,
+    m: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_non_null"
+    )]
+    s: Option<u64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_non_null"
+    )]
+    w: Option<u32>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_non_null"
+    )]
+    h: Option<u32>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_non_null"
+    )]
+    d: Option<u64>,
+}
+
+impl Serialize for ProxyArtifactMetadata {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        RawProxyArtifactMetadata {
+            k: self.kind.code().to_string(),
+            m: self.mime_type.clone(),
+            s: self.size_bytes,
+            w: self.width,
+            h: self.height,
+            d: self.duration_millis,
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ProxyArtifactMetadata {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let raw = RawProxyArtifactMetadata::deserialize(deserializer)?;
+        let metadata = Self {
+            kind: ArtifactKind::from_code(&raw.k).map_err(serde::de::Error::custom)?,
+            mime_type: raw.m,
+            size_bytes: raw.s,
+            width: raw.w,
+            height: raw.h,
+            duration_millis: raw.d,
+        };
+        metadata.validate().map_err(serde::de::Error::custom)?;
+        Ok(metadata)
+    }
+}
+
+/// Canonical, Space-owned, content-addressed stored artifact identity (`std` or `tmp`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ArtifactReference {
+pub struct StoredArtifactReference {
     tenant_id: String,
-    scope_id: String,
+    space_id: String,
     sha256: String,
     policy: ArtifactPolicy,
     creation_id: Option<String>,
     metadata: ArtifactMetadata,
 }
 
-impl ArtifactReference {
+impl StoredArtifactReference {
     pub fn new(
         tenant_id: impl Into<String>,
-        scope_id: impl Into<String>,
+        space_id: impl Into<String>,
         sha256: impl Into<String>,
         metadata: ArtifactMetadata,
     ) -> Result<Self, ArtifactReferenceError> {
         Self::with_policy(
             tenant_id,
-            scope_id,
+            space_id,
             sha256,
             metadata,
             ArtifactPolicy::AUTO_STD,
@@ -336,7 +598,7 @@ impl ArtifactReference {
 
     pub fn with_policy(
         tenant_id: impl Into<String>,
-        scope_id: impl Into<String>,
+        space_id: impl Into<String>,
         sha256: impl Into<String>,
         metadata: ArtifactMetadata,
         policy: ArtifactPolicy,
@@ -346,7 +608,7 @@ impl ArtifactReference {
             policy,
             creation_id,
             tenant_id: tenant_id.into(),
-            scope_id: scope_id.into(),
+            space_id: space_id.into(),
             sha256: sha256.into(),
             metadata,
         };
@@ -355,47 +617,10 @@ impl ArtifactReference {
     }
 
     pub fn parse(value: &str) -> Result<Self, ArtifactReferenceError> {
-        if value.len() > MAX_URI_LENGTH {
-            return Err(invalid("artifact URI is too long"));
+        match ArtifactReference::parse(value)? {
+            ArtifactReference::Stored(stored) => Ok(stored),
+            ArtifactReference::Proxy(_) => Err(invalid("expected a stored artifact URI")),
         }
-        let path = value
-            .strip_prefix(ARTIFACT_URL_PREFIX)
-            .ok_or_else(|| invalid("unsupported artifact URI"))?;
-        let segments = path.split('/').collect::<Vec<_>>();
-        if segments.len() != 7 {
-            return Err(invalid(
-                "artifact URI must contain tenant, scope, retention, identity, resource ID, digest, and metadata",
-            ));
-        }
-        let metadata_bytes = URL_SAFE_NO_PAD
-            .decode(segments[6])
-            .map_err(|_| invalid("artifact metadata is not valid base64url"))?;
-        let metadata: ArtifactMetadata = serde_json::from_slice(&metadata_bytes)
-            .map_err(|_| invalid("artifact metadata is invalid"))?;
-        let policy = ArtifactPolicy::new(
-            ArtifactIdentity::from_code(segments[3])?,
-            ArtifactRetention::from_code(segments[2])?,
-        );
-        let creation_id = if policy.identity == ArtifactIdentity::Man {
-            Some(segments[4].to_owned())
-        } else {
-            if segments[4] != segments[5] {
-                return Err(invalid("artifact resource ID must equal its digest"));
-            }
-            None
-        };
-        let reference = Self::with_policy(
-            segments[0],
-            segments[1],
-            segments[5],
-            metadata,
-            policy,
-            creation_id,
-        )?;
-        if reference.uri()? != value {
-            return Err(invalid("artifact URI is not canonical"));
-        }
-        Ok(reference)
     }
 
     pub fn uri(&self) -> Result<String, ArtifactReferenceError> {
@@ -405,7 +630,7 @@ impl ArtifactReference {
         Ok(format!(
             "{ARTIFACT_URL_PREFIX}{}/{}/{}/{}/{}/{}/{}",
             self.tenant_id,
-            self.scope_id,
+            self.space_id,
             self.policy.retention.code(),
             self.policy.identity.code(),
             self.resource_id(),
@@ -420,8 +645,8 @@ impl ArtifactReference {
     }
 
     #[must_use]
-    pub fn scope_id(&self) -> &str {
-        &self.scope_id
+    pub fn space_id(&self) -> &str {
+        &self.space_id
     }
 
     #[must_use]
@@ -434,27 +659,30 @@ impl ArtifactReference {
         &self.metadata
     }
 
+    #[must_use]
     pub const fn policy(&self) -> ArtifactPolicy {
         self.policy
     }
 
+    #[must_use]
     pub fn resource_id(&self) -> &str {
         self.creation_id.as_deref().unwrap_or(&self.sha256)
     }
 
+    #[must_use]
     pub fn creation_id(&self) -> Option<&str> {
         self.creation_id.as_deref()
     }
 
-    pub fn ensure_scope(
+    pub fn ensure_space(
         &self,
         tenant_id: &str,
-        scope_id: &str,
+        space_id: &str,
     ) -> Result<(), ArtifactReferenceError> {
-        if self.tenant_id != tenant_id || self.scope_id != scope_id {
+        if self.tenant_id != tenant_id || self.space_id != space_id {
             return Err(ArtifactReferenceError::new(
-                ArtifactReferenceErrorKind::ScopeMismatch,
-                "artifact does not belong to the current scope",
+                ArtifactReferenceErrorKind::SpaceMismatch,
+                "artifact does not belong to the current space",
             ));
         }
         Ok(())
@@ -464,7 +692,7 @@ impl ArtifactReference {
         self.policy
             .validate_creation_id(self.creation_id.as_deref())?;
         validate_segment(&self.tenant_id, "tenant")?;
-        validate_segment(&self.scope_id, "scope")?;
+        validate_segment(&self.space_id, "space")?;
         if self.sha256.len() != 64
             || !self
                 .sha256
@@ -477,9 +705,410 @@ impl ArtifactReference {
     }
 }
 
+/// Canonical, Space-owned, zero-storage real-time proxy artifact identity (`proxy/direct` or
+/// `proxy/inline`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProxyArtifactReference {
+    tenant_id: String,
+    space_id: String,
+    proxy_policy: ArtifactProxyPolicy,
+    resource_id: String,
+    revision: String,
+    metadata: ProxyArtifactMetadata,
+}
+
+impl ProxyArtifactReference {
+    pub fn new(
+        tenant_id: impl Into<String>,
+        space_id: impl Into<String>,
+        proxy_policy: ArtifactProxyPolicy,
+        resource_id: impl Into<String>,
+        revision: impl Into<String>,
+        metadata: ProxyArtifactMetadata,
+    ) -> Result<Self, ArtifactReferenceError> {
+        let reference = Self {
+            tenant_id: tenant_id.into(),
+            space_id: space_id.into(),
+            proxy_policy,
+            resource_id: resource_id.into(),
+            revision: revision.into(),
+            metadata,
+        };
+        reference.validate()?;
+        Ok(reference)
+    }
+
+    pub fn parse(value: &str) -> Result<Self, ArtifactReferenceError> {
+        match ArtifactReference::parse(value)? {
+            ArtifactReference::Proxy(proxy) => Ok(proxy),
+            ArtifactReference::Stored(_) => Err(invalid("expected a proxy artifact URI")),
+        }
+    }
+
+    pub fn uri(&self) -> Result<String, ArtifactReferenceError> {
+        self.validate()?;
+        let metadata = serde_json::to_vec(&self.metadata)
+            .map_err(|_| invalid("artifact metadata cannot be encoded"))?;
+        Ok(format!(
+            "{ARTIFACT_URL_PREFIX}{}/{}/proxy/{}/{}/{}/{}",
+            self.tenant_id,
+            self.space_id,
+            self.proxy_policy.code(),
+            self.resource_id,
+            self.revision,
+            URL_SAFE_NO_PAD.encode(metadata)
+        ))
+    }
+
+    #[must_use]
+    pub fn tenant_id(&self) -> &str {
+        &self.tenant_id
+    }
+
+    #[must_use]
+    pub fn space_id(&self) -> &str {
+        &self.space_id
+    }
+
+    #[must_use]
+    pub const fn proxy_policy(&self) -> ArtifactProxyPolicy {
+        self.proxy_policy
+    }
+
+    #[must_use]
+    pub fn resource_id(&self) -> &str {
+        &self.resource_id
+    }
+
+    #[must_use]
+    pub fn revision(&self) -> &str {
+        &self.revision
+    }
+
+    #[must_use]
+    pub const fn metadata(&self) -> &ProxyArtifactMetadata {
+        &self.metadata
+    }
+
+    pub fn ensure_space(
+        &self,
+        tenant_id: &str,
+        space_id: &str,
+    ) -> Result<(), ArtifactReferenceError> {
+        if self.tenant_id != tenant_id || self.space_id != space_id {
+            return Err(ArtifactReferenceError::new(
+                ArtifactReferenceErrorKind::SpaceMismatch,
+                "artifact does not belong to the current space",
+            ));
+        }
+        Ok(())
+    }
+
+    fn validate(&self) -> Result<(), ArtifactReferenceError> {
+        validate_segment(&self.tenant_id, "tenant")?;
+        validate_segment(&self.space_id, "space")?;
+        validate_proxy_token(&self.resource_id, "proxy resource ID")?;
+        validate_proxy_token(&self.revision, "proxy revision")?;
+        self.metadata.validate_for_policy(self.proxy_policy)
+    }
+}
+
+/// Unified v4 Artifact reference separating content-addressed stored artifacts from zero-storage
+/// real-time proxy artifacts at the type level.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArtifactReference {
+    Stored(StoredArtifactReference),
+    Proxy(ProxyArtifactReference),
+}
+
+impl From<StoredArtifactReference> for ArtifactReference {
+    fn from(value: StoredArtifactReference) -> Self {
+        Self::Stored(value)
+    }
+}
+
+impl From<ProxyArtifactReference> for ArtifactReference {
+    fn from(value: ProxyArtifactReference) -> Self {
+        Self::Proxy(value)
+    }
+}
+
+impl ArtifactReference {
+    pub fn stored(
+        tenant_id: impl Into<String>,
+        space_id: impl Into<String>,
+        sha256: impl Into<String>,
+        metadata: ArtifactMetadata,
+    ) -> Result<Self, ArtifactReferenceError> {
+        Ok(Self::Stored(StoredArtifactReference::new(
+            tenant_id, space_id, sha256, metadata,
+        )?))
+    }
+
+    pub fn stored_with_policy(
+        tenant_id: impl Into<String>,
+        space_id: impl Into<String>,
+        sha256: impl Into<String>,
+        metadata: ArtifactMetadata,
+        policy: ArtifactPolicy,
+        creation_id: Option<String>,
+    ) -> Result<Self, ArtifactReferenceError> {
+        Ok(Self::Stored(StoredArtifactReference::with_policy(
+            tenant_id,
+            space_id,
+            sha256,
+            metadata,
+            policy,
+            creation_id,
+        )?))
+    }
+
+    pub fn proxy(
+        tenant_id: impl Into<String>,
+        space_id: impl Into<String>,
+        proxy_policy: ArtifactProxyPolicy,
+        resource_id: impl Into<String>,
+        revision: impl Into<String>,
+        metadata: ProxyArtifactMetadata,
+    ) -> Result<Self, ArtifactReferenceError> {
+        Ok(Self::Proxy(ProxyArtifactReference::new(
+            tenant_id,
+            space_id,
+            proxy_policy,
+            resource_id,
+            revision,
+            metadata,
+        )?))
+    }
+
+    pub fn parse(value: &str) -> Result<Self, ArtifactReferenceError> {
+        if value.len() > MAX_URI_LENGTH {
+            return Err(invalid("artifact URI is too long"));
+        }
+        let path = value
+            .strip_prefix(ARTIFACT_URL_PREFIX)
+            .ok_or_else(|| invalid("unsupported artifact URI"))?;
+        let segments = path.split('/').collect::<Vec<_>>();
+        if segments.len() != 7 {
+            return Err(invalid(
+                "artifact URI must contain tenant, space, mode, policy/identity, resource ID, digest/revision, and metadata",
+            ));
+        }
+        let metadata_bytes = URL_SAFE_NO_PAD
+            .decode(segments[6])
+            .map_err(|_| invalid("artifact metadata is not valid base64url"))?;
+
+        let reference = match segments[2] {
+            "std" | "tmp" => {
+                let metadata: ArtifactMetadata = serde_json::from_slice(&metadata_bytes)
+                    .map_err(|_| invalid("artifact metadata is invalid"))?;
+                let policy = ArtifactPolicy::new(
+                    ArtifactIdentity::from_code(segments[3])?,
+                    ArtifactRetention::from_code(segments[2])?,
+                );
+                let creation_id = if policy.identity == ArtifactIdentity::Man {
+                    Some(segments[4].to_owned())
+                } else {
+                    if segments[4] != segments[5] {
+                        return Err(invalid("artifact resource ID must equal its digest"));
+                    }
+                    None
+                };
+                Self::Stored(StoredArtifactReference::with_policy(
+                    segments[0],
+                    segments[1],
+                    segments[5],
+                    metadata,
+                    policy,
+                    creation_id,
+                )?)
+            }
+            "proxy" => {
+                let metadata: ProxyArtifactMetadata = serde_json::from_slice(&metadata_bytes)
+                    .map_err(|_| invalid("artifact metadata is invalid"))?;
+                let proxy_policy = ArtifactProxyPolicy::from_code(segments[3])?;
+                Self::Proxy(ProxyArtifactReference::new(
+                    segments[0],
+                    segments[1],
+                    proxy_policy,
+                    segments[4],
+                    segments[5],
+                    metadata,
+                )?)
+            }
+            _ => return Err(invalid("unsupported artifact mode")),
+        };
+
+        if reference.uri()? != value {
+            return Err(invalid("artifact URI is not canonical"));
+        }
+        Ok(reference)
+    }
+
+    pub fn parse_stored(value: &str) -> Result<StoredArtifactReference, ArtifactReferenceError> {
+        StoredArtifactReference::parse(value)
+    }
+
+    pub fn parse_proxy(value: &str) -> Result<ProxyArtifactReference, ArtifactReferenceError> {
+        ProxyArtifactReference::parse(value)
+    }
+
+    pub fn uri(&self) -> Result<String, ArtifactReferenceError> {
+        match self {
+            Self::Stored(stored) => stored.uri(),
+            Self::Proxy(proxy) => proxy.uri(),
+        }
+    }
+
+    #[must_use]
+    pub fn tenant_id(&self) -> &str {
+        match self {
+            Self::Stored(stored) => stored.tenant_id(),
+            Self::Proxy(proxy) => proxy.tenant_id(),
+        }
+    }
+
+    #[must_use]
+    pub fn space_id(&self) -> &str {
+        match self {
+            Self::Stored(stored) => stored.space_id(),
+            Self::Proxy(proxy) => proxy.space_id(),
+        }
+    }
+
+    #[must_use]
+    pub fn resource_id(&self) -> &str {
+        match self {
+            Self::Stored(stored) => stored.resource_id(),
+            Self::Proxy(proxy) => proxy.resource_id(),
+        }
+    }
+
+    #[must_use]
+    pub const fn kind(&self) -> ArtifactKind {
+        match self {
+            Self::Stored(stored) => stored.metadata().kind(),
+            Self::Proxy(proxy) => proxy.metadata().kind(),
+        }
+    }
+
+    #[must_use]
+    pub fn mime_type(&self) -> &str {
+        match self {
+            Self::Stored(stored) => stored.metadata().mime_type(),
+            Self::Proxy(proxy) => proxy.metadata().mime_type(),
+        }
+    }
+
+    #[must_use]
+    pub const fn size_bytes(&self) -> Option<u64> {
+        match self {
+            Self::Stored(stored) => Some(stored.metadata().size_bytes()),
+            Self::Proxy(proxy) => proxy.metadata().size_bytes(),
+        }
+    }
+
+    #[must_use]
+    pub const fn width(&self) -> Option<u32> {
+        match self {
+            Self::Stored(stored) => stored.metadata().width(),
+            Self::Proxy(proxy) => proxy.metadata().width(),
+        }
+    }
+
+    #[must_use]
+    pub const fn height(&self) -> Option<u32> {
+        match self {
+            Self::Stored(stored) => stored.metadata().height(),
+            Self::Proxy(proxy) => proxy.metadata().height(),
+        }
+    }
+
+    #[must_use]
+    pub const fn duration_millis(&self) -> Option<u64> {
+        match self {
+            Self::Stored(stored) => stored.metadata().duration_millis(),
+            Self::Proxy(proxy) => proxy.metadata().duration_millis(),
+        }
+    }
+
+    #[must_use]
+    pub const fn is_stored(&self) -> bool {
+        matches!(self, Self::Stored(_))
+    }
+
+    #[must_use]
+    pub const fn is_proxy(&self) -> bool {
+        matches!(self, Self::Proxy(_))
+    }
+
+    #[must_use]
+    pub const fn as_stored(&self) -> Option<&StoredArtifactReference> {
+        match self {
+            Self::Stored(stored) => Some(stored),
+            Self::Proxy(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn as_proxy(&self) -> Option<&ProxyArtifactReference> {
+        match self {
+            Self::Proxy(proxy) => Some(proxy),
+            Self::Stored(_) => None,
+        }
+    }
+
+    pub fn into_stored(self) -> Result<StoredArtifactReference, ArtifactReferenceError> {
+        match self {
+            Self::Stored(stored) => Ok(stored),
+            Self::Proxy(_) => Err(invalid("expected a stored artifact URI")),
+        }
+    }
+
+    pub fn into_proxy(self) -> Result<ProxyArtifactReference, ArtifactReferenceError> {
+        match self {
+            Self::Proxy(proxy) => Ok(proxy),
+            Self::Stored(_) => Err(invalid("expected a proxy artifact URI")),
+        }
+    }
+
+    pub fn ensure_space(
+        &self,
+        tenant_id: &str,
+        space_id: &str,
+    ) -> Result<(), ArtifactReferenceError> {
+        match self {
+            Self::Stored(stored) => stored.ensure_space(tenant_id, space_id),
+            Self::Proxy(proxy) => proxy.ensure_space(tenant_id, space_id),
+        }
+    }
+}
+
+/// Encode 128 random bits into a canonical 22-character unpadded base64url proxy token.
+#[must_use]
+pub fn encode_proxy_token(bytes: [u8; 16]) -> String {
+    URL_SAFE_NO_PAD.encode(bytes)
+}
+
+/// Validate a canonical 22-character unpadded base64url encoding of exactly 128 bits.
+pub fn validate_proxy_token(value: &str, name: &str) -> Result<(), ArtifactReferenceError> {
+    if value.len() != PROXY_TOKEN_LEN {
+        return Err(invalid(format!("artifact {name} is invalid")));
+    }
+    let decoded = URL_SAFE_NO_PAD
+        .decode(value)
+        .map_err(|_| invalid(format!("artifact {name} is invalid")))?;
+    if decoded.len() != 16 || URL_SAFE_NO_PAD.encode(&decoded) != value {
+        return Err(invalid(format!("artifact {name} is not canonical")));
+    }
+    Ok(())
+}
+
 // Serde's default Option handling conflates omission with null. Wire fields are optional,
 // but an explicitly supplied value must deserialize as T, matching the published schemas.
-fn deserialize_optional_non_null<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+pub(crate) fn deserialize_optional_non_null<'de, D, T>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error>
 where
     D: Deserializer<'de>,
     T: Deserialize<'de>,
@@ -487,14 +1116,14 @@ where
     T::deserialize(deserializer).map(Some)
 }
 
-fn validate_size_bytes(size_bytes: u64) -> Result<(), &'static str> {
+pub(crate) fn validate_size_bytes(size_bytes: u64) -> Result<(), &'static str> {
     if size_bytes == 0 || size_bytes > MAX_SAFE_INTEGER {
         return Err("artifact size is invalid");
     }
     Ok(())
 }
 
-fn validate_duration_millis(
+pub(crate) fn validate_duration_millis(
     kind: ArtifactKind,
     duration_millis: Option<u64>,
 ) -> Result<(), &'static str> {
@@ -509,7 +1138,7 @@ fn validate_duration_millis(
     Ok(())
 }
 
-fn validate_segment(value: &str, name: &str) -> Result<(), ArtifactReferenceError> {
+pub(crate) fn validate_segment(value: &str, name: &str) -> Result<(), ArtifactReferenceError> {
     if value.is_empty()
         || value.len() > MAX_SEGMENT_LENGTH
         || value == "."
@@ -523,7 +1152,7 @@ fn validate_segment(value: &str, name: &str) -> Result<(), ArtifactReferenceErro
     Ok(())
 }
 
-fn validate_mime_type(value: &str) -> Result<(), ArtifactReferenceError> {
+pub(crate) fn validate_mime_type(value: &str) -> Result<(), ArtifactReferenceError> {
     if value.is_empty()
         || value.len() > MAX_MIME_LENGTH
         || value != value.trim()
@@ -555,10 +1184,10 @@ fn validate_mime_type(value: &str) -> Result<(), ArtifactReferenceError> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArtifactReferenceErrorKind {
     InvalidReference,
-    ScopeMismatch,
+    SpaceMismatch,
 }
 
-/// Validation error returned for malformed or cross-scope references.
+/// Validation error returned for malformed or cross-space references.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArtifactReferenceError {
     kind: ArtifactReferenceErrorKind,
@@ -584,8 +1213,8 @@ impl ArtifactReferenceError {
     }
 
     #[must_use]
-    pub const fn is_scope_mismatch(&self) -> bool {
-        matches!(self.kind, ArtifactReferenceErrorKind::ScopeMismatch)
+    pub const fn is_space_mismatch(&self) -> bool {
+        matches!(self.kind, ArtifactReferenceErrorKind::SpaceMismatch)
     }
 }
 
@@ -597,62 +1226,12 @@ impl fmt::Display for ArtifactReferenceError {
 
 impl std::error::Error for ArtifactReferenceError {}
 
-fn invalid(message: impl Into<String>) -> ArtifactReferenceError {
+pub(crate) fn invalid(message: impl Into<String>) -> ArtifactReferenceError {
     ArtifactReferenceError::new(ArtifactReferenceErrorKind::InvalidReference, message)
 }
 
 /// Public upload/import policy, not a limit on internally generated artifacts.
 pub const MAX_EXTERNAL_ARTIFACT_BYTES: usize = 1024 * 1024;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn scope_owned_reference_round_trips() {
-        let reference = ArtifactReference::new(
-            "tenant",
-            "scope",
-            "a".repeat(64),
-            ArtifactMetadata::image("image/jpeg", 100, 10, 10).unwrap(),
-        )
-        .unwrap();
-        assert_eq!(
-            reference.uri().unwrap(),
-            format!(
-                "meow-artifact://v3/tenant/scope/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
-                "a".repeat(64)
-            )
-        );
-        assert_eq!(
-            ArtifactReference::parse(&reference.uri().unwrap()).unwrap(),
-            reference
-        );
-    }
-
-    #[test]
-    fn rejects_cross_scope_and_invalid_metadata() {
-        let reference = ArtifactReference::new(
-            "tenant",
-            "scope",
-            "a".repeat(64),
-            ArtifactMetadata::audio("audio/mpeg", 100, Some(1_000)).unwrap(),
-        )
-        .unwrap();
-
-        assert_eq!(
-            reference
-                .ensure_scope("tenant", "other")
-                .unwrap_err()
-                .kind(),
-            ArtifactReferenceErrorKind::ScopeMismatch
-        );
-        assert!(ArtifactMetadata::audio("image/png", 100, None).is_err());
-        assert!(ArtifactMetadata::file("video/mp4", 100).is_err());
-        assert!(ArtifactMetadata::video("video/mp4", 100, 1920, 1080, Some(1_000)).is_ok());
-        assert!(ArtifactMetadata::file("Application/PDF", 100).is_err());
-    }
-}
 
 object_message! {
 /// TLS identity of a local file endpoint, delivered over the authenticated business channel.
@@ -669,12 +1248,161 @@ pub struct HostTlsPublicKey {
 }
 }
 
-/// Deletion accepts only the canonical URI, without delivery requirements.
+impl HostTlsPublicKey {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        let valid_coord = |key: &str| {
+            key.len() == 43
+                && key
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        };
+        if !valid_coord(&self.x) || !valid_coord(&self.y) {
+            return Err("P-256 public key coordinates are invalid");
+        }
+        Ok(())
+    }
+}
+
+impl HostTlsIdentity {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.host_id.is_empty()
+            || self.host_id.len() > 128
+            || self.host_id.trim() != self.host_id
+            || self.host_id.chars().any(char::is_control)
+        {
+            return Err("Host identity ID is invalid");
+        }
+        self.public_key.validate()
+    }
+}
+
+/// Deletion accepts only a canonical stored Artifact URI, without delivery requirements.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArtifactUriRequest {
-    pub uri: String,
+    pub uri: StoredArtifactUri,
 }
 
-/// Delete only the selected canonical Artifact identity.
+impl ArtifactUriRequest {
+    #[must_use]
+    pub fn reference(&self) -> StoredArtifactReference {
+        self.uri.reference()
+    }
+}
+
+/// Delete only the selected canonical stored Artifact identity.
 pub type DeleteArtifactRequest = ArtifactUriRequest;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stored_and_proxy_v4_references_round_trip_and_reject_v3() {
+        let stored = StoredArtifactReference::new(
+            "tenant",
+            "space",
+            "a".repeat(64),
+            ArtifactMetadata::image("image/jpeg", 100, 10, 10).unwrap(),
+        )
+        .unwrap();
+        let stored_uri = stored.uri().unwrap();
+        assert_eq!(
+            stored_uri,
+            format!(
+                "meow-artifact://v4/tenant/space/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
+                "a".repeat(64)
+            )
+        );
+        assert_eq!(
+            ArtifactReference::parse(&stored_uri).unwrap(),
+            ArtifactReference::Stored(stored.clone())
+        );
+        assert!(ArtifactReference::parse(&stored_uri.replace("//v4/", "//v3/")).is_err());
+
+        let rid = encode_proxy_token([0x11; 16]);
+        let rev = encode_proxy_token([0x22; 16]);
+        let proxy = ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            ArtifactProxyPolicy::Direct,
+            rid,
+            rev,
+            ProxyArtifactMetadata::video("video/mp4", None, Some((1920, 1080)), None).unwrap(),
+        )
+        .unwrap();
+        let proxy_uri = proxy.uri().unwrap();
+        assert!(proxy_uri.starts_with("meow-artifact://v4/tenant/space/proxy/direct/"));
+        assert_eq!(
+            ArtifactReference::parse(&proxy_uri).unwrap(),
+            ArtifactReference::Proxy(proxy)
+        );
+        assert!(StoredArtifactReference::parse(&proxy_uri).is_err());
+    }
+
+    #[test]
+    fn rejects_cross_space_invalid_metadata_and_inline_violations() {
+        let reference = StoredArtifactReference::new(
+            "tenant",
+            "space",
+            "a".repeat(64),
+            ArtifactMetadata::audio("audio/mpeg", 100, Some(1_000)).unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            reference
+                .ensure_space("tenant", "other")
+                .unwrap_err()
+                .kind(),
+            ArtifactReferenceErrorKind::SpaceMismatch
+        );
+        assert!(ArtifactMetadata::audio("image/png", 100, None).is_err());
+        assert!(ArtifactMetadata::file("video/mp4", 100).is_err());
+        assert!(ArtifactMetadata::video("video/mp4", 100, 1920, 1080, Some(1_000)).is_ok());
+        assert!(ArtifactMetadata::file("Application/PDF", 100).is_err());
+
+        let rid = encode_proxy_token([0x33; 16]);
+        let rev = encode_proxy_token([0x44; 16]);
+        // proxy/inline rejects unknown size, > 1 MiB, and Video
+        assert!(ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            ArtifactProxyPolicy::Inline,
+            rid.clone(),
+            rev.clone(),
+            ProxyArtifactMetadata::image("image/jpeg", None, None).unwrap(),
+        )
+        .is_err());
+        assert!(ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            ArtifactProxyPolicy::Inline,
+            rid.clone(),
+            rev.clone(),
+            ProxyArtifactMetadata::image("image/jpeg", Some(MAX_PROXY_INLINE_BYTES + 1), None)
+                .unwrap(),
+        )
+        .is_err());
+        assert!(ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            ArtifactProxyPolicy::Inline,
+            rid,
+            rev,
+            ProxyArtifactMetadata::video("video/mp4", Some(1024), None, None).unwrap(),
+        )
+        .is_err());
+        // Half-specified dimensions are rejected on proxy metadata
+        assert!(ProxyArtifactMetadata::image("image/jpeg", Some(10), None).is_ok());
+        assert!(ProxyArtifactMetadata::new(
+            ArtifactKind::Image,
+            "image/jpeg",
+            Some(10),
+            Some(100),
+            None,
+            None,
+        )
+        .is_err());
+    }
+}

@@ -95,8 +95,17 @@ for (const name of ["artifactPut", "artifactResolve"]) {
 }
 
 
-for (const name of ["artifactUploadStart", "artifactUploadReceipt", "artifactUploadComplete", "artifactUploadCancel"]) {
-  test(`${name} control messages match streaming fixtures in AJV`, () => {
+for (const name of [
+  "artifactUploadStart",
+  "artifactUploadReceipt",
+  "artifactUploadComplete",
+  "artifactUploadCancel",
+  "artifactProxyRegister",
+  "artifactSessionRenew",
+  "artifactSessionClose",
+  "artifactSessionSignal",
+]) {
+  test(`${name} control messages match fixtures in AJV`, () => {
     const config = PROTOCOL_PACKAGES.artifact;
     const schema = readJson(path.join(root, config.crateDir, config.schemas[name]));
     const fixture = readJson(path.join(root, config.crateDir, config.fixtures[name]));

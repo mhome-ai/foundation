@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.ai/schema/artifact-session-signal.v1.schema.json",
+  "title": "mHome Artifact Session Signal v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "hubId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^\\S(.*\\S)?$",
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f]"
+      }
+    },
+    "hubGeneration": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+    },
+    "iceUfrag": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/_-]{4,256}$"
+    },
+    "icePwd": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/_-]{22,256}$"
+    },
+    "directUdpCandidate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^candidate:[A-Za-z0-9+/]{1,32} 1 [Uu][Dd][Pp] [1-9][0-9]{0,9} [0-9A-Fa-f.:]+ [1-9][0-9]{0,4} typ (host|srflx|prflx)( [!-~]+)*$",
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f]"
+      }
+    },
+    "candidateList": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/directUdpCandidate"
+      }
+    },
+    "offerAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ufrag",
+        "pwd"
+      ],
+      "properties": {
+        "type": {
+          "const": "OFFER"
+        },
+        "ufrag": {
+          "$ref": "#/$defs/iceUfrag"
+        },
+        "pwd": {
+          "$ref": "#/$defs/icePwd"
+        },
+        "candidates": {
+          "$ref": "#/$defs/candidateList"
+        },
+        "endOfCandidates": {
+          "type": "boolean"
+        }
+      }
+    },
+    "candidateAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "CANDIDATE"
+        },
+        "candidates": {
+          "$ref": "#/$defs/candidateList"
+        },
+        "endOfCandidates": {
+          "type": "boolean"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "candidates"
+          ],
+          "properties": {
+            "candidates": {
+              "type": "array",
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "endOfCandidates"
+          ],
+          "properties": {
+            "endOfCandidates": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "pollAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ackSequence"
+      ],
+      "properties": {
+        "type": {
+          "const": "POLL"
+        },
+        "ackSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "hubId",
+        "hubGeneration",
+        "iceGeneration",
+        "sequence",
+        "action"
+      ],
+      "properties": {
+        "sessionId": {
+          "$ref": "#/$defs/sessionId"
+        },
+        "hubId": {
+          "$ref": "#/$defs/hubId"
+        },
+        "hubGeneration": {
+          "$ref": "#/$defs/hubGeneration"
+        },
+        "iceGeneration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "action": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/offerAction"
+            },
+            {
+              "$ref": "#/$defs/candidateAction"
+            },
+            {
+              "$ref": "#/$defs/pollAction"
+            }
+          ]
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "hubId",
+        "hubGeneration",
+        "iceGeneration",
+        "lastSequence"
+      ],
+      "dependentRequired": {
+        "remoteUfrag": [
+          "remotePwd"
+        ],
+        "remotePwd": [
+          "remoteUfrag"
+        ]
+      },
+      "properties": {
+        "sessionId": {
+          "$ref": "#/$defs/sessionId"
+        },
+        "hubId": {
+          "$ref": "#/$defs/hubId"
+        },
+        "hubGeneration": {
+          "$ref": "#/$defs/hubGeneration"
+        },
+        "iceGeneration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "lastSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remoteUfrag": {
+          "$ref": "#/$defs/iceUfrag"
+        },
+        "remotePwd": {
+          "$ref": "#/$defs/icePwd"
+        },
+        "candidates": {
+          "$ref": "#/$defs/candidateList"
+        },
+        "endOfCandidates": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

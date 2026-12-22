@@ -4,7 +4,7 @@ use serde_json::Value;
 mod continuation;
 mod policy;
 mod prompt;
-pub use artifact_api::ArtifactUri;
+pub use artifact_api::{ArtifactUri, StoredArtifactUri};
 pub use continuation::Continuation;
 pub use policy::{
     controls, input_modality_for_kind, input_modality_for_mime, normalize_capability_input,
@@ -64,10 +64,11 @@ pub enum ContentPart {
         /// Text value.
         text: String,
     },
-    /// Scope-owned content-addressed artifact managed by the application artifact service.
+    /// Space-owned content-addressed stored artifact managed by the application artifact service.
+    /// Proxy artifacts are rejected at the LLM contract boundary.
     Artifact {
-        /// Canonical `meow-artifact://` URI.
-        uri: ArtifactUri,
+        /// Canonical stored `meow-artifact://v4/` URI (`std` or `tmp` only).
+        uri: StoredArtifactUri,
     },
     /// A model-requested tool invocation.
     ToolCall(ToolCall),
@@ -238,7 +239,10 @@ impl TokenUsage {
     }
 }
 impl Message {
-    pub fn with_artifacts(mut self, artifacts: impl IntoIterator<Item = ArtifactUri>) -> Self {
+    pub fn with_artifacts(
+        mut self,
+        artifacts: impl IntoIterator<Item = StoredArtifactUri>,
+    ) -> Self {
         self.content.extend(
             artifacts
                 .into_iter()

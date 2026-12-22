@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "valid": [
+    {
+      "name": "renew-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01"
+      }
+    },
+    {
+      "name": "renew-response",
+      "definition": "response",
+      "value": {
+        "sessionId": "sess_01",
+        "lease": "lease-token-02",
+        "expiresAtUnixMs": 2000000600000,
+        "renewAfterUnixMs": 2000000480000,
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "renew-request-missing-lease",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1"
+      }
+    },
+    {
+      "name": "renew-request-invalid-session-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "../sess",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01"
+      }
+    },
+    {
+      "name": "renew-request-whitespace-lease",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease with space"
+      }
+    },
+    {
+      "name": "renew-response-zero-expiry",
+      "definition": "response",
+      "value": {
+        "sessionId": "sess_01",
+        "lease": "lease-token-02",
+        "expiresAtUnixMs": 0,
+        "renewAfterUnixMs": 100,
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1"
+      }
+    }
+  ]
+}

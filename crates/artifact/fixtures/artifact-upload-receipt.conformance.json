@@ -24,7 +24,7 @@
         "uploadId": "u-1",
         "sizeBytes": 3,
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "uri": "meow-artifact://v3/..."
+        "uri": "meow-artifact://v4/..."
       }
     },
     {

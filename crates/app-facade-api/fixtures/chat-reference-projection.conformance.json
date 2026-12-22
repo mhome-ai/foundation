@@ -263,8 +263,8 @@
     },
     {
       "id": "internal_image_degrades_artifact_image_preserved",
-      "input": "![Lamp](meow://entity?type=basic.device.Device&id=d1) and ![Snap](meow-artifact://v3/img123)",
-      "expected": "Lamp and ![Snap](meow-artifact://v3/img123)"
+      "input": "![Lamp](meow://entity?type=basic.device.Device&id=d1) and ![Snap](meow-artifact://v4/img123)",
+      "expected": "Lamp and ![Snap](meow-artifact://v4/img123)"
     },
     {
       "id": "external_links_preserved",

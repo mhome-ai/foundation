@@ -1,10 +1,17 @@
 //! Public App Facade entry points for the shared Artifact protocol.
 
 pub use artifact_api::{
-    CancelArtifactUploadRequest, CancelArtifactUploadResponse, CompleteArtifactUploadRequest,
-    CompleteArtifactUploadResponse, DeleteArtifactRequest, ImportArtifactRequest,
-    PutArtifactRequest, PutArtifactResponse, ResolveArtifactRequest, ResolveArtifactResponse,
-    StartArtifactUploadRequest, StartArtifactUploadResponse,
+    ArtifactDelivery, ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport,
+    ArtifactHttpsRoute, ArtifactNativeRoute, ArtifactProxyPolicy, ArtifactReference,
+    ArtifactSessionAccess, ArtifactSessionSignalAction, ArtifactUri, CancelArtifactUploadRequest,
+    CancelArtifactUploadResponse, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
+    CompleteArtifactUploadRequest, CompleteArtifactUploadResponse, DeleteArtifactRequest,
+    ImportArtifactRequest, ProxyArtifactMetadata, ProxyArtifactReference, PutArtifactRequest,
+    PutArtifactResponse, RegisterArtifactProxyRequest, RegisterArtifactProxyResponse,
+    RenewArtifactSessionRequest, RenewArtifactSessionResponse, ResolveArtifactRequest,
+    ResolveArtifactResponse, SignalArtifactSessionRequest, SignalArtifactSessionResponse,
+    StartArtifactUploadRequest, StartArtifactUploadResponse, StoredArtifactReference,
+    StoredArtifactUri,
 };
 
 /// Resolve an Artifact through the MeowLink-facing App Facade.
@@ -21,6 +28,16 @@ pub const DELETE_TARGET: &str = "/app/artifact/delete";
 pub const UPLOAD_START_TARGET: &str = "/app/artifact/upload/start";
 pub const UPLOAD_COMPLETE_TARGET: &str = "/app/artifact/upload/complete";
 pub const UPLOAD_CANCEL_TARGET: &str = "/app/artifact/upload/cancel";
+
+/// Renew a Hub-authoritative proxy playback/read session lease.
+pub const SESSION_RENEW_TARGET: &str = "/app/artifact/session/renew";
+
+/// Idempotently close a Hub-authoritative proxy playback/read session and cancel upstream reads.
+pub const SESSION_CLOSE_TARGET: &str = "/app/artifact/session/close";
+
+/// Exchange bounded direct-UDP Trickle ICE signaling with the Hub owning a proxy session.
+pub const SESSION_SIGNAL_TARGET: &str = "/app/artifact/session/signal";
+
 pub const REQUEST_TARGETS: &[&str] = &[
     RESOLVE_TARGET,
     EXTERNAL_RESOLVE_TARGET,
@@ -30,4 +47,7 @@ pub const REQUEST_TARGETS: &[&str] = &[
     UPLOAD_START_TARGET,
     UPLOAD_COMPLETE_TARGET,
     UPLOAD_CANCEL_TARGET,
+    SESSION_RENEW_TARGET,
+    SESSION_CLOSE_TARGET,
+    SESSION_SIGNAL_TARGET,
 ];
