@@ -4,8 +4,40 @@ Widget create and configuration Facades are shared by UI, Agent, CLI and MCP.
 Creation requires displayName; description may be omitted. A supplied description
 must remain nonblank. Existing text value inputs remain supported. All public
 Widget inputs use canonical camelCase field names only (`widgetId`, `dataType`,
-`locationId`); legacy snake_case or generic `id` aliases and unknown fields are
+`locationId`, `unit`); legacy snake_case or generic `id` aliases, unknown fields,
+explicit `null` reference/control fields, and explicit empty `clearFields: []` are
 rejected.
+
+## Data Widget unit preference and configuration updates
+
+NumberUnit Data Widgets (`Duration`, `Temperature`, `TemperatureDiff`, `Weight`,
+`Length`, `Speed`) accept an optional persistent `unit` preference using canonical
+unit codes for that family (`ms|sec|min|hour|day`, `C|F|K`, `dC|dF|dK`,
+`g|kg|mg|oz|lb`, `m|cm|km|mm|inch|foot|yard|mile`, `kmh|mph`). Supplying `unit` on
+non-NumberUnit types or with an unrecognized/cross-family code is rejected.
+
+- Standalone `/app/widget/data/create`, `/app/widget/data/config/update`, and
+  Dashboard `/app/dashboard/card/widget/create` all support `unit`.
+- On sparse config update, omitting `unit` preserves the existing preference;
+  `clearFields: ["unit"]` removes it. Supplying and clearing the same field (`min`,
+  `max`, `step`, `unit`) in one request is rejected, and `clearFields: []` is
+  rejected.
+- Convertible bounds (`min`/`max`) and typed `options` within the same unit family
+  are compared as normalized physical quantities; updating `unit` never relabels an
+  existing stored numeric quantity without conversion.
+- Client and Pod unit precedence: current typed value's unit -> configured `unit`
+  preference -> deterministic family default (`min`, `C`, `dC`, `g`, `cm`, `kmh`).
+
+## Circadian configuration idempotency
+
+`/app/widget/circadian/create` and `/app/widget/circadian/config/update` require a
+non-null, nonblank `operationId`. Both Local and Cloud compute a canonical sparse
+request digest covering operation kind, target identity, and every explicitly
+supplied configuration and control field (including `offset` and `multiplier` with
+explicit presence), excluding resolved location contents, current merged state,
+computed values, deadlines, and revisions. Terminal operation receipts are retained
+per operation alongside permanent Widget-level cancellation tombstones and transfer
+portably between Local and Cloud Spaces.
 
 ## Data runtime values
 

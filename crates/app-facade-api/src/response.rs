@@ -342,6 +342,7 @@ fn widget_definition(data: &Value) -> Value {
                     "min",
                     "max",
                     "step",
+                    "unit",
                     "label",
                     "location",
                     "schedules",

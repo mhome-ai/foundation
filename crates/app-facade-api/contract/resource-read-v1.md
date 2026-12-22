@@ -155,8 +155,9 @@ pages use the shared definition, status and graph readers.
 
 Widget detail uses an explicit public definition DTO on Core and cloud, including
 revision and a boolean repeated flag. It excludes runtime value/next/nextTimestamp.
-Essential omits global/baseId/steps/stepUnits; editable constraints,
-options and complete Circadian schedules remain. Full preserves the full definition DTO.
+Essential omits global/baseId/steps/stepUnits; editable constraints, optional
+`unit` preference, options and complete Circadian schedules remain. Full preserves
+the full definition DTO.
 History timestamps are epoch seconds; nextTimestamp and explicitly typed Timestamp
 values are epoch milliseconds in Full. Essential presents these dates in the Home
 IANA timezone, with UTC fallback for missing/invalid timezone configuration. Numeric

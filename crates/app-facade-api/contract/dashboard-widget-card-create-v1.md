@@ -12,7 +12,7 @@ are unsupported.
   "title": "Evening",
   "widgets": [
     {"type": "button", "definition": {"displayName": "Evening", "label": "Run"}},
-    {"type": "data", "definition": {"displayName": "Target", "dataType": "Number", "repeated": false}}
+    {"type": "data", "definition": {"displayName": "Target", "dataType": "Temperature", "repeated": false, "unit": "F"}}
   ]
 }
 ```

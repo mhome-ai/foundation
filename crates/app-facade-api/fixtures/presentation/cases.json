@@ -7231,5 +7231,85 @@
         }
       ]
     }
+  },
+  {
+    "name": "widget-definition-unit-essential",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "temp-f-d",
+          "found": true,
+          "widget": {
+            "id": "temp-f-d",
+            "revision": 3,
+            "type": "data",
+            "displayName": "Outdoor Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": "F",
+            "global": true,
+            "baseId": "temp-f-d",
+            "steps": [
+              1
+            ],
+            "stepUnits": [
+              "C",
+              "F",
+              "K"
+            ],
+            "pendingDeletion": null
+          }
+        },
+        {
+          "requestedId": "temp-default-d",
+          "found": true,
+          "widget": {
+            "id": "temp-default-d",
+            "revision": 1,
+            "type": "data",
+            "displayName": "Room Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": null,
+            "pendingDeletion": null
+          }
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "temp-f-d",
+          "found": true,
+          "widget": {
+            "id": "temp-f-d",
+            "revision": 3,
+            "type": "data",
+            "displayName": "Outdoor Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": "F"
+          }
+        },
+        {
+          "requestedId": "temp-default-d",
+          "found": true,
+          "widget": {
+            "id": "temp-default-d",
+            "revision": 1,
+            "type": "data",
+            "displayName": "Room Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false
+          }
+        }
+      ]
+    }
   }
 ]

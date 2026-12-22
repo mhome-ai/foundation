@@ -122,13 +122,13 @@ fn widget_list_and_detail_handle_pending_deletion_and_option_labels_consistently
         "widgets": [
             {
                 "id": "live-d",
-                "type": "basic.widget.DataWidget",
+                "type": "data",
                 "displayName": "Mode",
                 "pendingDeletion": null
             },
             {
                 "id": "deleting-d",
-                "type": "basic.widget.DataWidget",
+                "type": "data",
                 "displayName": "Old Mode",
                 "pendingDeletion": true
             }
@@ -200,4 +200,88 @@ fn widget_recording_uses_only_canonical_camel_case_fields() {
         &ok,
     )
     .is_none());
+}
+
+#[test]
+fn widget_number_unit_contract_families_and_defaults_are_complete() {
+    let families = [
+        ("Duration", "min", &["ms", "sec", "min", "hour", "day"][..]),
+        ("Temperature", "C", &["C", "F", "K"][..]),
+        ("TemperatureDiff", "dC", &["dC", "dF", "dK"][..]),
+        ("Weight", "g", &["g", "kg", "mg", "oz", "lb"][..]),
+        (
+            "Length",
+            "cm",
+            &["m", "cm", "km", "mm", "inch", "foot", "yard", "mile"][..],
+        ),
+        ("Speed", "kmh", &["kmh", "mph"][..]),
+    ];
+    for (data_type, default_unit, codes) in families {
+        assert!(
+            widget_presentation::DATA_WIDGET_TYPES.contains(&data_type),
+            "missing NumberUnit type {data_type}"
+        );
+        assert_eq!(
+            widget_presentation::default_number_unit(data_type),
+            Some(default_unit)
+        );
+        assert_eq!(widget_presentation::number_unit_codes(data_type), Some(codes));
+        for code in codes {
+            assert!(widget_presentation::is_valid_number_unit(data_type, code));
+        }
+        assert!(!widget_presentation::is_valid_number_unit(data_type, "invalid"));
+    }
+    assert!(!widget_presentation::is_valid_number_unit("Temperature", "ms"));
+    assert!(!widget_presentation::is_valid_number_unit("Speed", "C"));
+    for non_unit_type in ["String", "Bool", "Number", "Time", "Date", "Timestamp"] {
+        assert!(widget_presentation::DATA_WIDGET_TYPES.contains(&non_unit_type));
+        assert!(widget_presentation::number_unit_codes(non_unit_type).is_none());
+        assert!(widget_presentation::default_number_unit(non_unit_type).is_none());
+        assert!(!widget_presentation::is_valid_number_unit(non_unit_type, "C"));
+    }
+    assert_eq!(
+        widget_presentation::DATA_WIDGET_CLEARABLE_FIELDS,
+        &["min", "max", "step", "unit"]
+    );
+}
+
+#[test]
+fn widget_detail_essential_retains_configured_unit_and_omits_null_unit() {
+    let detail = json!({
+        "items": [
+            {
+                "requestedId": "temp-f-d",
+                "found": true,
+                "widget": {
+                    "id": "temp-f-d",
+                    "type": "data",
+                    "displayName": "Porch",
+                    "dataType": "Temperature",
+                    "repeated": false,
+                    "unit": "F",
+                    "stepUnits": ["C", "F", "K"],
+                    "steps": [1]
+                }
+            },
+            {
+                "requestedId": "temp-null-d",
+                "found": true,
+                "widget": {
+                    "id": "temp-null-d",
+                    "type": "data",
+                    "displayName": "Hall",
+                    "dataType": "Temperature",
+                    "repeated": false,
+                    "unit": null
+                }
+            }
+        ]
+    });
+    let essential = response::essential("/app/widget/detail/get", &detail);
+    let with_unit = &essential["items"][0]["widget"];
+    assert_eq!(with_unit["unit"], "F");
+    assert!(with_unit.get("stepUnits").is_none());
+    assert!(with_unit.get("steps").is_none());
+    let without_unit = &essential["items"][1]["widget"];
+    assert!(without_unit.get("unit").is_none());
 }
