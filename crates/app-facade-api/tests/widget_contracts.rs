@@ -58,7 +58,8 @@ fn widget_presentation_conformance_fixture_validates_all_types_and_projections()
     assert_eq!(full["status"], "success");
     assert_eq!(essential["status"], "success");
     assert_eq!(full["data"]["items"], Value::Array(items));
-    let parsed_essential: Value = serde_yaml::from_str(essential["data"].as_str().unwrap()).unwrap();
+    let parsed_essential: Value =
+        serde_yaml::from_str(essential["data"].as_str().unwrap()).unwrap();
     assert_eq!(
         parsed_essential["items"][2]["nextTimestamp"],
         "2026-11-06 21:20:00 +00:00 (UTC)"
@@ -106,8 +107,15 @@ fn widget_resource_read_manifest_includes_all_shared_widget_reads() {
         "/app/widget/value/get",
         "/app/widget/history/list",
     ] {
-        assert!(targets.contains(&target), "missing {target} in resourceRead");
-        assert_eq!(required(target), Some(OperationPolicy::SpaceRead), "{target}");
+        assert!(
+            targets.contains(&target),
+            "missing {target} in resourceRead"
+        );
+        assert_eq!(
+            required(target),
+            Some(OperationPolicy::SpaceRead),
+            "{target}"
+        );
         assert_eq!(
             route_policy_for_target(target).unwrap().execution,
             ExecutionSelector::SpaceMode,
@@ -135,7 +143,9 @@ fn widget_list_and_detail_handle_pending_deletion_and_option_labels_consistently
         ]
     });
     let list_essential = response::essential("/app/widget/list", &list_data);
-    assert!(list_essential["widgets"][0].get("pendingDeletion").is_none());
+    assert!(list_essential["widgets"][0]
+        .get("pendingDeletion")
+        .is_none());
     assert_eq!(list_essential["widgets"][1]["pendingDeletion"], true);
 
     let detail_data = json!({
