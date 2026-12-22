@@ -9,8 +9,25 @@ fn layout_shape_is_one_level_and_requires_all_profiles() {
     let rect = json!({"x":0,"y":0,"w":1,"h":1});
     let profiles = json!({"sm":rect,"md":rect,"lg":rect});
     let member = json!({"cardId":"lamp","layouts":profiles});
-    let mut document = json!({"schemaVersion":1,"items":[{"kind":"combo","id":"group","layouts":profiles,"members":[member,{"cardId":"motion","layouts":profiles}]}]});
+    let mut document = json!({"schemaVersion":2,"items":[{"kind":"combo","id":"group","layouts":profiles,"members":[member,{"cardId":"motion","layouts":profiles}]}]});
     assert!(validator.is_valid(&document));
+    // Micro coupling: w=1 requires h=1 for cards and combo members.
+    let tall_narrow = json!({"x":0,"y":0,"w":1,"h":2});
+    let invalid_card = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":tall_narrow,"md":rect,"lg":rect}}]});
+    assert!(!validator.is_valid(&invalid_card));
+    // Collections require w >= 2.
+    let wide_rect = json!({"x":0,"y":0,"w":2,"h":2});
+    let valid_col = json!({"schemaVersion":2,"items":[{"kind":"collection","id":"collection-1","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":{"sm":wide_rect,"md":wide_rect,"lg":wide_rect}}]});
+    assert!(validator.is_valid(&valid_col));
+    let invalid_col = json!({"schemaVersion":2,"items":[{"kind":"collection","id":"collection-1","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":profiles}]});
+    assert!(!validator.is_valid(&invalid_col));
+    // Max width is 12 (lg).
+    let lg_full = json!({"x":0,"y":0,"w":12,"h":1});
+    let valid_lg = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_full}}]});
+    assert!(validator.is_valid(&valid_lg));
+    let lg_overflow = json!({"x":0,"y":0,"w":13,"h":1});
+    let invalid_lg = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_overflow}}]});
+    assert!(!validator.is_valid(&invalid_lg));
     document["items"][0]["members"][0]["members"] = json!([]);
     assert!(!validator.is_valid(&document));
     document["items"][0]["members"][0]

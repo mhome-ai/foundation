@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "name": "4x1_two_members_at_1_and_3",
+      "profile": "sm",
+      "comboW": 4,
+      "comboH": 1,
+      "members": [
+        { "cardId": "m1", "x": 1, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m2", "x": 3, "y": 0, "w": 1, "h": 1, "widen": true }
+      ],
+      "expectedBounds": { "w": 4, "h": 1 },
+      "expectedMembers": {
+        "m1": { "x": 0, "y": 0, "w": 2, "h": 1 },
+        "m2": { "x": 2, "y": 0, "w": 2, "h": 1 }
+      }
+    },
+    {
+      "name": "8x2_eight_micro_members",
+      "profile": "md",
+      "comboW": 8,
+      "comboH": 2,
+      "members": [
+        { "cardId": "a1", "x": 0, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "a2", "x": 2, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "a3", "x": 4, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "a4", "x": 6, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "b1", "x": 1, "y": 1, "w": 1, "h": 1, "widen": true },
+        { "cardId": "b2", "x": 3, "y": 1, "w": 1, "h": 1, "widen": true },
+        { "cardId": "b3", "x": 5, "y": 1, "w": 1, "h": 1, "widen": true },
+        { "cardId": "b4", "x": 7, "y": 1, "w": 1, "h": 1, "widen": true }
+      ],
+      "expectedBounds": { "w": 8, "h": 2 },
+      "expectedMembers": {
+        "a1": { "x": 0, "y": 0, "w": 2, "h": 1 },
+        "a2": { "x": 2, "y": 0, "w": 2, "h": 1 },
+        "a3": { "x": 4, "y": 0, "w": 2, "h": 1 },
+        "a4": { "x": 6, "y": 0, "w": 2, "h": 1 },
+        "b1": { "x": 0, "y": 1, "w": 2, "h": 1 },
+        "b2": { "x": 2, "y": 1, "w": 2, "h": 1 },
+        "b3": { "x": 4, "y": 1, "w": 2, "h": 1 },
+        "b4": { "x": 6, "y": 1, "w": 2, "h": 1 }
+      }
+    },
+    {
+      "name": "12x2_mixed_ordinary_and_micro",
+      "profile": "lg",
+      "comboW": 12,
+      "comboH": 2,
+      "members": [
+        { "cardId": "fixed1", "x": 0, "y": 0, "w": 2, "h": 2, "widen": false },
+        { "cardId": "fixed2", "x": 6, "y": 0, "w": 2, "h": 1, "widen": false },
+        { "cardId": "m1", "x": 2, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m2", "x": 4, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m3", "x": 9, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m4", "x": 11, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m5", "x": 2, "y": 1, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m6", "x": 4, "y": 1, "w": 1, "h": 1, "widen": true }
+      ],
+      "expectedBounds": { "w": 12, "h": 2 },
+      "expectedMembers": {
+        "fixed1": { "x": 0, "y": 0, "w": 2, "h": 2 },
+        "fixed2": { "x": 6, "y": 0, "w": 2, "h": 1 },
+        "m1": { "x": 2, "y": 0, "w": 2, "h": 1 },
+        "m2": { "x": 4, "y": 0, "w": 2, "h": 1 },
+        "m3": { "x": 9, "y": 0, "w": 2, "h": 1 },
+        "m4": { "x": 10, "y": 1, "w": 2, "h": 1 },
+        "m5": { "x": 2, "y": 1, "w": 2, "h": 1 },
+        "m6": { "x": 4, "y": 1, "w": 2, "h": 1 }
+      }
+    },
+    {
+      "name": "in_place_widening_preserves_x",
+      "profile": "sm",
+      "comboW": 4,
+      "comboH": 2,
+      "members": [
+        { "cardId": "m1", "x": 1, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "fixed1", "x": 0, "y": 1, "w": 2, "h": 1, "widen": false }
+      ],
+      "expectedBounds": { "w": 4, "h": 2 },
+      "expectedMembers": {
+        "m1": { "x": 1, "y": 0, "w": 2, "h": 1 },
+        "fixed1": { "x": 0, "y": 1, "w": 2, "h": 1 }
+      }
+    },
+    {
+      "name": "insufficient_capacity_adds_minimal_rows",
+      "profile": "sm",
+      "comboW": 4,
+      "comboH": 1,
+      "members": [
+        { "cardId": "fixed1", "x": 0, "y": 0, "w": 2, "h": 1, "widen": false },
+        { "cardId": "m1", "x": 2, "y": 0, "w": 1, "h": 1, "widen": true },
+        { "cardId": "m2", "x": 3, "y": 0, "w": 1, "h": 1, "widen": true }
+      ],
+      "expectedBounds": { "w": 4, "h": 2 },
+      "expectedMembers": {
+        "fixed1": { "x": 0, "y": 0, "w": 2, "h": 1 },
+        "m1": { "x": 2, "y": 0, "w": 2, "h": 1 },
+        "m2": { "x": 2, "y": 1, "w": 2, "h": 1 }
+      }
+    }
+  ]
+}
