@@ -4003,7 +4003,7 @@
           "id": "value-d",
           "description": null,
           "tag": null,
-          "type": "basic.widget.DataWidget",
+          "type": "data",
           "dataType": "Number",
           "repeated": false,
           "displayName": "Level"
@@ -4014,7 +4014,7 @@
       "widgets": [
         {
           "id": "value-d",
-          "type": "basic.widget.DataWidget",
+          "type": "data",
           "dataType": "Number",
           "repeated": false,
           "displayName": "Level"
