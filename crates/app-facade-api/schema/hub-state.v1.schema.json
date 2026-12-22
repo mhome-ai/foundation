@@ -46,11 +46,25 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "state", "phase", "startedAt"],
+      "if": { "properties": { "kind": { "const": "REPLACE" } } },
+      "then": {
+        "required": ["hubId"],
+        "properties": {
+          "phase": { "enum": ["REPLACING_HUB", "READY_TO_SWITCH"] },
+          "hubId": { "pattern": "\\S" },
+          "removalStrategy": false
+        }
+      },
+      "else": {
+        "properties": { "phase": { "not": { "enum": ["REPLACING_HUB", "READY_TO_SWITCH"] } } }
+      },
       "properties": {
-        "kind": { "enum": ["SETUP", "REMOVE"] },
+        "kind": { "enum": ["SETUP", "REMOVE", "REPLACE"] },
         "state": { "enum": ["RUNNING", "FAILED"] },
         "phase": {
           "enum": [
+            "REPLACING_HUB",
+            "READY_TO_SWITCH",
             "WAITING_FOR_HUB",
             "PREPARING_DATA",
             "SYNCING_DATA",
