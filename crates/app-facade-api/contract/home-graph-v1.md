@@ -1,0 +1,31 @@
+# HomeGraph single-hop reads
+
+These payloads cover the new describe and expand operations. Activation requires
+separate routing, authorization and backend support. Existing single-resource
+graph reads and all writes retain their contracts.
+
+Use the [payload schema](../schema/home-graph.v1.schema.json) inside the standard
+Facade call and response. The [shared vectors](../fixtures/home-graph.v1.json)
+use a synthetic catalog. Its logical relation descriptors carry no credentials,
+execution roles or instance facts. An omitted reverse endpoint forbids traversal.
+
+- `/app/graph/describe` takes a type and returns only visible navigations from that
+  type. The read mode is a hint. The catalog ID identifies this authorized view.
+- `/app/graph/expand` selects one relation and direction and takes zero to 100
+  [references](object-reference-v1.md). Decode the raw parent locators before
+  converting to generic JSON. An omitted catalog ID selects the current view.
+  Reject a mismatched ID, hidden or missing direction, invalid parent type or
+  authority failure before any reader call, even with zero parents. A catalog
+  ID cannot grant access. Validate the selected type kind and owner at runtime.
+- Return one zero-based slot per input, in order. Coalesce reads only on equal
+  bindings. Preserve repeated positions. Validate all target types, bindings,
+  visibility and cardinality before responding. A single-valued conflict yields
+  an unavailable slot. A diagnostic identifies the slot and exact parent.
+- Only a complete empty set certifies absence. Incomplete requires at least one
+  reliable match and a problem. Unavailable has only a problem. Unsupported
+  and not_found are confirmed instance dispositions with no target set.
+  Optional observedAtMs applies only to complete or incomplete sets.
+- Shared failures abort the request. Any incomplete or unavailable slot yields
+  partial with warnings unless every slot is unavailable, which yields error
+  with all diagnostics in error.details.items. An empty batch succeeds. Full
+  and Essential preserve the same conclusions and reference bindings.

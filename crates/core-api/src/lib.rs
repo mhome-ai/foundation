@@ -7,6 +7,7 @@ pub mod execution_budget;
 pub mod extension_preview;
 pub mod extension_sources;
 mod external_rpc;
+pub mod home_graph;
 pub mod host;
 pub mod ingress;
 pub mod interaction_flow;
