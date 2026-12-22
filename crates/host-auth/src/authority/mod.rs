@@ -1,5 +1,7 @@
 pub mod http;
 pub mod keys;
+mod plugin_move;
+pub use plugin_move::LocalInstallation;
 
 // Host-local claim and administrator ACL. Cloud access tokens are never stored.
 use self::keys::{unix_seconds, KeyCache};
@@ -34,6 +36,8 @@ struct AuthorityState {
     administrator_requests: BTreeMap<String, AdministratorRequest>,
     administrator_profiles: BTreeMap<String, AdministratorProfile>,
     completed_authorizations: BTreeMap<String, Completed>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    plugin_moves: BTreeMap<String, plugin_move::Acceptance>,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "source", rename_all = "camelCase", deny_unknown_fields)]
@@ -247,6 +251,7 @@ impl Authority {
                         administrator_requests: BTreeMap::new(),
                         administrator_profiles: BTreeMap::new(),
                         completed_authorizations: BTreeMap::new(),
+                        plugin_moves: BTreeMap::new(),
                     };
                     *saved = Some(state.clone());
                     Ok(state)
@@ -412,6 +417,9 @@ impl Authority {
             .state
             .read()
             .map_err(|_| anyhow::anyhow!("Host state unavailable"))?;
+        self.policy_for(&state)
+    }
+    fn policy_for(&self, state: &AuthorityState) -> Result<HostPolicy> {
         match &state.authorization {
             AuthorizationSource::Host { policy } => Ok(policy.clone()),
             AuthorizationSource::Client { env } => {
@@ -867,6 +875,9 @@ impl Authority {
             // Recheck the caller under the same lock as the final-admin invariant.
             require_administrator(state.policy()?, &actor)?;
             state.policy_mut()?.remove_verified_administrator(&user)?;
+            for entry in state.plugin_moves.values_mut() {
+                entry.withdraw(&user);
+            }
             state.administrator_profiles.remove(&user);
             if let Some(request) = state.administrator_requests.get_mut(&user) {
                 request.status = "removed".into();
@@ -878,6 +889,9 @@ impl Authority {
     }
 }
 fn prune(state: &mut AuthorityState, now: u64) {
+    state
+        .plugin_moves
+        .retain(|_, entry| entry.valid_until() > now);
     state
         .administrator_requests
         .retain(|_, request| request.expires_at > now);

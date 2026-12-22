@@ -31,7 +31,25 @@ User Clients hold their ordinary cloud login plus cached five-minute Host access
 tokens. Native Clients persist Host pins and pending claim receipts; they do not
 create Host-specific Client keys. Core forwards a User's token and preserves the
 original caller. Space Clients have no Host management authority. There are no
-Host refresh tokens, enrollment endpoints, offline leases or delegated Core grants.
+Host refresh tokens, enrollment endpoints, offline management leases or delegated Core grants.
+
+### Plugin move authorization
+
+The trusted launcher can accept a single existing Node move using a current
+User management token on each Host. Both Hosts persist the same bounded plan
+without the token. Obtain installation details and the pinned Hub independently
+of request data. A plan expires within 30 minutes. Closing it preserves a
+withdrawal until expiry. Neither a migration record nor a proof grants access
+to the management API, file storage or a Node connection.
+
+Before pause, transfer and commit the Hub must construct a fresh single-use
+`plugin_move::Challenge` from its trusted plan. Both Hosts recheck their
+ACL, generation, installation and authenticated Hub before signing. Consume
+both replies within 30 seconds. The Hub must still recheck current ownership,
+Space epoch and binding in its decision transaction. After interruption, query
+the durable decision before resuming either side. Timeout cannot elect a winner.
+Host adapters must keep this authorization separate from the Plugin's business
+connection. The library exposes no migration network routes.
 
 First claim requires a direct LAN native Client, a fresh Host challenge and a
 locally held random exchange secret. Cloud confirmation never substitutes for

@@ -1,6 +1,7 @@
 //! Shared Host authentication rules and optional pinned LAN TLS transport.
 pub mod access;
 pub mod node_connection;
+pub mod plugin_move;
 pub mod policy;
 pub mod signatures;
 
