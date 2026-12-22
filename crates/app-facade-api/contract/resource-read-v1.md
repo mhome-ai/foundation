@@ -16,7 +16,7 @@ follow the Space execution authority on both local Core and cloud.
 | `/app/entity/list` | `{entityType}` | Complete static directory metadata of the exact general Entity type; same-type Groups included; no list modes |
 | `/app/entity/detail/get` | `{entityType, ids}` | Selected metadata identical to list rows, under ordered `items[].entity` |
 | `/app/entity/state/get` | `{entityType, ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`<domain>.<entity>.state.online`) when supported; no source refresh; see [Entity contract](entity-v1.md) |
-| `/app/widget/list` | `{}` | Summaries: id, displayName, description, type, tag; Data adds dataType/repeated. No list mode or full-definition catalog |
+| `/app/widget/list` | `{type?, excludeSources?}` | Summaries: id, displayName, description, type, tag, optional pendingDeletion; Data adds dataType/repeated. No list mode or full-definition catalog |
 | `/app/widget/detail/get` | `{ids}` | Existing ordered `items` with `widget` configuration; no value, next or nextTimestamp |
 | `/app/widget/value/get` | `{ids}` | Ordered `items` with `resource: {widgetId, revision, value, next?, nextTimestamp?}` |
 | `/app/automation/status` | `{ids}` | Ordered `items` with `resource: {automationId, enabled, runnable, lastExecution, running, blocked, lastRunAt}`; temporary programs also include `expireAt` |

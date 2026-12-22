@@ -712,8 +712,8 @@
   {
     "target": "/app/widget/circadian/config/update",
     "input": {
-      "widget_id": "w-c",
-      "location_id": "home"
+      "widgetId": "w-c",
+      "locationId": "home"
     },
     "outcome": {
       "status": "success"

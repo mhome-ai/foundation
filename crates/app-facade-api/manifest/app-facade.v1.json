@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.245.1",
+  "contractVersion": "1.246.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -283,7 +283,10 @@
       "requestTargets": [
         "/app/device/state/get",
         "/app/entity/state/get",
+        "/app/widget/list",
+        "/app/widget/detail/get",
         "/app/widget/value/get",
+        "/app/widget/history/list",
         "/app/automation/status",
         "/app/graph/relations/get"
       ],

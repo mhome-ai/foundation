@@ -151,10 +151,6 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
             | "/app/automation/delete"
             | "/app/automation/snapshot/rollback"
             | "/app/room/delete"
-            | "/app/widget/delete"
-            | "/app/widget/circadian/runtime/update"
-            | "/app/widget/data/update"
-            | "/app/widget/button/trigger"
             | "/app/integration/install"
             | "/app/integration/uninstall"
             | "/app/integration/disconnect"
@@ -307,7 +303,14 @@ fn widget_list(data: &Value) -> Value {
     if let Some(widgets) = result.get_mut("widgets").and_then(Value::as_array_mut) {
         for widget in widgets {
             if let Some(fields) = widget.as_object_mut() {
-                for key in ["displayName", "description", "tag", "dataType", "repeated"] {
+                for key in [
+                    "displayName",
+                    "description",
+                    "tag",
+                    "dataType",
+                    "repeated",
+                    "pendingDeletion",
+                ] {
                     if fields.get(key).is_some_and(Value::is_null) {
                         fields.remove(key);
                     }
@@ -333,6 +336,9 @@ fn widget_definition(data: &Value) -> Value {
                     "dataType",
                     "repeated",
                     "options",
+                    "optionLabelRef",
+                    "valueOptions",
+                    "pendingDeletion",
                     "min",
                     "max",
                     "step",

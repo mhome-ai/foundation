@@ -3251,6 +3251,31 @@
     "code": "INVALID_RESPONSE"
   },
   {
+    "name": "/app/widget/circadian/runtime/update acknowledgement True",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {
+      "success": true
+    },
+    "status": "success",
+    "acknowledgement": true
+  },
+  {
+    "name": "/app/widget/circadian/runtime/update acknowledgement False",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {
+      "success": false
+    },
+    "status": "error",
+    "code": "OPERATION_FAILED"
+  },
+  {
+    "name": "/app/widget/circadian/runtime/update acknowledgement None",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {},
+    "status": "error",
+    "code": "INVALID_RESPONSE"
+  },
+  {
     "name": "full string remains valid",
     "target": "/app/test/string",
     "data": "line one\nline two",
@@ -6369,6 +6394,60 @@
           "requestedId": "missing",
           "found": false,
           "reason": "not_found"
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-config-independent-found-with-problem",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "circ-c",
+          "found": true,
+          "widget": {
+            "id": "circ-c",
+            "revision": 2,
+            "type": "circadian",
+            "displayName": "Lighting",
+            "source": "widget",
+            "dataType": "Number",
+            "pendingDeletion": null,
+            "optionLabelRef": null,
+            "valueOptions": null
+          },
+          "problem": {
+            "code": "WIDGET_SCHEDULE_UNAVAILABLE",
+            "message": "Circadian schedule could not be decoded",
+            "details": {
+              "requestedId": "circ-c"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "circ-c",
+          "found": true,
+          "widget": {
+            "id": "circ-c",
+            "revision": 2,
+            "type": "circadian",
+            "displayName": "Lighting",
+            "source": "widget",
+            "dataType": "Number"
+          },
+          "problem": {
+            "code": "WIDGET_SCHEDULE_UNAVAILABLE",
+            "message": "Circadian schedule could not be decoded",
+            "details": {
+              "requestedId": "circ-c"
+            }
+          }
         }
       ]
     }
