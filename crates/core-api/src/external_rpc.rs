@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::{AuthenticatedSession, ServiceCoreInput, ServiceCoreOutput};
 use std::collections::HashMap;
 
-pub const EXTERNAL_CORE_PROTOCOL_VERSION: u32 = 31;
+pub const EXTERNAL_CORE_PROTOCOL_VERSION: u32 = 32;
 /// Maximum single native artifact body, separate from the JSON control frame limit.
 pub const MAX_NATIVE_ARTIFACT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_NATIVE_ARTIFACT_BASE64_BYTES: usize = MAX_NATIVE_ARTIFACT_BYTES.div_ceil(3) * 4;
@@ -431,11 +431,36 @@ pub struct ArtifactUploadProjectionResponse {
     pub url: String,
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+fn deserialize_closed_object<'de, T, D>(deserializer: D) -> Result<T, D::Error>
+where
+    T: serde::de::DeserializeOwned,
+    D: serde::Deserializer<'de>,
+{
+    let fields = serde_json::Map::<String, Value>::deserialize(deserializer)?;
+    serde_json::from_value(Value::Object(fields)).map_err(serde::de::Error::custom)
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArtifactProxyGatewayRequest {
     pub session_id: String,
     pub lease: String,
+}
+
+impl<'de> Deserialize<'de> for ArtifactProxyGatewayRequest {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct Fields {
+            session_id: String,
+            lease: String,
+        }
+        let fields: Fields = deserialize_closed_object(deserializer)?;
+        Ok(Self {
+            session_id: fields.session_id,
+            lease: fields.lease,
+        })
+    }
 }
 
 impl std::fmt::Debug for ArtifactProxyGatewayRequest {
@@ -447,11 +472,27 @@ impl std::fmt::Debug for ArtifactProxyGatewayRequest {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArtifactProxyGatewayDescriptor {
     pub url: String,
     pub token: String,
+}
+
+impl<'de> Deserialize<'de> for ArtifactProxyGatewayDescriptor {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct Fields {
+            url: String,
+            token: String,
+        }
+        let fields: Fields = deserialize_closed_object(deserializer)?;
+        Ok(Self {
+            url: fields.url,
+            token: fields.token,
+        })
+    }
 }
 
 impl std::fmt::Debug for ArtifactProxyGatewayDescriptor {
@@ -465,7 +506,7 @@ impl std::fmt::Debug for ArtifactProxyGatewayDescriptor {
 
 /// Host-owned identity and optional LAN/compatibility origins for Artifact proxy sessions.
 /// `host_identity` is always present so P2P sessions remain valid even when LAN IPv4 is unavailable.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArtifactProxyEndpointProjection {
     pub host_identity: artifact_api::HostTlsIdentity,
@@ -473,6 +514,26 @@ pub struct ArtifactProxyEndpointProjection {
     pub local_base_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub third_party_base_url: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for ArtifactProxyEndpointProjection {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct Fields {
+            host_identity: artifact_api::HostTlsIdentity,
+            #[serde(default)]
+            local_base_url: Option<String>,
+            #[serde(default)]
+            third_party_base_url: Option<String>,
+        }
+        let fields: Fields = deserialize_closed_object(deserializer)?;
+        Ok(Self {
+            host_identity: fields.host_identity,
+            local_base_url: fields.local_base_url,
+            third_party_base_url: fields.third_party_base_url,
+        })
+    }
 }
 
 /// An App Facade request delegated by an externally hosted Core to the
@@ -702,7 +763,7 @@ mod tests {
         };
 
         let value = serde_json::to_value(event).unwrap();
-        assert_eq!(EXTERNAL_CORE_PROTOCOL_VERSION, 31);
+        assert_eq!(EXTERNAL_CORE_PROTOCOL_VERSION, 32);
         assert_eq!(value["kind"], "spaceOwnedDataPurgeRequested");
         assert_eq!(value["payload"]["tenantId"], "tenant-1");
         assert_eq!(value["payload"]["spaceId"], "scope-1");
@@ -858,6 +919,14 @@ mod tests {
             .is_err()
         );
 
+        assert!(
+            serde_json::from_value::<ArtifactProxyGatewayRequest>(serde_json::json!([
+                "sess_1",
+                "super-secret-lease"
+            ]))
+            .is_err()
+        );
+
         let desc = ArtifactProxyGatewayDescriptor {
             url: "http://127.0.0.1:43210/artifact/v1/proxy/sess_1".to_string(),
             token: "internal-loopback-secret".to_string(),
@@ -867,6 +936,13 @@ mod tests {
         assert_eq!(
             serde_json::from_value::<ArtifactProxyGatewayDescriptor>(desc_json).unwrap(),
             desc
+        );
+        assert!(
+            serde_json::from_value::<ArtifactProxyGatewayDescriptor>(serde_json::json!([
+                "http://127.0.0.1:43210/artifact/v1/proxy/sess_1",
+                "internal-loopback-secret"
+            ]))
+            .is_err()
         );
 
         let projection = ArtifactProxyEndpointProjection {
@@ -886,6 +962,20 @@ mod tests {
         assert_eq!(
             serde_json::from_value::<ArtifactProxyEndpointProjection>(proj_json).unwrap(),
             projection
+        );
+        assert!(
+            serde_json::from_value::<ArtifactProxyEndpointProjection>(serde_json::json!([
+                {
+                    "hostId": "host-1",
+                    "publicKey": {
+                        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+                        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+                    }
+                },
+                null,
+                "http://192.168.1.10:3211"
+            ]))
+            .is_err()
         );
     }
 }

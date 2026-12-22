@@ -241,6 +241,7 @@ impl FileGateway {
         let id = crate::signatures::random_id();
         let mut tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
+        ensure!(prepared.expires > now(), "File authorization expired");
         tickets.retain(|_, slot| {
             // Expiry blocks new requests, but an admitted transfer owns an Arc
             // until its stream ends. Keep it releasable without cancelling it.
@@ -273,6 +274,7 @@ impl FileGateway {
         let next = self.prepare_grant(grant)?;
         let tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
+        ensure!(next.expires > now(), "File authorization expired");
         let slot = tickets
             .get(id)
             .filter(|slot| slot.owner_id == owner.0.id && !slot.cancel.is_cancelled())
@@ -281,9 +283,12 @@ impl FileGateway {
         ensure!(
             current.prefix == next.prefix
                 && current.method == next.method
-                && current.host_public_key == next.host_public_key,
-            "File renewal cannot change ticket host or mode"
+                && current.host_public_key == next.host_public_key
+                && current.url.path() == next.url.path()
+                && current.url.query() == next.url.query(),
+            "File renewal cannot change ticket host, resource, or mode"
         );
+        ensure!(next.expires > now(), "File authorization expired");
         *current = Arc::new(next);
         Ok(())
     }
@@ -931,145 +936,187 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn renew_updates_authorization_under_stable_url_without_cancelling_in_flight_stream() {
-        let key = new_key();
-        let pin = public_key(key.verifying_key());
-        let (cert, private) = tls::certificate(&key).unwrap();
-        let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!(
-            "https://{}/artifact/v1/proxy/sess_1",
-            tcp.local_addr().unwrap()
-        );
-        let listener = tls::Listener::new(
-            tcp,
-            tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
-        );
-        let first_started = Arc::new(tokio::sync::Notify::new());
-        let release_first = Arc::new(tokio::sync::Notify::new());
-        let third_started = Arc::new(tokio::sync::Notify::new());
-        let first_started_srv = first_started.clone();
-        let release_first_srv = release_first.clone();
-        let third_started_srv = third_started.clone();
-        let app = Router::new().route(
-            "/artifact/v1/proxy/sess_1",
-            any(move |headers: HeaderMap| {
-                let first_started = first_started_srv.clone();
-                let release_first = release_first_srv.clone();
-                let third_started = third_started_srv.clone();
-                async move {
-                    let auth = headers
-                        .get("authorization")
-                        .and_then(|v| v.to_str().ok())
-                        .unwrap_or("")
-                        .to_string();
-                    let range = headers
-                        .get("range")
-                        .and_then(|v| v.to_str().ok())
-                        .unwrap_or("")
-                        .to_string();
-                    if auth == "Bearer lease-1" {
-                        let stream = async_stream::stream! {
-                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"chunk-1:"));
-                            first_started.notify_one();
-                            release_first.notified().await;
-                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"chunk-2"));
-                        };
-                        return Response::builder()
-                            .status(StatusCode::PARTIAL_CONTENT)
-                            .header("content-range", "bytes 0-14/100")
-                            .body(Body::from_stream(stream))
-                            .unwrap();
+    async fn renew_preserves_stable_url_and_cancels_overlapping_generations_on_release_retire_and_stop()
+    {
+        #[derive(Clone, Copy)]
+        enum Teardown {
+            Release,
+            RetireOwner,
+            StopGateway,
+        }
+
+        for teardown in [
+            Teardown::Release,
+            Teardown::RetireOwner,
+            Teardown::StopGateway,
+        ] {
+            let key = new_key();
+            let pin = public_key(key.verifying_key());
+            let (cert, private) = tls::certificate(&key).unwrap();
+            let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!(
+                "https://{}/artifact/v1/proxy/sess_1",
+                tcp.local_addr().unwrap()
+            );
+            let listener = tls::Listener::new(
+                tcp,
+                tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
+            );
+            let pre_started = Arc::new(tokio::sync::Notify::new());
+            let post_started = Arc::new(tokio::sync::Notify::new());
+            let pre_started_srv = pre_started.clone();
+            let post_started_srv = post_started.clone();
+            let app = Router::new().route(
+                "/artifact/v1/proxy/sess_1",
+                any(move |headers: HeaderMap| {
+                    let pre_started = pre_started_srv.clone();
+                    let post_started = post_started_srv.clone();
+                    async move {
+                        let auth = headers
+                            .get("authorization")
+                            .and_then(|v| v.to_str().ok())
+                            .unwrap_or("")
+                            .to_string();
+                        let range = headers
+                            .get("range")
+                            .and_then(|v| v.to_str().ok())
+                            .unwrap_or("")
+                            .to_string();
+                        if auth == "Bearer lease-1" && range == "bytes=0-99" {
+                            let stream = async_stream::stream! {
+                                yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"pre:"));
+                                pre_started.notify_one();
+                                std::future::pending::<()>().await;
+                            };
+                            return Response::builder()
+                                .status(StatusCode::PARTIAL_CONTENT)
+                                .header("content-range", "bytes 0-99/100")
+                                .body(Body::from_stream(stream))
+                                .unwrap();
+                        }
+                        if auth == "Bearer lease-2" && range == "bytes=10-14" {
+                            return Response::builder()
+                                .status(StatusCode::PARTIAL_CONTENT)
+                                .header("content-range", "bytes 10-14/100")
+                                .body(Body::from("renew"))
+                                .unwrap();
+                        }
+                        if auth == "Bearer lease-2" && range == "bytes=20-99" {
+                            let stream = async_stream::stream! {
+                                yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"post:"));
+                                post_started.notify_one();
+                                std::future::pending::<()>().await;
+                            };
+                            return Response::builder()
+                                .status(StatusCode::PARTIAL_CONTENT)
+                                .header("content-range", "bytes 20-99/100")
+                                .body(Body::from_stream(stream))
+                                .unwrap();
+                        }
+                        StatusCode::UNAUTHORIZED.into_response()
                     }
-                    if auth == "Bearer lease-2" && range == "bytes=15-19" {
-                        return Response::builder()
-                            .status(StatusCode::PARTIAL_CONTENT)
-                            .header("content-range", "bytes 15-19/100")
-                            .body(Body::from("renew"))
-                            .unwrap();
-                    }
-                    if auth == "Bearer lease-2" && range == "bytes=20-99" {
-                        let stream = async_stream::stream! {
-                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"hold"));
-                            third_started.notify_one();
-                            std::future::pending::<()>().await;
-                        };
-                        return Response::builder()
-                            .status(StatusCode::PARTIAL_CONTENT)
-                            .header("content-range", "bytes 20-99/100")
-                            .body(Body::from_stream(stream))
-                            .unwrap();
-                    }
-                    StatusCode::UNAUTHORIZED.into_response()
+                }),
+            );
+            let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+            let gateway = FileGateway::start().await.unwrap();
+            let owner = gateway.owner();
+            let mut initial = grant(url.clone(), pin.clone());
+            initial
+                .headers
+                .insert("Authorization".into(), "Bearer lease-1".into());
+            let local = gateway.register(&owner, initial).await.unwrap();
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+            // Hold a pre-renewal stream open across renew().
+            let mut pre_resp = client
+                .get(&local)
+                .header("Range", "bytes=0-99")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(pre_resp.status(), StatusCode::PARTIAL_CONTENT);
+            assert_eq!(&pre_resp.chunk().await.unwrap().unwrap()[..], b"pre:");
+            pre_started.notified().await;
+
+            // Rotate authorization under the exact same loopback URL without cancelling pre_resp.
+            let mut renewed = grant(url, pin);
+            renewed
+                .headers
+                .insert("Authorization".into(), "Bearer lease-2".into());
+            gateway.renew(&owner, &local, renewed).await.unwrap();
+
+            // Immediate request on the exact same URL uses lease-2.
+            let probe = client
+                .get(&local)
+                .header("Range", "bytes=10-14")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(probe.status(), StatusCode::PARTIAL_CONTENT);
+            assert_eq!(probe.text().await.unwrap(), "renew");
+
+            // Hold a post-renewal stream open concurrently with the pre-renewal stream.
+            let mut post_resp = client
+                .get(&local)
+                .header("Range", "bytes=20-99")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(post_resp.status(), StatusCode::PARTIAL_CONTENT);
+            assert_eq!(&post_resp.chunk().await.unwrap().unwrap()[..], b"post:");
+            post_started.notified().await;
+
+            // Pre-renewal stream is STILL open until explicit teardown.
+            assert!(
+                tokio::time::timeout(std::time::Duration::from_millis(50), pre_resp.chunk())
+                    .await
+                    .is_err()
+            );
+
+            match teardown {
+                Teardown::Release => gateway.release(&owner, &local),
+                Teardown::RetireOwner => owner.retire(),
+                Teardown::StopGateway => gateway.stop().await,
+            }
+
+            // BOTH pre-renewal and post-renewal streams terminate within a bounded timeout.
+            let pre_end =
+                tokio::time::timeout(std::time::Duration::from_secs(2), pre_resp.chunk())
+                    .await
+                    .expect("pre-renewal stream did not cancel promptly");
+            assert!(pre_end.is_err() || pre_end.unwrap().is_none());
+
+            let post_end =
+                tokio::time::timeout(std::time::Duration::from_secs(2), post_resp.chunk())
+                    .await
+                    .expect("post-renewal stream did not cancel promptly");
+            assert!(post_end.is_err() || post_end.unwrap().is_none());
+
+            // Subsequent requests to the URL are rejected (or connection refused after stop).
+            match teardown {
+                Teardown::StopGateway => {
+                    let follow = client.get(&local).send().await;
+                    assert!(
+                        follow.is_err()
+                            || follow.unwrap().status() == StatusCode::BAD_GATEWAY
+                    );
                 }
-            }),
-        );
-        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let gateway = FileGateway::start().await.unwrap();
-        let owner = gateway.owner();
-        let mut initial = grant(url.clone(), pin.clone());
-        initial
-            .headers
-            .insert("Authorization".into(), "Bearer lease-1".into());
-        let local = gateway.register(&owner, initial).await.unwrap();
-        let client = reqwest::Client::builder().no_proxy().build().unwrap();
-
-        let mut first_resp = client
-            .get(&local)
-            .header("Range", "bytes=0-14")
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(first_resp.status(), StatusCode::PARTIAL_CONTENT);
-        let part1 = first_resp.chunk().await.unwrap().unwrap();
-        assert_eq!(&part1[..], b"chunk-1:");
-        first_started.notified().await;
-
-        let mut renewed = grant(url, pin);
-        renewed
-            .headers
-            .insert("Authorization".into(), "Bearer lease-2".into());
-        gateway.renew(&owner, &local, renewed).await.unwrap();
-
-        // Subsequent request on the EXACT SAME loopback URL uses the renewed lease.
-        let second_resp = client
-            .get(&local)
-            .header("Range", "bytes=15-19")
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(second_resp.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(second_resp.text().await.unwrap(), "renew");
-
-        // In-flight pre-renewal stream was NOT cancelled when the grant rotated.
-        release_first.notify_one();
-        let part2 = first_resp.chunk().await.unwrap().unwrap();
-        assert_eq!(&part2[..], b"chunk-2");
-        assert!(first_resp.chunk().await.unwrap().is_none());
-
-        // Explicit release cancels active post-renewal streams and blocks new ones.
-        let mut third_resp = client
-            .get(&local)
-            .header("Range", "bytes=20-99")
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(third_resp.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(&third_resp.chunk().await.unwrap().unwrap()[..], b"hold");
-        third_started.notified().await;
-        gateway.release(&owner, &local);
-        assert!(third_resp.chunk().await.unwrap().is_none());
-        assert_eq!(
-            client.get(&local).send().await.unwrap().status(),
-            StatusCode::BAD_GATEWAY
-        );
-
-        gateway.stop().await;
-        server.abort();
-        let _ = server.await;
+                Teardown::Release | Teardown::RetireOwner => {
+                    assert_eq!(
+                        client.get(&local).send().await.unwrap().status(),
+                        StatusCode::BAD_GATEWAY
+                    );
+                    gateway.stop().await;
+                }
+            }
+            server.abort();
+            let _ = server.await;
+        }
     }
 
     #[tokio::test]
-    async fn renew_rejects_wrong_owner_retired_owner_unknown_url_host_key_change_and_mode_change() {
+    async fn renew_rejects_wrong_owner_retired_owner_unknown_url_host_key_resource_and_mode_change()
+    {
         let gateway = FileGateway::start().await.unwrap();
         let owner_a = gateway.owner();
         let owner_b = gateway.owner();
@@ -1108,6 +1155,43 @@ mod tests {
             .renew(&owner_a, &local, grant(url.clone(), key_b))
             .await
             .is_err());
+        // Upstream resource path or query cannot be retargeted on renew (even under same Host key).
+        assert!(gateway
+            .renew(
+                &owner_a,
+                &local,
+                grant(
+                    "https://127.0.0.1:8443/artifact/v1/proxy/sess_other".into(),
+                    key_a.clone()
+                )
+            )
+            .await
+            .is_err());
+        assert!(gateway
+            .renew(
+                &owner_a,
+                &local,
+                grant(
+                    "https://127.0.0.1:8443/artifact/v1/proxy/sess_2?extra=1".into(),
+                    key_a.clone()
+                )
+            )
+            .await
+            .is_err());
+        // Exact PUT upload tickets cannot retarget query operation on renew.
+        let mut put_orig = grant(
+            "https://127.0.0.1:8443/upload?operation=one".into(),
+            key_a.clone(),
+        );
+        put_orig.method = Some("PUT".into());
+        let put_local = gateway.register(&owner_a, put_orig).await.unwrap();
+        let mut put_other = grant(
+            "https://127.0.0.1:8443/upload?operation=two".into(),
+            key_a.clone(),
+        );
+        put_other.method = Some("PUT".into());
+        assert!(gateway.renew(&owner_a, &put_local, put_other).await.is_err());
+
         // Mode/method/storage_prefix cannot change on renew.
         let mut put_grant = grant(url.clone(), key_a.clone());
         put_grant.method = Some("PUT".into());
@@ -1118,10 +1202,20 @@ mod tests {
         );
         prefix_grant.storage_prefix = true;
         assert!(gateway.renew(&owner_a, &local, prefix_grant).await.is_err());
-        // Expired grant cannot renew.
+        // Expired grant cannot renew and leaves the existing grant intact.
         let mut expired = grant(url.clone(), key_a.clone());
         expired.expires_at_unix_ms = 1;
         assert!(gateway.renew(&owner_a, &local, expired).await.is_err());
+        let id = local.strip_prefix(&gateway.base).unwrap();
+        assert!(gateway
+            .state
+            .tickets
+            .lock()
+            .unwrap()
+            .get(id)
+            .unwrap()
+            .expires()
+            > now());
         // Retired owner cannot renew.
         owner_a.retire();
         assert!(gateway
