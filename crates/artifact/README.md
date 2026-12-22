@@ -17,15 +17,21 @@ a cloud object store or an authenticated local streaming endpoint, while `SESSIO
 Hub-authoritative renewable playback/read lease for proxy artifacts (`proxy/direct` MUST always
 use `SESSION` and never cloud HTTPS delivery).
 
-Resolve accepts optional `delivery: {"transport":"https","route":"local"|"cloud"}` or
-`delivery: {"transport":"native","route":"auto"|"local"|"p2p","clientKey":{"x":...,"y":...}}`.
-Omitting it preserves the runtime's existing delivery behavior. Explicit requests
-must return HTTPS on the selected route or fail; they never downgrade or switch
-routes. Local delivery reuses the Host's self-signed HTTPS endpoint and does not
-establish trust in external receivers. Cloud delivery preserves the storage owner,
-URI and retention, with a separately issued short-lived grant. Hub-owned cloud
-relay content is currently bounded to 1,523,712 bytes; resolution rejects larger
-content before issuing a URL. Deletion remains a separate URI-only request.
+Resolve accepts optional `delivery`:
+- `{"transport":"https","route":"local"|"cloud"}`: explicit HTTPS delivery on the selected route
+  (never downgrades or switches routes). `proxy/direct` rejects `cloud` HTTPS fail-closed.
+- `{"transport":"native","route":"auto"|"local"|"p2p","clientKey":{"x":...,"y":...}}`: requests a
+  Hub-authoritative `SESSION` lease bound to the caller's P-256 public key for direct LAN HTTPS
+  and/or pure-P2P ICE+HTTP/3 playback/read (`auto` prefers local then P2P, `local` restricts to
+  LAN HTTPS, `p2p` requests pure-P2P direct transport).
+
+Omitting `delivery` preserves default stored-artifact delivery behavior. Local delivery reuses the
+Host's self-signed HTTPS endpoint and does not establish trust in external receivers. Cloud
+delivery preserves the storage owner, URI and retention, with a separately issued short-lived
+grant. Hub-owned cloud relay content is currently bounded to 1,523,712 bytes (`proxy/inline` is
+capped at 1 MiB finite non-video/non-subtitle/non-manifest assets; `proxy/direct` never traverses
+cloud bytes). Session lifecycle uses `/app/artifact/session/{renew,close,signal}` routed to the
+Space Hub. Deletion remains a stored-only URI request (`StoredArtifactUri`).
 
 Finite producers whose length and digest are unknown at start use
 `/artifact/upload/start`, one binary HTTP PUT, then `/artifact/upload/complete`

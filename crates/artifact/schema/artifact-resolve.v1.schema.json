@@ -31,11 +31,11 @@
       "properties": {
         "x": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{43}$"
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
         },
         "y": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{43}$"
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
         }
       }
     },
@@ -75,6 +75,24 @@
         "dataUrl": {
           "type": "string",
           "pattern": "^data:[^;,]+;base64,.+$"
+        }
+      }
+    },
+    "inlineDataUrlDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "dataUrl"
+      ],
+      "properties": {
+        "type": {
+          "const": "DATA_URL"
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 1400000,
+          "pattern": "^data:[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)$"
         }
       }
     },
@@ -224,7 +242,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp|proxy)/",
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?:(?:std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})|proxy/(?:direct|inline)/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw])/[A-Za-z0-9_-]+$",
           "maxLength": 2048
         },
         "delivery": {
@@ -272,7 +290,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/",
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/[A-Za-z0-9_-]+$",
           "maxLength": 2048
         },
         "kind": {
@@ -388,7 +406,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/proxy/direct/",
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/direct/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]+$",
           "maxLength": 2048
         },
         "proxyPolicy": {
@@ -487,7 +505,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/proxy/inline/",
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/inline/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]+$",
           "maxLength": 2048
         },
         "proxyPolicy": {
@@ -506,7 +524,29 @@
         "mimeType": {
           "type": "string",
           "minLength": 3,
-          "maxLength": 255
+          "maxLength": 255,
+          "pattern": "^(?!video/)[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$",
+          "not": {
+            "enum": [
+              "text/vtt",
+              "text/x-webvtt",
+              "text/srt",
+              "application/x-subrip",
+              "text/x-ssa",
+              "text/x-ass",
+              "application/ttml+xml",
+              "application/smil+xml",
+              "application/vnd.apple.mpegurl",
+              "application/x-mpegurl",
+              "audio/mpegurl",
+              "audio/x-mpegurl",
+              "application/dash+xml",
+              "application/vnd.ms-sstr+xml",
+              "application/f4m+xml",
+              "application/mp4",
+              "application/x-mpegts"
+            ]
+          }
         },
         "sizeBytes": {
           "type": "integer",
@@ -534,7 +574,7 @@
         "delivery": {
           "oneOf": [
             {
-              "$ref": "#/$defs/dataUrlDelivery"
+              "$ref": "#/$defs/inlineDataUrlDelivery"
             },
             {
               "$ref": "#/$defs/signedUrlDelivery"

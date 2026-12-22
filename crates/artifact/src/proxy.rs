@@ -19,8 +19,7 @@ const MAX_QUERY_ENTRIES: usize = 32;
 const MAX_QUERY_KEY_LEN: usize = 128;
 const MAX_QUERY_VALUE_LEN: usize = 512;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
 pub struct RegisterArtifactProxyRequest {
     pub source: String,
     pub path: String,
@@ -59,6 +58,7 @@ pub struct RegisterArtifactProxyRequest {
     )]
     pub duration_millis: Option<u64>,
 }
+}
 
 impl RegisterArtifactProxyRequest {
     pub fn validate(&self) -> Result<ProxyArtifactMetadata, RegisterArtifactProxyValidationError> {
@@ -84,10 +84,10 @@ impl RegisterArtifactProxyRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
 pub struct RegisterArtifactProxyResponse {
     pub uri: ArtifactUri,
+}
 }
 
 impl RegisterArtifactProxyResponse {
@@ -180,9 +180,9 @@ fn validate_query_params(
     }
     for (k, v) in query {
         if k.is_empty()
-            || k.len() > MAX_QUERY_KEY_LEN
+            || k.chars().count() > MAX_QUERY_KEY_LEN
             || k.chars().any(char::is_control)
-            || v.len() > MAX_QUERY_VALUE_LEN
+            || v.chars().count() > MAX_QUERY_VALUE_LEN
             || v.chars().any(char::is_control)
         {
             return Err(invalid("proxy source query parameter is invalid"));

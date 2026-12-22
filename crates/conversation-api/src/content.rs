@@ -4,7 +4,9 @@ use serde_json::Value;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MediaSource {
-    Artifact { uri: String },
+    Artifact {
+        uri: artifact_api::StoredArtifactUri,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

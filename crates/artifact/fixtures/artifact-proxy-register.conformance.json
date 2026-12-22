@@ -174,6 +174,45 @@
       }
     },
     {
+      "name": "inline-subtitle-vtt-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/sub.vtt",
+        "variant": "sub.en",
+        "policy": "inline",
+        "kind": "FILE",
+        "mimeType": "text/vtt",
+        "sizeBytes": 128
+      }
+    },
+    {
+      "name": "inline-hls-manifest-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/master.m3u8",
+        "variant": "hls",
+        "policy": "inline",
+        "kind": "FILE",
+        "mimeType": "application/vnd.apple.mpegurl",
+        "sizeBytes": 256
+      }
+    },
+    {
+      "name": "inline-dash-manifest-rejected",
+      "definition": "request",
+      "value": {
+        "source": "media_server",
+        "path": "/library/manifest.mpd",
+        "variant": "dash",
+        "policy": "inline",
+        "kind": "FILE",
+        "mimeType": "application/dash+xml",
+        "sizeBytes": 256
+      }
+    },
+    {
       "name": "inline-missing-size-rejected",
       "definition": "request",
       "value": {

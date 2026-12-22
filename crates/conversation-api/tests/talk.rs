@@ -64,10 +64,62 @@ fn talk_fixtures_match_schema_and_rust_without_extending_chat() {
             (MEDIA_RESOLVE, "request") => decode::<MediaResolve>(body),
             (MEDIA_RESOLVE, "response") => {
                 let media: ResolvedMedia = serde_json::from_value(body).unwrap();
-                media.descriptor.validate().unwrap();
+                media.validate().unwrap();
             }
             (CHANGED, "event") => decode::<Changed>(body),
             _ => panic!("unexpected Talk fixture"),
         }
+    }
+}
+
+#[test]
+fn talk_and_chat_media_boundaries_reject_proxy_and_legacy_uris() {
+    use artifact_api::{
+        ArtifactProxyPolicy, ProxyArtifactMetadata, ProxyArtifactReference, encode_proxy_token,
+    };
+    let proxy_uri = ProxyArtifactReference::new(
+        "tenant",
+        "space",
+        ArtifactProxyPolicy::Direct,
+        encode_proxy_token([0x11; 16]),
+        encode_proxy_token([0x22; 16]),
+        ProxyArtifactMetadata::audio("audio/wav", Some(1024), Some(1_000)).unwrap(),
+    )
+    .unwrap()
+    .uri()
+    .unwrap();
+    let v3_uri = proxy_uri.replace("//v4/", "//v3/");
+
+    for uri in [&proxy_uri, &v3_uri] {
+        assert!(
+            serde_json::from_value::<AudioTranscribe>(serde_json::json!({
+                "ownerId": "core:1",
+                "operationId": "op-1",
+                "uri": uri
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<Speech>(serde_json::json!({
+                "operationId": "op-1",
+                "uri": uri,
+                "textOnlyReason": null
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<MediaResolve>(serde_json::json!({
+                "ownerId": "core:1",
+                "uri": uri
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<conversation_api::MediaSource>(serde_json::json!({
+                "kind": "artifact",
+                "uri": uri
+            }))
+            .is_err()
+        );
     }
 }

@@ -3,7 +3,7 @@ use std::fmt;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
 
-use crate::{ArtifactKind, StoredArtifactReference};
+use crate::{ArtifactKind, StoredArtifactReference, StoredArtifactUri};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -77,7 +77,7 @@ pub struct PutArtifactResponse {
         deserialize_with = "crate::deserialize_optional_non_null"
     )]
     pub expires_at_unix_ms: Option<u64>,
-    pub uri: String,
+    pub uri: StoredArtifactUri,
     pub kind: ArtifactKind,
     pub mime_type: String,
     pub size_bytes: u64,
@@ -109,8 +109,7 @@ impl PutArtifactResponse {
         {
             return Err(invalid("artifact lifetime and expiration are inconsistent"));
         }
-        let reference = StoredArtifactReference::parse(&self.uri)
-            .map_err(|_| invalid("artifact put URI is invalid"))?;
+        let reference = self.uri.reference();
         let metadata = reference.metadata();
         if self.policy() != reference.policy()
             || self.kind != metadata.kind()

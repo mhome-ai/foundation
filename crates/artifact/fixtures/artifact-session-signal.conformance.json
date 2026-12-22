@@ -226,6 +226,72 @@
         "lastSequence": 1,
         "remoteUfrag": "hubufrag1"
       }
+    },
+    {
+      "name": "hostname-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp 2122252543 host.local 54321 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "port-overflow-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp 2122252543 192.168.1.10 70000 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "priority-overflow-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp 5000000000 192.168.1.10 54321 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "array-signal-request-rejected",
+      "definition": "request",
+      "value": [
+        "sess_01",
+        "hub-1",
+        "gen-1",
+        1,
+        1,
+        {
+          "type": "POLL",
+          "ackSequence": 0
+        }
+      ]
     }
   ]
 }

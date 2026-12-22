@@ -5,10 +5,44 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+object_message! {
 pub struct MediaReference {
     pub uri: ArtifactUri,
+}
+}
+
+object_message! {
+/// Media value restricted at compile and deserialization time to canonical v4 stored (`std` or
+/// `tmp`) artifacts. Preserves the exact `{"uri": "..."}` wire shape.
+pub struct StoredMediaReference {
+    pub uri: StoredArtifactUri,
+}
+}
+
+impl StoredMediaReference {
+    pub fn reference(
+        &self,
+        kind: ArtifactKind,
+    ) -> Result<StoredArtifactReference, ArtifactReferenceError> {
+        let reference = self.uri.reference();
+        if reference.metadata().kind() != kind {
+            return Err(super::invalid(
+                "media artifact kind does not match the field type",
+            ));
+        }
+        Ok(reference)
+    }
+
+    pub fn validate(
+        &self,
+        tenant: &str,
+        space: &str,
+        kind: ArtifactKind,
+    ) -> Result<StoredArtifactReference, ArtifactReferenceError> {
+        let reference = self.reference(kind)?;
+        reference.ensure_space(tenant, space)?;
+        Ok(reference)
+    }
 }
 
 impl MediaReference {

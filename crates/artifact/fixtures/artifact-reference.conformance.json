@@ -291,6 +291,18 @@
     {
       "name": "proxy-half-dimensions",
       "uri": "meow-artifact://v4/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMDAsInciOjEwfQ"
+    },
+    {
+      "name": "proxy-inline-subtitle-vtt-forbidden",
+      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjEyOH0"
+    },
+    {
+      "name": "proxy-inline-hls-manifest-forbidden",
+      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi92bmQuYXBwbGUubXBlZ3VybCIsInMiOjI1Nn0"
+    },
+    {
+      "name": "proxy-inline-dash-manifest-forbidden",
+      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9kYXNoK3htbCIsInMiOjI1Nn0"
     }
   ]
 }

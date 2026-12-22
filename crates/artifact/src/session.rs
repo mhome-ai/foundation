@@ -21,13 +21,25 @@ const MAX_ICE_UFRAG_LEN: usize = 256;
 const MIN_ICE_PWD_LEN: usize = 22;
 const MAX_ICE_PWD_LEN: usize = 256;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
+@manual_debug
 pub struct RenewArtifactSessionRequest {
     pub session_id: String,
     pub hub_id: String,
     pub hub_generation: String,
     pub lease: String,
+}
+}
+
+impl fmt::Debug for RenewArtifactSessionRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RenewArtifactSessionRequest")
+            .field("session_id", &self.session_id)
+            .field("hub_id", &self.hub_id)
+            .field("hub_generation", &self.hub_generation)
+            .field("lease", &"<redacted>")
+            .finish()
+    }
 }
 
 impl RenewArtifactSessionRequest {
@@ -39,8 +51,8 @@ impl RenewArtifactSessionRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
+@manual_debug
 pub struct RenewArtifactSessionResponse {
     pub session_id: String,
     pub lease: String,
@@ -48,6 +60,20 @@ pub struct RenewArtifactSessionResponse {
     pub renew_after_unix_ms: u64,
     pub hub_id: String,
     pub hub_generation: String,
+}
+}
+
+impl fmt::Debug for RenewArtifactSessionResponse {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RenewArtifactSessionResponse")
+            .field("session_id", &self.session_id)
+            .field("lease", &"<redacted>")
+            .field("expires_at_unix_ms", &self.expires_at_unix_ms)
+            .field("renew_after_unix_ms", &self.renew_after_unix_ms)
+            .field("hub_id", &self.hub_id)
+            .field("hub_generation", &self.hub_generation)
+            .finish()
+    }
 }
 
 impl RenewArtifactSessionResponse {
@@ -60,12 +86,12 @@ impl RenewArtifactSessionResponse {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
 pub struct CloseArtifactSessionRequest {
     pub session_id: String,
     pub hub_id: String,
     pub hub_generation: String,
+}
 }
 
 impl CloseArtifactSessionRequest {
@@ -76,11 +102,18 @@ impl CloseArtifactSessionRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
 pub struct CloseArtifactSessionResponse {}
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(clippy::derivable_impls)]
+impl Default for CloseArtifactSessionResponse {
+    fn default() -> Self {
+        Self {}
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
 pub enum ArtifactSessionSignalAction {
     /// Start a new ICE generation with the client's ICE credentials and optional initial candidates.
@@ -107,8 +140,38 @@ pub enum ArtifactSessionSignalAction {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+impl fmt::Debug for ArtifactSessionSignalAction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Offer {
+                candidates,
+                end_of_candidates,
+                ..
+            } => f
+                .debug_struct("Offer")
+                .field("ufrag", &"<redacted>")
+                .field("pwd", &"<redacted>")
+                .field("candidate_count", &candidates.len())
+                .field("end_of_candidates", end_of_candidates)
+                .finish(),
+            Self::Candidate {
+                candidates,
+                end_of_candidates,
+            } => f
+                .debug_struct("Candidate")
+                .field("candidate_count", &candidates.len())
+                .field("end_of_candidates", end_of_candidates)
+                .finish(),
+            Self::Poll { ack_sequence } => f
+                .debug_struct("Poll")
+                .field("ack_sequence", ack_sequence)
+                .finish(),
+        }
+    }
+}
+
+object_message! {
+@manual_debug
 pub struct SignalArtifactSessionRequest {
     pub session_id: String,
     pub hub_id: String,
@@ -116,6 +179,20 @@ pub struct SignalArtifactSessionRequest {
     pub ice_generation: u32,
     pub sequence: u64,
     pub action: ArtifactSessionSignalAction,
+}
+}
+
+impl fmt::Debug for SignalArtifactSessionRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignalArtifactSessionRequest")
+            .field("session_id", &self.session_id)
+            .field("hub_id", &self.hub_id)
+            .field("hub_generation", &self.hub_generation)
+            .field("ice_generation", &self.ice_generation)
+            .field("sequence", &self.sequence)
+            .field("action", &self.action)
+            .finish()
+    }
 }
 
 impl SignalArtifactSessionRequest {
@@ -161,8 +238,8 @@ impl SignalArtifactSessionRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
+@manual_debug
 pub struct SignalArtifactSessionResponse {
     pub session_id: String,
     pub hub_id: String,
@@ -185,6 +262,22 @@ pub struct SignalArtifactSessionResponse {
     pub candidates: Vec<String>,
     #[serde(default)]
     pub end_of_candidates: bool,
+}
+}
+
+impl fmt::Debug for SignalArtifactSessionResponse {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignalArtifactSessionResponse")
+            .field("session_id", &self.session_id)
+            .field("hub_id", &self.hub_id)
+            .field("hub_generation", &self.hub_generation)
+            .field("ice_generation", &self.ice_generation)
+            .field("last_sequence", &self.last_sequence)
+            .field("has_remote_credentials", &self.remote_ufrag.is_some())
+            .field("candidate_count", &self.candidates.len())
+            .field("end_of_candidates", &self.end_of_candidates)
+            .finish()
+    }
 }
 
 impl SignalArtifactSessionResponse {
@@ -228,7 +321,7 @@ pub(crate) fn validate_session_id(value: &str) -> Result<(), SessionContractVali
 
 pub(crate) fn validate_hub_id(value: &str) -> Result<(), SessionContractValidationError> {
     if value.is_empty()
-        || value.len() > MAX_HUB_TOKEN_LEN
+        || value.chars().count() > MAX_HUB_TOKEN_LEN
         || value.trim() != value
         || value.chars().any(char::is_control)
     {
@@ -311,7 +404,7 @@ fn validate_candidate_batch(candidates: &[String]) -> Result<(), SessionContract
         if trimmed.is_empty()
             || trimmed != candidate
             || candidate.len() > MAX_SESSION_SIGNAL_CANDIDATE_BYTES
-            || candidate.chars().any(char::is_control)
+            || candidate.bytes().any(|b| !(0x20..=0x7e).contains(&b))
         {
             return Err(invalid("ICE candidate string is invalid"));
         }
@@ -338,13 +431,13 @@ fn validate_candidate_batch(candidates: &[String]) -> Result<(), SessionContract
         if !tokens[2].eq_ignore_ascii_case("udp") {
             return Err(invalid("only direct UDP ICE candidates are permitted"));
         }
-        if tokens[3].parse::<u32>().map_or(true, |p| p == 0) {
+        if tokens[3].starts_with('0') || tokens[3].parse::<u32>().map_or(true, |p| p == 0) {
             return Err(invalid("ICE candidate priority is invalid"));
         }
         if tokens[4].parse::<std::net::IpAddr>().is_err() {
             return Err(invalid("ICE candidate address must be an IP literal"));
         }
-        if tokens[5].parse::<u16>().map_or(true, |port| port == 0) {
+        if tokens[5].starts_with('0') || tokens[5].parse::<u16>().map_or(true, |port| port == 0) {
             return Err(invalid("ICE candidate port is invalid"));
         }
         if tokens[6] != "typ" {

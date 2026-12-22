@@ -14,7 +14,7 @@
           "type": "image",
           "source": {
             "kind": "artifact",
-            "uri": "artifact://image-1"
+            "uri": "meow-artifact://v4/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMDI0LCJ3Ijo2NDAsImgiOjQ4MH0"
           },
           "mime_type": "image/png",
           "width_px": 640,

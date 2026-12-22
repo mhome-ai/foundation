@@ -1,15 +1,16 @@
 use std::fmt;
+use std::ops::Deref;
 
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     ArtifactIdentity, ArtifactKind, ArtifactPolicy, ArtifactProxyPolicy, ArtifactReference,
     ArtifactRetention, HostTlsIdentity, HostTlsPublicKey, ProxyArtifactReference,
-    StoredArtifactReference, MAX_SAFE_INTEGER,
+    StoredArtifactReference, MAX_PROXY_INLINE_BYTES, MAX_SAFE_INTEGER,
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+object_message! {
 pub struct ResolveArtifactRequest {
     pub uri: String,
     #[serde(
@@ -18,6 +19,7 @@ pub struct ResolveArtifactRequest {
         deserialize_with = "crate::deserialize_optional_non_null"
     )]
     pub delivery: Option<ArtifactDeliveryOptions>,
+}
 }
 
 /// Explicit delivery requirements. Omission preserves default stored-artifact delivery behavior.
@@ -112,7 +114,7 @@ impl ResolveArtifactRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
 pub enum ArtifactDelivery {
     DataUrl {
@@ -149,8 +151,47 @@ pub enum ArtifactDelivery {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+impl fmt::Debug for ArtifactDelivery {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DataUrl { data_url } => f
+                .debug_struct("DataUrl")
+                .field("data_url_bytes", &data_url.len())
+                .finish(),
+            Self::SignedUrl {
+                expires_at_unix_ms, ..
+            } => f
+                .debug_struct("SignedUrl")
+                .field("url", &"<redacted>")
+                .field("expires_at_unix_ms", expires_at_unix_ms)
+                .finish(),
+            Self::Session {
+                session_id,
+                expires_at_unix_ms,
+                renew_after_unix_ms,
+                hub_id,
+                hub_generation,
+                host_identity,
+                access,
+                local_url,
+                ..
+            } => f
+                .debug_struct("Session")
+                .field("session_id", session_id)
+                .field("lease", &"<redacted>")
+                .field("expires_at_unix_ms", expires_at_unix_ms)
+                .field("renew_after_unix_ms", renew_after_unix_ms)
+                .field("hub_id", hub_id)
+                .field("hub_generation", hub_generation)
+                .field("host_identity", host_identity)
+                .field("access", access)
+                .field("has_local_url", &local_url.is_some())
+                .finish(),
+        }
+    }
+}
+
+object_message! {
 pub struct ResolveArtifactResponse {
     #[serde(
         default,
@@ -216,6 +257,7 @@ pub struct ResolveArtifactResponse {
     )]
     pub duration_millis: Option<u64>,
     pub delivery: ArtifactDelivery,
+}
 }
 
 impl ResolveArtifactResponse {
@@ -343,7 +385,7 @@ impl ResolveArtifactResponse {
                 }
                 match &self.delivery {
                     ArtifactDelivery::DataUrl { data_url } => {
-                        validate_data_url(data_url, &self.mime_type)?;
+                        validate_stored_data_url(data_url, &self.mime_type)?;
                     }
                     ArtifactDelivery::SignedUrl {
                         url,
@@ -405,7 +447,10 @@ impl ResolveArtifactResponse {
                                 "direct proxy artifacts cannot use DATA_URL delivery",
                             ));
                         }
-                        validate_data_url(data_url, &self.mime_type)?;
+                        let expected_size = self.size_bytes.ok_or_else(|| {
+                            invalid("inline proxy artifacts require a known finite size")
+                        })?;
+                        validate_inline_proxy_data_url(data_url, &self.mime_type, expected_size)?;
                     }
                     ArtifactDelivery::SignedUrl {
                         url,
@@ -424,12 +469,112 @@ impl ResolveArtifactResponse {
 
         Ok(reference)
     }
+
+    /// Validate that this resolve response describes strictly a stored (`std` or `tmp`) artifact
+    /// with `DATA_URL` or `SIGNED_URL` delivery.
+    pub fn validate_stored(&self) -> Result<StoredArtifactReference, ResolveArtifactResponseError> {
+        match self.validate()? {
+            ArtifactReference::Stored(stored) => Ok(stored),
+            ArtifactReference::Proxy(_) => Err(invalid(
+                "stored-only resolve boundary rejects proxy artifact responses",
+            )),
+        }
+    }
 }
 
-fn validate_data_url(data_url: &str, mime_type: &str) -> Result<(), ResolveArtifactResponseError> {
+/// Strongly typed stored-only resolve response that preserves the exact `ResolveArtifactResponse`
+/// JSON wire format while rejecting proxy references and `SESSION` deliveries at construction and
+/// deserialization time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "ResolveArtifactResponse", into = "ResolveArtifactResponse")]
+pub struct StoredResolveArtifactResponse(ResolveArtifactResponse);
+
+impl StoredResolveArtifactResponse {
+    #[must_use]
+    pub fn reference(&self) -> StoredArtifactReference {
+        self.0
+            .validate_stored()
+            .expect("StoredResolveArtifactResponse was validated at construction")
+    }
+
+    #[must_use]
+    pub fn into_inner(self) -> ResolveArtifactResponse {
+        self.0
+    }
+}
+
+impl TryFrom<ResolveArtifactResponse> for StoredResolveArtifactResponse {
+    type Error = ResolveArtifactResponseError;
+
+    fn try_from(value: ResolveArtifactResponse) -> Result<Self, Self::Error> {
+        value.validate_stored()?;
+        Ok(Self(value))
+    }
+}
+
+impl From<StoredResolveArtifactResponse> for ResolveArtifactResponse {
+    fn from(value: StoredResolveArtifactResponse) -> Self {
+        value.0
+    }
+}
+
+impl Deref for StoredResolveArtifactResponse {
+    type Target = ResolveArtifactResponse;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+fn validate_stored_data_url(
+    data_url: &str,
+    mime_type: &str,
+) -> Result<(), ResolveArtifactResponseError> {
     let prefix = format!("data:{mime_type};base64,");
     if !data_url.starts_with(&prefix) || data_url.len() == prefix.len() {
         return Err(invalid("artifact resolve data URL is invalid"));
+    }
+    Ok(())
+}
+
+fn validate_inline_proxy_data_url(
+    data_url: &str,
+    mime_type: &str,
+    expected_size_bytes: u64,
+) -> Result<(), ResolveArtifactResponseError> {
+    if expected_size_bytes == 0 || expected_size_bytes > MAX_PROXY_INLINE_BYTES {
+        return Err(invalid(
+            "inline proxy data URL exceeds the 1 MiB size limit",
+        ));
+    }
+    let prefix = format!("data:{mime_type};base64,");
+    let Some(payload) = data_url.strip_prefix(&prefix) else {
+        return Err(invalid("inline proxy data URL is invalid"));
+    };
+    // Bounded length pre-check before decoding (canonical padded base64 of <= 1 MiB).
+    let max_b64_len = (MAX_PROXY_INLINE_BYTES as usize).div_ceil(3) * 4;
+    if payload.is_empty()
+        || payload.len() > max_b64_len
+        || payload.bytes().any(|b| b.is_ascii_whitespace())
+    {
+        return Err(invalid("inline proxy data URL base64 payload is invalid"));
+    }
+    let decoded = STANDARD
+        .decode(payload)
+        .map_err(|_| invalid("inline proxy data URL base64 payload is invalid"))?;
+    if STANDARD.encode(&decoded) != payload {
+        return Err(invalid(
+            "inline proxy data URL base64 payload must be canonical padded base64",
+        ));
+    }
+    let decoded_len = decoded.len() as u64;
+    if decoded_len == 0
+        || decoded_len > MAX_PROXY_INLINE_BYTES
+        || decoded_len != expected_size_bytes
+    {
+        return Err(invalid(
+            "inline proxy data URL decoded length does not match declared sizeBytes",
+        ));
     }
     Ok(())
 }
@@ -513,6 +658,9 @@ mod tests {
     use crate::{encode_proxy_token, ProxyArtifactMetadata};
 
     const FILE_URI: &str = "meow-artifact://v4/tenant/space/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0";
+    // NIST P-256 generator point G (canonical unpadded base64url coordinates).
+    const VALID_P256_X: &str = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY";
+    const VALID_P256_Y: &str = "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
 
     #[test]
     fn validates_stored_and_proxy_responses_and_rejects_direct_cloud_leakage() {
@@ -542,8 +690,8 @@ mod tests {
         let host = HostTlsIdentity {
             host_id: "host-1".to_string(),
             public_key: HostTlsPublicKey {
-                x: "a".repeat(43),
-                y: "b".repeat(43),
+                x: VALID_P256_X.to_string(),
+                y: VALID_P256_Y.to_string(),
             },
         };
         let session_resp = ResolveArtifactResponse::for_proxy(
@@ -563,6 +711,8 @@ mod tests {
         )
         .unwrap();
         assert!(session_resp.validate().unwrap().is_proxy());
+        assert!(session_resp.validate_stored().is_err());
+        assert!(!format!("{session_resp:?}").contains("lease-token-01"));
 
         // direct proxy CANNOT use SIGNED_URL or DATA_URL
         assert!(ResolveArtifactResponse::for_proxy(
@@ -571,6 +721,14 @@ mod tests {
             ArtifactDelivery::SignedUrl {
                 url: "https://cloud.example/video".to_string(),
                 expires_at_unix_ms: 100,
+            },
+        )
+        .is_err());
+        assert!(ResolveArtifactResponse::for_proxy(
+            &proxy_ref,
+            None,
+            ArtifactDelivery::DataUrl {
+                data_url: "data:video/mp4;base64,AAAA".to_string(),
             },
         )
         .is_err());
@@ -598,6 +756,46 @@ mod tests {
                 host_identity: host,
                 access: ArtifactSessionAccess::Seekable,
                 local_url: None,
+            },
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn inline_proxy_data_url_enforces_exact_decoded_size_and_canonical_base64() {
+        let inline_ref = ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            ArtifactProxyPolicy::Inline,
+            encode_proxy_token([0x11; 16]),
+            encode_proxy_token([0x22; 16]),
+            ProxyArtifactMetadata::image("image/jpeg", Some(4), Some((1, 1))).unwrap(),
+        )
+        .unwrap();
+        // Exact 4 bytes -> valid
+        assert!(ResolveArtifactResponse::for_proxy(
+            &inline_ref,
+            None,
+            ArtifactDelivery::DataUrl {
+                data_url: "data:image/jpeg;base64,/9j/2A==".to_string(),
+            },
+        )
+        .is_ok());
+        // Mismatched 1 byte when metadata says 4 -> rejected
+        assert!(ResolveArtifactResponse::for_proxy(
+            &inline_ref,
+            None,
+            ArtifactDelivery::DataUrl {
+                data_url: "data:image/jpeg;base64,eA==".to_string(),
+            },
+        )
+        .is_err());
+        // Missing padding -> rejected
+        assert!(ResolveArtifactResponse::for_proxy(
+            &inline_ref,
+            None,
+            ArtifactDelivery::DataUrl {
+                data_url: "data:image/jpeg;base64,/9j/2A".to_string(),
             },
         )
         .is_err());

@@ -1059,11 +1059,11 @@
               "properties": {
                 "x": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 },
                 "y": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 }
               }
             }
@@ -1087,7 +1087,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/",
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/[A-Za-z0-9_-]+$",
           "maxLength": 2048
         },
         "kind": {
@@ -1163,11 +1163,11 @@
               "properties": {
                 "x": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 },
                 "y": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 }
               }
             }
@@ -1281,8 +1281,8 @@
             {
               "type": "string",
               "minLength": 1,
-              "maxLength": 4096,
-              "pattern": "^meow-artifact://v4/[^/]+/[^/]+/(std|tmp)/"
+              "maxLength": 2048,
+              "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/[A-Za-z0-9_-]+$"
             },
             {
               "type": "null"
@@ -1556,7 +1556,8 @@
         "uri": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4096
+          "maxLength": 2048,
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/[A-Za-z0-9_-]+$"
         }
       },
       "required": [
@@ -1628,7 +1629,8 @@
         "uri": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4096
+          "maxLength": 2048,
+          "pattern": "^meow-artifact://v4/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/[A-Za-z0-9_-]+$"
         }
       },
       "required": [

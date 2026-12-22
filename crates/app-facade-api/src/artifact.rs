@@ -6,12 +6,13 @@ pub use artifact_api::{
     ArtifactSessionAccess, ArtifactSessionSignalAction, ArtifactUri, CancelArtifactUploadRequest,
     CancelArtifactUploadResponse, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
     CompleteArtifactUploadRequest, CompleteArtifactUploadResponse, DeleteArtifactRequest,
-    ImportArtifactRequest, ProxyArtifactMetadata, ProxyArtifactReference, PutArtifactRequest,
-    PutArtifactResponse, RegisterArtifactProxyRequest, RegisterArtifactProxyResponse,
-    RenewArtifactSessionRequest, RenewArtifactSessionResponse, ResolveArtifactRequest,
-    ResolveArtifactResponse, SignalArtifactSessionRequest, SignalArtifactSessionResponse,
-    StartArtifactUploadRequest, StartArtifactUploadResponse, StoredArtifactReference,
-    StoredArtifactUri,
+    ExternalResolveArtifactRequest, ImportArtifactRequest, ProxyArtifactMetadata,
+    ProxyArtifactReference, PutArtifactRequest, PutArtifactResponse, RegisterArtifactProxyRequest,
+    RegisterArtifactProxyResponse, RenewArtifactSessionRequest, RenewArtifactSessionResponse,
+    ResolveArtifactRequest, ResolveArtifactResponse, SignalArtifactSessionRequest,
+    SignalArtifactSessionResponse, StartArtifactUploadRequest, StartArtifactUploadResponse,
+    StoredArtifactReference, StoredArtifactUri, StoredMediaReference,
+    StoredResolveArtifactResponse,
 };
 
 /// Resolve an Artifact through the MeowLink-facing App Facade.

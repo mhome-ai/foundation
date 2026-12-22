@@ -22,7 +22,9 @@ mod session;
 mod stream_upload;
 mod upload;
 
-pub use media::{ArtifactUri, ImportArtifactRequest, MediaReference, StoredArtifactUri};
+pub use media::{
+    ArtifactUri, ImportArtifactRequest, MediaReference, StoredArtifactUri, StoredMediaReference,
+};
 pub use policy::{
     ArtifactIdentity, ArtifactPolicy, ArtifactProxyPolicy, ArtifactRetention,
     MAX_PROXY_INLINE_BYTES,
@@ -35,7 +37,7 @@ pub use put::{PutArtifactRequest, PutArtifactResponse, PutArtifactValidationErro
 pub use resolve::{
     ArtifactDelivery, ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport,
     ArtifactHttpsRoute, ArtifactNativeRoute, ArtifactSessionAccess, ResolveArtifactRequest,
-    ResolveArtifactResponse, ResolveArtifactResponseError,
+    ResolveArtifactResponse, ResolveArtifactResponseError, StoredResolveArtifactResponse,
 };
 pub use session::{
     ArtifactSessionSignalAction, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
@@ -242,6 +244,39 @@ pub struct ProxyArtifactMetadata {
     duration_millis: Option<u64>,
 }
 
+/// Recognized subtitle and streaming segment-manifest MIME types that must always use
+/// `proxy/direct` (never `proxy/inline`), alongside all `VIDEO` artifacts.
+pub const DIRECT_ONLY_PROXY_MIME_TYPES: &[&str] = &[
+    // Subtitles / timed text tracks
+    "text/vtt",
+    "text/x-webvtt",
+    "text/srt",
+    "application/x-subrip",
+    "text/x-ssa",
+    "text/x-ass",
+    "application/ttml+xml",
+    "application/smil+xml",
+    // Streaming segment manifests / playlists / fMP4 containers
+    "application/vnd.apple.mpegurl",
+    "application/x-mpegurl",
+    "audio/mpegurl",
+    "audio/x-mpegurl",
+    "application/dash+xml",
+    "application/vnd.ms-sstr+xml",
+    "application/f4m+xml",
+    "application/mp4",
+    "application/x-mpegts",
+];
+
+/// Returns `true` when `(kind, mime_type)` is classified as video, subtitle, or segment-manifest
+/// media that MUST remain `proxy/direct` (never eligible for `proxy/inline` cloud fallback).
+#[must_use]
+pub fn is_direct_only_proxy_mime(kind: ArtifactKind, mime_type: &str) -> bool {
+    kind == ArtifactKind::Video
+        || mime_type.starts_with("video/")
+        || DIRECT_ONLY_PROXY_MIME_TYPES.contains(&mime_type)
+}
+
 impl ProxyArtifactMetadata {
     pub fn new(
         kind: ArtifactKind,
@@ -369,8 +404,10 @@ impl ProxyArtifactMetadata {
     ) -> Result<(), ArtifactReferenceError> {
         self.validate()?;
         if policy == ArtifactProxyPolicy::Inline {
-            if self.kind == ArtifactKind::Video {
-                return Err(invalid("video artifacts cannot use inline proxy policy"));
+            if is_direct_only_proxy_mime(self.kind, &self.mime_type) {
+                return Err(invalid(
+                    "video, subtitle, and segment-manifest artifacts cannot use inline proxy policy",
+                ));
             }
             match self.size_bytes {
                 Some(size) if size <= MAX_PROXY_INLINE_BYTES => {}
@@ -1250,23 +1287,16 @@ pub struct HostTlsPublicKey {
 
 impl HostTlsPublicKey {
     pub fn validate(&self) -> Result<(), &'static str> {
-        let valid_coord = |key: &str| {
-            key.len() == 43
-                && key
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-        };
-        if !valid_coord(&self.x) || !valid_coord(&self.y) {
-            return Err("P-256 public key coordinates are invalid");
-        }
-        Ok(())
+        mhome_crypto::verifying_key(&self.x, &self.y)
+            .map(|_| ())
+            .map_err(|_| "P-256 public key coordinates are invalid")
     }
 }
 
 impl HostTlsIdentity {
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.host_id.is_empty()
-            || self.host_id.len() > 128
+            || self.host_id.chars().count() > 128
             || self.host_id.trim() != self.host_id
             || self.host_id.chars().any(char::is_control)
         {
@@ -1276,11 +1306,11 @@ impl HostTlsIdentity {
     }
 }
 
-/// Deletion accepts only a canonical stored Artifact URI, without delivery requirements.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+object_message! {
+/// Stored-only Artifact URI control message, without delivery requirements.
 pub struct ArtifactUriRequest {
     pub uri: StoredArtifactUri,
+}
 }
 
 impl ArtifactUriRequest {
@@ -1292,6 +1322,9 @@ impl ArtifactUriRequest {
 
 /// Delete only the selected canonical stored Artifact identity.
 pub type DeleteArtifactRequest = ArtifactUriRequest;
+
+/// Resolve a stored Artifact into a public cloud HTTPS URL without replicating content.
+pub type ExternalResolveArtifactRequest = ArtifactUriRequest;
 
 #[cfg(test)]
 mod tests {

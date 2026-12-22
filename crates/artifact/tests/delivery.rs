@@ -1,8 +1,12 @@
 use artifact_api::{
     ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport, ArtifactNativeRoute,
-    ArtifactUriRequest, DeleteArtifactRequest, HostTlsPublicKey, ResolveArtifactRequest,
+    ArtifactUriRequest, DeleteArtifactRequest, ExternalResolveArtifactRequest, HostTlsPublicKey,
+    ResolveArtifactRequest,
 };
 use serde_json::json;
+
+const VALID_P256_X: &str = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY";
+const VALID_P256_Y: &str = "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
 
 #[test]
 fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
@@ -21,7 +25,8 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
     .unwrap();
     let validator = jsonschema::validator_for(&delete_schema).unwrap();
     assert!(validator.is_valid(&old));
-    assert!(serde_json::from_value::<ArtifactUriRequest>(old).is_ok());
+    assert!(serde_json::from_value::<ArtifactUriRequest>(old.clone()).is_ok());
+    assert!(serde_json::from_value::<ExternalResolveArtifactRequest>(old).is_ok());
 
     for (route, expected) in [
         ("local", ArtifactDeliveryRoute::Local),
@@ -47,7 +52,8 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
         .unwrap();
     let proxy_delete = json!({"uri": proxy_uri});
     assert!(!validator.is_valid(&proxy_delete));
-    assert!(serde_json::from_value::<DeleteArtifactRequest>(proxy_delete).is_err());
+    assert!(serde_json::from_value::<DeleteArtifactRequest>(proxy_delete.clone()).is_err());
+    assert!(serde_json::from_value::<ExternalResolveArtifactRequest>(proxy_delete).is_err());
 
     for (route, expected) in [
         ("auto", ArtifactNativeRoute::Auto),
@@ -60,8 +66,8 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
                 "transport": "native",
                 "route": route,
                 "clientKey": {
-                    "x": "a".repeat(43),
-                    "y": "b".repeat(43)
+                    "x": VALID_P256_X,
+                    "y": VALID_P256_Y
                 }
             }
         });
@@ -73,8 +79,8 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
             ArtifactDeliveryOptions::Native {
                 route: expected,
                 client_key: HostTlsPublicKey {
-                    x: "a".repeat(43),
-                    y: "b".repeat(43),
+                    x: VALID_P256_X.to_string(),
+                    y: VALID_P256_Y.to_string(),
                 },
             }
         );
