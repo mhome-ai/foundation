@@ -74,23 +74,35 @@ impl FileOwner {
     }
 }
 
-struct Ticket {
-    owner_id: String,
+struct TicketGrant {
     url: reqwest::Url,
+    host_public_key: PublicKey,
     client: reqwest::Client,
     expires: u64,
     prefix: bool,
     method: Option<Method>,
     headers: reqwest::header::HeaderMap,
-    cancel: CancellationToken,
 }
-impl Drop for Ticket {
+struct TicketSlot {
+    owner_id: String,
+    cancel: CancellationToken,
+    grant: Mutex<Arc<TicketGrant>>,
+}
+impl TicketSlot {
+    fn current_grant(&self) -> Arc<TicketGrant> {
+        self.grant.lock().expect("file ticket grant").clone()
+    }
+    fn expires(&self) -> u64 {
+        self.grant.lock().expect("file ticket grant").expires
+    }
+}
+impl Drop for TicketSlot {
     fn drop(&mut self) {
         self.cancel.cancel();
     }
 }
 struct GatewayState {
-    tickets: Mutex<HashMap<String, Arc<Ticket>>>,
+    tickets: Mutex<HashMap<String, Arc<TicketSlot>>>,
     slots: Arc<Semaphore>,
     clients: Mutex<HashMap<String, reqwest::Client>>,
 }
@@ -138,11 +150,7 @@ impl FileGateway {
             state: self.state.clone(),
         }))
     }
-    pub async fn register(&self, owner: &FileOwner, grant: FileGrant) -> Result<String> {
-        ensure!(
-            Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
-            "File owner retired"
-        );
+    fn prepare_grant(&self, grant: FileGrant) -> Result<TicketGrant> {
         let url = reqwest::Url::parse(&grant.url)?;
         ensure!(
             url.scheme() == "https"
@@ -188,15 +196,16 @@ impl FileGateway {
                 HeaderValue::from_str(&value)?,
             );
         }
+        let host_public_key = grant.host_public_key;
         let cache_key =
-            serde_json::to_string(&(url.origin().ascii_serialization(), &grant.host_public_key))?;
+            serde_json::to_string(&(url.origin().ascii_serialization(), &host_public_key))?;
         let mut clients = self.state.clients.lock().expect("file clients");
         let client = if let Some(client) = clients.get(&cache_key) {
             client.clone()
         } else {
             let client = reqwest::Client::builder()
                 .use_preconfigured_tls(
-                    crate::tls::PeerPin::trusted(grant.host_public_key)?.config(),
+                    crate::tls::PeerPin::trusted(host_public_key.clone())?.config(),
                 )
                 .no_proxy()
                 .redirect(reqwest::redirect::Policy::none())
@@ -213,29 +222,70 @@ impl FileGateway {
             client
         };
         drop(clients);
+        Ok(TicketGrant {
+            url,
+            host_public_key,
+            client,
+            expires: grant.expires_at_unix_ms,
+            prefix: grant.storage_prefix,
+            method,
+            headers,
+        })
+    }
+    pub async fn register(&self, owner: &FileOwner, grant: FileGrant) -> Result<String> {
+        ensure!(
+            Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
+            "File owner retired"
+        );
+        let prepared = self.prepare_grant(grant)?;
         let id = crate::signatures::random_id();
         let mut tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
-        tickets.retain(|_, t| {
+        tickets.retain(|_, slot| {
             // Expiry blocks new requests, but an admitted transfer owns an Arc
             // until its stream ends. Keep it releasable without cancelling it.
-            !t.cancel.is_cancelled() && (t.expires > now() || Arc::strong_count(t) > 1)
+            !slot.cancel.is_cancelled() && (slot.expires() > now() || Arc::strong_count(slot) > 1)
         });
         ensure!(tickets.len() < 256, "Too many active file authorizations");
         tickets.insert(
             id.clone(),
-            Arc::new(Ticket {
+            Arc::new(TicketSlot {
                 owner_id: owner.0.id.clone(),
-                url,
-                client,
-                expires: grant.expires_at_unix_ms,
-                prefix: grant.storage_prefix,
-                method,
-                headers,
                 cancel: owner.0.cancel.child_token(),
+                grant: Mutex::new(Arc::new(prepared)),
             }),
         );
         Ok(format!("{}{id}", self.base))
+    }
+    /// Atomically replace the active grant behind an existing loopback ticket URL
+    /// without changing the URL or cancelling already-admitted in-flight streams.
+    pub async fn renew(&self, owner: &FileOwner, url: &str, grant: FileGrant) -> Result<()> {
+        ensure!(
+            Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
+            "File owner retired"
+        );
+        let id = url
+            .strip_prefix(&self.base)
+            .filter(|id| {
+                !id.is_empty() && !id.contains('/') && !id.contains('?') && !id.contains('#')
+            })
+            .context("Unknown file ticket")?;
+        let next = self.prepare_grant(grant)?;
+        let tickets = self.state.tickets.lock().expect("file tickets");
+        ensure!(!owner.is_retired(), "File owner retired");
+        let slot = tickets
+            .get(id)
+            .filter(|slot| slot.owner_id == owner.0.id && !slot.cancel.is_cancelled())
+            .context("Unknown file ticket")?;
+        let mut current = slot.grant.lock().expect("file ticket grant");
+        ensure!(
+            current.prefix == next.prefix
+                && current.method == next.method
+                && current.host_public_key == next.host_public_key,
+            "File renewal cannot change ticket host or mode"
+        );
+        *current = Arc::new(next);
+        Ok(())
     }
     /// Release exactly one capability owned by the caller (idempotent).
     pub fn release(&self, owner: &FileOwner, url: &str) {
@@ -286,30 +336,31 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
     let (id, suffix) = path
         .split_once('/')
         .map_or((path, ""), |(id, rest)| (id, rest));
-    let ticket = state
+    let slot = state
         .tickets
         .lock()
         .expect("file tickets")
         .get(id)
         .cloned()
         .context("Unknown file ticket")?;
+    let grant = slot.current_grant();
     ensure!(
-        ticket.expires > now() && !ticket.cancel.is_cancelled(),
+        grant.expires > now() && !slot.cancel.is_cancelled(),
         "File authorization expired"
     );
     if request.method() == Method::OPTIONS {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     ensure!(
-        ticket.prefix
+        grant.prefix
             || (suffix.is_empty()
-                && match &ticket.method {
+                && match &grant.method {
                     Some(method) => request.method() == method,
                     None => request.method() == Method::GET || request.method() == Method::HEAD,
                 }),
         "File ticket does not allow this operation"
     );
-    let url = if ticket.prefix {
+    let url = if grant.prefix {
         let lowered = suffix.to_ascii_lowercase();
         ensure!(
             !lowered.contains("%2f") && !lowered.contains("%5c") && !suffix.contains('\\'),
@@ -317,14 +368,14 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
         );
         let mut target = reqwest::Url::parse(&format!(
             "{}/{}",
-            ticket.url.as_str().trim_end_matches('/'),
+            grant.url.as_str().trim_end_matches('/'),
             suffix
         ))?;
         ensure!(
-            target.origin() == ticket.url.origin()
+            target.origin() == grant.url.origin()
                 && target
                     .path()
-                    .starts_with(&format!("{}/", ticket.url.path().trim_end_matches('/'))),
+                    .starts_with(&format!("{}/", grant.url.path().trim_end_matches('/'))),
             "File path escaped session"
         );
         target.set_query(request.uri().query());
@@ -334,17 +385,17 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
             request.uri().query().is_none(),
             "File ticket cannot change query"
         );
-        ticket.url.clone()
+        grant.url.clone()
     };
     let permit = state
         .slots
         .clone()
         .try_acquire_owned()
         .context("File transfer capacity exceeded")?;
-    let mut outgoing = ticket
+    let mut outgoing = grant
         .client
         .request(request.method().clone(), url)
-        .headers(ticket.headers.clone());
+        .headers(grant.headers.clone());
     for name in [
         "range",
         "if-range",
@@ -361,7 +412,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
     }
     let body = request.into_body().into_data_stream();
     let outgoing = outgoing.body(reqwest::Body::wrap_stream(body)).send();
-    let response = tokio::select! { result = outgoing => result?, _ = ticket.cancel.cancelled() => anyhow::bail!("File authorization retired") };
+    let response = tokio::select! { result = outgoing => result?, _ = slot.cancel.cancelled() => anyhow::bail!("File authorization retired") };
     let mut result = Response::builder().status(response.status());
     for name in [
         "content-type",
@@ -383,9 +434,10 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
     // One chunk at a time with backpressure, including Range responses. No whole-file buffer.
     let stream = async_stream::stream! {
         let _permit = permit;
+        let _grant = grant;
         let mut input = response.bytes_stream();
         loop {
-            let next = tokio::select! { chunk = input.next() => chunk, _ = ticket.cancel.cancelled() => None };
+            let next = tokio::select! { chunk = input.next() => chunk, _ = slot.cancel.cancelled() => None };
             match next { Some(Ok(bytes)) => yield Ok::<_, std::io::Error>(bytes), Some(Err(error)) => { yield Err(std::io::Error::other(error)); break; }, None => break }
         }
     };
@@ -605,10 +657,21 @@ mod tests {
             .unwrap();
         let id = old.strip_prefix(&gateway.base).unwrap();
         let active = {
-            let mut tickets = gateway.state.tickets.lock().unwrap();
-            let ticket = tickets.get_mut(id).unwrap();
-            Arc::get_mut(ticket).unwrap().expires = 0;
-            ticket.clone() // The ownership held by an admitted streaming transfer.
+            let tickets = gateway.state.tickets.lock().unwrap();
+            let slot = tickets.get(id).unwrap().clone();
+            {
+                let mut guard = slot.grant.lock().unwrap();
+                *guard = Arc::new(TicketGrant {
+                    url: guard.url.clone(),
+                    host_public_key: guard.host_public_key.clone(),
+                    client: guard.client.clone(),
+                    expires: 0,
+                    prefix: guard.prefix,
+                    method: guard.method.clone(),
+                    headers: guard.headers.clone(),
+                });
+            }
+            slot // The ownership held by an admitted streaming transfer.
         };
         let new = gateway.register(&owner, grant(url, key)).await.unwrap();
         assert!(!active.cancel.is_cancelled());
@@ -865,5 +928,207 @@ mod tests {
         gateway.stop().await;
         server.abort();
         let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn renew_updates_authorization_under_stable_url_without_cancelling_in_flight_stream() {
+        let key = new_key();
+        let pin = public_key(key.verifying_key());
+        let (cert, private) = tls::certificate(&key).unwrap();
+        let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!(
+            "https://{}/artifact/v1/proxy/sess_1",
+            tcp.local_addr().unwrap()
+        );
+        let listener = tls::Listener::new(
+            tcp,
+            tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
+        );
+        let first_started = Arc::new(tokio::sync::Notify::new());
+        let release_first = Arc::new(tokio::sync::Notify::new());
+        let third_started = Arc::new(tokio::sync::Notify::new());
+        let first_started_srv = first_started.clone();
+        let release_first_srv = release_first.clone();
+        let third_started_srv = third_started.clone();
+        let app = Router::new().route(
+            "/artifact/v1/proxy/sess_1",
+            any(move |headers: HeaderMap| {
+                let first_started = first_started_srv.clone();
+                let release_first = release_first_srv.clone();
+                let third_started = third_started_srv.clone();
+                async move {
+                    let auth = headers
+                        .get("authorization")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("")
+                        .to_string();
+                    let range = headers
+                        .get("range")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("")
+                        .to_string();
+                    if auth == "Bearer lease-1" {
+                        let stream = async_stream::stream! {
+                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"chunk-1:"));
+                            first_started.notify_one();
+                            release_first.notified().await;
+                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"chunk-2"));
+                        };
+                        return Response::builder()
+                            .status(StatusCode::PARTIAL_CONTENT)
+                            .header("content-range", "bytes 0-14/100")
+                            .body(Body::from_stream(stream))
+                            .unwrap();
+                    }
+                    if auth == "Bearer lease-2" && range == "bytes=15-19" {
+                        return Response::builder()
+                            .status(StatusCode::PARTIAL_CONTENT)
+                            .header("content-range", "bytes 15-19/100")
+                            .body(Body::from("renew"))
+                            .unwrap();
+                    }
+                    if auth == "Bearer lease-2" && range == "bytes=20-99" {
+                        let stream = async_stream::stream! {
+                            yield Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"hold"));
+                            third_started.notify_one();
+                            std::future::pending::<()>().await;
+                        };
+                        return Response::builder()
+                            .status(StatusCode::PARTIAL_CONTENT)
+                            .header("content-range", "bytes 20-99/100")
+                            .body(Body::from_stream(stream))
+                            .unwrap();
+                    }
+                    StatusCode::UNAUTHORIZED.into_response()
+                }
+            }),
+        );
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let gateway = FileGateway::start().await.unwrap();
+        let owner = gateway.owner();
+        let mut initial = grant(url.clone(), pin.clone());
+        initial
+            .headers
+            .insert("Authorization".into(), "Bearer lease-1".into());
+        let local = gateway.register(&owner, initial).await.unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        let mut first_resp = client
+            .get(&local)
+            .header("Range", "bytes=0-14")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(first_resp.status(), StatusCode::PARTIAL_CONTENT);
+        let part1 = first_resp.chunk().await.unwrap().unwrap();
+        assert_eq!(&part1[..], b"chunk-1:");
+        first_started.notified().await;
+
+        let mut renewed = grant(url, pin);
+        renewed
+            .headers
+            .insert("Authorization".into(), "Bearer lease-2".into());
+        gateway.renew(&owner, &local, renewed).await.unwrap();
+
+        // Subsequent request on the EXACT SAME loopback URL uses the renewed lease.
+        let second_resp = client
+            .get(&local)
+            .header("Range", "bytes=15-19")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(second_resp.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(second_resp.text().await.unwrap(), "renew");
+
+        // In-flight pre-renewal stream was NOT cancelled when the grant rotated.
+        release_first.notify_one();
+        let part2 = first_resp.chunk().await.unwrap().unwrap();
+        assert_eq!(&part2[..], b"chunk-2");
+        assert!(first_resp.chunk().await.unwrap().is_none());
+
+        // Explicit release cancels active post-renewal streams and blocks new ones.
+        let mut third_resp = client
+            .get(&local)
+            .header("Range", "bytes=20-99")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(third_resp.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(&third_resp.chunk().await.unwrap().unwrap()[..], b"hold");
+        third_started.notified().await;
+        gateway.release(&owner, &local);
+        assert!(third_resp.chunk().await.unwrap().is_none());
+        assert_eq!(
+            client.get(&local).send().await.unwrap().status(),
+            StatusCode::BAD_GATEWAY
+        );
+
+        gateway.stop().await;
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn renew_rejects_wrong_owner_retired_owner_unknown_url_host_key_change_and_mode_change() {
+        let gateway = FileGateway::start().await.unwrap();
+        let owner_a = gateway.owner();
+        let owner_b = gateway.owner();
+        let key_a = public_key(new_key().verifying_key());
+        let key_b = public_key(new_key().verifying_key());
+        let url = "https://127.0.0.1:8443/artifact/v1/proxy/sess_2".to_string();
+        let local = gateway
+            .register(&owner_a, grant(url.clone(), key_a.clone()))
+            .await
+            .unwrap();
+
+        // Wrong owner cannot renew.
+        assert!(gateway
+            .renew(&owner_b, &local, grant(url.clone(), key_a.clone()))
+            .await
+            .is_err());
+        // Unknown or suffixed URL cannot renew.
+        assert!(gateway
+            .renew(
+                &owner_a,
+                &format!("{local}/extra"),
+                grant(url.clone(), key_a.clone())
+            )
+            .await
+            .is_err());
+        assert!(gateway
+            .renew(
+                &owner_a,
+                "http://127.0.0.1:1/files/missing",
+                grant(url.clone(), key_a.clone())
+            )
+            .await
+            .is_err());
+        // Host public key cannot change on renew.
+        assert!(gateway
+            .renew(&owner_a, &local, grant(url.clone(), key_b))
+            .await
+            .is_err());
+        // Mode/method/storage_prefix cannot change on renew.
+        let mut put_grant = grant(url.clone(), key_a.clone());
+        put_grant.method = Some("PUT".into());
+        assert!(gateway.renew(&owner_a, &local, put_grant).await.is_err());
+        let mut prefix_grant = grant(
+            "https://127.0.0.1:8443/storage/v1/11111111-1111-4111-8111-111111111111".into(),
+            key_a.clone(),
+        );
+        prefix_grant.storage_prefix = true;
+        assert!(gateway.renew(&owner_a, &local, prefix_grant).await.is_err());
+        // Expired grant cannot renew.
+        let mut expired = grant(url.clone(), key_a.clone());
+        expired.expires_at_unix_ms = 1;
+        assert!(gateway.renew(&owner_a, &local, expired).await.is_err());
+        // Retired owner cannot renew.
+        owner_a.retire();
+        assert!(gateway
+            .renew(&owner_a, &local, grant(url, key_a))
+            .await
+            .is_err());
+
+        gateway.stop().await;
     }
 }

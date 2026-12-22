@@ -15,6 +15,7 @@ pub const MAX_NATIVE_ARTIFACT_BASE64_BYTES: usize = MAX_NATIVE_ARTIFACT_BYTES.di
 pub const ARTIFACT_ATTACHMENT_CHUNK_BYTES: usize = 1024 * 1024;
 pub const ARTIFACT_CONTENT_PATH_PREFIX: &str = "/artifact/v1/content/";
 pub const ARTIFACT_UPLOAD_PATH_PREFIX: &str = "/artifact/v1/upload/";
+pub const ARTIFACT_PROXY_PATH_PREFIX: &str = "/artifact/v1/proxy/";
 
 /// Derive a bounded, workdir-specific Windows IPC name from the metadata socket path.
 /// The metadata itself stays in the ordinary runtime directory on every platform.
@@ -102,6 +103,7 @@ pub enum ExternalCoreMethod {
     PutArtifact,
     OpenArtifact,
     AuthorizeArtifactRead,
+    ArtifactProxyGateway,
     StorageGateway,
     AuthorizeArtifactUpload,
     CommitArtifactUpload,
@@ -284,6 +286,7 @@ pub enum ExternalCoreEventKind {
     MessagingDialogCloseRequested,
     ArtifactDeliveryProjectionRequested,
     ArtifactUploadProjectionRequested,
+    ArtifactProxyEndpointProjectionRequested,
     StorageEndpointProjectionRequested,
 }
 
@@ -426,6 +429,50 @@ pub struct ArtifactUploadProjectionResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_identity: Option<artifact_api::HostTlsIdentity>,
     pub url: String,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactProxyGatewayRequest {
+    pub session_id: String,
+    pub lease: String,
+}
+
+impl std::fmt::Debug for ArtifactProxyGatewayRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ArtifactProxyGatewayRequest")
+            .field("session_id", &self.session_id)
+            .field("lease", &"<redacted>")
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactProxyGatewayDescriptor {
+    pub url: String,
+    pub token: String,
+}
+
+impl std::fmt::Debug for ArtifactProxyGatewayDescriptor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ArtifactProxyGatewayDescriptor")
+            .field("url", &self.url)
+            .field("token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Host-owned identity and optional LAN/compatibility origins for Artifact proxy sessions.
+/// `host_identity` is always present so P2P sessions remain valid even when LAN IPv4 is unavailable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactProxyEndpointProjection {
+    pub host_identity: artifact_api::HostTlsIdentity,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub third_party_base_url: Option<String>,
 }
 
 /// An App Facade request delegated by an externally hosted Core to the
@@ -773,6 +820,73 @@ mod tests {
                 .is_err()
             );
         }
+    }
+
+    #[test]
+    fn artifact_proxy_host_contract_uses_canonical_wire_types_and_redacts_secrets() {
+        assert_eq!(ARTIFACT_PROXY_PATH_PREFIX, "/artifact/v1/proxy/");
+        assert_eq!(
+            serde_json::to_value(ExternalCoreMethod::ArtifactProxyGateway).unwrap(),
+            "ArtifactProxyGateway"
+        );
+        assert_eq!(
+            serde_json::to_value(ExternalCoreEventKind::ArtifactProxyEndpointProjectionRequested)
+                .unwrap(),
+            "artifactProxyEndpointProjectionRequested"
+        );
+
+        let req = ArtifactProxyGatewayRequest {
+            session_id: "sess_1".to_string(),
+            lease: "super-secret-lease".to_string(),
+        };
+        assert!(!format!("{req:?}").contains("super-secret-lease"));
+        let req_json = serde_json::to_value(&req).unwrap();
+        assert_eq!(
+            req_json,
+            serde_json::json!({"sessionId": "sess_1", "lease": "super-secret-lease"})
+        );
+        assert_eq!(
+            serde_json::from_value::<ArtifactProxyGatewayRequest>(req_json).unwrap(),
+            req
+        );
+        assert!(
+            serde_json::from_value::<ArtifactProxyGatewayRequest>(serde_json::json!({
+                "sessionId": "sess_1",
+                "lease": "x",
+                "extra": true
+            }))
+            .is_err()
+        );
+
+        let desc = ArtifactProxyGatewayDescriptor {
+            url: "http://127.0.0.1:43210/artifact/v1/proxy/sess_1".to_string(),
+            token: "internal-loopback-secret".to_string(),
+        };
+        assert!(!format!("{desc:?}").contains("internal-loopback-secret"));
+        let desc_json = serde_json::to_value(&desc).unwrap();
+        assert_eq!(
+            serde_json::from_value::<ArtifactProxyGatewayDescriptor>(desc_json).unwrap(),
+            desc
+        );
+
+        let projection = ArtifactProxyEndpointProjection {
+            host_identity: artifact_api::HostTlsIdentity {
+                host_id: "host-1".to_string(),
+                public_key: artifact_api::HostTlsPublicKey {
+                    x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY".to_string(),
+                    y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU".to_string(),
+                },
+            },
+            local_base_url: None,
+            third_party_base_url: Some("http://192.168.1.10:3211".to_string()),
+        };
+        let proj_json = serde_json::to_value(&projection).unwrap();
+        assert!(proj_json.get("localBaseUrl").is_none());
+        assert_eq!(proj_json["thirdPartyBaseUrl"], "http://192.168.1.10:3211");
+        assert_eq!(
+            serde_json::from_value::<ArtifactProxyEndpointProjection>(proj_json).unwrap(),
+            projection
+        );
     }
 }
 
