@@ -98,6 +98,11 @@ pub struct PrepareArtifactUploadResponse {
 
 impl PrepareArtifactUploadResponse {
     pub fn validate(&self) -> Result<(), PrepareArtifactUploadValidationError> {
+        if let Some(host_identity) = &self.host_identity {
+            host_identity
+                .validate()
+                .map_err(|_| invalid("artifact upload hostIdentity is invalid"))?;
+        }
         if self.upload_id.trim() != self.upload_id || self.upload_id.is_empty() {
             return Err(invalid("artifact upload id is invalid"));
         }
@@ -168,5 +173,37 @@ mod tests {
         assert!(request.validate().is_err());
         request.mime_type = "audio/ogg".to_string();
         assert!(request.validate().is_err());
+    }
+
+    #[test]
+    fn validates_upload_response_host_identity() {
+        let valid = PrepareArtifactUploadResponse {
+            host_identity: Some(crate::HostTlsIdentity {
+                host_id: "host-1".to_string(),
+                public_key: crate::HostTlsPublicKey {
+                    x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY".to_string(),
+                    y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU".to_string(),
+                },
+            }),
+            upload_id: "upload-1".to_string(),
+            url: "https://127.0.0.1:3210/artifact/v1/upload/grant".to_string(),
+            headers: BTreeMap::new(),
+            expires_at_unix_ms: 1_700_000_000_000,
+        };
+        assert!(valid.validate().is_ok());
+
+        let mut off_curve = valid.clone();
+        off_curve.host_identity = Some(crate::HostTlsIdentity {
+            host_id: "host-1".to_string(),
+            public_key: crate::HostTlsPublicKey {
+                x: "A".repeat(43),
+                y: "A".repeat(43),
+            },
+        });
+        assert!(off_curve.validate().is_err());
+
+        let mut blank_host_id = valid;
+        blank_host_id.host_identity.as_mut().unwrap().host_id = " ".to_string();
+        assert!(blank_host_id.validate().is_err());
     }
 }

@@ -292,6 +292,57 @@
           "ackSequence": 0
         }
       ]
+    },
+    {
+      "name": "ipv4-embedded-ipv6-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp 2122252543 ::ffff:192.0.2.1 54321 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "signed-priority-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp +2122252543 192.168.1.10 54321 typ host"
+          ]
+        }
+      }
+    },
+    {
+      "name": "signed-port-candidate-rejected",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "iceGeneration": 1,
+        "sequence": 2,
+        "action": {
+          "type": "CANDIDATE",
+          "candidates": [
+            "candidate:1 1 udp 2122252543 192.168.1.10 +54321 typ host"
+          ]
+        }
+      }
     }
   ]
 }

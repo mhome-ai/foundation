@@ -473,6 +473,24 @@
           }
         }
       }
+    },
+    {
+      "name": "request-single-char-metadata-segment-rejected",
+      "value": {
+        "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a"
+      }
+    },
+    {
+      "name": "request-noncanonical-metadata-trailing-bits-mod4-3-rejected",
+      "value": {
+        "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1"
+      }
+    },
+    {
+      "name": "request-noncanonical-metadata-trailing-bits-mod4-2-rejected",
+      "value": {
+        "uri": "meow-artifact://v4/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
+      }
     }
   ]
 }

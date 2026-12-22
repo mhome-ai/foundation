@@ -431,13 +431,21 @@ fn validate_candidate_batch(candidates: &[String]) -> Result<(), SessionContract
         if !tokens[2].eq_ignore_ascii_case("udp") {
             return Err(invalid("only direct UDP ICE candidates are permitted"));
         }
-        if tokens[3].starts_with('0') || tokens[3].parse::<u32>().map_or(true, |p| p == 0) {
+        if !tokens[3].bytes().all(|b| b.is_ascii_digit())
+            || tokens[3].starts_with('0')
+            || tokens[3].parse::<u32>().map_or(true, |p| p == 0)
+        {
             return Err(invalid("ICE candidate priority is invalid"));
         }
-        if tokens[4].parse::<std::net::IpAddr>().is_err() {
+        if (tokens[4].contains(':') && tokens[4].contains('.'))
+            || tokens[4].parse::<std::net::IpAddr>().is_err()
+        {
             return Err(invalid("ICE candidate address must be an IP literal"));
         }
-        if tokens[5].starts_with('0') || tokens[5].parse::<u16>().map_or(true, |port| port == 0) {
+        if !tokens[5].bytes().all(|b| b.is_ascii_digit())
+            || tokens[5].starts_with('0')
+            || tokens[5].parse::<u16>().map_or(true, |port| port == 0)
+        {
             return Err(invalid("ICE candidate port is invalid"));
         }
         if tokens[6] != "typ" {

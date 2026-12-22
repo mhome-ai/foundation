@@ -174,7 +174,7 @@ pub struct TtsSynthesizeResponse {
     pub ok: bool,
     pub model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uri: Option<String>,
+    pub uri: Option<artifact_api::StoredArtifactUri>,
     pub mime_type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
@@ -250,5 +250,51 @@ mod tests {
                 .expect("deserialize minimal TTS request");
         assert_eq!(minimal.text, "Hello");
         assert!(minimal.instructions.is_none());
+
+        let stored_uri: artifact_api::StoredArtifactUri =
+            artifact_api::StoredArtifactReference::new(
+                "tenant",
+                "space",
+                "b".repeat(64),
+                artifact_api::ArtifactMetadata::audio("audio/wav", 32_044, Some(1_000)).unwrap(),
+            )
+            .unwrap()
+            .uri()
+            .unwrap()
+            .parse()
+            .unwrap();
+        let response: TtsSynthesizeResponse = serde_json::from_value(serde_json::json!({
+            "ok": true,
+            "model": "kokoro:v1.0-en",
+            "uri": stored_uri.as_str(),
+            "mimeType": "audio/wav"
+        }))
+        .expect("deserialize canonical stored TTS response");
+        assert_eq!(response.uri.as_ref(), Some(&stored_uri));
+
+        let proxy_uri = artifact_api::ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            artifact_api::ArtifactProxyPolicy::Direct,
+            artifact_api::encode_proxy_token([0x11; 16]),
+            artifact_api::encode_proxy_token([0x22; 16]),
+            artifact_api::ProxyArtifactMetadata::audio("audio/wav", Some(32_044), Some(1_000))
+                .unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let v3_uri = stored_uri.as_str().replace("//v4/", "//v3/");
+        for rejected in [proxy_uri, v3_uri] {
+            assert!(
+                serde_json::from_value::<TtsSynthesizeResponse>(serde_json::json!({
+                    "ok": true,
+                    "model": "kokoro:v1.0-en",
+                    "uri": rejected,
+                    "mimeType": "audio/wav"
+                }))
+                .is_err()
+            );
+        }
     }
 }

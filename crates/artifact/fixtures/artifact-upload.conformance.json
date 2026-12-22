@@ -121,6 +121,22 @@
         "retention": "tmp",
         "creationId": "Caller-A"
       }
+    },
+    {
+      "name": "upload-response-with-host-identity",
+      "value": {
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        },
+        "uploadId": "upload-2",
+        "url": "https://127.0.0.1:3210/artifact/v1/upload/signed-grant",
+        "headers": {},
+        "expiresAtUnixMs": 1700000000000
+      }
     }
   ],
   "invalid": [
@@ -440,6 +456,22 @@
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "durationMillis": 3600000,
         "retention": "man"
+      }
+    },
+    {
+      "name": "upload-response-non-canonical-host-identity",
+      "value": {
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpB",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        },
+        "uploadId": "upload-3",
+        "url": "https://127.0.0.1:3210/artifact/v1/upload/signed-grant",
+        "headers": {},
+        "expiresAtUnixMs": 1700000000000
       }
     }
   ]

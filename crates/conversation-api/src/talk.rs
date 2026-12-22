@@ -266,13 +266,22 @@ pub struct ResolvedMedia {
 }
 
 impl ResolvedMedia {
-    /// Verify the Pod Talk media contract: stored `AUDIO` (`audio/wav`) delivered by `SIGNED_URL`
-    /// whose digest matches `sha256`.
+    /// Verify the Pod Talk media contract: stored `AUDIO` (`audio/wav`) within the published byte
+    /// and duration bounds, delivered by `SIGNED_URL`, whose digest matches `sha256`.
     pub fn validate(&self) -> Result<artifact_api::StoredArtifactReference, &'static str> {
         let stored = self.descriptor.reference();
         let meta = stored.metadata();
         if meta.kind() != artifact_api::ArtifactKind::Audio || meta.mime_type() != "audio/wav" {
             return Err("Pod Talk resolved media must be stored audio/wav");
+        }
+        if !(44..=SPEECH_BYTES as u64).contains(&meta.size_bytes()) {
+            return Err("Pod Talk resolved media sizeBytes is out of bounds");
+        }
+        if meta
+            .duration_millis()
+            .is_none_or(|duration| duration == 0 || duration > SPEECH_DURATION_MS as u64)
+        {
+            return Err("Pod Talk resolved media durationMillis is missing or out of bounds");
         }
         if !matches!(
             self.descriptor.delivery,

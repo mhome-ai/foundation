@@ -6,7 +6,7 @@ pub const SUBMIT_TARGET: &str = "/agent/submit";
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AudioReference {
-    pub uri: String,
+    pub uri: artifact_api::StoredArtifactUri,
     pub mime_type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<u64>,
@@ -144,6 +144,18 @@ mod tests {
 
     #[test]
     fn audio_follow_up_and_failure_without_audio_round_trip() {
+        let stored_uri: artifact_api::StoredArtifactUri =
+            artifact_api::StoredArtifactReference::new(
+                "tenant",
+                "space",
+                "a".repeat(64),
+                artifact_api::ArtifactMetadata::audio("audio/ogg", 1024, Some(1000)).unwrap(),
+            )
+            .unwrap()
+            .uri()
+            .unwrap()
+            .parse()
+            .unwrap();
         let request = SubmitRequest {
             request_id: "r".into(),
             endpoint_id: "speaker".into(),
@@ -152,7 +164,7 @@ mod tests {
             },
             input: Input::Audio {
                 audio: AudioReference {
-                    uri: "meow-artifact://recording".into(),
+                    uri: stored_uri.clone(),
                     mime_type: "audio/ogg".into(),
                     duration_ms: Some(1000),
                 },
@@ -168,6 +180,27 @@ mod tests {
             serde_json::from_value::<SubmitRequest>(value).unwrap(),
             request
         );
+        let proxy_uri = artifact_api::ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            artifact_api::ArtifactProxyPolicy::Direct,
+            artifact_api::encode_proxy_token([0x11; 16]),
+            artifact_api::encode_proxy_token([0x22; 16]),
+            artifact_api::ProxyArtifactMetadata::audio("audio/ogg", Some(1024), Some(1000))
+                .unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let v3_uri = stored_uri.as_str().replace("//v4/", "//v3/");
+        for rejected in [proxy_uri, v3_uri, "meow-artifact://recording".to_string()] {
+            assert!(serde_json::from_value::<AudioReference>(serde_json::json!({
+                "uri": rejected,
+                "mimeType": "audio/ogg",
+                "durationMs": 1000
+            }))
+            .is_err());
+        }
         let reply = ReplyRequest {
             delivery_id: "d".into(),
             request_id: "r".into(),

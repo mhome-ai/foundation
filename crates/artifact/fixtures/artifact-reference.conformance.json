@@ -303,6 +303,18 @@
     {
       "name": "proxy-inline-dash-manifest-forbidden",
       "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9kYXNoK3htbCIsInMiOjI1Nn0"
+    },
+    {
+      "name": "metadata-single-char-invalid-base64url",
+      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a"
+    },
+    {
+      "name": "metadata-noncanonical-trailing-bits-mod4-3",
+      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1"
+    },
+    {
+      "name": "metadata-noncanonical-trailing-bits-mod4-2",
+      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
     }
   ]
 }

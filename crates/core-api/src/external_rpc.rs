@@ -325,7 +325,7 @@ pub struct ExternalPutArtifactRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExternalOpenArtifactRequest {
     pub context: ExternalArtifactRequestContext,
-    pub uri: String,
+    pub uri: artifact_api::StoredArtifactUri,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -725,6 +725,54 @@ mod tests {
             ))
             .is_err()
         );
+    }
+
+    #[test]
+    fn external_open_artifact_request_requires_canonical_stored_v4_uri() {
+        let stored_uri = artifact_api::StoredArtifactReference::new(
+            "tenant",
+            "space",
+            "a".repeat(64),
+            artifact_api::ArtifactMetadata::file("text/plain", 4).unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let proxy_uri = artifact_api::ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            artifact_api::ArtifactProxyPolicy::Direct,
+            artifact_api::encode_proxy_token([0x11; 16]),
+            artifact_api::encode_proxy_token([0x22; 16]),
+            artifact_api::ProxyArtifactMetadata::video("video/mp4", Some(4), None, None).unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let v3_uri = stored_uri.replace("//v4/", "//v3/");
+        let context = serde_json::json!({
+            "tenantId": "tenant",
+            "spaceId": "space",
+            "actorUserId": "user",
+            "clientId": "L:client"
+        });
+
+        let parsed: ExternalOpenArtifactRequest = serde_json::from_value(serde_json::json!({
+            "context": context,
+            "uri": stored_uri
+        }))
+        .unwrap();
+        assert_eq!(parsed.uri.as_str(), stored_uri);
+
+        for rejected in [proxy_uri, v3_uri] {
+            assert!(
+                serde_json::from_value::<ExternalOpenArtifactRequest>(serde_json::json!({
+                    "context": context,
+                    "uri": rejected
+                }))
+                .is_err()
+            );
+        }
     }
 }
 

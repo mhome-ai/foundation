@@ -291,6 +291,8 @@ fn media_and_import_schemas_reject_legacy_shapes() {
         serde_json::json!({"uri":uri,"mimeType":"audio/mpeg"}),
         serde_json::json!({"uri":uri,"createdAt":1}),
         serde_json::json!({"uri":"https://example.test/a"}),
+        serde_json::json!({"uri": format!("meow-artifact://v4/tenant/scope/std/auto/{}/{}/a", "a".repeat(64), "a".repeat(64))}),
+        serde_json::json!({"uri": format!("meow-artifact://v4/tenant/scope/std/auto/{}/{}/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1", "a".repeat(64), "a".repeat(64))}),
     ] {
         assert!(!validator.is_valid(&invalid));
     }
