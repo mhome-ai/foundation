@@ -278,7 +278,6 @@ impl FileGateway {
     fn renew_prepared(&self, owner: &FileOwner, id: &str, next: TicketGrant) -> Result<()> {
         let tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
-        ensure!(next.expires > now(), "File authorization expired");
         let slot = tickets
             .get(id)
             .filter(|slot| slot.owner_id == owner.0.id && !slot.cancel.is_cancelled())
@@ -1268,7 +1267,13 @@ mod tests {
 
         let mut prepared = gateway.prepare_grant(grant(url, key)).unwrap();
         prepared.expires = now().saturating_sub(1);
-        assert!(gateway.renew_prepared(&owner, id, prepared).is_err());
+        let error = gateway
+            .renew_prepared(&owner, id, prepared)
+            .expect_err("expired prepared grant must fail at pre-swap check");
+        assert!(
+            error.to_string().contains("File authorization expired"),
+            "unexpected renew error: {error:#}"
+        );
 
         // The original valid grant must remain installed and serve requests cleanly.
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
