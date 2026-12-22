@@ -51,7 +51,7 @@
         "required": ["hubId"],
         "properties": {
           "phase": { "enum": ["REPLACING_HUB", "READY_TO_SWITCH"] },
-          "hubId": { "pattern": "\\S" },
+          "hubId": { "type": "string", "pattern": "\\S" },
           "removalStrategy": false
         }
       },
