@@ -236,3 +236,36 @@ Both endpoints check the peer account and session. The child verifies the reply
 against its pinned Host public key. The Host retains its exclusive lease through
 in-flight signing. Processes running as the same user are part of the same trust
 boundary. This does not isolate arbitrary untrusted code in that account.
+
+## Pure-P2P direct transport (`p2p-transport`, optional)
+
+The default-off `p2p-transport` feature provides the shared pure-P2P data-plane
+transport adapter (`p2p_transport`) for native Clients and Hubs:
+
+- Sans-IO Full ICE (`is` with `pii` redaction and `ring`-backed HMAC-SHA1) driven
+  by an owned Tokio UDP/STUN driver (`host`, `srflx`, `prflx` only; IPv4 and IPv6).
+  `turn:`/`turns:`/`stuns:` URLs, URL userinfo/query/path, relay candidates and TCP
+  candidates are rejected fail-closed so media bytes never traverse a relay.
+- Strict RFC 7983 STUN-vs-QUIC demultiplexing (requiring the QUIC fixed bit `0x40`
+  on both ingress and egress), provisional-to-committed path lifecycle with unused
+  candidate invalidation and socket retirement, and bounded `quinn::AsyncUdpSocket`
+  bridging (`IceAbstractUdpSocket`) with honest `may_fragment() == true` and
+  disabled PMTUD (fixed 1,200-byte MTU).
+- Pinned TLS 1.3 QUIC (`grease_quic_bit(false)` on both endpoints, 0-RTT disabled,
+  ALPN `h3`, client `PeerPin` verification) with dedicated bounded server session
+  OS threads gated by separate `handshake_slots` and `active_sessions` limits.
+- First-party thin `h3::quic` adapter directly over `quinn` (`h3` without `h3-quinn`)
+  delivering synchronous `STOP_SENDING(H3_REQUEST_CANCELLED / 0x10c)` across pending
+  headers/reads, server-side `SendStream::stopped()` and receive-side `RESET_STREAM`
+  cancellation observation while awaiting stalled upstream I/O, concurrent cloned
+  client request senders, independent HTTP/3 deadlines, and six structured
+  `P2pDiagnosticCode` outcomes with typed `P2pErrorKind` causes.
+- `p2p_transport` enforces runtime tracing suppression around all third-party ICE
+  calls (`tracing::Dispatch::none()`, zero global lock overhead) and redacts `IceCredentials` /
+  `IceCandidateSignal` `Debug` output so credentials never leak even under host
+  `TRACE` subscribers; `ICE_DEPENDENCY_TRACING_FILTER` (`is=off,str0m_proto=off`)
+  remains exported as defense-in-depth for host log configs. All wire-transmitted
+  credentials, tie-breakers, and STUN transaction IDs (both gathering and ICE
+  connectivity checks) use `ring::rand::SystemRandom`. Default-feature consumers
+  incur zero P2P dependencies; product routing adoption remains gated behind later
+  phases.

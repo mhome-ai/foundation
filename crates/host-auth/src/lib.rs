@@ -17,6 +17,9 @@ pub mod tls;
 #[cfg(feature = "file-gateway")]
 pub mod file_gateway;
 
+#[cfg(feature = "p2p-transport")]
+pub mod p2p_transport;
+
 #[cfg(feature = "authority")]
 pub mod authority;
 #[cfg(feature = "local-state")]

@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.4.0"
+version = "2.5.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -36,6 +36,7 @@ storage-local = ["dep:hmac", "dep:libc", "dep:tokio", "tokio/io-util", "tokio/fs
 local-state = ["dep:fs2", "dep:tempfile", "dep:libc", "dep:windows-sys"]
 authority = ["local-state", "tls-server", "dep:reqwest", "reqwest/json", "dep:tokio-util", "dep:tracing", "dep:libc", "dep:windows-sys", "tokio/sync", "tokio/rt", "tokio/macros", "axum/json"]
 file-gateway = ["tls-server", "dep:reqwest", "dep:tokio-util", "dep:futures-util", "dep:async-stream"]
+p2p-transport = ["tls", "dep:bytes", "dep:h3", "dep:if-addrs", "dep:is", "dep:quinn", "dep:ring", "dep:tokio-util", "dep:tracing", "tokio/rt", "tokio/sync", "tokio/macros"]
 tls-server = ["tls", "dep:axum", "dep:tokio-util", "tokio/rt", "tokio/sync", "tokio/macros"]
 tls-broker = ["tls-server", "windows-sys/Win32_System_Pipes", "windows-sys/Win32_System_IO", "windows-sys/Win32_System_RemoteDesktop", "windows-sys/Win32_Storage_FileSystem", "dep:libc", "dep:socket2", "tokio/io-util"]
 tls = ["local-state", "mhome-crypto/tls", "dep:fs2", "dep:tempfile", "dep:rustls", "dep:rcgen", "dep:x509-parser", "dep:tokio-rustls", "dep:tokio"]
@@ -66,6 +67,7 @@ version = "0.16"
 optional = true
 
 [dev-dependencies]
+async-trait = "0.1"
 # TLS 1.2 exists only as a rejected-peer fixture, not a Host transport policy.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Compatibility oracle for persisted keys and wire signatures; never a runtime dependency.
@@ -107,6 +109,35 @@ optional = true
 
 [dependencies.tracing]
 version = "0.1"
+optional = true
+
+[dependencies.bytes]
+version = "1"
+optional = true
+
+[dependencies.is]
+version = "0.12.1"
+default-features = false
+features = ["pii"]
+optional = true
+
+[dependencies.if-addrs]
+version = "0.16.0"
+optional = true
+
+[dependencies.ring]
+version = "0.17.14"
+optional = true
+
+[dependencies.quinn]
+version = "0.11.12"
+default-features = false
+features = ["runtime-tokio", "rustls-ring"]
+optional = true
+
+[dependencies.h3]
+version = "=0.0.9"
+features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"]
 optional = true
 [target.'cfg(unix)'.dependencies.libc]
 version = "0.2"
