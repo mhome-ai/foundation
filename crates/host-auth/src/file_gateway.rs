@@ -272,6 +272,10 @@ impl FileGateway {
             })
             .context("Unknown file ticket")?;
         let next = self.prepare_grant(grant)?;
+        self.renew_prepared(owner, id, next)
+    }
+
+    fn renew_prepared(&self, owner: &FileOwner, id: &str, next: TicketGrant) -> Result<()> {
         let tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
         ensure!(next.expires > now(), "File authorization expired");
@@ -284,8 +288,7 @@ impl FileGateway {
             current.prefix == next.prefix
                 && current.method == next.method
                 && current.host_public_key == next.host_public_key
-                && current.url.path() == next.url.path()
-                && current.url.query() == next.url.query(),
+                && current.url == next.url,
             "File renewal cannot change ticket host, resource, or mode"
         );
         ensure!(next.expires > now(), "File authorization expired");
@@ -1155,7 +1158,18 @@ mod tests {
             .renew(&owner_a, &local, grant(url.clone(), key_b))
             .await
             .is_err());
-        // Upstream resource path or query cannot be retargeted on renew (even under same Host key).
+        // Upstream origin, path, or query cannot be retargeted on renew (even under same Host key).
+        assert!(gateway
+            .renew(
+                &owner_a,
+                &local,
+                grant(
+                    "https://127.0.0.1:9443/artifact/v1/proxy/sess_2".into(),
+                    key_a.clone()
+                )
+            )
+            .await
+            .is_err());
         assert!(gateway
             .renew(
                 &owner_a,
@@ -1178,19 +1192,26 @@ mod tests {
             )
             .await
             .is_err());
-        // Exact PUT upload tickets cannot retarget query operation on renew.
+        // Exact PUT upload tickets cannot retarget origin or query operation on renew.
         let mut put_orig = grant(
             "https://127.0.0.1:8443/upload?operation=one".into(),
             key_a.clone(),
         );
         put_orig.method = Some("PUT".into());
         let put_local = gateway.register(&owner_a, put_orig).await.unwrap();
-        let mut put_other = grant(
-            "https://127.0.0.1:8443/upload?operation=two".into(),
-            key_a.clone(),
-        );
-        put_other.method = Some("PUT".into());
-        assert!(gateway.renew(&owner_a, &put_local, put_other).await.is_err());
+        for mut bad_put in [
+            grant(
+                "https://127.0.0.1:9443/upload?operation=one".into(),
+                key_a.clone(),
+            ),
+            grant(
+                "https://127.0.0.1:8443/upload?operation=two".into(),
+                key_a.clone(),
+            ),
+        ] {
+            bad_put.method = Some("PUT".into());
+            assert!(gateway.renew(&owner_a, &put_local, bad_put).await.is_err());
+        }
 
         // Mode/method/storage_prefix cannot change on renew.
         let mut put_grant = grant(url.clone(), key_a.clone());
@@ -1202,11 +1223,19 @@ mod tests {
         );
         prefix_grant.storage_prefix = true;
         assert!(gateway.renew(&owner_a, &local, prefix_grant).await.is_err());
-        // Expired grant cannot renew and leaves the existing grant intact.
+        // Expired grant (both before preparation and after preparation prior to swap) cannot
+        // renew and leaves the existing grant intact and usable.
         let mut expired = grant(url.clone(), key_a.clone());
         expired.expires_at_unix_ms = 1;
         assert!(gateway.renew(&owner_a, &local, expired).await.is_err());
         let id = local.strip_prefix(&gateway.base).unwrap();
+        let mut expired_after_prepare = gateway
+            .prepare_grant(grant(url.clone(), key_a.clone()))
+            .unwrap();
+        expired_after_prepare.expires = now().saturating_sub(1);
+        assert!(gateway
+            .renew_prepared(&owner_a, id, expired_after_prepare)
+            .is_err());
         assert!(gateway
             .state
             .tickets
@@ -1224,5 +1253,36 @@ mod tests {
             .is_err());
 
         gateway.stop().await;
+    }
+
+    #[tokio::test]
+    async fn renew_expired_after_preparation_preserves_usable_original_grant() {
+        let (url, key, server) = fixture().await;
+        let gateway = FileGateway::start().await.unwrap();
+        let owner = gateway.owner();
+        let local = gateway
+            .register(&owner, grant(url.clone(), key.clone()))
+            .await
+            .unwrap();
+        let id = local.strip_prefix(&gateway.base).unwrap();
+
+        let mut prepared = gateway.prepare_grant(grant(url, key)).unwrap();
+        prepared.expires = now().saturating_sub(1);
+        assert!(gateway.renew_prepared(&owner, id, prepared).is_err());
+
+        // The original valid grant must remain installed and serve requests cleanly.
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let resp = client
+            .get(&local)
+            .header("Range", "bytes=5-9")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(resp.text().await.unwrap(), "56789");
+
+        gateway.stop().await;
+        server.abort();
+        let _ = server.await;
     }
 }
