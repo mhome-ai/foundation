@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.meowlink.app/canvas-layout.v1.json",
   "title": "Canvas layout document",
-  "description": "Canonical saved placement. Root coordinates are global; member coordinates are local. Runtime additionally validates uniqueness, bounds, overlap and UTF-8 document size <= 300 KiB.",
+  "description": "Canonical saved placement. Root coordinates are global; member coordinates are local. Runtime additionally validates uniqueness, bounds, overlap and UTF-8 document size <= 256 KiB.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -125,6 +125,15 @@
       "allOf": [
         {
           "$ref": "#/definitions/rect"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "w": {
+              "type": "integer",
+              "maximum": 4
+            }
+          }
         },
         {
           "if": {

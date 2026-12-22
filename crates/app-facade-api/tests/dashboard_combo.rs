@@ -21,12 +21,19 @@ fn layout_shape_is_one_level_and_requires_all_profiles() {
     assert!(validator.is_valid(&valid_col));
     let invalid_col = json!({"schemaVersion":2,"items":[{"kind":"collection","id":"collection-1","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":profiles}]});
     assert!(!validator.is_valid(&invalid_col));
-    // Max width is 12 (lg).
+    // Atomic card max width is 4.
+    let atomic_max = json!({"x":0,"y":0,"w":4,"h":1});
+    let valid_atomic = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":atomic_max}}]});
+    assert!(validator.is_valid(&valid_atomic));
+    let atomic_overflow = json!({"x":0,"y":0,"w":5,"h":1});
+    let invalid_atomic = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":atomic_overflow}}]});
+    assert!(!validator.is_valid(&invalid_atomic));
+    // Container max width is 12 (lg).
     let lg_full = json!({"x":0,"y":0,"w":12,"h":1});
-    let valid_lg = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_full}}]});
+    let valid_lg = json!({"schemaVersion":2,"items":[{"kind":"collection","id":"collection-2","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_full}}]});
     assert!(validator.is_valid(&valid_lg));
     let lg_overflow = json!({"x":0,"y":0,"w":13,"h":1});
-    let invalid_lg = json!({"schemaVersion":2,"items":[{"kind":"card","cardId":"c1","layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_overflow}}]});
+    let invalid_lg = json!({"schemaVersion":2,"items":[{"kind":"collection","id":"collection-2","blueprintId":"basic.device.collection.lights","scope":{"kind":"space"},"layouts":{"sm":wide_rect,"md":wide_rect,"lg":lg_overflow}}]});
     assert!(!validator.is_valid(&invalid_lg));
     document["items"][0]["members"][0]["members"] = json!([]);
     assert!(!validator.is_valid(&document));
