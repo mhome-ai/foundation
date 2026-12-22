@@ -12,18 +12,18 @@ pub const DEFAULTS: &str = "/app/presentation/widget/defaults/get";
 
 /// Canonical Data Widget data types accepted by standalone and Dashboard creation.
 pub const DATA_WIDGET_TYPES: &[&str] = &[
-    "String",
-    "Bool",
     "Number",
-    "Time",
-    "Date",
-    "Timestamp",
-    "Duration",
+    "Bool",
+    "String",
     "Temperature",
     "TemperatureDiff",
+    "Duration",
     "Weight",
     "Length",
     "Speed",
+    "DateGeneral",
+    "TimeGeneral",
+    "Timestamp",
 ];
 
 /// Optional Data Widget constraint/preference fields clearable via `clearFields`.

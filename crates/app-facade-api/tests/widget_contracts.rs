@@ -233,7 +233,7 @@ fn widget_number_unit_contract_families_and_defaults_are_complete() {
     }
     assert!(!widget_presentation::is_valid_number_unit("Temperature", "ms"));
     assert!(!widget_presentation::is_valid_number_unit("Speed", "C"));
-    for non_unit_type in ["String", "Bool", "Number", "Time", "Date", "Timestamp"] {
+    for non_unit_type in ["String", "Bool", "Number", "TimeGeneral", "DateGeneral", "Timestamp"] {
         assert!(widget_presentation::DATA_WIDGET_TYPES.contains(&non_unit_type));
         assert!(widget_presentation::number_unit_codes(non_unit_type).is_none());
         assert!(widget_presentation::default_number_unit(non_unit_type).is_none());
