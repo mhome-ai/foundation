@@ -8,7 +8,7 @@ pub use learning::*;
 pub use matching::*;
 pub use model::*;
 pub use producer::*;
-pub const PROTOCOL_VERSION: &str = "person.v3";
+pub const PROTOCOL_VERSION: &str = "person.v4";
 pub const DESCRIBE_TARGET: &str = "/person/describe";
 pub const OBSERVE_TARGET: &str = "/person/observe";
 /// Camera-only check of explicit Watch subjects in the authenticated Space.

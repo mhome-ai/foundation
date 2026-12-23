@@ -1,4 +1,4 @@
-# Person v3
+# Person v4
 
 Core owns the Space-wide library and all identity decisions. Producers describe an
 immutable embedding contract and submit live observations. There is no gallery download,
@@ -60,6 +60,20 @@ promoting an unknown group, or preserve its existing anchor on correction.
 Remove only an unreferenced stranger. Keep every formal profile, admission
 binding and rule. Refresh both owners' image summaries and invalidate the old
 gallery epoch. Restoring a backup restores the group ownership in the backup.
+
+## Camera identity directory
+
+Check `/person/describe` for `person.v4` before using the directory and Watch
+references. On mismatch discard cached authority and directory data. Version 4
+uses ID-only directory pages and per-ID image results. It does not change the
+encrypted archive format.
+
+Only an authenticated Camera Node may call `/person/list` in its bound Space.
+Send `ListInput` and receive `Page<String>` with canonical IDs in ascending
+order, including retained strangers. Continue with the returned `nextCursor`
+until null. The directory never includes profile data. Check the authority and
+epoch again before accepting the complete set. Explicit Watch subjects still
+require formal profiles. The App profile list is a separate contract.
 
 ## Camera Watch reference images
 

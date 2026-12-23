@@ -104,3 +104,26 @@ pub struct ImageInput {
     pub id: String,
     pub representative_sample_id: String,
 }
+
+#[cfg(test)]
+mod directory_tests {
+    use super::*;
+
+    #[test]
+    fn camera_directory_v4_carries_ids_only() {
+        assert_eq!(crate::PROTOCOL_VERSION, "person.v4");
+        let id = "h:00000000-0000-4000-8000-000000000001";
+        let page = Page {
+            items: vec![id.to_owned()],
+            next_cursor: Some(id.into()),
+        };
+        assert_eq!(
+            serde_json::to_value(page).unwrap(),
+            serde_json::json!({"items":[id],"nextCursor":id})
+        );
+        assert!(serde_json::from_value::<Page<String>>(serde_json::json!({
+            "items":[{"id":id,"name":"Alice"}],"nextCursor":null
+        }))
+        .is_err());
+    }
+}
