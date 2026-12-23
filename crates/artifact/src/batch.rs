@@ -77,11 +77,57 @@ pub struct RegisterArtifactProxiesRequest {
     pub items: Vec<RegisterArtifactProxyItem>,
 }
 }
+// Convenience decoder for callers requiring an entirely successful batch.
 object_message! {
 pub struct RegisterArtifactProxiesResponse {
     pub items: Vec<RegisterArtifactProxyResponse>,
 }
 }
+// Each position corresponds to the original input, including duplicate registrations.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum RegistrationOutcome {
+    Registered(RegisterArtifactProxyResponse),
+    Failed { problem: ReadProblem },
+}
+
+object_message! {
+pub struct RegisterArtifactProxyResults {
+    pub items: Vec<RegistrationOutcome>,
+}
+}
+
+object_message! {
+pub struct CancelArtifactReadsRequest {
+    pub ids: Vec<String>,
+}
+}
+impl CancelArtifactReadsRequest {
+    pub fn validate(&self) -> Result<(), ArtifactReferenceError> {
+        if !(1..=MAX_ARTIFACT_BATCH).contains(&self.ids.len()) {
+            return Err(invalid("invalid read cancellation count"));
+        }
+        for id in &self.ids {
+            let (group, index) = id
+                .strip_prefix("read_")
+                .and_then(|s| s.rsplit_once('_'))
+                .ok_or_else(|| invalid("invalid read id"))?;
+            if group.len() != 22
+                || !group
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+                || !matches!(group.as_bytes()[21], b'A' | b'Q' | b'g' | b'w')
+                || index
+                    .parse::<usize>()
+                    .map_or(true, |i| i >= MAX_ARTIFACT_BATCH || i.to_string() != index)
+            {
+                return Err(invalid("invalid read id"));
+            }
+        }
+        Ok(())
+    }
+}
+
 object_message! {
 pub struct PrepareArtifactReadsRequest {
     pub uris: Vec<ArtifactUri>,

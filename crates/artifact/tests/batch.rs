@@ -60,3 +60,49 @@ fn limits_do_not_substitute_for_exact_length_or_content_type() {
             .is_err());
     }
 }
+
+#[test]
+fn cancellation_is_bounded_and_registration_failures_are_unambiguous() {
+    use artifact_api::{
+        CancelArtifactReadsRequest, RegisterArtifactProxyResults, RegistrationOutcome,
+    };
+    let id = "read_EREREREREREREREREREREQ_31".to_owned();
+    let check = |ids| CancelArtifactReadsRequest { ids }.validate().is_ok();
+    assert!(check(vec![id.clone(); 32]));
+    assert!(!check(vec![]));
+    assert!(!check(vec![id.clone(); 33]));
+    for bad in ["32", "01", "-1", "z", ""] {
+        assert!(!check(vec![id.replace("_31", &format!("_{bad}"))]));
+    }
+    let mut wire = serde_json::json!({"items":[{"uri": IMAGE},{"problem":{"code":"NOT_FOUND"}}]});
+    let results: RegisterArtifactProxyResults = serde_json::from_value(wire.clone()).unwrap();
+    assert!(matches!(
+        results.items[0],
+        RegistrationOutcome::Registered(_)
+    ));
+    assert!(matches!(
+        results.items[1],
+        RegistrationOutcome::Failed { .. }
+    ));
+    assert_eq!(serde_json::to_value(results).unwrap(), wire);
+    wire["items"][1]["uri"] = IMAGE.into();
+    assert!(serde_json::from_value::<RegisterArtifactProxyResults>(wire).is_err());
+}
+
+#[test]
+fn registration_checks_metadata_against_the_full_read_bound() {
+    let validate = |max_bytes: u64, mime, policy| {
+        serde_json::from_value::<artifact_api::RegisterArtifactProxyItem>(serde_json::json!({
+            "proxy": {"source": "media", "path": "/preview", "variant": "thumb", "policy": policy,
+                "kind": "IMAGE", "mimeType": "image/jpeg", "sizeBytes": 2048},
+            "bounded": {"maxBytes": max_bytes, "mimeTypes": [mime]}
+        }))
+        .unwrap()
+        .metadata()
+    };
+    assert!(validate(4096, "image/jpeg", "direct").is_ok());
+    assert!(validate(1024, "image/jpeg", "direct").is_err());
+    assert!(validate(4096, "image/png", "direct").is_err());
+    assert!(validate(4096, "audio/mpeg", "direct").is_err());
+    assert!(validate(4096, "image/jpeg", "inline").is_err());
+}

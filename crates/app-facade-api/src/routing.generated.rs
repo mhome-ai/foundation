@@ -101,6 +101,7 @@ pub const CONNECTION_TARGETS: &[&str] = &["/app/client/space/focus"];
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[
+    "/app/artifact/read/cancel",
     "/app/artifact/read/prepare",
     "/app/artifact/session/renew",
     "/app/artifact/session/close",

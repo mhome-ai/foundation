@@ -14,9 +14,7 @@
           "minItems": 1,
           "maxItems": 32,
           "items": {
-            "type": "string",
-            "maxLength": 2048,
-            "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
+            "$ref": "#/$defs/boundedUri"
           }
         }
       }
@@ -57,9 +55,7 @@
                     "const": "ready"
                   },
                   "uri": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
+                    "$ref": "#/$defs/boundedUri"
                   },
                   "url": {
                     "type": "string",
@@ -67,7 +63,7 @@
                   },
                   "lease": {
                     "type": "string",
-                    "minLength": 1
+                    "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                   }
                 }
               },
@@ -83,9 +79,7 @@
                     "const": "not_found"
                   },
                   "uri": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
+                    "$ref": "#/$defs/boundedUri"
                   }
                 }
               },
@@ -102,9 +96,7 @@
                     "const": "unavailable"
                   },
                   "uri": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
+                    "$ref": "#/$defs/boundedUri"
                   },
                   "problem": {
                     "type": "object",
@@ -126,5 +118,13 @@
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "boundedUri": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/direct/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+      "description": "After decoding metadata validate bounded policy, first MIME, size and total byte budget using the Artifact contract."
+    }
+  }
 }

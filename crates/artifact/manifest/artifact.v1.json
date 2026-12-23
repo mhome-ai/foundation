@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "4.0.0",
+  "contractVersion": "4.1.0",
   "uriPrefix": "meowlink://artifact/v5/",
   "kinds": [
     "image",
@@ -89,6 +89,11 @@
   "readPrepare": {
     "target": "/artifact/read/prepare",
     "schema": "schema/artifact-read-prepare.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "readCancel": {
+    "target": "/artifact/read/cancel",
+    "schema": "schema/artifact-read-cancel.v1.schema.json",
     "schemaVersion": 1
   }
 }

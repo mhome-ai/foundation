@@ -84,7 +84,7 @@ and the canonical proxy URI is
 (`policy` = `direct` | `inline`, 22-character canonical unpadded base64url 128-bit `resourceId`
 and `revision`). SHA-256 always hashes the original bytes for stored artifacts. Both policy
 dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
-are independent. Metadata remains canonical base64url JSON. Versions 1, 2, and 3 are rejected;
+are independent. Metadata remains canonical base64url JSON. Versions 1 through 4 are rejected;
 callers and runtimes must cut over together, without automatic legacy data migration.
 
 - `auto`: resource ID equals the content digest. Repeated identical content shares
@@ -137,10 +137,26 @@ Registration accepts 1–32 ordered items per `artifact.proxy.registerMany`.
 Preparation normalizes duplicates in first-seen order, validates the whole Space
 selection and limits it to 32 entries and 8 MiB. Fetch each successful result
 independently via its own pinned GET and Bearer header. Never persist leases.
+Registration returns one ordered {uri} or {problem: {code}} per input. Invalid input
+and shared authorization failures reject the operation. Independent failures do
+not roll back completed registrations. When a registration is no longer available,
+refresh the current page through its provider once before retrying the thumbnail.
+
+Return unused tickets with /app/artifact/read/cancel and {ids: [...]} containing
+1–32 exact read IDs from the last path segments. Cancellation is owner and Space
+bound and idempotent. Already consumed IDs have no effect. Only renew unstarted
+work by preparing a new selection. Never replay a consumed ticket. The client
+must still check the actual MIME, length and byte limit. JSON Schema checks
+structure. First MIME equality, exact size versus limit, decoded URI metadata,
+and aggregate size require semantic validation.
 
 For offline inventory conversion, join stored references to authoritative
 object records before running the migrate_v4 example. Supply one JSON object
-per line with uri, tenantId, spaceId, resourceId, sha256 and (temporary only)
-expiresAtUnixMs. Stage output separately. Reject the whole staged output on
+per line with uri, tenantId, spaceId, resourceId, sha256, identity, retention,
+metadata (the canonical stored metadata object with k, m, s and optional w, h,
+d) and, for temporary objects only, expiresAtUnixMs. Derive identity and retention
+from the object key, and size and media attributes from verified object data.
+Never copy these checks from the candidate URI. Skip unavailable inventory until
+it can be independently verified. Stage output separately. Reject the whole staged output on
 any nonzero exit. Re-register proxies, rebuild derived indexes, compare counts
 and digests and switch only during a write freeze with a tested backup.

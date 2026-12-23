@@ -66,13 +66,29 @@
                   "image/png",
                   "image/webp",
                   "image/gif",
-                  "image/avif",
-                  "application/octet-stream",
-                  "audio/mpeg",
-                  "audio/ogg",
-                  "audio/wav"
+                  "image/avif"
                 ]
               }
+            }
+          }
+        }
+      },
+      "dependentSchemas": {
+        "b": {
+          "type": "object",
+          "properties": {
+            "m": {
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif",
+                "image/avif"
+              ]
+            },
+            "s": {
+              "type": "integer",
+              "maximum": 1048576
             }
           }
         }
@@ -166,21 +182,33 @@
             "mimeTypes": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 5,
+              "maxItems": 3,
               "uniqueItems": true,
               "items": {
                 "enum": [
-                  "image/jpeg",
-                  "image/png",
-                  "image/webp",
-                  "image/gif",
-                  "image/avif",
-                  "application/octet-stream",
                   "audio/mpeg",
                   "audio/ogg",
                   "audio/wav"
                 ]
               }
+            }
+          }
+        }
+      },
+      "dependentSchemas": {
+        "b": {
+          "type": "object",
+          "properties": {
+            "m": {
+              "enum": [
+                "audio/mpeg",
+                "audio/ogg",
+                "audio/wav"
+              ]
+            },
+            "s": {
+              "type": "integer",
+              "maximum": 1048576
             }
           }
         }
@@ -223,21 +251,29 @@
             "mimeTypes": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 5,
+              "maxItems": 1,
               "uniqueItems": true,
               "items": {
                 "enum": [
-                  "image/jpeg",
-                  "image/png",
-                  "image/webp",
-                  "image/gif",
-                  "image/avif",
-                  "application/octet-stream",
-                  "audio/mpeg",
-                  "audio/ogg",
-                  "audio/wav"
+                  "application/octet-stream"
                 ]
               }
+            }
+          }
+        }
+      },
+      "dependentSchemas": {
+        "b": {
+          "type": "object",
+          "properties": {
+            "m": {
+              "enum": [
+                "application/octet-stream"
+              ]
+            },
+            "s": {
+              "type": "integer",
+              "maximum": 1048576
             }
           }
         }
