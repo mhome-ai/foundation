@@ -1062,8 +1062,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn renew_preserves_stable_url_and_cancels_overlapping_generations_on_release_retire_and_stop()
-    {
+    async fn renew_preserves_stable_url_and_cancels_overlapping_generations_on_release_retire_and_stop(
+    ) {
         #[derive(Clone, Copy)]
         enum Teardown {
             Release,
@@ -1206,10 +1206,9 @@ mod tests {
             }
 
             // BOTH pre-renewal and post-renewal streams terminate within a bounded timeout.
-            let pre_end =
-                tokio::time::timeout(std::time::Duration::from_secs(2), pre_resp.chunk())
-                    .await
-                    .expect("pre-renewal stream did not cancel promptly");
+            let pre_end = tokio::time::timeout(std::time::Duration::from_secs(2), pre_resp.chunk())
+                .await
+                .expect("pre-renewal stream did not cancel promptly");
             assert!(pre_end.is_err() || pre_end.unwrap().is_none());
 
             let post_end =
@@ -1222,10 +1221,7 @@ mod tests {
             match teardown {
                 Teardown::StopGateway => {
                     let follow = client.get(&local).send().await;
-                    assert!(
-                        follow.is_err()
-                            || follow.unwrap().status() == StatusCode::BAD_GATEWAY
-                    );
+                    assert!(follow.is_err() || follow.unwrap().status() == StatusCode::BAD_GATEWAY);
                 }
                 Teardown::Release | Teardown::RetireOwner => {
                     assert_eq!(
@@ -1359,15 +1355,17 @@ mod tests {
         assert!(gateway
             .renew_prepared(&owner_a, id, expired_after_prepare)
             .is_err());
-        assert!(gateway
-            .state
-            .tickets
-            .lock()
-            .unwrap()
-            .get(id)
-            .unwrap()
-            .expires()
-            > now());
+        assert!(
+            gateway
+                .state
+                .tickets
+                .lock()
+                .unwrap()
+                .get(id)
+                .unwrap()
+                .expires()
+                > now()
+        );
         // Retired owner cannot renew.
         owner_a.retire();
         assert!(gateway
