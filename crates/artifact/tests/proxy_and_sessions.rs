@@ -578,10 +578,28 @@ fn cross_field_session_and_proxy_invariants_are_enforced_in_rust() {
 }
 
 #[test]
+fn renewal_request_debug_hides_both_lease_and_retry_identifier() {
+    let request = RenewArtifactSessionRequest {
+        session_id: "sess_1".into(),
+        hub_id: "hub-1".into(),
+        hub_generation: "gen-1".into(),
+        lease: "secret-lease".into(),
+        renewal_id: "0123456789abcdef0123456789abcdef".into(),
+    };
+    let debug = format!("{request:?}");
+    assert!(!debug.contains(&request.lease));
+    assert!(!debug.contains(&request.renewal_id));
+}
+
+#[test]
 fn object_only_control_messages_reject_positional_json_arrays() {
     assert!(
         serde_json::from_value::<RenewArtifactSessionRequest>(json!([
-            "sess_1", "hub-1", "gen-1", "lease-1"
+            "sess_1",
+            "hub-1",
+            "gen-1",
+            "lease-1",
+            "0123456789abcdef0123456789abcdef"
         ]))
         .is_err()
     );

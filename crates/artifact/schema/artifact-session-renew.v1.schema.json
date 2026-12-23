@@ -41,7 +41,8 @@
         "sessionId",
         "hubId",
         "hubGeneration",
-        "lease"
+        "lease",
+        "renewalId"
       ],
       "properties": {
         "sessionId": {
@@ -55,6 +56,12 @@
         },
         "lease": {
           "$ref": "#/$defs/lease"
+        },
+        "renewalId": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 32,
+          "pattern": "^[0-9a-f]{32}$"
         }
       }
     },

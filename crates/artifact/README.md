@@ -33,6 +33,15 @@ capped at 1 MiB finite non-video/non-subtitle/non-manifest assets; `proxy/direct
 cloud bytes). Session lifecycle uses `/app/artifact/session/{renew,close,signal}` routed to the
 Space Hub. Deletion remains a stored-only URI request (`StoredArtifactUri`).
 
+Each session renewal carries a fresh `renewalId` (16 random bytes as 32 lowercase hex digits).
+If the response is lost, retry the same request including the original lease and ID. The Hub
+rechecks the live session, owner, Hub generation and source authorization. Only the most recent
+successful renewal can return the same grant again, and only before the original lease expires.
+A retry neither rotates the lease nor extends any deadline. A different ID cannot use an old
+lease, and the last ID cannot rotate the new lease. Closing or revoking the session discards
+this state. The previous lease remains usable for reads for at most 15 seconds after rotation,
+bounded by its original expiry, independently of response recovery.
+
 Finite producers whose length and digest are unknown at start use
 `/artifact/upload/start`, one binary HTTP PUT, then `/artifact/upload/complete`
 or `/artifact/upload/cancel`. Start declares a byte limit; completion confirms

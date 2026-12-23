@@ -8,7 +8,8 @@
         "sessionId": "sess_01",
         "hubId": "hub-1",
         "hubGeneration": "gen-1",
-        "lease": "lease-token-01"
+        "lease": "lease-token-01",
+        "renewalId": "0123456789abcdef0123456789abcdef"
       }
     },
     {
@@ -31,7 +32,8 @@
       "value": {
         "sessionId": "sess_01",
         "hubId": "hub-1",
-        "hubGeneration": "gen-1"
+        "hubGeneration": "gen-1",
+        "renewalId": "0123456789abcdef0123456789abcdef"
       }
     },
     {
@@ -41,7 +43,8 @@
         "sessionId": "../sess",
         "hubId": "hub-1",
         "hubGeneration": "gen-1",
-        "lease": "lease-token-01"
+        "lease": "lease-token-01",
+        "renewalId": "0123456789abcdef0123456789abcdef"
       }
     },
     {
@@ -51,7 +54,85 @@
         "sessionId": "sess_01",
         "hubId": "hub-1",
         "hubGeneration": "gen-1",
-        "lease": "lease with space"
+        "lease": "lease with space",
+        "renewalId": "0123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "name": "renew-request-missing-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01"
+      }
+    },
+    {
+      "name": "renew-request-null-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": null
+      }
+    },
+    {
+      "name": "renew-request-short-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": "0123456789abcdef0123456789abcde"
+      }
+    },
+    {
+      "name": "renew-request-long-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": "0123456789abcdef0123456789abcdef0"
+      }
+    },
+    {
+      "name": "renew-request-uppercase-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": "0123456789ABCDEF0123456789ABCDEF"
+      }
+    },
+    {
+      "name": "renew-request-nonhex-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": "x123456789abcdef0123456789abcdef"
+      }
+    },
+    {
+      "name": "renew-request-unknown-field-renewal-id",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1",
+        "lease": "lease-token-01",
+        "renewalId": "0123456789abcdef0123456789abcdef",
+        "retry": true
       }
     },
     {

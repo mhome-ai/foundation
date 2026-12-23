@@ -28,6 +28,8 @@ pub struct RenewArtifactSessionRequest {
     pub hub_id: String,
     pub hub_generation: String,
     pub lease: String,
+    /// Fresh 16-byte random identifier, hex encoded once per logical renewal.
+    pub renewal_id: String,
 }
 }
 
@@ -38,6 +40,7 @@ impl fmt::Debug for RenewArtifactSessionRequest {
             .field("hub_id", &self.hub_id)
             .field("hub_generation", &self.hub_generation)
             .field("lease", &"<redacted>")
+            .field("renewal_id", &"<redacted>")
             .finish()
     }
 }
@@ -47,7 +50,16 @@ impl RenewArtifactSessionRequest {
         validate_session_id(&self.session_id)?;
         validate_hub_id(&self.hub_id)?;
         validate_hub_generation(&self.hub_generation)?;
-        validate_lease_token(&self.lease)
+        validate_lease_token(&self.lease)?;
+        if self.renewal_id.len() != 32
+            || !self
+                .renewal_id
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(invalid("renewalId must be 32 lowercase hex digits"));
+        }
+        Ok(())
     }
 }
 
