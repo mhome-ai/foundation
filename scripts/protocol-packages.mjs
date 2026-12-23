@@ -121,6 +121,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       "schema/client-page.v1.schema.json",
       "schema/client-screenshot.v1.schema.json",
       "schema/delegated-call.v1.schema.json",
+      "schema/object-reference.v1.schema.json",
     ]),
     schemas: Object.freeze({
       dashboardCardAuthoring: "schema/dashboard-card-authoring.v1.schema.json",
