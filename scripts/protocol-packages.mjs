@@ -103,6 +103,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       "manifest/routing.v1.json",
       "manifest/authorization.v1.json",
       "manifest/navigation-cards.v1.json",
+      "schema/home-graph.v1.schema.json",
       "schema/trace.v1.schema.json",
       "manifest/presentation-times.v1.json",
       "manifest/attention-policy.v1.json",
