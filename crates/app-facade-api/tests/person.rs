@@ -35,7 +35,7 @@ fn summary_batch_has_no_pagination_or_id_count_cap() {
     }
     assert!(!validator.is_valid(&serde_json::json!({"ids":["untyped"]})));
     assert!(!validator.is_valid(&serde_json::json!({"ids":[],"cursor":"next"})));
-    let output = serde_json::json!({"items":[{"id":"h:00000000-0000-0000-0000-000000000001","uri":"meow-artifact://scoped/image"}],"missingIds":["h:00000000-0000-0000-0000-000000000002"]});
+    let output = serde_json::json!({"items":[{"id":"h:00000000-0000-0000-0000-000000000001","uri":"meowlink://artifact/scoped/image"}],"missingIds":["h:00000000-0000-0000-0000-000000000002"]});
     let value: SummaryImagesOutput = serde_json::from_value(output.clone()).unwrap();
     assert_eq!(serde_json::to_value(value).unwrap(), output);
     assert!(

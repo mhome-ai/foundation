@@ -2697,7 +2697,7 @@ fn speaker_play_media(
             .ok_or_else(|| anyhow!("mediaContent must be an Audio value"))?;
         let uri = required_string(audio, "uri")?;
         ensure!(
-            uri.starts_with("meow-artifact://"),
+            uri.starts_with("meowlink://artifact/"),
             "mediaContent requires a Space artifact"
         );
         uri
@@ -2762,8 +2762,8 @@ fn speaker_broadcast_audio(
     let uri = required_string(audio, "uri")?;
     ensure!(
         audio.len() == 1
-            && uri.starts_with("meow-artifact://")
-            && uri.len() > "meow-artifact://".len(),
+            && uri.starts_with("meowlink://artifact/")
+            && uri.len() > "meowlink://artifact/".len(),
         "Audio requires only a Space artifact uri"
     );
     if let Some(value) = request.get("volume") {
@@ -3802,7 +3802,7 @@ mod tests {
             "command.broadcastAudio",
             &object_map(json!({
                 "audio": {
-                    "uri": "meow-artifact://audio/dinner"
+                    "uri": "meowlink://artifact/audio/dinner"
                 },
                 "volume": 64
             }))
@@ -3822,7 +3822,7 @@ mod tests {
                 .and_then(Value::as_object)
                 .and_then(|audio| audio.get("uri"))
                 .and_then(Value::as_str),
-            Some("meow-artifact://audio/dinner")
+            Some("meowlink://artifact/audio/dinner")
         );
         assert_eq!(
             project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "state.mediaPlayback")

@@ -857,7 +857,7 @@ mod tests {
         .unwrap()
         .uri()
         .unwrap();
-        let v3_uri = stored_uri.replace("//v5/", "//v3/");
+        let v3_uri = stored_uri.replace("/artifact/v5/", "/artifact/v3/");
         let context = serde_json::json!({
             "tenantId": "tenant",
             "spaceId": "space",

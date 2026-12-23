@@ -16,7 +16,7 @@
           "items": {
             "type": "string",
             "maxLength": 2048,
-            "pattern": "^meow-artifact://v5/[^/]+/[^/]+/proxy/direct/"
+            "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
           }
         }
       }
@@ -59,7 +59,7 @@
                   "uri": {
                     "type": "string",
                     "maxLength": 2048,
-                    "pattern": "^meow-artifact://v5/[^/]+/[^/]+/proxy/direct/"
+                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
                   },
                   "url": {
                     "type": "string",
@@ -85,7 +85,7 @@
                   "uri": {
                     "type": "string",
                     "maxLength": 2048,
-                    "pattern": "^meow-artifact://v5/[^/]+/[^/]+/proxy/direct/"
+                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
                   }
                 }
               },
@@ -104,7 +104,7 @@
                   "uri": {
                     "type": "string",
                     "maxLength": 2048,
-                    "pattern": "^meow-artifact://v5/[^/]+/[^/]+/proxy/direct/"
+                    "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
                   },
                   "problem": {
                     "type": "object",

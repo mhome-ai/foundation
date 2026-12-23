@@ -23,7 +23,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
           "maxLength": 2048
         },
         "kind": {

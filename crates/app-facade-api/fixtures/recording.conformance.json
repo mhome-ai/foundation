@@ -1342,7 +1342,7 @@
       "request": {
         "device": "speaker",
         "mediaContent": {
-          "uri": "meow-artifact://v1/tenant/space/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "internal": "private-request"
       }
@@ -1359,7 +1359,7 @@
       "parameters": {
         "device": "speaker",
         "mediaContent": {
-          "uri": "meow-artifact://v1/tenant/space/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         }
       },
       "status": "success"
@@ -1476,7 +1476,7 @@
       "request": {
         "device": "speaker",
         "audio": {
-          "uri": "meow-artifact://v1/tenant/space/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "volume": 25,
         "priority": "high",
@@ -1495,7 +1495,7 @@
       "parameters": {
         "device": "speaker",
         "audio": {
-          "uri": "meow-artifact://v1/tenant/space/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "volume": 25,
         "priority": "high"

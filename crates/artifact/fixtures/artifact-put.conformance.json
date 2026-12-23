@@ -22,7 +22,7 @@
     {
       "name": "file-response",
       "value": {
-        "uri": "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30
@@ -128,7 +128,7 @@
     {
       "name": "manual-temporary-response",
       "value": {
-        "uri": "meow-artifact://v5/tenant/scope/tmp/man/Caller-A/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/tmp/man/Caller-A/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30,
@@ -470,7 +470,7 @@
     {
       "name": "reject-v3-response-uri",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v3/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30
@@ -479,7 +479,7 @@
     {
       "name": "reject-proxy-response-uri",
       "value": {
-        "uri": "meow-artifact://v5/tenant/scope/proxy/inline/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3Nn0",
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3Nn0",
         "kind": "FILE",
         "mimeType": "application/json",
         "sizeBytes": 1048576

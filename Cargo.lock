@@ -1520,7 +1520,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mhome-app-facade-api"
-version = "1.250.0"
+version = "1.251.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1539,7 +1539,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-artifact-api"
-version = "3.0.0"
+version = "4.0.0"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1579,7 +1579,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-conversation-api"
-version = "9.0.0"
+version = "10.0.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1595,7 +1595,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.109.0"
+version = "1.110.0"
 dependencies = [
  "base64 0.22.1",
  "jsonschema",
@@ -1687,7 +1687,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-llm-api"
-version = "5.0.0"
+version = "6.0.0"
 dependencies = [
  "mhome-artifact-api",
  "serde",
@@ -1742,7 +1742,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-playground-models"
-version = "1.30.0"
+version = "1.31.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1785,7 +1785,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-script-api"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "base64 0.22.1",
  "serde",

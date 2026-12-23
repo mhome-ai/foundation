@@ -1,7 +1,7 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "3.0.0",
-  "uriPrefix": "meow-artifact://v5/",
+  "contractVersion": "4.0.0",
+  "uriPrefix": "meowlink://artifact/v5/",
   "kinds": [
     "image",
     "audio",

@@ -2,7 +2,7 @@ use artifact_api::{
     ArtifactReadResult, ArtifactUri, PrepareArtifactReadsRequest, PreparedArtifactRead,
 };
 
-const IMAGE: &str = "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwiYiI6eyJtYXhCeXRlcyI6MjYyMTQ0LCJtaW1lVHlwZXMiOlsiaW1hZ2Uvd2VicCIsImltYWdlL2pwZWciXX19";
+const IMAGE: &str = "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwiYiI6eyJtYXhCeXRlcyI6MjYyMTQ0LCJtaW1lVHlwZXMiOlsiaW1hZ2Uvd2VicCIsImltYWdlL2pwZWciXX19";
 
 #[test]
 fn selection_is_scoped_bounded_and_deduplicated() {

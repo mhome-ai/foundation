@@ -473,7 +473,7 @@ fn stream_reports_can_change_shape_without_accepting_invalid_metadata() {
     let cap = "state.mediaTrack";
     for report in [
         json!({"mediaSource":"stream","title":"Morning"}),
-        json!({"artist":"DJ","albumArt":{"uri":"meow-artifact://cover"}}),
+        json!({"artist":"DJ","albumArt":{"uri":"meowlink://artifact/cover"}}),
         json!({"title":"Evening","artist":null}),
     ] {
         apply_observed_payload(m, &mut a, cap, &fields(report.clone())).unwrap();

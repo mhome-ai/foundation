@@ -268,18 +268,18 @@
     "markdownProjection": [
       {
         "id": "OUT-03a",
-        "input": "Check [Kitchen Light](meow://space/s1/device/d1) now.",
+        "input": "Check [Kitchen Light](meowlink://space/s1/device/d1) now.",
         "expected": "Check Kitchen Light now."
       },
       {
         "id": "OUT-03b",
-        "input": "Keep `meow://space/s1/device/d1` and [Docs](https://example.com/docs).",
-        "expected": "Keep `meow://space/s1/device/d1` and [Docs](https://example.com/docs)."
+        "input": "Keep `meowlink://space/s1/device/d1` and [Docs](https://example.com/docs).",
+        "expected": "Keep `meowlink://space/s1/device/d1` and [Docs](https://example.com/docs)."
       },
       {
         "id": "OUT-03c",
-        "input": "```\n[Raw](meow://space/s1/device/d1)\n```\nSee [Living Room](meow://space/s1/room/r1).",
-        "expected": "```\n[Raw](meow://space/s1/device/d1)\n```\nSee Living Room."
+        "input": "```\n[Raw](meowlink://space/s1/device/d1)\n```\nSee [Living Room](meowlink://space/s1/room/r1).",
+        "expected": "```\n[Raw](meowlink://space/s1/device/d1)\n```\nSee Living Room."
       }
     ]
   }

@@ -1,7 +1,7 @@
 //! Stable, storage-independent unified Artifact v5 references shared across MeowLink and MeowCore.
 //!
 //! Version 5 unifies stored (`std`, `tmp`) and zero-storage real-time proxy (`proxy/direct`,
-//! `proxy/inline`) references under `meow-artifact://v5/...`, while separating stored and proxy
+//! `proxy/inline`) references under `meowlink://artifact/v5/...`, while separating stored and proxy
 //! references into distinct Rust types so storage operations (`put`, `upload`, `delete`, and
 //! stored-only consumers) reject proxy URIs at compile time.
 
@@ -58,7 +58,7 @@ pub use upload::{
 };
 
 /// Prefix of the unified version 5 artifact URI format.
-pub const ARTIFACT_URL_PREFIX: &str = "meow-artifact://v5/";
+pub const ARTIFACT_URL_PREFIX: &str = "meowlink://artifact/v5/";
 const MAX_URI_LENGTH: usize = 2_048;
 const MAX_SEGMENT_LENGTH: usize = 256;
 const MAX_MIME_LENGTH: usize = 255;
@@ -1374,7 +1374,7 @@ mod tests {
         assert_eq!(
             stored_uri,
             format!(
-                "meow-artifact://v5/tenant/space/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
+                "meowlink://artifact/v5/tenant/space/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
                 "a".repeat(64)
             )
         );
@@ -1382,7 +1382,11 @@ mod tests {
             ArtifactReference::parse(&stored_uri).unwrap(),
             ArtifactReference::Stored(stored.clone())
         );
-        assert!(ArtifactReference::parse(&stored_uri.replace("//v5/", "//v3/")).is_err());
+        for prefix in ["meow-artifact://", "meowlink://nfc/", "meowlink://artifact-extra/"] {
+            let invalid = stored_uri.replacen("meowlink://artifact/", prefix, 1);
+            assert!(ArtifactReference::parse(&invalid).is_err());
+        }
+        assert!(ArtifactReference::parse(&stored_uri.replace("/artifact/v5/", "/artifact/v3/")).is_err());
 
         let rid = encode_proxy_token([0x11; 16]);
         let rev = encode_proxy_token([0x22; 16]);
@@ -1396,7 +1400,7 @@ mod tests {
         )
         .unwrap();
         let proxy_uri = proxy.uri().unwrap();
-        assert!(proxy_uri.starts_with("meow-artifact://v5/tenant/space/proxy/direct/"));
+        assert!(proxy_uri.starts_with("meowlink://artifact/v5/tenant/space/proxy/direct/"));
         assert_eq!(
             ArtifactReference::parse(&proxy_uri).unwrap(),
             ArtifactReference::Proxy(proxy)

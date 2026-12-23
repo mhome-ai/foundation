@@ -284,7 +284,7 @@ mod tests {
         .unwrap()
         .uri()
         .unwrap();
-        let v3_uri = stored_uri.as_str().replace("//v5/", "//v3/");
+        let v3_uri = stored_uri.as_str().replace("/artifact/v5/", "/artifact/v3/");
         for rejected in [proxy_uri, v3_uri] {
             assert!(
                 serde_json::from_value::<TtsSynthesizeResponse>(serde_json::json!({

@@ -660,7 +660,7 @@ mod tests {
     use super::*;
     use crate::{encode_proxy_token, ProxyArtifactMetadata};
 
-    const FILE_URI: &str = "meow-artifact://v5/tenant/space/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0";
+    const FILE_URI: &str = "meowlink://artifact/v5/tenant/space/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0";
     // NIST P-256 generator point G (canonical unpadded base64url coordinates).
     const VALID_P256_X: &str = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY";
     const VALID_P256_Y: &str = "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";

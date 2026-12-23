@@ -27,7 +27,9 @@ CUSTOM_PHONE requires at least one after patching. Source directory only include
 enabled registered phones advertising event.nfc. It is a discovery snapshot,
 not an online status or runtime permission guarantee.
 
-Create only creates a record. `writePayload` is `mhomeai://nfc/{spaceId}:{tagId}`.
+NFC uses the same fixed URI across brands, independent of the OAuth callback scheme. Both identifiers must be non-empty and contain no whitespace, colon, path, query or fragment separators. A tag written with an earlier scheme must be rewritten.
+
+Create only creates a record. `writePayload` is `meowlink://nfc/{spaceId}:{tagId}`.
 A phone writes that exact content; activate is called only on physical success.
 Only activation changes pending to active and sets createdAt. Repeating activation
 preserves createdAt and lastUsedAt. Cancelled/failed physical writes explicitly

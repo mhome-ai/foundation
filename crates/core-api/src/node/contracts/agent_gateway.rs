@@ -192,8 +192,8 @@ mod tests {
         .unwrap()
         .uri()
         .unwrap();
-        let v3_uri = stored_uri.as_str().replace("//v5/", "//v3/");
-        for rejected in [proxy_uri, v3_uri, "meow-artifact://recording".to_string()] {
+        let v3_uri = stored_uri.as_str().replace("/artifact/v5/", "/artifact/v3/");
+        for rejected in [proxy_uri, v3_uri, "meowlink://artifact/recording".to_string()] {
             assert!(serde_json::from_value::<AudioReference>(serde_json::json!({
                 "uri": rejected,
                 "mimeType": "audio/ogg",

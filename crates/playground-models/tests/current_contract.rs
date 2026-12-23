@@ -33,7 +33,7 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
     assert!(catalog["items"][0].get("mediaContentId").is_none());
     for input in [
         json!({"providerMediaContentId":"playlist:dinner"}),
-        json!({"mediaContent":{"uri":"meow-artifact://fixture/audio"}}),
+        json!({"mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
     ] {
         let result = handle_command(
             model,
@@ -47,7 +47,7 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
     for input in [
         json!({"mediaContentId":"playlist:dinner"}),
         json!({"providerMediaContentId":"missing"}),
-        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":"meow-artifact://fixture/audio"}}),
+        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
     ] {
         let before = attrs.clone();
         assert!(handle_command(

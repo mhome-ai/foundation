@@ -409,7 +409,7 @@
               },
               "uri": {
                 "type": "string",
-                "pattern": "^meow-artifact://"
+                "pattern": "^meowlink://artifact/"
               }
             },
             "required": [

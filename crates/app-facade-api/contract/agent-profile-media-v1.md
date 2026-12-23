@@ -5,7 +5,7 @@ Memory and Identity stay Space-shared Markdown strings. Public get responses use
 serve UI, CLI, MCP and native Agent workflows; only the native update tool merges
 new facts before calling save. There is no separate image-profile DTO.
 
-An actual CommonMark image node `![description](meow-artifact://...)` is a retained
+An actual CommonMark image node `![description](meowlink://artifact/...)` is a retained
 reference. Reference-style images are supported and canonicalized inline. Prose,
 plain links and fenced/inline code are not image ownership declarations. Image
 labels are descriptive; adjacent prose records the approved identity or fact.

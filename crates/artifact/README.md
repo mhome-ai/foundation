@@ -2,11 +2,10 @@
 
 Storage-independent artifact references shared by mHome runtimes.
 
-The crate is the source of truth for the unified `meow-artifact://v5/` URI format and its
+The crate is the source of truth for the unified `meowlink://artifact/v5/` URI format and its
 immutable image, audio, video, and file metadata across both content-addressed stored artifacts
 (`std` / `tmp`) and zero-storage real-time proxy artifacts (`proxy/direct` / `proxy/inline`).
-The published schema and conformance fixtures are intended for non-Rust runtimes. Versions 1–3
-are unconditionally rejected.
+The published schema and conformance fixtures are intended for non-Rust runtimes. Only v5 under this scheme is accepted by the runtime.
 
 The crate also defines the transport-neutral `/artifact/resolve`, `/artifact/put`, and
 `/artifact/upload/prepare` request and response contracts. The upload preparation
@@ -53,7 +52,7 @@ do not implement a runtime endpoint or change the existing known-file upload.
 Retention mode and resource identity are encoded in the reference. Exact TTL deadlines,
 filesystem paths, signed URLs, and cloud object keys remain runtime concerns.
 
-Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v5/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
+Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meowlink://artifact/v5/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
 
 Upload/import preserves bytes. Callers perform conversion before upload. Public ingress is limited to 1 MiB; internal producers retain their own limits. The shared reference and storage contracts do not impose the public ingress limit.
 
@@ -79,9 +78,9 @@ and `temporary` fields are rejected. Optional fields must be omitted when absent
 explicit `null` is rejected.
 
 The canonical stored URI is
-`meow-artifact://v5/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
+`meowlink://artifact/v5/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
 and the canonical proxy URI is
-`meow-artifact://v5/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
+`meowlink://artifact/v5/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
 (`policy` = `direct` | `inline`, 22-character canonical unpadded base64url 128-bit `resourceId`
 and `revision`). SHA-256 always hashes the original bytes for stored artifacts. Both policy
 dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
@@ -106,7 +105,7 @@ callers and runtimes must cut over together, without automatic legacy data migra
   reclamation uses an asynchronous tmp-only bucket rule (one day). Callers may
   explicitly delete sooner. These rules apply equally to auto/tmp and man/tmp.
 
-`/artifact/delete` takes `{ "uri": "meow-artifact://…" }` and returns `{}`. Missing content succeeds.
+`/artifact/delete` takes `{ "uri": "meowlink://artifact/…" }` and returns `{}`. Missing content succeeds.
 It deletes only the selected resource in its tenant, Space and identity/retention namespace;
 metadata aliases of that resource share deletion. Independently created manual resources
 do not share deletion. An already opened snapshot may finish after deletion or expiry.

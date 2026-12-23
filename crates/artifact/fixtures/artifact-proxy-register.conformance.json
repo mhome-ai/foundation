@@ -68,7 +68,7 @@
       "name": "proxy-register-response",
       "definition": "response",
       "value": {
-        "uri": "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0"
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0"
       }
     }
   ],
@@ -241,7 +241,7 @@
       "name": "stored-uri-in-proxy-response-rejected",
       "definition": "response",
       "value": {
-        "uri": "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
       }
     }
   ]

@@ -3,7 +3,7 @@
   "direction": "response",
   "body": {
     "descriptor": {
-      "uri": "meow-artifact://v5/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0",
+      "uri": "meowlink://artifact/v5/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0",
       "kind": "AUDIO",
       "mimeType": "audio/wav",
       "sizeBytes": 32044,

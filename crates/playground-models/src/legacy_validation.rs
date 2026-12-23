@@ -240,7 +240,7 @@ pub(super) fn reading(
                         || if key == "albumArt" {
                             value["uri"]
                                 .as_str()
-                                .is_some_and(|s| s.starts_with("meow-artifact://"))
+                                .is_some_and(|s| s.starts_with("meowlink://artifact/"))
                         } else {
                             value.is_string()
                         },
