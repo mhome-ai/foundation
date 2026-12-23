@@ -438,5 +438,60 @@
       ]
     },
     "valid": false
+  },
+  {
+    "target": "/app/nfc/delete",
+    "input": {
+      "tagIds": [
+        "a",
+        "b"
+      ],
+      "onlyIfPending": true
+    },
+    "valid": true
+  },
+  {
+    "target": "/app/nfc/delete",
+    "input": {
+      "tagIds": [
+        "a",
+        "b"
+      ],
+      "onlyIfPending": false
+    },
+    "valid": true
+  },
+  {
+    "target": "/app/nfc/delete",
+    "input": {
+      "tagIds": [
+        "a",
+        "b"
+      ],
+      "onlyIfPending": "true"
+    },
+    "valid": false
+  },
+  {
+    "target": "/app/nfc/delete",
+    "input": {
+      "tagIds": [
+        "a",
+        "b"
+      ],
+      "onlyIfPending": 1
+    },
+    "valid": false
+  },
+  {
+    "target": "/app/nfc/delete",
+    "input": {
+      "tagIds": [
+        "a",
+        "b"
+      ],
+      "onlyIfPending": null
+    },
+    "valid": false
   }
 ]

@@ -114,6 +114,8 @@ pub struct UpdateInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeleteInput {
     pub tag_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_pending: bool,
 }
 
 pub fn required(value: &str, field: &str) -> Result<String, String> {
@@ -211,6 +213,9 @@ pub struct Tag {
 #[serde(rename_all = "camelCase")]
 pub struct ListOutput {
     pub nfc_tags: Vec<Tag>,
+    /// Only emitted for incomplete reads. Definitions remain in nfcTags.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<crate::resource_read::ResourceReadItem<()>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

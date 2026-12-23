@@ -153,6 +153,10 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "onlyIfPending": {
+          "type": "boolean",
+          "default": false
         }
       }
     }

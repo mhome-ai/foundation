@@ -15,7 +15,7 @@ also checks whitespace, source identity uniqueness and merged policy constraints
 | `/app/nfc/create` | required name, policy; optional description, trustedSources | `{tagId,createState:"pending",writePayload}` | direct, Space write |
 | `/app/nfc/activate` | `{tagId}` | no data; `{status:"success"}` | direct, Space write |
 | `/app/nfc/update` | tagId and at least one of name, description, policy, trustedSources | no data | direct, Space write |
-| `/app/nfc/delete` | `{tagIds:[...]}`, one or more unique IDs | no data | direct or prepared, Space write |
+| `/app/nfc/delete` | `{tagIds:[...],onlyIfPending?:boolean}`, one or more unique IDs | no data | direct or prepared, Space write |
 
 Name is trimmed, nonempty and unique case-insensitively within the tenant/Space,
 including pending records. Duplicate create never removes or replaces pending.
@@ -31,7 +31,12 @@ Create only creates a record. `writePayload` is `mhomeai://nfc/{spaceId}:{tagId}
 A phone writes that exact content; activate is called only on physical success.
 Only activation changes pending to active and sets createdAt. Repeating activation
 preserves createdAt and lastUsedAt. Cancelled/failed physical writes explicitly
-delete pending; read/list/sync do not clean it up. No TTL or background cleanup.
+delete pending with `onlyIfPending:true`. This applies to all compensating cleanup,
+including abandoned creates and teardown. Evaluate the condition under the same
+Space write lock as activation. Active and missing IDs are successful no-ops.
+Omitting the flag or passing false explicitly deletes regardless of state.
+The guard is part of prepared input and applies again at commit.
+Reads and sync never clean up tags. There is no TTL or background cleanup.
 Update patches configuration without activating or resetting metadata.
 Delete treats missing IDs as complete and returns an acknowledgement only after
 the complete selection finishes. Cloud storage adapters split physical batches
@@ -53,3 +58,16 @@ Physical tap (`/nfc/tap` on Core, `/api/v1/nfc/tap` on cloud/mobile) remains an
 authenticated native ingress, not a management Facade or CLI/MCP tool. It checks
 Space, active state and source policy. Successful acceptance observes lastUsedAt
 best effort; persistence failure does not reject the tap. List and sync are read-only.
+
+## Independent tag reads
+
+A complete list contains only `nfcTags`. Follow the independent resource read
+contract for a damaged record with a reliable tag ID. Keep only complete tags in
+`nfcTags` and include `items` receipts for the selected directory on a partial read.
+Each receipt has `requestedId` and `found`. An unreadable tag has `found:false`,
+`reason:unavailable` and a scoped `problem` mirrored in warnings. A known state
+outside the filter is excluded. If state cannot be established, report the ID
+as unavailable in either view. If no selected tag is readable, return error with
+`error.details.items`. Failure to enumerate IDs or authorize the request fails
+the request. Full and Essential preserve all diagnostics. An unavailable tag
+cannot establish absence or authorize a tap. Writes and sync require strict reads.
