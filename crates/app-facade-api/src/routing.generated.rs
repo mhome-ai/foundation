@@ -33,6 +33,7 @@ pub const CLOUD_TARGETS: &[&str] = &[
     "/app/presentation/space/list",
     "/app/presentation/space/get",
     "/app/resource/transfer/prepare",
+    "/app/person/delete",
     "/app/nfc/sources/list",
     "/app/billing/summary/get",
     "/app/billing/payment/list",

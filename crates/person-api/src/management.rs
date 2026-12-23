@@ -27,15 +27,6 @@ pub struct IdInput {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ClusterName {
-    pub expected_epoch: String,
-    pub id: String,
-    pub expected_revision: String,
-    pub representative_sample_id: String,
-    pub name: String,
-}
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClusterAssign {
     pub expected_epoch: String,
     pub id: String,

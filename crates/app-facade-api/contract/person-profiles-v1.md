@@ -9,6 +9,7 @@ data. The member directory, face clusters and the Person entity have distinct vi
 | `/app/person/me` | ProfileMeInput (empty object) | ProfileMeOutput, the current membership’s formal Person EntityRef. |
 | `/app/person/batch-get` | ProfileBatchGetInput | One complete profile receipt per distinct ID in first-request order. Require a non-empty `ids` array of canonical IDs with no count limit. |
 | `/app/person/create` | ProfileCreateInput | ProfileWriteOutput with a fresh ID and revision 1. No membership or recognition data is attached. |
+| `/app/person/delete` | ProfileDeleteInput | ProfileDeleteOutput with the deleted ID. Cloud coordinates admission checks and forwards to the active Hub for local Spaces. Requires the current revision and an unbound formal profile without face groups. External references are neither checked nor rewritten. |
 | `/app/person/rename` | ProfileRenameInput | ProfileWriteOutput. Require the current revision. A real change advances it once and refreshes all associated face groups. |
 
 The input and resource definitions are in [the Person schema](../schema/person.v1.schema.json).
@@ -22,12 +23,14 @@ return an error with per-item details. Authority and failed shared enumeration f
 `member` indicates a current admission link and grants no access. `hasFaces` means
 at least one local group exists. Neither field establishes an identification.
 The profile excludes account identifiers, join keys, images and short codes.
-Names use 1–80 Unicode scalar values without surrounding whitespace. Duplicate names
-are allowed. Revisions are canonical positive decimal strings in signed 64-bit range.
-Strangers use the separate Hub-only recognition operations until named.
-The Base Entity projection remains `id`, `name` and `kind`. It also includes
-temporary strangers on the Hub. Only list, batch-get, me, create and rename are public
-Agent profile operations. Recognition, backup and membership changes are separate.
+Names use 1–80 Unicode scalar values without surrounding whitespace. Formal names
+are unique ignoring case within one Space. System-generated names use the first free
+numeric suffix starting at 2. Never bind by name. Revisions are canonical positive
+decimal strings in signed 64-bit range. Assign reviewed groups only to existing
+formal profiles. Temporary strangers can appear in observations and history, but
+are never selectable as fixed rule subjects. No face archive may recreate a missing
+formal profile. A delete requires current roster evidence. Offline deletion is unavailable.
+An external rule may continue comparing a deleted ID or lose its reference image.
 
 Me requires the authenticated user in this Space. Delegated Agent calls also require
 an App personal conversation or Messaging direct chat. Group, background and shared

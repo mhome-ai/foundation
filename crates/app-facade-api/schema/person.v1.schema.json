@@ -83,6 +83,39 @@
         "expectedRevision"
       ]
     },
+    "ProfileDeleteInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "id",
+        "expectedRevision"
+      ]
+    },
+    "ProfileDeleteOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
     "ProfileWriteOutput": {
       "type": "object",
       "additionalProperties": false,
@@ -280,39 +313,6 @@
         "id",
         "password",
         "expectedEpoch"
-      ]
-    },
-    "ClusterName": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "expectedRevision": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
-        "expectedEpoch": {
-          "type": "string",
-          "minLength": 1
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "representativeSampleId": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "id",
-        "expectedRevision",
-        "expectedEpoch",
-        "name",
-        "representativeSampleId"
       ]
     },
     "ClusterAssign": {

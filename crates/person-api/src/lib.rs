@@ -11,6 +11,13 @@ pub use producer::*;
 pub const PROTOCOL_VERSION: &str = "person.v3";
 pub const DESCRIBE_TARGET: &str = "/person/describe";
 pub const OBSERVE_TARGET: &str = "/person/observe";
+/// Camera-only check of explicit Watch subjects in the authenticated Space.
+pub const PROFILE_CHECK_TARGET: &str = "/person/profiles/check";
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileCheck {
+    pub ids: Vec<String>,
+}
 pub const MAX_SAMPLES_PER_BATCH: usize = 16;
 pub const MAX_VECTOR_DIMENSIONS: usize = 4096;
 pub const MAX_IMAGE_BYTES: usize = 512 * 1024;

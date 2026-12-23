@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.253.0",
+  "contractVersion": "1.254.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -219,8 +219,8 @@
     "/app/person/clusters/delete": "spaceWrite",
     "/app/person/clusters/image": "spaceRead",
     "/app/person/clusters/list": "spaceRead",
-    "/app/person/clusters/name": "spaceWrite",
     "/app/person/create": "spaceWrite",
+    "/app/person/delete": "spaceWrite",
     "/app/person/list": "spaceRead",
     "/app/person/me": "spaceRead",
     "/app/person/rename": "spaceWrite",

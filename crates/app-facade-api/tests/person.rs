@@ -1,19 +1,19 @@
-use app_facade_api::person::ClusterName;
+use app_facade_api::person::ClusterAssign;
 #[test]
-fn naming_requires_the_exact_card_epoch_revision_and_photo() {
+fn assignment_requires_the_exact_card_epoch_revision_and_photo() {
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
-    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterName"]).unwrap();
-    let valid = serde_json::json!({"id":"group","name":"Alice","expectedEpoch":"epoch","expectedRevision":"4","representativeSampleId":"photo"});
+    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterAssign"]).unwrap();
+    let valid = serde_json::json!({"id":"group","personId":"h:00112233-4455-6677-8899-aabbccddeeff","expectedPersonRevision":"3","expectedEpoch":"epoch","expectedRevision":"4","representativeSampleId":"photo"});
     assert!(validator.is_valid(&valid));
-    assert!(serde_json::from_value::<ClusterName>(valid.clone()).is_ok());
+    assert!(serde_json::from_value::<ClusterAssign>(valid.clone()).is_ok());
     let mut invalid = valid;
     invalid
         .as_object_mut()
         .unwrap()
         .remove("representativeSampleId");
     assert!(!validator.is_valid(&invalid));
-    assert!(serde_json::from_value::<ClusterName>(invalid).is_err());
+    assert!(serde_json::from_value::<ClusterAssign>(invalid).is_err());
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
         ("me", SpaceMode, SpaceRead),
         ("create", SpaceMode, SpaceWrite),
         ("rename", SpaceMode, SpaceWrite),
-        ("clusters/name", Hub, SpaceWrite),
+        ("delete", Cloud, SpaceWrite),
         ("clusters/assign", Hub, SpaceWrite),
         ("clusters/list", Hub, SpaceRead),
         ("backup/export", Hub, SpaceWrite),
@@ -95,6 +95,12 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
         assert!(!valid.is_valid(&profile));
         profile.as_object_mut().unwrap().remove(key);
     }
+    assert!(check("ProfileDeleteInput").is_valid(&json!({"id":id,"expectedRevision":"1"})));
+    assert!(!check("ProfileDeleteInput").is_valid(&json!({"id":id})));
+    assert!(!check("ProfileDeleteInput")
+        .is_valid(&json!({"id":id,"expectedRevision":"1","force":true})));
+    assert!(check("ProfileDeleteOutput").is_valid(&json!({"id":id})));
+    assert!(app_facade_api::authorization::required("/app/person/clusters/name").is_none());
     let rename = check("ProfileRenameInput");
     assert!(rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":"3"})));
     for rev in [
