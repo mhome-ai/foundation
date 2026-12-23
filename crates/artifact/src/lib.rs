@@ -1382,11 +1382,18 @@ mod tests {
             ArtifactReference::parse(&stored_uri).unwrap(),
             ArtifactReference::Stored(stored.clone())
         );
-        for prefix in ["meow-artifact://", "meowlink://nfc/", "meowlink://artifact-extra/"] {
+        for prefix in [
+            "meow-artifact://",
+            "meowlink://nfc/",
+            "meowlink://artifact-extra/",
+        ] {
             let invalid = stored_uri.replacen("meowlink://artifact/", prefix, 1);
             assert!(ArtifactReference::parse(&invalid).is_err());
         }
-        assert!(ArtifactReference::parse(&stored_uri.replace("/artifact/v5/", "/artifact/v3/")).is_err());
+        assert!(
+            ArtifactReference::parse(&stored_uri.replace("/artifact/v5/", "/artifact/v3/"))
+                .is_err()
+        );
 
         let rid = encode_proxy_token([0x11; 16]);
         let rev = encode_proxy_token([0x22; 16]);
