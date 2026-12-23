@@ -88,7 +88,7 @@ fn talk_and_chat_media_boundaries_reject_proxy_and_legacy_uris() {
     .unwrap()
     .uri()
     .unwrap();
-    let v3_uri = proxy_uri.replace("//v4/", "//v3/");
+    let v3_uri = proxy_uri.replace("//v5/", "//v3/");
 
     for uri in [&proxy_uri, &v3_uri] {
         assert!(

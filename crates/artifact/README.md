@@ -2,7 +2,7 @@
 
 Storage-independent artifact references shared by mHome runtimes.
 
-The crate is the source of truth for the unified `meow-artifact://v4/` URI format and its
+The crate is the source of truth for the unified `meow-artifact://v5/` URI format and its
 immutable image, audio, video, and file metadata across both content-addressed stored artifacts
 (`std` / `tmp`) and zero-storage real-time proxy artifacts (`proxy/direct` / `proxy/inline`).
 The published schema and conformance fixtures are intended for non-Rust runtimes. Versions 1–3
@@ -14,7 +14,7 @@ contract keeps large artifact bytes on an authenticated HTTP data plane instead 
 embedding them in a control-plane message.
 Delivery is an explicit `DATA_URL`, `SIGNED_URL`, or `SESSION` union; a signed URL may point to
 a cloud object store or an authenticated local streaming endpoint, while `SESSION` grants a
-Hub-authoritative renewable playback/read lease for proxy artifacts (`proxy/direct` MUST always
+Hub-authoritative renewable playback/read lease for proxy artifacts (unbounded `proxy/direct` MUST always
 use `SESSION` and never cloud HTTPS delivery).
 
 Resolve accepts optional `delivery`:
@@ -53,7 +53,7 @@ do not implement a runtime endpoint or change the existing known-file upload.
 Retention mode and resource identity are encoded in the reference. Exact TTL deadlines,
 filesystem paths, signed URLs, and cloud object keys remain runtime concerns.
 
-Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v4/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
+Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v5/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
 
 Upload/import preserves bytes. Callers perform conversion before upload. Public ingress is limited to 1 MiB; internal producers retain their own limits. The shared reference and storage contracts do not impose the public ingress limit.
 
@@ -79,9 +79,9 @@ and `temporary` fields are rejected. Optional fields must be omitted when absent
 explicit `null` is rejected.
 
 The canonical stored URI is
-`meow-artifact://v4/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
+`meow-artifact://v5/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
 and the canonical proxy URI is
-`meow-artifact://v4/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
+`meow-artifact://v5/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
 (`policy` = `direct` | `inline`, 22-character canonical unpadded base64url 128-bit `resourceId`
 and `revision`). SHA-256 always hashes the original bytes for stored artifacts. Both policy
 dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
@@ -126,3 +126,22 @@ must adopt the identity/retention contract before consuming this protocol releas
 service must not emulate temporary storage with an uncoordinated process-local map.
 
 Explicit import `mimeType` overrides must use the same canonical lowercase MIME and kind rules as uploads. Importers normalize the source HTTP Content-Type only when no override is supplied.
+
+### V5 bounded reads
+
+A direct proxy with canonical metadata field `b` is eligible only for
+`/app/artifact/read/prepare`. It cannot be used for renewable playback, inline
+delivery or third-party resolution. The registered maximum is distinct from the
+optional exact length. For negotiated media, `m` is the first allowed format.
+The response Content-Type selects the actual format from `b.mimeTypes`.
+Registration accepts 1–32 ordered items per `artifact.proxy.registerMany`.
+Preparation normalizes duplicates in first-seen order, validates the whole Space
+selection and limits it to 32 entries and 8 MiB. Fetch each successful result
+independently via its own pinned GET and Bearer header. Never persist leases.
+
+For offline inventory conversion, join stored references to authoritative
+object records before running the migrate_v4 example. Supply one JSON object
+per line with uri, tenantId, spaceId, resourceId, sha256 and (temporary only)
+expiresAtUnixMs. Stage output separately. Reject the whole staged output on
+any nonzero exit. Re-register proxies, rebuild derived indexes, compare counts
+and digests and switch only during a write freeze with a tested backup.

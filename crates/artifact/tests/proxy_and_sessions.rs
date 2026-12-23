@@ -156,7 +156,7 @@ fn stored_vs_proxy_uri_types_enforce_boundary_and_space_isolation() {
     assert!(err.is_space_mismatch());
 
     // Legacy v3 is rejected everywhere.
-    let v3 = proxy_uri_str.replace("//v4/", "//v3/");
+    let v3 = proxy_uri_str.replace("//v5/", "//v3/");
     assert!(ArtifactReference::parse(&v3).is_err());
     assert!(v3.parse::<ArtifactUri>().is_err());
 }
@@ -656,24 +656,24 @@ fn object_only_control_messages_reject_positional_json_arrays() {
         .is_err()
     );
     assert!(serde_json::from_value::<RegisterArtifactProxyResponse>(json!([
-        "meow-artifact://v4/t/s/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
+        "meow-artifact://v5/t/s/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
     ]))
     .is_err());
     assert!(serde_json::from_value::<ResolveArtifactRequest>(json!([
-        "meow-artifact://v4/t/s/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
+        "meow-artifact://v5/t/s/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
         null
     ]))
     .is_err());
     assert!(serde_json::from_value::<ArtifactUriRequest>(json!([
-        "meow-artifact://v4/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
+        "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
     ]))
     .is_err());
     assert!(serde_json::from_value::<MediaReference>(json!([
-        "meow-artifact://v4/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
+        "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
     ]))
     .is_err());
     assert!(serde_json::from_value::<StoredMediaReference>(json!([
-        "meow-artifact://v4/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
+        "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0"
     ]))
     .is_err());
 }

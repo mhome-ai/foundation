@@ -3,7 +3,7 @@
   "valid": [
     {
       "name": "image",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -12,7 +12,7 @@
     },
     {
       "name": "audio",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
       "kind": "audio",
       "mimeType": "audio/ogg",
       "sizeBytes": 20,
@@ -20,7 +20,7 @@
     },
     {
       "name": "video",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo0MCwidyI6MTkyMCwiaCI6MTA4MCwiZCI6MjAwMH0",
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo0MCwidyI6MTkyMCwiaCI6MTA4MCwiZCI6MjAwMH0",
       "kind": "video",
       "mimeType": "video/mp4",
       "sizeBytes": 40,
@@ -30,14 +30,14 @@
     },
     {
       "name": "file",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
       "kind": "file",
       "mimeType": "application/pdf",
       "sizeBytes": 30
     },
     {
       "name": "tmp identity",
-      "uri": "meow-artifact://v4/tenant/scope/tmp/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/tmp/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -46,7 +46,7 @@
     },
     {
       "name": "man identity",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/1234567890abcdef1234567890abcdef/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/man/1234567890abcdef1234567890abcdef/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -55,7 +55,7 @@
     },
     {
       "name": "man UUID",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/550E8400-e29b-41d4-a716-446655440000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/man/550E8400-e29b-41d4-a716-446655440000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -64,7 +64,7 @@
     },
     {
       "name": "man short",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/A/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/man/A/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -73,7 +73,7 @@
     },
     {
       "name": "man custom",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/caller-A_1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/man/caller-A_1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -82,7 +82,7 @@
     },
     {
       "name": "man max length",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/std/man/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -91,7 +91,7 @@
     },
     {
       "name": "manual-temporary-resource",
-      "uri": "meow-artifact://v4/tenant/scope/tmp/man/Caller-A/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+      "uri": "meow-artifact://v5/tenant/scope/tmp/man/Caller-A/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
       "kind": "image",
       "mimeType": "image/png",
       "sizeBytes": 12,
@@ -102,7 +102,7 @@
       "name": "proxy-direct-video-finite",
       "mode": "proxy",
       "proxyPolicy": "direct",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
       "kind": "video",
       "mimeType": "video/mp4",
       "sizeBytes": 53687091200,
@@ -114,7 +114,7 @@
       "name": "proxy-direct-video-unknown-length",
       "mode": "proxy",
       "proxyPolicy": "direct",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
       "kind": "video",
       "mimeType": "video/mp4"
     },
@@ -122,7 +122,7 @@
       "name": "proxy-direct-subtitle-file",
       "mode": "proxy",
       "proxyPolicy": "direct",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjQwOTZ9",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjQwOTZ9",
       "kind": "file",
       "mimeType": "text/vtt",
       "sizeBytes": 4096
@@ -131,7 +131,7 @@
       "name": "proxy-direct-audio",
       "mode": "proxy",
       "proxyPolicy": "direct",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/d3d3d3d3d3d3d3d3d3d3dw/iIiIiIiIiIiIiIiIiIiIiA/eyJrIjoiYSIsIm0iOiJhdWRpby9mbGFjIiwicyI6NDUwMDAwMDAsImQiOjI0MDAwMH0",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/d3d3d3d3d3d3d3d3d3d3dw/iIiIiIiIiIiIiIiIiIiIiA/eyJrIjoiYSIsIm0iOiJhdWRpby9mbGFjIiwicyI6NDUwMDAwMDAsImQiOjI0MDAwMH0",
       "kind": "audio",
       "mimeType": "audio/flac",
       "sizeBytes": 45000000,
@@ -141,7 +141,7 @@
       "name": "proxy-inline-poster-with-dims",
       "mode": "proxy",
       "proxyPolicy": "inline",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NjU1MzYsInciOjYwMCwiaCI6OTAwfQ",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NjU1MzYsInciOjYwMCwiaCI6OTAwfQ",
       "kind": "image",
       "mimeType": "image/jpeg",
       "sizeBytes": 65536,
@@ -152,7 +152,7 @@
       "name": "proxy-inline-poster-without-dims",
       "mode": "proxy",
       "proxyPolicy": "inline",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwicyI6MTIzNDV9",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwicyI6MTIzNDV9",
       "kind": "image",
       "mimeType": "image/webp",
       "sizeBytes": 12345
@@ -161,92 +161,100 @@
       "name": "proxy-inline-file-max-1mib",
       "mode": "proxy",
       "proxyPolicy": "inline",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3Nn0",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/VVVVVVVVVVVVVVVVVVVVVQ/ZmZmZmZmZmZmZmZmZmZmZg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3Nn0",
       "kind": "file",
       "mimeType": "application/json",
       "sizeBytes": 1048576
+    },
+    {
+      "name": "proxy-direct-bounded-image",
+      "mode": "proxy",
+      "proxyPolicy": "direct",
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwiYiI6eyJtYXhCeXRlcyI6MjYyMTQ0LCJtaW1lVHlwZXMiOlsiaW1hZ2Uvd2VicCIsImltYWdlL2pwZWciXX19",
+      "kind": "image",
+      "mimeType": "image/webp"
     }
   ],
   "invalid": [
     {
       "name": "file-with-video-mime",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ2aWRlby9tcDQiLCJzIjoxMH0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ2aWRlby9tcDQiLCJzIjoxMH0"
     },
     {
       "name": "image-with-duration",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMCwidyI6MSwiaCI6MSwiZCI6MX0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMCwidyI6MSwiaCI6MSwiZCI6MX0"
     },
     {
       "name": "uppercase-digest",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0"
     },
     {
       "name": "javascript-unsafe-size",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6OTAwNzE5OTI1NDc0MDk5Mn0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6OTAwNzE5OTI1NDc0MDk5Mn0"
     },
     {
       "name": "oversized-image-dimension",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMCwidyI6MjE0NzQ4MzY0OCwiaCI6MX0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMCwidyI6MjE0NzQ4MzY0OCwiaCI6MX0"
     },
     {
       "name": "padded-base64url",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0="
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0="
     },
     {
       "name": "leading-whitespace",
-      "uri": " meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0"
+      "uri": " meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX0"
     },
     {
       "name": "reordered-metadata",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJtIjoidGV4dC9wbGFpbiIsImsiOiJmIiwicyI6MX0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJtIjoidGV4dC9wbGFpbiIsImsiOiJmIiwicyI6MX0"
     },
     {
       "name": "duplicate-metadata-field",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MSwicyI6MX0"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MSwicyI6MX0"
     },
     {
       "name": "unknown lifecycle",
-      "uri": "meow-artifact://v4/tenant/scope/unknown/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/unknown/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "standard cannot carry manual identity",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/1234567890abcdef1234567890abcdef/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/1234567890abcdef1234567890abcdef/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID empty",
-      "uri": "meow-artifact://v4/tenant/scope/std/man//aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man//aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID overlong",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID slash",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/caller/id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/caller/id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID dot",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/../aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/../aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID percent",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/caller%2Fid/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/caller%2Fid/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID space",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/caller id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/caller id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID unicode",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/\u732b/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/猫/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "man ID newline",
-      "uri": "meow-artifact://v4/tenant/scope/std/man/A\n/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/man/A\n/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "unknown-identity",
-      "uri": "meow-artifact://v4/tenant/scope/std/unknown/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      "uri": "meow-artifact://v5/tenant/scope/std/unknown/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
     },
     {
       "name": "v1-is-rejected",
@@ -262,59 +270,59 @@
     },
     {
       "name": "proxy-unknown-policy",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/cloud/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NjU1MzZ9"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/cloud/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NjU1MzZ9"
     },
     {
       "name": "proxy-noncanonical-resource-id",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/ERERERERERERERERERERER/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/ERERERERERERERERERERER/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
     },
     {
       "name": "proxy-noncanonical-revision",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIh/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIh/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
     },
     {
       "name": "proxy-short-token",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/short/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/short/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ"
     },
     {
       "name": "proxy-inline-over-1mib",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3N30"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9qc29uIiwicyI6MTA0ODU3N30"
     },
     {
       "name": "proxy-inline-missing-size",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIn0"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIn0"
     },
     {
       "name": "proxy-inline-video-forbidden",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjoxMDI0fQ"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjoxMDI0fQ"
     },
     {
       "name": "proxy-half-dimensions",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMDAsInciOjEwfQ"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMDAsInciOjEwfQ"
     },
     {
       "name": "proxy-inline-subtitle-vtt-forbidden",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjEyOH0"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjEyOH0"
     },
     {
       "name": "proxy-inline-hls-manifest-forbidden",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi92bmQuYXBwbGUubXBlZ3VybCIsInMiOjI1Nn0"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi92bmQuYXBwbGUubXBlZ3VybCIsInMiOjI1Nn0"
     },
     {
       "name": "proxy-inline-dash-manifest-forbidden",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9kYXNoK3htbCIsInMiOjI1Nn0"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9kYXNoK3htbCIsInMiOjI1Nn0"
     },
     {
       "name": "metadata-single-char-invalid-base64url",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a"
     },
     {
       "name": "metadata-noncanonical-trailing-bits-mod4-3",
-      "uri": "meow-artifact://v4/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1"
+      "uri": "meow-artifact://v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1"
     },
     {
       "name": "metadata-noncanonical-trailing-bits-mod4-2",
-      "uri": "meow-artifact://v4/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
+      "uri": "meow-artifact://v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
     }
   ]
 }

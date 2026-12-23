@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.249.0",
+  "contractVersion": "1.250.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -99,6 +99,7 @@
       "/app/messaging/"
     ],
     "hubTargets": [
+      "/app/artifact/read/prepare",
       "/app/artifact/session/renew",
       "/app/artifact/session/close",
       "/app/artifact/session/signal",

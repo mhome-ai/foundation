@@ -1,7 +1,7 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "2.0.0",
-  "uriPrefix": "meow-artifact://v4/",
+  "contractVersion": "3.0.0",
+  "uriPrefix": "meow-artifact://v5/",
   "kinds": [
     "image",
     "audio",
@@ -79,6 +79,16 @@
   "sessionSignal": {
     "target": "/artifact/session/signal",
     "schema": "schema/artifact-session-signal.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "proxyRegisterMany": {
+    "operation": "artifact.proxy.registerMany",
+    "schema": "schema/artifact-proxy-register-many.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "readPrepare": {
+    "target": "/artifact/read/prepare",
+    "schema": "schema/artifact-read-prepare.v1.schema.json",
     "schemaVersion": 1
   }
 }

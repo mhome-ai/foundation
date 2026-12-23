@@ -8,7 +8,7 @@ Messaging channels (Core and Cloud).
 This contract applies to conversational text only. Two distinct platform
 contracts remain independent and unchanged:
 
-- Private media attachments: `![description](meow-artifact://v4/...)`
+- Private media attachments: `![description](meow-artifact://v5/...)`
 - Backend Automation `waitUserInput` form DSL: `<MeowInput var="$x">...</MeowInput>`
   and server-generated inert `<input ...>` description references.
 

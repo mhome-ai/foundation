@@ -291,8 +291,8 @@ fn media_and_import_schemas_reject_legacy_shapes() {
         serde_json::json!({"uri":uri,"mimeType":"audio/mpeg"}),
         serde_json::json!({"uri":uri,"createdAt":1}),
         serde_json::json!({"uri":"https://example.test/a"}),
-        serde_json::json!({"uri": format!("meow-artifact://v4/tenant/scope/std/auto/{}/{}/a", "a".repeat(64), "a".repeat(64))}),
-        serde_json::json!({"uri": format!("meow-artifact://v4/tenant/scope/std/auto/{}/{}/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1", "a".repeat(64), "a".repeat(64))}),
+        serde_json::json!({"uri": format!("meow-artifact://v5/tenant/scope/std/auto/{}/{}/a", "a".repeat(64), "a".repeat(64))}),
+        serde_json::json!({"uri": format!("meow-artifact://v5/tenant/scope/std/auto/{}/{}/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1", "a".repeat(64), "a".repeat(64))}),
     ] {
         assert!(!validator.is_valid(&invalid));
     }
@@ -419,9 +419,10 @@ fn identity_and_retention_form_four_independent_resource_namespaces() {
             assert_eq!(parsed.policy(), policy);
             assert_eq!(parsed.creation_id(), creation.as_deref());
             assert_eq!(parsed.sha256(), "a".repeat(64));
-            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v3/")).is_err());
-            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v2/")).is_err());
-            assert!(ArtifactReference::parse(&uri.replace("//v4/", "//v1/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v5/", "//v4/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v5/", "//v3/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v5/", "//v2/")).is_err());
+            assert!(ArtifactReference::parse(&uri.replace("//v5/", "//v1/")).is_err());
         }
     }
 }

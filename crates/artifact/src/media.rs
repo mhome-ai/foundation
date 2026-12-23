@@ -1,4 +1,4 @@
-//! Media values refer only to canonical, Space-owned v4 artifacts (stored or proxy).
+//! Media values refer only to canonical, Space-owned v5 artifacts (stored or proxy).
 use crate::{
     ArtifactKind, ArtifactReference, ArtifactReferenceError, ProxyArtifactReference,
     StoredArtifactReference,
@@ -12,7 +12,7 @@ pub struct MediaReference {
 }
 
 object_message! {
-/// Media value restricted at compile and deserialization time to canonical v4 stored (`std` or
+/// Media value restricted at compile and deserialization time to canonical v5 stored (`std` or
 /// `tmp`) artifacts. Preserves the exact `{"uri": "..."}` wire shape.
 pub struct StoredMediaReference {
     pub uri: StoredArtifactUri,
@@ -140,8 +140,8 @@ impl ImportArtifactRequest {
     }
 }
 
-/// A canonical v4 artifact URI (either stored or proxy). Construction and deserialization reject
-/// non-v4 or non-canonical sources.
+/// A canonical v5 artifact URI (either stored or proxy). Construction and deserialization reject
+/// non-v5 or non-canonical sources.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct ArtifactUri(String);
@@ -214,8 +214,8 @@ impl std::fmt::Display for ArtifactUri {
     }
 }
 
-/// A canonical v4 stored (`std` or `tmp`) artifact URI. Construction and deserialization reject
-/// `proxy` references as well as non-v4 URIs.
+/// A canonical v5 stored (`std` or `tmp`) artifact URI. Construction and deserialization reject
+/// `proxy` references as well as non-v5 URIs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct StoredArtifactUri(String);

@@ -836,7 +836,7 @@ mod tests {
     }
 
     #[test]
-    fn external_open_artifact_request_requires_canonical_stored_v4_uri() {
+    fn external_open_artifact_request_requires_canonical_stored_v5_uri() {
         let stored_uri = artifact_api::StoredArtifactReference::new(
             "tenant",
             "space",
@@ -857,7 +857,7 @@ mod tests {
         .unwrap()
         .uri()
         .unwrap();
-        let v3_uri = stored_uri.replace("//v4/", "//v3/");
+        let v3_uri = stored_uri.replace("//v5/", "//v3/");
         let context = serde_json::json!({
             "tenantId": "tenant",
             "spaceId": "space",

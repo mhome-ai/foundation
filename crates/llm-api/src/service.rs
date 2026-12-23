@@ -121,7 +121,7 @@ mod tests {
         }))
         .is_err());
         assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
-            "audio": { "uri": stored_uri.replace("//v4/", "//v3/") }
+            "audio": { "uri": stored_uri.replace("//v5/", "//v3/") }
         }))
         .is_err());
     }

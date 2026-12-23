@@ -39,6 +39,8 @@ pub const SESSION_CLOSE_TARGET: &str = "/app/artifact/session/close";
 /// Exchange bounded direct-UDP Trickle ICE signaling with the Hub owning a proxy session.
 pub const SESSION_SIGNAL_TARGET: &str = "/app/artifact/session/signal";
 
+pub const READ_PREPARE_TARGET: &str = "/app/artifact/read/prepare";
+
 pub const REQUEST_TARGETS: &[&str] = &[
     RESOLVE_TARGET,
     EXTERNAL_RESOLVE_TARGET,
@@ -48,6 +50,7 @@ pub const REQUEST_TARGETS: &[&str] = &[
     UPLOAD_START_TARGET,
     UPLOAD_COMPLETE_TARGET,
     UPLOAD_CANCEL_TARGET,
+    READ_PREPARE_TARGET,
     SESSION_RENEW_TARGET,
     SESSION_CLOSE_TARGET,
     SESSION_SIGNAL_TARGET,

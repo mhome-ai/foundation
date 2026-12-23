@@ -1,7 +1,7 @@
-//! Stable, storage-independent unified Artifact v4 references shared across MeowLink and MeowCore.
+//! Stable, storage-independent unified Artifact v5 references shared across MeowLink and MeowCore.
 //!
-//! Version 4 unifies stored (`std`, `tmp`) and zero-storage real-time proxy (`proxy/direct`,
-//! `proxy/inline`) references under `meow-artifact://v4/...`, while separating stored and proxy
+//! Version 5 unifies stored (`std`, `tmp`) and zero-storage real-time proxy (`proxy/direct`,
+//! `proxy/inline`) references under `meow-artifact://v5/...`, while separating stored and proxy
 //! references into distinct Rust types so storage operations (`put`, `upload`, `delete`, and
 //! stored-only consumers) reject proxy URIs at compile time.
 
@@ -13,6 +13,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[macro_use]
 mod object_message;
 
+mod batch;
+pub use batch::*;
 mod media;
 mod policy;
 mod proxy;
@@ -55,8 +57,8 @@ pub use upload::{
     PrepareArtifactUploadValidationError,
 };
 
-/// Prefix of the unified version 4 artifact URI format.
-pub const ARTIFACT_URL_PREFIX: &str = "meow-artifact://v4/";
+/// Prefix of the unified version 5 artifact URI format.
+pub const ARTIFACT_URL_PREFIX: &str = "meow-artifact://v5/";
 const MAX_URI_LENGTH: usize = 2_048;
 const MAX_SEGMENT_LENGTH: usize = 256;
 const MAX_MIME_LENGTH: usize = 255;
@@ -242,6 +244,7 @@ pub struct ProxyArtifactMetadata {
     width: Option<u32>,
     height: Option<u32>,
     duration_millis: Option<u64>,
+    bounded: Option<BoundedRead>,
 }
 
 /// Recognized subtitle and streaming segment-manifest MIME types that must always use
@@ -293,6 +296,7 @@ impl ProxyArtifactMetadata {
             width,
             height,
             duration_millis,
+            bounded: None,
         };
         metadata.validate()?;
         Ok(metadata)
@@ -383,8 +387,24 @@ impl ProxyArtifactMetadata {
         self.duration_millis
     }
 
+    pub fn with_bounded_read(
+        mut self,
+        bounds: BoundedRead,
+    ) -> Result<Self, ArtifactReferenceError> {
+        self.bounded = Some(bounds);
+        self.validate()?;
+        Ok(self)
+    }
+
+    pub fn bounded_read(&self) -> Option<&BoundedRead> {
+        self.bounded.as_ref()
+    }
+
     fn validate(&self) -> Result<(), ArtifactReferenceError> {
         validate_mime_type(&self.mime_type)?;
+        if let Some(bounds) = &self.bounded {
+            bounds.check(self)?;
+        }
         if let Some(size) = self.size_bytes {
             validate_size_bytes(size).map_err(invalid)?;
         }
@@ -404,6 +424,9 @@ impl ProxyArtifactMetadata {
     ) -> Result<(), ArtifactReferenceError> {
         self.validate()?;
         if policy == ArtifactProxyPolicy::Inline {
+            if self.bounded.is_some() {
+                return Err(invalid("bounded reads require direct transport"));
+            }
             if is_direct_only_proxy_mime(self.kind, &self.mime_type) {
                 return Err(invalid(
                     "video, subtitle, and segment-manifest artifacts cannot use inline proxy policy",
@@ -567,6 +590,12 @@ struct RawProxyArtifactMetadata {
         deserialize_with = "deserialize_optional_non_null"
     )]
     d: Option<u64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_non_null"
+    )]
+    b: Option<BoundedRead>,
 }
 
 impl Serialize for ProxyArtifactMetadata {
@@ -581,6 +610,7 @@ impl Serialize for ProxyArtifactMetadata {
             w: self.width,
             h: self.height,
             d: self.duration_millis,
+            b: self.bounded.clone(),
         }
         .serialize(serializer)
     }
@@ -599,6 +629,7 @@ impl<'de> Deserialize<'de> for ProxyArtifactMetadata {
             width: raw.w,
             height: raw.h,
             duration_millis: raw.d,
+            bounded: raw.b,
         };
         metadata.validate().map_err(serde::de::Error::custom)?;
         Ok(metadata)
@@ -850,7 +881,7 @@ impl ProxyArtifactReference {
     }
 }
 
-/// Unified v4 Artifact reference separating content-addressed stored artifacts from zero-storage
+/// Unified v5 Artifact reference separating content-addressed stored artifacts from zero-storage
 /// real-time proxy artifacts at the type level.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArtifactReference {
@@ -1331,7 +1362,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stored_and_proxy_v4_references_round_trip_and_reject_v3() {
+    fn stored_and_proxy_v5_references_round_trip_and_reject_v3() {
         let stored = StoredArtifactReference::new(
             "tenant",
             "space",
@@ -1343,7 +1374,7 @@ mod tests {
         assert_eq!(
             stored_uri,
             format!(
-                "meow-artifact://v4/tenant/space/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
+                "meow-artifact://v5/tenant/space/std/auto/{0}/{0}/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6MTAwLCJ3IjoxMCwiaCI6MTB9",
                 "a".repeat(64)
             )
         );
@@ -1351,7 +1382,7 @@ mod tests {
             ArtifactReference::parse(&stored_uri).unwrap(),
             ArtifactReference::Stored(stored.clone())
         );
-        assert!(ArtifactReference::parse(&stored_uri.replace("//v4/", "//v3/")).is_err());
+        assert!(ArtifactReference::parse(&stored_uri.replace("//v5/", "//v3/")).is_err());
 
         let rid = encode_proxy_token([0x11; 16]);
         let rev = encode_proxy_token([0x22; 16]);
@@ -1365,7 +1396,7 @@ mod tests {
         )
         .unwrap();
         let proxy_uri = proxy.uri().unwrap();
-        assert!(proxy_uri.starts_with("meow-artifact://v4/tenant/space/proxy/direct/"));
+        assert!(proxy_uri.starts_with("meow-artifact://v5/tenant/space/proxy/direct/"));
         assert_eq!(
             ArtifactReference::parse(&proxy_uri).unwrap(),
             ArtifactReference::Proxy(proxy)

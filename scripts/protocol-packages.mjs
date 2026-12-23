@@ -37,6 +37,8 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       artifactUploadComplete: "schema/artifact-upload-complete.v1.schema.json",
       artifactUploadCancel: "schema/artifact-upload-cancel.v1.schema.json",
       artifactProxyMetadata: "schema/artifact-proxy-metadata.v1.schema.json",
+      artifactProxyRegisterMany: "schema/artifact-proxy-register-many.v1.schema.json",
+      artifactReadPrepare: "schema/artifact-read-prepare.v1.schema.json",
       artifactProxyRegister: "schema/artifact-proxy-register.v1.schema.json",
       artifactSessionRenew: "schema/artifact-session-renew.v1.schema.json",
       artifactSessionClose: "schema/artifact-session-close.v1.schema.json",

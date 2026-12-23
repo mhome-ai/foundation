@@ -241,30 +241,54 @@ impl FileGateway {
         })
     }
     pub async fn register(&self, owner: &FileOwner, grant: FileGrant) -> Result<String> {
+        Ok(self.register_many(owner, vec![grant]).await?.remove(0))
+    }
+
+    /// Admit all grants under one owner and capacity check, or expose no tickets.
+    pub async fn register_many(
+        &self,
+        owner: &FileOwner,
+        grants: Vec<FileGrant>,
+    ) -> Result<Vec<String>> {
         ensure!(
             Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
             "File owner retired"
         );
-        let prepared = self.prepare_grant(grant)?;
-        let id = crate::signatures::random_id();
+        ensure!((1..=32).contains(&grants.len()), "Invalid file batch");
+        let prepared = grants
+            .into_iter()
+            .map(|g| self.prepare_grant(g))
+            .collect::<Result<Vec<_>>>()?;
         let mut tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
-        ensure!(prepared.expires > now(), "File authorization expired");
+        ensure!(
+            prepared.iter().all(|g| g.expires > now()),
+            "File authorization expired"
+        );
         tickets.retain(|_, slot| {
             // Expiry blocks new requests, but an admitted transfer owns an Arc
             // until its stream ends. Keep it releasable without cancelling it.
             !slot.cancel.is_cancelled() && (slot.expires() > now() || Arc::strong_count(slot) > 1)
         });
-        ensure!(tickets.len() < 256, "Too many active file authorizations");
-        tickets.insert(
-            id.clone(),
-            Arc::new(TicketSlot {
-                owner_id: owner.0.id.clone(),
-                cancel: owner.0.cancel.child_token(),
-                grant: Mutex::new(Arc::new(prepared)),
-            }),
+        ensure!(
+            tickets.len() + prepared.len() <= 256,
+            "Too many active file authorizations"
         );
-        Ok(format!("{}{id}", self.base))
+        Ok(prepared
+            .into_iter()
+            .map(|prepared| {
+                let id = crate::signatures::random_id();
+                tickets.insert(
+                    id.clone(),
+                    Arc::new(TicketSlot {
+                        owner_id: owner.0.id.clone(),
+                        cancel: owner.0.cancel.child_token(),
+                        grant: Mutex::new(Arc::new(prepared)),
+                    }),
+                );
+                format!("{}{id}", self.base)
+            })
+            .collect())
     }
     /// Atomically replace the active grant behind an existing loopback ticket URL
     /// without changing the URL or cancelling already-admitted in-flight streams.
@@ -824,6 +848,20 @@ mod tests {
         let gateway = FileGateway::start().await.unwrap();
         let session_a = gateway.owner();
         let page_a = session_a.child();
+        let batch = || {
+            (0..24)
+                .map(|_| grant(url.clone(), key.clone()))
+                .collect::<Vec<_>>()
+        };
+        let mut invalid = batch();
+        invalid[23].url = "http://example.invalid".into();
+        assert!(gateway.register_many(&page_a, invalid).await.is_err());
+        assert!(gateway.state.tickets.lock().unwrap().is_empty());
+        let tickets = gateway.register_many(&page_a, batch()).await.unwrap();
+        assert_eq!(tickets.len(), 24);
+        for ticket in tickets {
+            gateway.release(&page_a, &ticket);
+        }
         for _ in 0..512 {
             let local = gateway
                 .register(&page_a, grant(url.clone(), key.clone()))

@@ -646,7 +646,7 @@ mod tests {
         }))
         .is_err());
         assert!(serde_json::from_value::<ContentPart>(serde_json::json!({
-            "type":"artifact", "uri": image_uri.replace("//v4/", "//v3/")
+            "type":"artifact", "uri": image_uri.replace("//v5/", "//v3/")
         }))
         .is_err());
     }

@@ -314,6 +314,11 @@
       "delivery.renewAfterUnixMs"
     ]
   },
+  "/app/artifact/read/prepare": {
+    "ms": [
+      "expiresAtUnixMs"
+    ]
+  },
   "/app/artifact/session/renew": {
     "ms": [
       "expiresAtUnixMs",

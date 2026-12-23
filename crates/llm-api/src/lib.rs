@@ -67,7 +67,7 @@ pub enum ContentPart {
     /// Space-owned content-addressed stored artifact managed by the application artifact service.
     /// Proxy artifacts are rejected at the LLM contract boundary.
     Artifact {
-        /// Canonical stored `meow-artifact://v4/` URI (`std` or `tmp` only).
+        /// Canonical stored `meow-artifact://v5/` URI (`std` or `tmp` only).
         uri: StoredArtifactUri,
     },
     /// A model-requested tool invocation.
