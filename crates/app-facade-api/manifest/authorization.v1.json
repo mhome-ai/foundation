@@ -113,6 +113,8 @@
     "/app/entity/history/list": "spaceRead",
     "/app/entity/list": "spaceRead",
     "/app/entity/state/get": "spaceRead",
+    "/app/graph/describe": "spaceRead",
+    "/app/graph/expand": "spaceRead",
     "/app/graph/relations/get": "spaceRead",
     "/app/group/create": "spaceWrite",
     "/app/group/delete": "spaceWrite",

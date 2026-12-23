@@ -282,6 +282,14 @@
         "/app/group/delete"
       ]
     },
+    "homeGraph": {
+      "schema": "schema/home-graph.v1.schema.json",
+      "contract": "contract/home-graph-v1.md",
+      "requestTargets": [
+        "/app/graph/describe",
+        "/app/graph/expand"
+      ]
+    },
     "resourceRead": {
       "requestTargets": [
         "/app/device/state/get",

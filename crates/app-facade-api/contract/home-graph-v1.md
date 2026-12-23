@@ -1,7 +1,9 @@
 # HomeGraph single-hop reads
 
-These payloads cover the new describe and expand operations. Activation requires
-separate routing, authorization and backend support. Existing single-resource
+These payloads cover the new describe and expand operations. Both operations use
+Space-mode routing and require spaceRead. Trusted internal reads may use their
+existing Space permit. Authorize the endpoints against current visibility on
+every call, including empty batches. Only platform/deviceRoom is enabled. Existing single-resource
 graph reads and all writes retain their contracts.
 
 Use the [payload schema](../schema/home-graph.v1.schema.json) inside the standard

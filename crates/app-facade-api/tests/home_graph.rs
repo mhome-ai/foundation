@@ -225,3 +225,17 @@ fn invalid_or_misbound_answers_cannot_certify_absence() {
         "success"
     );
 }
+
+#[test]
+fn both_home_graph_targets_require_space_read() {
+    use app_facade_api::authorization::{required, OperationPolicy::SpaceRead};
+    let manifest: Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    assert_eq!(
+        manifest["domains"]["homeGraph"]["requestTargets"],
+        json!([DESCRIBE, EXPAND])
+    );
+    for target in [DESCRIBE, EXPAND] {
+        assert_eq!(required(target), Some(SpaceRead));
+    }
+}
