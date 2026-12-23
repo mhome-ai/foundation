@@ -449,6 +449,11 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
     let (tx, mut rx) = tokio::sync::mpsc::channel::<PumpFrame>(4);
     let pump_cancel = slot.cancel.clone();
     let stream_cancel = slot.cancel.clone();
+    // Retain a slot reference in the downstream response until consumption or drop so ordinary
+    // ticket expiry cleanup (`Arc::strong_count(slot) > 1`) never drops & cancels an admitted
+    // transfer while buffered frames remain, while explicit release/retirement still wakes the
+    // pump immediately to drop `permit` and the upstream HTTP stream (B2/B3).
+    let downstream_slot = slot.clone();
     tokio::spawn(async move {
         let _permit = permit;
         let _grant = grant;
@@ -495,6 +500,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
         }
     });
     let stream = async_stream::stream! {
+        let _slot = downstream_slot;
         let mut saw_eof = false;
         while let Some(frame) = rx.recv().await {
             if stream_cancel.is_cancelled() {
@@ -1380,7 +1386,9 @@ mod tests {
             tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
         );
         let active_upstreams = Arc::new(AtomicUsize::new(0));
+        let chunks_produced = Arc::new(AtomicUsize::new(0));
         let active_upstreams_app = active_upstreams.clone();
+        let chunks_produced_app = chunks_produced.clone();
         struct DropCounter(Arc<AtomicUsize>);
         impl Drop for DropCounter {
             fn drop(&mut self) {
@@ -1391,13 +1399,17 @@ mod tests {
             "/stream",
             any(move || {
                 let counter = active_upstreams_app.clone();
+                let produced = chunks_produced_app.clone();
                 async move {
                     counter.fetch_add(1, Ordering::SeqCst);
                     let guard = DropCounter(counter);
                     let stream = async_stream::stream! {
                         let _guard = guard;
-                        let chunk = axum::body::Bytes::from(vec![b'x'; 64 * 1024]);
+                        // 512 KiB chunks rapidly fill TCP buffers + the 4-slot bounded pump channel
+                        // so the pump deterministically blocks inside `tx.send(...)` (T3).
+                        let chunk = axum::body::Bytes::from(vec![b'x'; 512 * 1024]);
                         for _ in 0..4096 {
+                            produced.fetch_add(1, Ordering::SeqCst);
                             yield Ok::<_, std::io::Error>(chunk.clone());
                             tokio::task::yield_now().await;
                         }
@@ -1427,12 +1439,32 @@ mod tests {
             .expect("condition timed out");
         }
 
-        // 1. Live release reclaims permit & tears down upstream even while response is unpolled!
+        // Confirm bounded channel saturation: upstream produced more chunks than channel capacity
+        // (4) + transport buffers and then stopped making progress because the pump is blocked on
+        // `tx.send(...)` (T3).
+        async fn wait_saturated(produced: &AtomicUsize, baseline: usize) {
+            wait_for(|| produced.load(Ordering::SeqCst) >= baseline + 6).await;
+            tokio::time::timeout(std::time::Duration::from_secs(3), async {
+                loop {
+                    let before = produced.load(Ordering::SeqCst);
+                    tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+                    let after = produced.load(Ordering::SeqCst);
+                    if after == before && after >= baseline + 6 {
+                        break;
+                    }
+                }
+            })
+            .await
+            .expect("pump channel must saturate under unpolled downstream backpressure (T3)");
+        }
+
+        // 1. Live release reclaims permit & tears down upstream while pump is blocked on full channel!
         let owner = gateway.owner();
         let local = gateway
             .register(&owner, grant(url.clone(), pin.clone()))
             .await
             .unwrap();
+        let base_1 = chunks_produced.load(Ordering::SeqCst);
         let resp = client.get(&local).send().await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
         wait_for(|| {
@@ -1440,6 +1472,7 @@ mod tests {
                 && active_upstreams.load(Ordering::SeqCst) == 1
         })
         .await;
+        wait_saturated(&chunks_produced, base_1).await;
         // Keep `resp` alive and completely unpolled while releasing the ticket!
         gateway.release(&owner, &local);
         wait_for(|| {
@@ -1453,12 +1486,13 @@ mod tests {
             "released backpressured response must terminate with stream error when polled"
         );
 
-        // 2. Owner retirement reclaims permit & tears down upstream even while response is unpolled!
+        // 2. Owner retirement reclaims permit & tears down upstream while pump is blocked on full channel!
         let child = owner.child();
         let local_2 = gateway
             .register(&child, grant(url.clone(), pin.clone()))
             .await
             .unwrap();
+        let base_2 = chunks_produced.load(Ordering::SeqCst);
         let resp_2 = client.get(&local_2).send().await.unwrap();
         assert_eq!(resp_2.status(), StatusCode::OK);
         wait_for(|| {
@@ -1466,6 +1500,7 @@ mod tests {
                 && active_upstreams.load(Ordering::SeqCst) == 1
         })
         .await;
+        wait_saturated(&chunks_produced, base_2).await;
         child.retire();
         wait_for(|| {
             gateway.state.slots.available_permits() == 32
@@ -1475,6 +1510,77 @@ mod tests {
         assert!(
             resp_2.bytes().await.is_err(),
             "owner-retired backpressured response must terminate with stream error when polled"
+        );
+
+        gateway.stop().await;
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn expiry_cleanup_after_pump_completion_preserves_buffered_admitted_response() {
+        let (url, key, server) = fixture().await;
+        let gateway = FileGateway::start().await.unwrap();
+        let owner = gateway.owner();
+        let local = gateway
+            .register(&owner, grant(url.clone(), key.clone()))
+            .await
+            .unwrap();
+        let id = local.strip_prefix(&gateway.base).unwrap().to_string();
+
+        // Invoke `serve_file` directly so the returned `Response<Body>` stays genuinely unpolled
+        // while the spawned pump queues all data + EOF and exits (reclaiming its semaphore permit).
+        let req = Request::builder()
+            .method(Method::GET)
+            .uri(format!("/files/{id}"))
+            .header("range", "bytes=5-9")
+            .body(Body::empty())
+            .unwrap();
+        let resp = serve_file(State(gateway.state.clone()), req).await;
+        assert_eq!(resp.status(), StatusCode::PARTIAL_CONTENT);
+        tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            while gateway.state.slots.available_permits() < 32 {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("pump should finish queuing complete response and release its permit");
+
+        // Expire the original ticket's grant, then trigger registration cleanup (`tickets.retain`).
+        {
+            let tickets = gateway.state.tickets.lock().unwrap();
+            let slot = tickets.get(&id).unwrap();
+            let mut guard = slot.grant.lock().unwrap();
+            *guard = Arc::new(TicketGrant {
+                url: guard.url.clone(),
+                host_public_key: guard.host_public_key.clone(),
+                client: guard.client.clone(),
+                expires: 0,
+                prefix: guard.prefix,
+                method: guard.method.clone(),
+                headers: guard.headers.clone(),
+            });
+        }
+        let _replacement = gateway
+            .register(&owner, grant(url.clone(), key.clone()))
+            .await
+            .unwrap();
+        assert!(
+            gateway.state.tickets.lock().unwrap().contains_key(&id),
+            "expired slot must remain retained until unpolled admitted response drains (B3)"
+        );
+
+        // Consuming the original admitted response MUST succeed with all buffered bytes (B3)!
+        let body = axum::body::to_bytes(resp.into_body(), 1024)
+            .await
+            .expect("admitted buffered response must survive ticket expiry cleanup (B3)");
+        assert_eq!(&body[..], b"56789");
+
+        // Once the admitted response is consumed/dropped, subsequent registration cleanup evicts it.
+        let _replacement_2 = gateway.register(&owner, grant(url, key)).await.unwrap();
+        assert!(
+            !gateway.state.tickets.lock().unwrap().contains_key(&id),
+            "expired slot must be evicted once its admitted response drops"
         );
 
         gateway.stop().await;
