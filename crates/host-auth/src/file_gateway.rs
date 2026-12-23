@@ -105,6 +105,10 @@ struct GatewayState {
     tickets: Mutex<HashMap<String, Arc<TicketSlot>>>,
     slots: Arc<Semaphore>,
     clients: Mutex<HashMap<String, reqwest::Client>>,
+    #[cfg(test)]
+    pump_send_pending: Arc<tokio::sync::Notify>,
+    #[cfg(test)]
+    pump_send_pending_count: Arc<std::sync::atomic::AtomicUsize>,
 }
 #[derive(Clone)]
 pub struct FileGateway {
@@ -126,6 +130,10 @@ impl FileGateway {
             tickets: Mutex::new(HashMap::new()),
             slots: Arc::new(Semaphore::new(32)),
             clients: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            pump_send_pending: Arc::new(tokio::sync::Notify::new()),
+            #[cfg(test)]
+            pump_send_pending_count: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         });
         let router = Router::new()
             .fallback(any(serve_file))
@@ -454,6 +462,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
     // transfer while buffered frames remain, while explicit release/retirement still wakes the
     // pump immediately to drop `permit` and the upstream HTTP stream (B2/B3).
     let downstream_slot = slot.clone();
+    let pump_state = state.clone();
     tokio::spawn(async move {
         let _permit = permit;
         let _grant = grant;
@@ -474,7 +483,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
                     let sent = tokio::select! {
                         biased;
                         _ = pump_cancel.cancelled() => false,
-                        res = tx.send(PumpFrame::Data(bytes)) => res.is_ok(),
+                        res = send_pump_frame(&tx, PumpFrame::Data(bytes), &pump_state) => res.is_ok(),
                     };
                     if !sent {
                         return;
@@ -484,7 +493,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
                     let _ = tokio::select! {
                         biased;
                         _ = pump_cancel.cancelled() => Ok(()),
-                        res = tx.send(PumpFrame::Err(std::io::Error::other(error))) => res.map(|_| ()),
+                        res = send_pump_frame(&tx, PumpFrame::Err(std::io::Error::other(error)), &pump_state) => res.map(|_| ()),
                     };
                     return;
                 }
@@ -492,7 +501,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
                     let _ = tokio::select! {
                         biased;
                         _ = pump_cancel.cancelled() => Ok(()),
-                        res = tx.send(PumpFrame::Eof) => res.map(|_| ()),
+                        res = send_pump_frame(&tx, PumpFrame::Eof, &pump_state) => res.map(|_| ()),
                     };
                     return;
                 }
@@ -530,6 +539,40 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
         }
     };
     Ok(result.body(Body::from_stream(stream))?)
+}
+
+#[cfg(not(test))]
+async fn send_pump_frame<T>(
+    tx: &tokio::sync::mpsc::Sender<T>,
+    frame: T,
+    _state: &GatewayState,
+) -> std::result::Result<(), tokio::sync::mpsc::error::SendError<T>> {
+    tx.send(frame).await
+}
+
+#[cfg(test)]
+async fn send_pump_frame<T>(
+    tx: &tokio::sync::mpsc::Sender<T>,
+    frame: T,
+    state: &GatewayState,
+) -> std::result::Result<(), tokio::sync::mpsc::error::SendError<T>> {
+    use std::future::Future as _;
+    let mut fut = std::pin::pin!(tx.send(frame));
+    let mut notified = false;
+    std::future::poll_fn(|cx| match fut.as_mut().poll(cx) {
+        std::task::Poll::Ready(res) => std::task::Poll::Ready(res),
+        std::task::Poll::Pending => {
+            if !notified {
+                notified = true;
+                state
+                    .pump_send_pending_count
+                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                state.pump_send_pending.notify_waiters();
+            }
+            std::task::Poll::Pending
+        }
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -1386,9 +1429,7 @@ mod tests {
             tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
         );
         let active_upstreams = Arc::new(AtomicUsize::new(0));
-        let chunks_produced = Arc::new(AtomicUsize::new(0));
         let active_upstreams_app = active_upstreams.clone();
-        let chunks_produced_app = chunks_produced.clone();
         struct DropCounter(Arc<AtomicUsize>);
         impl Drop for DropCounter {
             fn drop(&mut self) {
@@ -1399,17 +1440,15 @@ mod tests {
             "/stream",
             any(move || {
                 let counter = active_upstreams_app.clone();
-                let produced = chunks_produced_app.clone();
                 async move {
                     counter.fetch_add(1, Ordering::SeqCst);
                     let guard = DropCounter(counter);
                     let stream = async_stream::stream! {
                         let _guard = guard;
-                        // 512 KiB chunks rapidly fill TCP buffers + the 4-slot bounded pump channel
-                        // so the pump deterministically blocks inside `tx.send(...)` (T3).
-                        let chunk = axum::body::Bytes::from(vec![b'x'; 512 * 1024]);
+                        // Yield distinct chunks to fill the 4-slot bounded pump channel and block
+                        // the pump deterministically inside `tx.send(...)` (T3).
+                        let chunk = axum::body::Bytes::from(vec![b'x'; 16 * 1024]);
                         for _ in 0..4096 {
-                            produced.fetch_add(1, Ordering::SeqCst);
                             yield Ok::<_, std::io::Error>(chunk.clone());
                             tokio::task::yield_now().await;
                         }
@@ -1427,35 +1466,31 @@ mod tests {
         });
 
         let gateway = FileGateway::start().await.unwrap();
-        let client = reqwest::Client::builder().no_proxy().build().unwrap();
 
         async fn wait_for<F: Fn() -> bool>(cond: F) {
             tokio::time::timeout(std::time::Duration::from_secs(3), async {
                 while !cond() {
-                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
                 }
             })
             .await
             .expect("condition timed out");
         }
 
-        // Confirm bounded channel saturation: upstream produced more chunks than channel capacity
-        // (4) + transport buffers and then stopped making progress because the pump is blocked on
-        // `tx.send(...)` (T3).
-        async fn wait_saturated(produced: &AtomicUsize, baseline: usize) {
-            wait_for(|| produced.load(Ordering::SeqCst) >= baseline + 6).await;
+        // Wait deterministically until the pump's `tx.send(...)` future returns `Poll::Pending`
+        // on the full 4-slot channel while the downstream response body stays unpolled (T3).
+        async fn wait_pump_send_blocked(state: &GatewayState, before: usize) {
             tokio::time::timeout(std::time::Duration::from_secs(3), async {
                 loop {
-                    let before = produced.load(Ordering::SeqCst);
-                    tokio::time::sleep(std::time::Duration::from_millis(40)).await;
-                    let after = produced.load(Ordering::SeqCst);
-                    if after == before && after >= baseline + 6 {
+                    let notified = state.pump_send_pending.notified();
+                    if state.pump_send_pending_count.load(Ordering::SeqCst) > before {
                         break;
                     }
+                    notified.await;
                 }
             })
             .await
-            .expect("pump channel must saturate under unpolled downstream backpressure (T3)");
+            .expect("pump must reach Poll::Pending on the full 4-slot channel (T3)");
         }
 
         // 1. Live release reclaims permit & tears down upstream while pump is blocked on full channel!
@@ -1464,15 +1499,18 @@ mod tests {
             .register(&owner, grant(url.clone(), pin.clone()))
             .await
             .unwrap();
-        let base_1 = chunks_produced.load(Ordering::SeqCst);
-        let resp = client.get(&local).send().await.unwrap();
+        let id_1 = local.strip_prefix(&gateway.base).unwrap().to_string();
+        let pending_before_1 = gateway.state.pump_send_pending_count.load(Ordering::SeqCst);
+        let req_1 = Request::builder()
+            .method(Method::GET)
+            .uri(format!("/files/{id_1}"))
+            .body(Body::empty())
+            .unwrap();
+        let resp = serve_file(State(gateway.state.clone()), req_1).await;
         assert_eq!(resp.status(), StatusCode::OK);
-        wait_for(|| {
-            gateway.state.slots.available_permits() == 31
-                && active_upstreams.load(Ordering::SeqCst) == 1
-        })
-        .await;
-        wait_saturated(&chunks_produced, base_1).await;
+        wait_pump_send_blocked(&gateway.state, pending_before_1).await;
+        assert_eq!(gateway.state.slots.available_permits(), 31);
+        assert_eq!(active_upstreams.load(Ordering::SeqCst), 1);
         // Keep `resp` alive and completely unpolled while releasing the ticket!
         gateway.release(&owner, &local);
         wait_for(|| {
@@ -1482,7 +1520,9 @@ mod tests {
         .await;
         // Polling the cancelled response later MUST fail rather than returning clean partial EOF.
         assert!(
-            resp.bytes().await.is_err(),
+            axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+                .await
+                .is_err(),
             "released backpressured response must terminate with stream error when polled"
         );
 
@@ -1492,15 +1532,18 @@ mod tests {
             .register(&child, grant(url.clone(), pin.clone()))
             .await
             .unwrap();
-        let base_2 = chunks_produced.load(Ordering::SeqCst);
-        let resp_2 = client.get(&local_2).send().await.unwrap();
+        let id_2 = local_2.strip_prefix(&gateway.base).unwrap().to_string();
+        let pending_before_2 = gateway.state.pump_send_pending_count.load(Ordering::SeqCst);
+        let req_2 = Request::builder()
+            .method(Method::GET)
+            .uri(format!("/files/{id_2}"))
+            .body(Body::empty())
+            .unwrap();
+        let resp_2 = serve_file(State(gateway.state.clone()), req_2).await;
         assert_eq!(resp_2.status(), StatusCode::OK);
-        wait_for(|| {
-            gateway.state.slots.available_permits() == 31
-                && active_upstreams.load(Ordering::SeqCst) == 1
-        })
-        .await;
-        wait_saturated(&chunks_produced, base_2).await;
+        wait_pump_send_blocked(&gateway.state, pending_before_2).await;
+        assert_eq!(gateway.state.slots.available_permits(), 31);
+        assert_eq!(active_upstreams.load(Ordering::SeqCst), 1);
         child.retire();
         wait_for(|| {
             gateway.state.slots.available_permits() == 32
@@ -1508,7 +1551,9 @@ mod tests {
         })
         .await;
         assert!(
-            resp_2.bytes().await.is_err(),
+            axum::body::to_bytes(resp_2.into_body(), 1024 * 1024)
+                .await
+                .is_err(),
             "owner-retired backpressured response must terminate with stream error when polled"
         );
 
