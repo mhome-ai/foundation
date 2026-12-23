@@ -4494,21 +4494,24 @@ async fn http3_malformed_settings_rejected_before_readiness_and_init_deadline_be
     let raw_c3 = c_sess3.connection().clone();
     let flood_stop = CancellationToken::new();
     let flood_stop_clone = flood_stop.clone();
+    let stream_limit = transport_cfg.max_concurrent_bidi_streams as usize;
     let flood_task = tokio::spawn(async move {
         let mut held = Vec::new();
-        while !flood_stop_clone.is_cancelled() {
+        while held.len() < stream_limit && !flood_stop_clone.is_cancelled() {
             match raw_c3.open_bi().await {
                 Ok((mut s, r)) => {
-                    let _ = s.write_all(&[0x01]).await;
-                    held.push((s, r));
-                    if held.len() > 32 {
-                        held.remove(0);
+                    if s.write_all(&[0x01]).await.is_err() {
+                        break;
                     }
+                    held.push((s, r));
                     tokio::time::sleep(Duration::from_millis(5)).await;
                 }
                 Err(_) => break,
             }
         }
+        // Dropping a sender emits FIN in the middle of HEADERS, causing H3_FRAME_ERROR.
+        // Keep every stream open through the SETTINGS deadline, even at the stream limit.
+        held
     });
 
     let err_flood = tokio::time::timeout(
@@ -4524,12 +4527,34 @@ async fn http3_malformed_settings_rejected_before_readiness_and_init_deadline_be
     .await
     .expect("server init deadline must not be starved by ready bidi accept flood")
     .expect_err("server must reject peer flooding bidi streams without HTTP/3 SETTINGS");
-    assert_eq!(err_flood.kind, P2pErrorKind::Timeout);
+    assert_eq!(err_flood.kind, P2pErrorKind::Timeout, "{err_flood:?}");
     assert_eq!(err_flood.code, P2pDiagnosticCode::TransportHandshakeFailed);
 
     flood_stop.cancel();
-    let _ = flood_task.await;
+    let held = flood_task.await.unwrap();
+    assert!(
+        !held.is_empty(),
+        "expected traffic before the SETTINGS deadline"
+    );
     c_sess3.close().await;
+}
+
+#[tokio::test]
+async fn http3_truncated_request_before_settings_is_a_protocol_error() {
+    let cfg = P2pTransportConfig::default();
+    let (client, server) = establish_loopback_quic_pair(&cfg, &P2pServerLimits::default()).await;
+    let (mut send, _recv) = client.connection().open_bi().await.unwrap();
+    // Unlike a pending request, a HEADERS frame terminated before its length is invalid.
+    send.write_all(&[0x01]).await.unwrap();
+    send.finish().unwrap();
+
+    let shutdown = CancellationToken::new();
+    let err = serve_http3_with_config(server, 4, &cfg, shutdown, |_, _, _| async {})
+        .await
+        .expect_err("a truncated frame must fail before the SETTINGS deadline");
+    assert_eq!(err.kind, P2pErrorKind::ProtocolError, "{err:?}");
+    assert_eq!(err.code, P2pDiagnosticCode::TransportHandshakeFailed);
+    client.close().await;
 }
 
 #[tokio::test]
