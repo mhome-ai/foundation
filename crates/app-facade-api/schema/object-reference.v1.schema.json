@@ -5,10 +5,10 @@
     "locator": {
       "anyOf": [
         {
-          "type": [
-            "boolean",
-            "string"
-          ]
+          "type": "boolean"
+        },
+        {
+          "type": "string"
         },
         {
           "type": "integer",
@@ -76,7 +76,13 @@
               "not": {
                 "required": [
                   "packageId"
-                ]
+                ],
+                "properties": {
+                  "packageId": {}
+                }
+              },
+              "properties": {
+                "integrationId": {}
               }
             },
             {
@@ -88,14 +94,23 @@
                   {
                     "required": [
                       "integrationId"
-                    ]
+                    ],
+                    "properties": {
+                      "integrationId": {}
+                    }
                   },
                   {
                     "required": [
                       "connectionId"
-                    ]
+                    ],
+                    "properties": {
+                      "connectionId": {}
+                    }
                   }
                 ]
+              },
+              "properties": {
+                "packageId": {}
               }
             }
           ]
