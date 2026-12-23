@@ -4540,6 +4540,57 @@ async fn http3_malformed_settings_rejected_before_readiness_and_init_deadline_be
 }
 
 #[tokio::test]
+async fn http3_accepting_another_request_does_not_restart_the_settings_deadline() {
+    // Keep the runtime runnable while real loopback packets arrive. Otherwise Tokio can
+    // auto-advance a paused clock before the OS has delivered the next packet.
+    async fn wait_for_pending(registry: &ServerStreamRegistry, expected: usize) {
+        let guard = std::time::Instant::now() + Duration::from_secs(2);
+        while registry.len() != expected {
+            assert!(
+                std::time::Instant::now() < guard,
+                "expected {expected} pending requests, got {}",
+                registry.len()
+            );
+            tokio::task::yield_now().await;
+        }
+    }
+
+    let cfg = P2pTransportConfig {
+        http3_init_timeout: Duration::from_millis(200),
+        ..Default::default()
+    };
+    let (client, server) = establish_loopback_quic_pair(&cfg, &P2pServerLimits::default()).await;
+    let shutdown = CancellationToken::new();
+    let registry = ServerStreamRegistry::new(shutdown.child_token(), 2);
+    let pending = registry.clone();
+    let (mut first, _first_recv) = client.connection().open_bi().await.unwrap();
+    let (mut second, _second_recv) = client.connection().open_bi().await.unwrap();
+
+    tokio::time::pause();
+    let serving = tokio::spawn(async move {
+        serve_http3_with_config_and_registry(server, 2, &cfg, shutdown, pending, |_, _, _| async {})
+            .await
+    });
+    first.write_all(&[0x01]).await.unwrap();
+    wait_for_pending(&registry, 1).await;
+    tokio::time::advance(Duration::from_millis(100)).await;
+    second.write_all(&[0x01]).await.unwrap();
+    wait_for_pending(&registry, 2).await;
+
+    // A fresh timeout on the second accept would keep both requests alive until 300 ms.
+    tokio::time::advance(Duration::from_millis(101)).await;
+    wait_for_pending(&registry, 0).await;
+    tokio::time::resume();
+    let err = serving
+        .await
+        .unwrap()
+        .expect_err("peer never sent SETTINGS");
+    assert_eq!(err.kind, P2pErrorKind::Timeout, "{err:?}");
+    assert_eq!(err.code, P2pDiagnosticCode::TransportHandshakeFailed);
+    client.close().await;
+}
+
+#[tokio::test]
 async fn http3_truncated_request_before_settings_is_a_protocol_error() {
     let cfg = P2pTransportConfig::default();
     let (client, server) = establish_loopback_quic_pair(&cfg, &P2pServerLimits::default()).await;
