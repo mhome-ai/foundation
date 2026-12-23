@@ -3,8 +3,24 @@
 These payloads cover the new describe and expand operations. Both operations use
 Space-mode routing and require spaceRead. Trusted internal reads may use their
 existing Space permit. Authorize the endpoints against current visibility on
-every call, including empty batches. Only platform/deviceRoom is enabled. Existing single-resource
-graph reads and all writes retain their contracts.
+every call, including empty batches. Existing single-resource graph reads and
+all writes retain their contracts.
+
+The selected catalog determines which platform relations are available.
+
+| Relation ID | Forward | Reverse | Source |
+| --- | --- | --- | --- |
+| `platform/deviceRoom` | Device.room (0..1) | Room.devices | Direct room assignments |
+| `platform/groupRoom` | Group.room (0..1) | Room.groups | Direct room assignments |
+| `platform/groupDevices` | Group.devices | Device.groups | Saved membership |
+
+Group is a Base entity distinct from a control target or a projected device.
+Only device groups participate. A device never inherits its group's room.
+A saved definition remains authoritative while applying and after a failed
+apply. A deleting group stays readable for inspection and retry, but cannot
+supply a verified match. If it affects a slot, return incomplete with the
+remaining verified matches or unavailable when none remain. Never treat an
+unverified membership as a complete empty set.
 
 Use the [payload schema](../schema/home-graph.v1.schema.json) inside the standard
 Facade call and response. The [shared vectors](../fixtures/home-graph.v1.json)
