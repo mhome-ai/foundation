@@ -1,5 +1,5 @@
 //! Space members manage one representative card per group.
-pub use crate::{FaceCluster, Person, PersonStatus};
+pub use crate::{FaceCluster, Person};
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -11,13 +11,6 @@ pub struct ListInput {
 #[serde(rename_all = "camelCase")]
 pub struct Page<T> {
     pub items: Vec<T>,
-    pub next_cursor: Option<String>,
-}
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ClusterPage {
-    pub epoch: String,
-    pub items: Vec<FaceCluster>,
     pub next_cursor: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]

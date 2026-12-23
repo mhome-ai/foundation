@@ -25,26 +25,19 @@ at most 256 by 256 pixels. Similarity deduplication applies from the first sampl
 body track IDs and run IDs are neither required nor stored. Unknown candidates need
 at least four retained, nonredundant face samples before recognition can identify them.
 A continuous visit or a face without a body can supply these samples. Learning uses stricter thresholds and ambiguity checks than recognition.
-Naming anchors the representative the user saw; automatic learning must also match this
-protected sample and cannot replace it. Only a materially better photo changes the card.
-
-Each retained stranger group is created atomically with a Person. IDs use `h:<uuid>`
-and survive naming. `kind` is `unknown` until a member names the person, then `known`;
-recognition certainty is separate. A four-digit uppercase hexadecimal code is unique
-among current People in the Space and supplies `Stranger AC2F`. The code remains
-reserved while the Person exists, even after naming. IDs are not recycled. Unknown
-People have one cluster; known People may have multiple model/pose clusters.
-
-Members see one representative card per group, and can name, rename or remove it. Names
-are labels, never identity keys. Equal names do not merge identities. Vectors from different
-models are never compared. No raw samples or review operations are exposed by management.
+Assigning a group anchors the reviewed sample. A stranger has a temporary
+`h:<uuid>` identity and a reserved four-digit hexadecimal short code. A member
+creates a formal profile before moving a group to it. Assignment preserves the
+group ID and changes its owner, never the identity of the destination profile.
+Formal names are unique ignoring case. Identity comparisons always use IDs.
+A formal profile may own multiple groups or none.
 
 Unknown People and all their bounded evidence expire together after thirty days
 without reliable identification, initially counted from creation. A one-minute grace
 covers coalesced last-seen writes, so retention is never shortened. Old photos may
 remain while the Person is active. Uncertain/provisional matches do not refresh the
-clock. Named People remain until removed. Deleting the final group erases its Person;
-new evidence after deletion creates a new identity. Reset only clears Person data.
+clock. Deleting the final group removes only an unreferenced stranger.
+Reset preserves formal profiles and membership bindings.
 
 Both known and confidently matched unknown people return `identified` with the
 canonical Person ID. `stranger` means no matching identity; `uncertain` includes
@@ -67,3 +60,19 @@ promoting an unknown group, or preserve its existing anchor on correction.
 Remove only an unreferenced stranger. Keep every formal profile, admission
 binding and rule. Refresh both owners' image summaries and invalidate the old
 gallery epoch. Restoring a backup restores the group ownership in the backup.
+
+## Camera Watch reference images
+
+Only an authenticated Camera Node may call `/person/summary-images/batch-get`.
+The input contains only ids, an array of canonical Person IDs. There is no count
+limit or pagination. Return items in first occurrence order, one per distinct ID.
+Empty input yields an empty items array. Invalid input, failed authorization
+and shared read failures fail the request.
+
+Each item contains requestedId and found. A ready image has found=true and
+resource.uri, a scoped image Artifact URI. A confirmed absence of a reference
+has found=false and reason not_found. A failed lookup or render has found=false,
+reason unavailable and a problem containing code RESOURCE_UNAVAILABLE, message
+and details.requestedId. Preserve each receipt even if no image succeeds.
+Evaluate only predicates whose subjects all have usable reference images.
+Revalidate only submitted references before accepting model answers.

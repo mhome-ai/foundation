@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.254.0",
+  "contractVersion": "1.255.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -225,8 +225,6 @@
     "/app/person/me": "spaceRead",
     "/app/person/rename": "spaceWrite",
     "/app/person/reset": "spaceWrite",
-    "/app/person/status": "spaceRead",
-    "/app/person/summary-images/batch-get": "spaceRead",
     "/app/plugin/candidate/list": "spaceRead",
     "/app/plugin/catalog/list": "spaceRead",
     "/app/plugin/contribution/read": "spaceRead",

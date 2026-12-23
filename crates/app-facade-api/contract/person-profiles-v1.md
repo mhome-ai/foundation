@@ -38,3 +38,14 @@ actors cannot act as a person. Resolve the current membership binding without
 creating or changing it. Missing bindings fail with PERSON_BINDING_UNAVAILABLE.
 Never infer a person from name, client, account owner or an old membership.
 Persist the returned reference for an explicit choice, never a dynamic me alias.
+
+## Local face groups
+
+`/app/person/clusters/list` returns ClusterPage. Each enumerated group ID
+appears exactly once as requestedId. A complete card has found=true and
+resource.id equal to requestedId. An unreadable card has found=false,
+reason unavailable and problem.details.requestedId equal to requestedId.
+Return partial with one warning per unavailable group even for a page of
+entirely unavailable groups. Derive nextCursor from the last enumerated
+group when another page exists. Shared enumeration failures fail the request.
+An unavailable item provides no evidence for assignment or deletion.
