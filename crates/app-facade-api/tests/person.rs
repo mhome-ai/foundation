@@ -61,7 +61,7 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
     };
     for (op, execution, permission) in [
         ("list", SpaceMode, SpaceRead),
-        ("get", SpaceMode, SpaceRead),
+        ("batch-get", SpaceMode, SpaceRead),
         ("me", SpaceMode, SpaceRead),
         ("create", SpaceMode, SpaceWrite),
         ("rename", SpaceMode, SpaceWrite),
@@ -115,7 +115,21 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
         assert!(!check("ProfileCreateInput").is_valid(&json!({"name":name})));
     }
     assert!(check("ProfileCreateInput").is_valid(&json!({"name":"🐾".repeat(80)})));
-    assert!(!check("ProfileListInput").is_valid(&json!({"cursor":"u:x"})));
+    let list = check("ProfileListInput");
+    assert!(list.is_valid(&json!({})));
+    assert!(!list.is_valid(&json!({"cursor":id})));
+    assert!(!list.is_valid(&json!({"limit":10})));
+    let batch = check("ProfileBatchGetInput");
+    assert!(batch.is_valid(&json!({"ids":vec![id; 101]})));
+    for invalid in [
+        json!({}),
+        json!({"id":id}),
+        json!({"ids":[]}),
+        json!({"ids":[id,"x"]}),
+        json!({"ids":[id],"cursor":id}),
+    ] {
+        assert!(!batch.is_valid(&invalid));
+    }
 }
 
 #[test]

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.252.0",
+  "contractVersion": "1.253.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -51,8 +51,8 @@
       "/app/billing/subscription/change"
     ],
     "spaceModeTargets": [
+      "/app/person/batch-get",
       "/app/person/create",
-      "/app/person/get",
       "/app/person/list",
       "/app/person/me",
       "/app/person/rename",

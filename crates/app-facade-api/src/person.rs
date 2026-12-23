@@ -2,6 +2,13 @@
 pub use person_api::management::*;
 pub const PREFIX: &str = "/app/person/";
 
+/// Exact formal profile selection. The Facade checks IDs and normalizes duplicates.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileBatchGetInput {
+    pub ids: Vec<String>,
+}
+
 /// Read-only image references available to members and their delegated agents.
 pub const SUMMARY_IMAGES_BATCH_GET_TARGET: &str = "/app/person/summary-images/batch-get";
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

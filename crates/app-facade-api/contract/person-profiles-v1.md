@@ -5,18 +5,19 @@ data. The member directory, face clusters and the Person entity have distinct vi
 
 | Direct target | Input | Result |
 | --- | --- | --- |
-| `/app/person/list` | ProfileListInput | Formal profiles in ascending ID order, after the optional exclusive cursor. Default 50, maximum 100. |
+| `/app/person/list` | ProfileListInput | All formal profiles in ascending ID order. The input is an empty object. |
 | `/app/person/me` | ProfileMeInput (empty object) | ProfileMeOutput, the current membership’s formal Person EntityRef. |
-| `/app/person/get` | ProfileGetInput | One receipt for the selected formal profile. An absent profile has reason `not_found`. |
+| `/app/person/batch-get` | ProfileBatchGetInput | One complete profile receipt per distinct ID in first-request order. Require a non-empty `ids` array of canonical IDs with no count limit. |
 | `/app/person/create` | ProfileCreateInput | ProfileWriteOutput with a fresh ID and revision 1. No membership or recognition data is attached. |
 | `/app/person/rename` | ProfileRenameInput | ProfileWriteOutput. Require the current revision. A real change advances it once and refreshes all associated face groups. |
 
 The input and resource definitions are in [the Person schema](../schema/person.v1.schema.json).
-List and get follow [independent reads](resource-read-failures-v1.md) and return `items`
+List and batch-get follow [independent reads](resource-read-failures-v1.md) and return `items`
 with `requestedId`, `found` and `resource` (Profile) or `reason` and any `problem`.
-List supplies `nextCursor` only when there is another page. A directory containing
-unreadable entries retains their receipts and pagination. All unavailable returns
-an error with per-item details. Authority and failed shared enumeration fail the request.
+Both return the same complete public fields without pagination. Validate the entire
+selection before reading. Confirmed absence is `not_found`. Keep a separate
+`unavailable` receipt for each unreadable profile. If all lookups are unavailable,
+return an error with per-item details. Authority and failed shared enumeration fail the request.
 
 `member` indicates a current admission link and grants no access. `hasFaces` means
 at least one local group exists. Neither field establishes an identification.
@@ -25,7 +26,7 @@ Names use 1–80 Unicode scalar values without surrounding whitespace. Duplicate
 are allowed. Revisions are canonical positive decimal strings in signed 64-bit range.
 Strangers use the separate Hub-only recognition operations until named.
 The Base Entity projection remains `id`, `name` and `kind`. It also includes
-temporary strangers on the Hub. Only list, get, me, create and rename are public
+temporary strangers on the Hub. Only list, batch-get, me, create and rename are public
 Agent profile operations. Recognition, backup and membership changes are separate.
 
 Me requires the authenticated user in this Space. Delegated Agent calls also require
