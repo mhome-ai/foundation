@@ -118,7 +118,8 @@ mod nested_tests {
     use super::*;
     #[test]
     fn unicode_multiline_and_nested_alt_have_one_visible_image() {
-        let content = "猫。\n![阿狸 ![内层](meowlink://artifact/inner)\n尾巴](meowlink://artifact/outer)";
+        let content =
+            "猫。\n![阿狸 ![内层](meowlink://artifact/inner)\n尾巴](meowlink://artifact/outer)";
         let nodes = images(content);
         assert_eq!(nodes.len(), 1);
         assert_eq!(nodes[0].uri, "meowlink://artifact/outer");
@@ -132,8 +133,9 @@ mod nested_tests {
         );
         assert_eq!(images(&rewritten)[0].uri, "meowlink://artifact/owned");
         assert!(rewritten.starts_with("猫。\n"));
-        assert!(
-            images("```md\n![x](meowlink://artifact/code)\n```\n[x](meowlink://artifact/link)").is_empty()
-        );
+        assert!(images(
+            "```md\n![x](meowlink://artifact/code)\n```\n[x](meowlink://artifact/link)"
+        )
+        .is_empty());
     }
 }

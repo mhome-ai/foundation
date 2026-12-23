@@ -419,10 +419,18 @@ fn identity_and_retention_form_four_independent_resource_namespaces() {
             assert_eq!(parsed.policy(), policy);
             assert_eq!(parsed.creation_id(), creation.as_deref());
             assert_eq!(parsed.sha256(), "a".repeat(64));
-            assert!(ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v4/")).is_err());
-            assert!(ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v3/")).is_err());
-            assert!(ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v2/")).is_err());
-            assert!(ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v1/")).is_err());
+            assert!(
+                ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v4/")).is_err()
+            );
+            assert!(
+                ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v3/")).is_err()
+            );
+            assert!(
+                ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v2/")).is_err()
+            );
+            assert!(
+                ArtifactReference::parse(&uri.replace("/artifact/v5/", "/artifact/v1/")).is_err()
+            );
         }
     }
 }
