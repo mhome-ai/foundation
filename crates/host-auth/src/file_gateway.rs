@@ -438,14 +438,89 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
             result = result.header(name, value);
         }
     }
-    // One chunk at a time with backpressure, including Range responses. No whole-file buffer.
-    let stream = async_stream::stream! {
+    // Independently cancellable bounded streaming task: releasing a ticket or retiring its owner
+    // wakes the pump immediately even when a paused consumer stops polling the HTTP body, dropping
+    // the upstream response and reclaiming the concurrency permit without stalling (B2).
+    enum PumpFrame {
+        Data(axum::body::Bytes),
+        Eof,
+        Err(std::io::Error),
+    }
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<PumpFrame>(4);
+    let pump_cancel = slot.cancel.clone();
+    let stream_cancel = slot.cancel.clone();
+    tokio::spawn(async move {
         let _permit = permit;
         let _grant = grant;
+        let _slot = slot;
         let mut input = response.bytes_stream();
         loop {
-            let next = tokio::select! { chunk = input.next() => chunk, _ = slot.cancel.cancelled() => None };
-            match next { Some(Ok(bytes)) => yield Ok::<_, std::io::Error>(bytes), Some(Err(error)) => { yield Err(std::io::Error::other(error)); break; }, None => break }
+            let next = tokio::select! {
+                biased;
+                _ = pump_cancel.cancelled() => return,
+                _ = tx.closed() => return,
+                chunk = input.next() => chunk,
+            };
+            match next {
+                Some(Ok(bytes)) => {
+                    if bytes.is_empty() {
+                        continue;
+                    }
+                    let sent = tokio::select! {
+                        biased;
+                        _ = pump_cancel.cancelled() => false,
+                        res = tx.send(PumpFrame::Data(bytes)) => res.is_ok(),
+                    };
+                    if !sent {
+                        return;
+                    }
+                }
+                Some(Err(error)) => {
+                    let _ = tokio::select! {
+                        biased;
+                        _ = pump_cancel.cancelled() => Ok(()),
+                        res = tx.send(PumpFrame::Err(std::io::Error::other(error))) => res.map(|_| ()),
+                    };
+                    return;
+                }
+                None => {
+                    let _ = tokio::select! {
+                        biased;
+                        _ = pump_cancel.cancelled() => Ok(()),
+                        res = tx.send(PumpFrame::Eof) => res.map(|_| ()),
+                    };
+                    return;
+                }
+            }
+        }
+    });
+    let stream = async_stream::stream! {
+        let mut saw_eof = false;
+        while let Some(frame) = rx.recv().await {
+            if stream_cancel.is_cancelled() {
+                yield Err(std::io::Error::new(
+                    std::io::ErrorKind::ConnectionAborted,
+                    "File authorization retired",
+                ));
+                return;
+            }
+            match frame {
+                PumpFrame::Data(bytes) => yield Ok::<_, std::io::Error>(bytes),
+                PumpFrame::Eof => {
+                    saw_eof = true;
+                    break;
+                }
+                PumpFrame::Err(err) => {
+                    yield Err(err);
+                    return;
+                }
+            }
+        }
+        if !saw_eof {
+            yield Err(std::io::Error::new(
+                std::io::ErrorKind::ConnectionAborted,
+                "File authorization retired",
+            ));
         }
     };
     Ok(result.body(Body::from_stream(stream))?)
@@ -1285,6 +1360,122 @@ mod tests {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::PARTIAL_CONTENT);
         assert_eq!(resp.text().await.unwrap(), "56789");
+
+        gateway.stop().await;
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn release_and_owner_retirement_reclaim_backpressured_transfers_without_polling() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let key = new_key();
+        let pin = public_key(key.verifying_key());
+        let (cert, private) = tls::certificate(&key).unwrap();
+        let tcp = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("https://{}/stream", tcp.local_addr().unwrap());
+        let listener = tls::Listener::new(
+            tcp,
+            tls::server_config(cert.as_bytes(), private.as_bytes()).unwrap(),
+        );
+        let active_upstreams = Arc::new(AtomicUsize::new(0));
+        let active_upstreams_app = active_upstreams.clone();
+        struct DropCounter(Arc<AtomicUsize>);
+        impl Drop for DropCounter {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::SeqCst);
+            }
+        }
+        let app = Router::new().route(
+            "/stream",
+            any(move || {
+                let counter = active_upstreams_app.clone();
+                async move {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    let guard = DropCounter(counter);
+                    let stream = async_stream::stream! {
+                        let _guard = guard;
+                        let chunk = axum::body::Bytes::from(vec![b'x'; 64 * 1024]);
+                        for _ in 0..4096 {
+                            yield Ok::<_, std::io::Error>(chunk.clone());
+                            tokio::task::yield_now().await;
+                        }
+                    };
+                    Response::builder()
+                        .status(StatusCode::OK)
+                        .header("content-type", "application/octet-stream")
+                        .body(Body::from_stream(stream))
+                        .unwrap()
+                }
+            }),
+        );
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let gateway = FileGateway::start().await.unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        async fn wait_for<F: Fn() -> bool>(cond: F) {
+            tokio::time::timeout(std::time::Duration::from_secs(3), async {
+                while !cond() {
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("condition timed out");
+        }
+
+        // 1. Live release reclaims permit & tears down upstream even while response is unpolled!
+        let owner = gateway.owner();
+        let local = gateway
+            .register(&owner, grant(url.clone(), pin.clone()))
+            .await
+            .unwrap();
+        let resp = client.get(&local).send().await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        wait_for(|| {
+            gateway.state.slots.available_permits() == 31
+                && active_upstreams.load(Ordering::SeqCst) == 1
+        })
+        .await;
+        // Keep `resp` alive and completely unpolled while releasing the ticket!
+        gateway.release(&owner, &local);
+        wait_for(|| {
+            gateway.state.slots.available_permits() == 32
+                && active_upstreams.load(Ordering::SeqCst) == 0
+        })
+        .await;
+        // Polling the cancelled response later MUST fail rather than returning clean partial EOF.
+        assert!(
+            resp.bytes().await.is_err(),
+            "released backpressured response must terminate with stream error when polled"
+        );
+
+        // 2. Owner retirement reclaims permit & tears down upstream even while response is unpolled!
+        let child = owner.child();
+        let local_2 = gateway
+            .register(&child, grant(url.clone(), pin.clone()))
+            .await
+            .unwrap();
+        let resp_2 = client.get(&local_2).send().await.unwrap();
+        assert_eq!(resp_2.status(), StatusCode::OK);
+        wait_for(|| {
+            gateway.state.slots.available_permits() == 31
+                && active_upstreams.load(Ordering::SeqCst) == 1
+        })
+        .await;
+        child.retire();
+        wait_for(|| {
+            gateway.state.slots.available_permits() == 32
+                && active_upstreams.load(Ordering::SeqCst) == 0
+        })
+        .await;
+        assert!(
+            resp_2.bytes().await.is_err(),
+            "owner-retired backpressured response must terminate with stream error when polled"
+        );
 
         gateway.stop().await;
         server.abort();
