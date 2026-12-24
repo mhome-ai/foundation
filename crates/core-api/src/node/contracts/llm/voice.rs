@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 pub const TTS_VOICE_PREPARE_TARGET: &str = "/llm/tts/voice/prepare";
 pub const TTS_VOICE_PURGE_TARGET: &str = "/llm/tts/voice/purge";
 
+pub const VOICE_CACHE_MISS: &str = "VOICE_CACHE_MISS";
+pub const TTS_DEFAULT_VOICE_NOT_CONFIGURED: &str = "TTS_DEFAULT_VOICE_NOT_CONFIGURED";
+
 const MAX_VOICE_ID_BYTES: usize = 128;
 pub const MAX_ENROLLMENT_TRANSCRIPT_BYTES: usize = 2048;
 
@@ -199,6 +202,8 @@ mod golden {
         }
         assert_eq!(fixture["prepareTarget"], TTS_VOICE_PREPARE_TARGET);
         assert_eq!(fixture["purgeTarget"], TTS_VOICE_PURGE_TARGET);
+        assert_eq!(fixture["cacheMiss"], VOICE_CACHE_MISS);
+        assert_eq!(fixture["missingDefault"], TTS_DEFAULT_VOICE_NOT_CONFIGURED);
         let mut prepare = check!("prepare", TtsVoicePrepareRequest);
         prepare.validate().unwrap();
         check!("prepared", TtsVoicePrepareResponse);
