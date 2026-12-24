@@ -82,6 +82,24 @@
       }
     },
     {
+      "id": "panel",
+      "href": "meowlink://panel?id=34b1abc052ee4b94b6798f73fe855dc9",
+      "expected": {
+        "kind": "panel",
+        "id": "34b1abc052ee4b94b6798f73fe855dc9"
+      }
+    },
+    {
+      "id": "reject_panel_parameters",
+      "href": "meowlink://panel?id=34b1abc052ee4b94b6798f73fe855dc9&html=text",
+      "expected": null
+    },
+    {
+      "id": "reject_panel_token",
+      "href": "meowlink://panel?id=oops",
+      "expected": null
+    },
+    {
       "id": "suggestion_basic",
       "href": "meowlink://suggestion?id=sug_789",
       "expected": {
@@ -191,6 +209,15 @@
       "expected": "[Want to set up a shortcut?](meowlink://shortcut?phrase=Office%20lights%20to%20brightness%20%7B%7BNumber%7D%7D)"
     },
     {
+      "id": "serialize_panel",
+      "input": {
+        "kind": "panel",
+        "id": "34b1abc052ee4b94b6798f73fe855dc9",
+        "label": "Front door"
+      },
+      "expected": "[Front door](meowlink://panel?id=34b1abc052ee4b94b6798f73fe855dc9)"
+    },
+    {
       "id": "serialize_suggestion",
       "input": {
         "kind": "suggestion",
@@ -225,6 +252,11 @@
       "id": "inline_route",
       "input": "Open [Now](meowlink://route?url=L25vdw) to inspect.",
       "expected": "Open Now to inspect."
+    },
+    {
+      "id": "inline_panel",
+      "input": "Open [Front door](meowlink://panel?id=34b1abc052ee4b94b6798f73fe855dc9).",
+      "expected": "Open Front door."
     },
     {
       "id": "inline_suggestion",

@@ -32,6 +32,14 @@ shortcut tags are neither emitted nor interpreted by consumers.
 | `route` | `[label](meowlink://route?url=<base64url>)` | `url` | — | In-app relative path (decoded path must start with `/` and not `//`) |
 | `shortcut` | `[prompt](meowlink://shortcut?phrase=<P>)` | `phrase` | — | Interactive shortcut creation prompt |
 | `suggestion` | `[label](meowlink://suggestion?id=<ID>)` | `id` | — | Reserved for Suggestion references |
+| `panel` | `[label](meowlink://panel?id=<ID>)` | `id` | — | Private saved Panel on the current Hub in the current Space |
+
+Panel links carry exactly one parameter. The decoded ID consists of 32 lowercase
+hexadecimal digits. Use the saved href without a revision, owner, document or
+permissions. Resolve it on each open through `basic.panel.data.get` under the
+current personal account. A missing or denied Panel cannot fall back to a
+cached document. The host separately approves requested entity reads for
+one opening of the returned revision. The link grants no access.
 
 ## Encoding and decoding rules
 
@@ -42,7 +50,7 @@ shortcut tags are neither emitted nor interpreted by consumers.
    - Escape Markdown link-label special characters (`\`, `[`, `]`).
    - Never substitute a raw opaque `id` when a human-readable label is absent.
      Use a safe generic fallback by kind (`device`, `entity`, `automation`,
-     `widget`, `route`, `shortcut`, `suggestion`, or `item`).
+     `widget`, `route`, `shortcut`, `suggestion`, `panel`, or `item`).
 2. **Query parameter encoding (RFC 3986 URI percent-encoding)**:
    - Encode every parameter value with `encodeURIComponent` plus `(` -> `%28`
      and `)` -> `%29` so parentheses inside opaque IDs or phrases never close
@@ -84,7 +92,7 @@ operation targets) separate syntax recognition from business decoding:
 | Surface | Supported actionable kinds | Unsupported / unknown `meowlink://` kinds |
 | --- | --- | --- |
 | Lexical editor & drag-and-drop | `entity`, `automation`, `widget` become `MentionNode` | Kept as canonical plain text; never coerced into `entity` mentions |
-| Default App assistant reply | `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
+| Default App assistant reply | `panel` (private drawer), `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
 | Default App user bubble / temp text / notifications | Explicit per-caller opt-in only (e.g., `NotificationDialogCard` does not enable `route` or `shortcut` actions) | Inert readable `label` |
 | Compact App (`default-pod`) | Supported device / automation / widget targets (without misclassifying `g:` groups) | Inert readable `label` |
 | External Messaging (Core & Cloud) & TTS | None (non-App surface) | Universal text projection below |
@@ -113,7 +121,7 @@ Outside fenced code blocks, indented code blocks, and inline code spans:
    Link resolution still follows the first definition for each label.
 2. Autolinks `<meowlink://...>` never expose the internal URI; they project to the
    safe generic kind fallback (`device`, `entity`, `automation`, `widget`,
-   `route`, `shortcut`, `suggestion`, or `item`).
+   `route`, `shortcut`, `suggestion`, `panel`, or `item`).
 3. Internal images `![alt](meowlink://...)` degrade to `alt` (or safe fallback).
    Artifact images `![alt](meowlink://artifact/v5/...)` and their Markdown reference definitions are preserved for the media renderer.
 4. External links (`http://`, `https://`, `mailto:`, `tg://`) and all code
