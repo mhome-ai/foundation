@@ -496,6 +496,7 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
     ];
     let tts_voice_targets = [
         ("/app/agent/llm/tts/voice/status", SpaceRead),
+        ("/app/agent/llm/tts/voice/default", SpaceWrite),
         ("/app/agent/llm/tts/voice/enroll", SpaceWrite),
         ("/app/agent/llm/tts/voice/preview", SpaceWrite),
         ("/app/agent/llm/tts/voice/cache/purge", SpaceWrite),

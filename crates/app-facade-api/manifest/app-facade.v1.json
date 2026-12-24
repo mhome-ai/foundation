@@ -322,6 +322,7 @@
         "/app/agent/llm/mapping/list",
         "/app/agent/llm/mapping/save",
         "/app/agent/llm/tts/voice/status",
+        "/app/agent/llm/tts/voice/default",
         "/app/agent/llm/tts/voice/enroll",
         "/app/agent/llm/tts/voice/preview",
         "/app/agent/llm/tts/voice/cache/purge"

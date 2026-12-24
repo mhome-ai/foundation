@@ -19,6 +19,7 @@
     "/app/agent/llm/provider/list": "spaceRead",
     "/app/agent/llm/summary": "spaceRead",
     "/app/agent/llm/tts/voice/cache/purge": "spaceWrite",
+    "/app/agent/llm/tts/voice/default": "spaceWrite",
     "/app/agent/llm/tts/voice/enroll": "spaceWrite",
     "/app/agent/llm/tts/voice/preview": "spaceWrite",
     "/app/agent/llm/tts/voice/status": "spaceRead",
