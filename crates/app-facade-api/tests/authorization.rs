@@ -76,6 +76,8 @@ fn current_conversation_and_talk_routes_are_all_declared() {
         );
     }
     for target in [
+        "/app/hub/content/get",
+        "/app/hub/content/connect",
         "/app/artifact/read/cancel",
         "/app/artifact/read/prepare",
         "/app/artifact/session/renew",

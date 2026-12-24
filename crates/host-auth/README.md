@@ -273,8 +273,16 @@ transport adapter (`p2p_transport`) for native Clients and Hubs:
 ## Direct content reads (`direct-content`, optional)
 
 This feature joins the native file gateway and the pure-P2P transport. Enabling
-it builds the adapters. It does not change product routing, authorize cloud
-delivery or enable any App Facade. Artifact identities and retention stay
+it builds the adapters. The native Client checks its authenticated LAN route
+before calling `register_remote_many` off LAN. The first remote batch uses
+`/app/hub/content/get` with empty input to read the current Space, Hub,
+generation and public key. Then `/app/hub/content/connect` exchanges the
+offer and answer as direct/full App calls. Both are Hub targets requiring
+a verified App installation and Space read access. The cloud can forward
+control calls. No file URL, grant or bytes are part of that exchange.
+Later reads reuse the live channel. A failed open returns an error and a
+future explicit open may start a new connection. There is no automatic
+cloud download or replay. Discovery uses the App's WebRTC STUN endpoints. Artifact identities and retention stay
 unchanged. The handshake describes a connection between peers, independent of
 the lifetime or number of files.
 

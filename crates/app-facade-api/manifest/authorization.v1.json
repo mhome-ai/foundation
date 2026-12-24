@@ -140,6 +140,8 @@
     "/app/hub/get": "spaceRead",
     "/app/hub/remove": "spaceManage",
     "/app/hub/restart": "spaceManage",
+    "/app/hub/content/get": "spaceRead",
+    "/app/hub/content/connect": "spaceRead",
     "/app/hub/status": "spaceRead",
     "/app/integration/capability/detail/get": "spaceRead",
     "/app/integration/connect": "spaceWrite",

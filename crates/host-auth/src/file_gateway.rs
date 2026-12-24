@@ -349,6 +349,11 @@ impl FileGateway {
     /// without changing the URL or cancelling already-admitted in-flight streams.
     pub async fn renew(&self, owner: &FileOwner, url: &str, grant: FileGrant) -> Result<()> {
         let id = self.ticket_id(owner, url)?;
+        #[cfg(feature = "direct-content")]
+        if let Some(channel) = self.direct_ticket(owner, id) {
+            let next = grant.into_direct(channel.target().clone())?;
+            return self.renew_direct(owner, url, &channel, next);
+        }
         let next = self.prepare_grant(grant)?;
         self.renew_prepared(owner, id, next)
     }

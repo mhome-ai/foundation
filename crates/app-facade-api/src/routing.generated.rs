@@ -107,6 +107,8 @@ pub const HUB_TARGETS: &[&str] = &[
     "/app/artifact/session/renew",
     "/app/artifact/session/close",
     "/app/hub/restart",
+    "/app/hub/content/get",
+    "/app/hub/content/connect",
     "/app/hub/status",
     "/app/integration/preview/apply",
     "/app/integration/preview/status",

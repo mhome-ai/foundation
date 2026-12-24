@@ -169,6 +169,29 @@ async fn native_gateway_multiplexes_real_reads_with_isolated_authority() {
         assert_eq!(r.unwrap(), ReadRoute::P2p);
     }
     assert_eq!(offered.load(Ordering::SeqCst), 1);
+    let file = |id: &str| crate::file_gateway::FileGrant {
+        url: format!("https://192.168.1.2:3210/artifact/v1/proxy/{id}"),
+        host_public_key: pin.clone(),
+        expires_at_unix_ms: grant(&pin, id).expires_at_unix_ms,
+        headers: [("Authorization".to_owned(), "Bearer lease".to_owned())].into(),
+        method: None,
+        storage_prefix: false,
+    };
+    let cached = |_, _| async { panic!("a connected channel must not signal again") };
+    let batch = files
+        .register_remote_many(&owner, "home", vec![file("session")], cached)
+        .await
+        .unwrap();
+    assert!(files.renew(&owner, &batch[0], file("other")).await.is_err());
+    files
+        .renew(&owner, &batch[0], file("session"))
+        .await
+        .unwrap();
+    assert!(files
+        .register_remote_many(&owner, "away", vec![file("session")], cached)
+        .await
+        .is_err());
+    files.release(&owner, &batch[0]);
     let http = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(8))
@@ -627,5 +650,157 @@ async fn active_lan_must_match_current_target_and_pin_without_signaling() {
         .select_read_route(Some((&live, &pin)), &cfg, no_exchange)
         .await
         .is_err());
+    files.stop().await;
+}
+
+#[tokio::test]
+async fn native_registration_checks_the_authenticated_binding_before_signaling() {
+    let files = FileGateway::start().await.unwrap();
+    let owner = files.owner();
+    let pin = public_key(new_key().verifying_key());
+    let item = || crate::file_gateway::FileGrant {
+        url: "https://192.168.1.2/artifact/v1/content/a.b".into(),
+        host_public_key: pin.clone(),
+        expires_at_unix_ms: grant(&pin, "file").expires_at_unix_ms,
+        headers: Default::default(),
+        method: None,
+        storage_prefix: false,
+    };
+    let get = |path, payload: String| {
+        assert_eq!(path, GET_TARGET);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&payload).unwrap(),
+            serde_json::json!({"control":{"mode":"direct","responseDetail":"full"},"input":{}})
+        );
+        let response = serde_json::json!({"status":"success","data":ContentBinding{target:target(),host_public_key:pin.clone()}}).to_string();
+        async move { Some(response) }
+    };
+    let mut wrong = item();
+    wrong.host_public_key = public_key(new_key().verifying_key());
+    assert!(files
+        .register_remote_many(&owner, "home", vec![wrong], get)
+        .await
+        .is_err());
+    assert!(files
+        .register_remote_many(&owner, "other", vec![item()], get)
+        .await
+        .is_err());
+    for url in [
+        "http://home/artifact/v1/content/a",
+        "https://home/artifact/v1/upload/id",
+        "https://home/storage/v1/id",
+        "https://home/artifact/v1/content/a?q=1",
+    ] {
+        let mut invalid = item();
+        invalid.url = url.into();
+        assert!(!invalid.is_content_read());
+    }
+    files.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cold_native_open_uses_authenticated_control_then_only_the_private_stream() {
+    use serde_json::{json, Value};
+    let files = FileGateway::start().await.unwrap();
+    let owner = files.owner();
+    let key = new_key();
+    let pin = public_key(key.verifying_key());
+    let (pem, private) = crate::tls::certificate(&key).unwrap();
+    let der = PrivateKeyDer::from_pem_slice(private.as_bytes()).unwrap();
+    let signer = rustls::crypto::ring::sign::any_supported_type(&der).unwrap();
+    let cfg = config();
+    let shutdown = CancellationToken::new();
+    let calls = AtomicUsize::new(0);
+    let exchange = |path, body: String| {
+        let index = calls.fetch_add(1, Ordering::SeqCst);
+        assert!(
+            !body.contains("https:")
+                && !body.contains("private_ticket")
+                && !body.contains("Bearer")
+        );
+        let value: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            value["control"],
+            json!({"mode":"direct","responseDetail":"full"})
+        );
+        let (pin, pem, signer, cancel, cfg) = (
+            pin.clone(),
+            pem.clone(),
+            signer.clone(),
+            shutdown.clone(),
+            cfg.clone(),
+        );
+        async move {
+            let data = match (index, path) {
+                (0, GET_TARGET) => {
+                    assert_eq!(value["input"], json!({}));
+                    json!(ContentBinding {
+                        target: target(),
+                        host_public_key: pin
+                    })
+                }
+                (1, CONNECT_TARGET) => {
+                    let offer = serde_json::from_value(value["input"].clone()).unwrap();
+                    let (reply, host) = answer(
+                        "tenant",
+                        &phone(),
+                        &target(),
+                        offer,
+                        &cfg,
+                        &P2pServerLimits::default(),
+                    )
+                    .await
+                    .unwrap();
+                    tokio::spawn(async move {
+                        let _ = host
+                            .serve(pem.as_bytes(), signer, cancel, |client, req| async move {
+                                assert_eq!(client.app_client_id, phone().app_client_id);
+                                assert_eq!(req.uri().path(), "/artifact/v1/proxy/private_ticket");
+                                assert_eq!(req.headers()["authorization"], "Bearer renewed");
+                                Response::new(Body::from("content"))
+                            })
+                            .await;
+                    });
+                    json!(reply)
+                }
+                _ => panic!("unexpected control exchange"),
+            };
+            Some(json!({"status":"success","data":data}).to_string())
+        }
+    };
+    let file = |lease: &str| crate::file_gateway::FileGrant {
+        url: "https://192.168.0.1:3210/artifact/v1/proxy/private_ticket".into(),
+        host_public_key: pin.clone(),
+        expires_at_unix_ms: grant(&pin, "file").expires_at_unix_ms,
+        storage_prefix: false,
+        method: None,
+        headers: [("Authorization".into(), format!("Bearer {lease}"))].into(),
+    };
+    let urls = files
+        .register_remote_with_config(&owner, "home", vec![file("original")], exchange, &cfg)
+        .await
+        .unwrap();
+    files
+        .renew(&owner, &urls[0], file("renewed"))
+        .await
+        .unwrap();
+    let http = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(8))
+        .build()
+        .unwrap();
+    assert_eq!(
+        http.get(&urls[0])
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap(),
+        "content"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    owner.retire();
+    shutdown.cancel();
     files.stop().await;
 }

@@ -352,6 +352,70 @@
     "entry": "unavailable"
   },
   {
+    "target": "/app/hub/content/get",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/hub/content/get",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/hub/content/get",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/hub/content/get",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/hub/content/connect",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/hub/content/connect",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/hub/content/connect",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/hub/content/connect",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
     "target": "/app/hub/status",
     "execution": "hub",
     "placement": null,
@@ -1306,6 +1370,70 @@
   {
     "target": "/app/billing/subscription/change",
     "execution": "cloud",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/artifact/read/prepare",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/artifact/read/prepare",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/artifact/read/prepare",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/artifact/read/prepare",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/artifact/read/cancel",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/artifact/read/cancel",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/artifact/read/cancel",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/artifact/read/cancel",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1333,7 +1461,7 @@
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
-    "entry": "unavailable"
+    "entry": "cloud"
   },
   {
     "target": "/app/artifact/session/renew",
@@ -1365,7 +1493,7 @@
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
-    "entry": "unavailable"
+    "entry": "cloud"
   },
   {
     "target": "/app/artifact/session/close",

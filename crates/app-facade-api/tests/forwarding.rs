@@ -63,6 +63,27 @@ fn shared_routing_cases_match_the_rust_executor_contract() {
             ExecutionSelector::RequestPlacement => "requestPlacement",
         };
         assert_eq!(actual, case["execution"], "{case}");
+        if matches!(
+            case["target"].as_str(),
+            Some(
+                "/app/hub/content/get"
+                    | "/app/hub/content/connect"
+                    | "/app/artifact/read/prepare"
+                    | "/app/artifact/read/cancel"
+                    | "/app/artifact/session/renew"
+                    | "/app/artifact/session/close"
+            )
+        ) {
+            assert_eq!(actual, "hub");
+            let expected = if case["hubReady"] == true {
+                "hub"
+            } else if case["cloudReady"] == true {
+                "cloud"
+            } else {
+                "unavailable"
+            };
+            assert_eq!(case["entry"], expected, "{case}");
+        }
     }
 }
 

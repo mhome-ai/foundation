@@ -17,6 +17,28 @@ pub use server::{answer, PendingHost};
 #[cfg(test)]
 mod tests;
 
+/// Authenticated native control calls. Never send grants or media in these messages.
+pub const GET_TARGET: &str = "/app/hub/content/get";
+pub const CONNECT_TARGET: &str = "/app/hub/content/connect";
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ContentBinding {
+    pub target: ContentTarget,
+    pub host_public_key: PublicKey,
+}
+
+/// Same direct-only discovery services as the App's WebRTC stack. STUN
+/// discovers a UDP address. It does not carry file data or enable relay.
+pub fn transport_config() -> P2pTransportConfig {
+    let mut cfg = P2pTransportConfig::default();
+    cfg.ice.stun_urls = vec![
+        "stun:stun.l.google.com:19302".into(),
+        "stun:stun.cloudflare.com:3478".into(),
+    ];
+    cfg
+}
+
 /// Space and generation must come from the live, authorized Host binding.
 /// Neither side infers the caller's identity from the signaling payload.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -321,6 +343,10 @@ impl ContentChannel {
             && self.0.target == *target
             && self.0.pin == *key
             && !self.0.cancel.is_cancelled()
+    }
+
+    pub(crate) fn target(&self) -> &ContentTarget {
+        &self.0.target
     }
 
     pub(crate) fn ticket_lifetime(&self) -> CancellationToken {

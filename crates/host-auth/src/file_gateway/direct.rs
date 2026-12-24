@@ -160,3 +160,179 @@ pub(super) async fn fetch(
     });
     Ok(response.body(Body::from_stream(input))?)
 }
+
+// The native runtime decides whether the authenticated LAN route is ready.
+// Only exact private reads may enter the remote channel. Never pass the
+// projected LAN address to ICE, QUIC or the signaling callback.
+impl FileGrant {
+    pub fn is_content_read(&self) -> bool {
+        self.content_read_path().is_ok()
+    }
+
+    fn content_read_path(&self) -> Result<String> {
+        let url = reqwest::Url::parse(&self.url)?;
+        ensure!(
+            self.method.is_none()
+                && !self.storage_prefix
+                && url.scheme() == "https"
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.query().is_none()
+                && url.fragment().is_none()
+                && allowed_path(url.path()),
+            "Invalid private read"
+        );
+        Ok(url.path().to_owned())
+    }
+
+    pub(super) fn into_direct(self, target: ContentTarget) -> Result<DirectReadGrant> {
+        let path = self.content_read_path()?;
+        ensure!(self.headers.len() <= 1, "Unexpected private read headers");
+        let lease = self
+            .headers
+            .into_iter()
+            .next()
+            .map(|(name, value)| {
+                ensure!(
+                    name.eq_ignore_ascii_case("authorization"),
+                    "Invalid read header"
+                );
+                Ok::<_, anyhow::Error>(
+                    value
+                        .strip_prefix("Bearer ")
+                        .context("Invalid read authorization")?
+                        .to_owned(),
+                )
+            })
+            .transpose()?;
+        Ok(DirectReadGrant {
+            target,
+            path,
+            lease,
+            host_public_key: self.host_public_key,
+            expires_at_unix_ms: self.expires_at_unix_ms,
+        })
+    }
+}
+
+impl FileGateway {
+    /// Call only off LAN. The callback uses the native authenticated App
+    /// connection for this exact Space and returns a full Facade envelope.
+    pub async fn register_remote_many<F, Fut>(
+        &self,
+        owner: &FileOwner,
+        space: &str,
+        grants: Vec<FileGrant>,
+        call: F,
+    ) -> Result<Vec<String>>
+    where
+        F: Fn(&'static str, String) -> Fut,
+        Fut: std::future::Future<Output = Option<String>>,
+    {
+        self.register_remote_with_config(
+            owner,
+            space,
+            grants,
+            call,
+            &crate::direct_content::transport_config(),
+        )
+        .await
+    }
+
+    pub(crate) async fn register_remote_with_config<F, Fut>(
+        &self,
+        owner: &FileOwner,
+        space: &str,
+        grants: Vec<FileGrant>,
+        call: F,
+        config: &crate::p2p_transport::P2pTransportConfig,
+    ) -> Result<Vec<String>>
+    where
+        F: Fn(&'static str, String) -> Fut,
+        Fut: std::future::Future<Output = Option<String>>,
+    {
+        use crate::direct_content::{ContentBinding, ReadRoute, CONNECT_TARGET, GET_TARGET};
+        use crate::p2p_transport::{P2pDiagnosticCode, P2pError};
+        use serde_json::{json, Value};
+
+        ensure!(
+            !space.is_empty() && !owner.is_retired(),
+            "Inactive content owner"
+        );
+        ensure!(
+            (1..=32).contains(&grants.len()) && grants.iter().all(FileGrant::is_content_read),
+            "Invalid remote read batch"
+        );
+        let request = |target: &'static str, input: Value| {
+            let response = call(
+                target,
+                json!({"control":{"mode":"direct","responseDetail":"full"},"input":input})
+                    .to_string(),
+            );
+            async move {
+                let mut envelope: Value = serde_json::from_str(&response.await?).ok()?;
+                (envelope["status"] == "success").then(|| envelope["data"].take())
+            }
+        };
+        // Reuse the authenticated connection without another cloud round trip.
+        let active = owner.0.channel.lock().expect("content channel").clone();
+        if let Some(channel) = active {
+            if channel.is_ready() {
+                ensure!(channel.target().space_id == space, "Content Space changed");
+                let grants = grants
+                    .into_iter()
+                    .map(|g| g.into_direct(channel.target().clone()))
+                    .collect::<Result<Vec<_>>>()?;
+                return self.register_direct_many(owner, &channel, grants);
+            }
+            if channel.ticket_lifetime().is_cancelled() {
+                owner.reset_content_channel(&channel);
+            }
+        }
+        let binding: ContentBinding = tokio::select! {
+            biased;
+            _ = owner.0.cancel.cancelled() => anyhow::bail!("File owner retired"),
+            data = request(GET_TARGET, json!({})) => serde_json::from_value(data.context("Host binding unavailable")?)?,
+        };
+        ensure!(
+            binding.target.space_id == space
+                && grants
+                    .iter()
+                    .all(|g| g.host_public_key == binding.host_public_key),
+            "Host binding mismatch"
+        );
+        let grants = grants
+            .into_iter()
+            .map(|g| g.into_direct(binding.target.clone()))
+            .collect::<Result<Vec<_>>>()?;
+        let channel = owner.content_channel(binding.target, binding.host_public_key)?;
+        let route = channel
+            .select_read_route(None, config, |offer| async {
+                let rejected = || {
+                    P2pError::new(
+                        P2pDiagnosticCode::SignalingUnavailable,
+                        "Host content negotiation failed",
+                    )
+                };
+                let input = serde_json::to_value(offer).map_err(|_| rejected())?;
+                let data = request(CONNECT_TARGET, input).await.ok_or_else(rejected)?;
+                serde_json::from_value(data).map_err(|_| rejected())
+            })
+            .await;
+        if !matches!(route, Ok(ReadRoute::P2p)) {
+            // A later explicit open can negotiate again. Never replay this read.
+            owner.reset_content_channel(&channel);
+            anyhow::bail!("No direct Host connection");
+        }
+        self.register_direct_many(owner, &channel, grants)
+    }
+
+    pub(super) fn direct_ticket(&self, owner: &FileOwner, id: &str) -> Option<ContentChannel> {
+        let tickets = self.state.tickets.lock().expect("file tickets");
+        let ticket = tickets.get(id).filter(|slot| slot.owner_id == owner.0.id)?;
+        match &ticket.current_grant().endpoint {
+            Endpoint::Direct { channel, .. } => Some(channel.clone()),
+            _ => None,
+        }
+    }
+}
