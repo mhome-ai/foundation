@@ -1,0 +1,39 @@
+{
+  "prepareTarget": "/llm/tts/voice/prepare",
+  "purgeTarget": "/llm/tts/voice/purge",
+  "prepare": {
+    "model": "qwen3-tts:0.6b-base-8bit",
+    "source": {
+      "audioUri": "meowlink://artifact/v5/tenant/space/std/auto/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0",
+      "sourceSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "transcript": "当前客厅温度二十三点五摄氏度。"
+    },
+    "voiceId": "family.mom"
+  },
+  "prepared": {
+    "ok": true,
+    "voiceId": "family.mom",
+    "model": "qwen3-tts:0.6b-base-8bit"
+  },
+  "purge": {
+    "voiceId": "family.mom"
+  },
+  "purged": {
+    "ok": true,
+    "purgedVoiceIds": [
+      "family.mom"
+    ]
+  },
+  "ordinary": {
+    "text": "hello"
+  },
+  "retry": {
+    "text": "hello",
+    "voice": "family.mom",
+    "cloneSource": {
+      "audioUri": "meowlink://artifact/v5/tenant/space/std/auto/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMjA0NCwiZCI6MTAwMH0",
+      "sourceSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "transcript": "当前客厅温度二十三点五摄氏度。"
+    }
+  }
+}
