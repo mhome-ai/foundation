@@ -269,3 +269,56 @@ transport adapter (`p2p_transport`) for native Clients and Hubs:
   connectivity checks) use `ring::rand::SystemRandom`. Default-feature consumers
   incur zero P2P dependencies; product routing adoption remains gated behind later
   phases.
+
+## Direct content reads (`direct-content`, optional)
+
+This feature joins the native file gateway and the pure-P2P transport. Enabling
+it builds the adapters. It does not change product routing, authorize cloud
+delivery or enable any App Facade. Artifact identities and retention stay
+unchanged. The handshake describes a connection between peers, independent of
+the lifetime or number of files.
+
+1. Keep a `FileOwner` for the authenticated Client, account and active Space.
+   Obtain `FileOwner::content_channel` with the trusted
+   Host public key and the current Space ID, Hub ID and Hub generation.
+   The connection manager owns network changes and the choice of STUN servers.
+   A default ICE configuration has no external STUN servers.
+2. Call `ContentChannel::select_read_route` with the live authenticated LAN
+   binding if available, and a callback exchanging one serialized
+   `ContentSignal` for one answer. A matching LAN binding skips signaling.
+   Otherwise both sides gather candidates before sending.
+   Bound the authenticated request and response sizes and deadline, redact the
+   entire payload from logs, and verify membership, caller identity and current
+   Hub ownership independently of the supplied target. No file credentials or
+   file data travel in signaling. Do not route these messages through an
+   Artifact playback session mailbox.
+3. On the Host, call `direct_content::answer` with the independently verified
+   target and shared process limits. Send the answer while running
+   `PendingHost::serve` with the Host certificate and signer. Retire the
+   handler when the authenticated binding is revoked. Pass a restricted
+   handler for the existing content routes. The handler must check every
+   stored grant or proxy lease, including its active Space and generation,
+   exactly as for LAN. A pinned Host connection alone does not authenticate
+   a Client public key or authorize any read.
+4. Register up to 32 exact reads per call to
+   `FileGateway::register_direct_many`. A stored read carries the signed
+   content path. Short proxy reads and playback use a proxy path and lease.
+   Never submit a LAN address as a remote authority. Keep the one-use or
+   renewable semantics at the resource owner. Renew the same playback ticket
+   with `renew_direct` and release individual tickets with `release`.
+   The WebView only uses local file tickets. The Host adapter accepts GET
+   and HEAD on the two read routes, excluding uploads, Storage operations,
+   arbitrary URLs and application control paths.
+5. A channel shares the outcome of its connection attempt. Reset a failed
+   or obsolete network epoch explicitly with `reset_content_channel`.
+   Retire the owner on logout or Space change. Do not replay a read after a
+   failure. A consumed short ticket may no longer be valid. A confirmed
+   `ReadRoute::NoDirectPath` before reading lets the caller check for an independently
+   authorized alternative. It never converts an authorization, signaling or
+   Host identity error into a cloud request.
+
+Run `cargo test --locked -p mhome-host-auth --features direct-content` for
+the gateway, direct transport and combined read tests. These exercise real
+ICE, pinned QUIC and HTTP/3 with a local signaling callback and test content
+handler. Real NAT traversal, cloud forwarding and product access control
+require separate runtime verification.

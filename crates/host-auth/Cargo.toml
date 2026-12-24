@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.7.1"
+version = "2.8.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -36,6 +36,7 @@ storage-local = ["dep:hmac", "dep:libc", "dep:tokio", "tokio/io-util", "tokio/fs
 local-state = ["dep:fs2", "dep:tempfile", "dep:libc", "dep:windows-sys"]
 authority = ["local-state", "tls-server", "dep:reqwest", "reqwest/json", "dep:tokio-util", "dep:tracing", "dep:libc", "dep:windows-sys", "tokio/sync", "tokio/rt", "tokio/macros", "axum/json"]
 file-gateway = ["tls-server", "dep:reqwest", "dep:tokio-util", "dep:futures-util", "dep:async-stream"]
+direct-content = ["file-gateway", "p2p-transport"]
 p2p-transport = ["tls", "dep:bytes", "dep:h3", "dep:if-addrs", "dep:is", "dep:quinn", "dep:ring", "dep:tokio-util", "dep:tracing", "tokio/rt", "tokio/sync", "tokio/macros"]
 tls-server = ["tls", "dep:axum", "dep:tokio-util", "tokio/rt", "tokio/sync", "tokio/macros"]
 tls-broker = ["tls-server", "windows-sys/Win32_System_Pipes", "windows-sys/Win32_System_IO", "windows-sys/Win32_System_RemoteDesktop", "windows-sys/Win32_Storage_FileSystem", "dep:libc", "dep:socket2", "tokio/io-util"]

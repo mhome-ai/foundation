@@ -1,5 +1,7 @@
-//! Native file URLs for WebViews. Tickets authorize one pinned HTTPS resource (or
-//! one Storage session prefix); this is not an arbitrary URL/traffic proxy.
+//! Native file URLs for WebViews. Tickets authorize a pinned HTTPS resource,
+//! one Storage session prefix, or one exact read on a pinned direct channel.
+#[cfg(feature = "direct-content")]
+mod direct;
 use anyhow::{ensure, Context, Result};
 use axum::{
     body::Body,
@@ -10,6 +12,8 @@ use axum::{
     Router,
 };
 use core_api::host::auth::PublicKey;
+#[cfg(feature = "direct-content")]
+pub use direct::DirectReadGrant;
 use futures_util::StreamExt;
 use serde::Deserialize;
 use std::{
@@ -42,6 +46,8 @@ struct Owner {
     id: String,
     cancel: CancellationToken,
     state: Arc<GatewayState>,
+    #[cfg(feature = "direct-content")]
+    channel: Mutex<Option<crate::direct_content::ContentChannel>>,
 }
 impl Owner {
     fn retire(&self) {
@@ -62,6 +68,8 @@ impl FileOwner {
     pub fn child(&self) -> Self {
         Self(Arc::new(Owner {
             id: crate::signatures::random_id(),
+            #[cfg(feature = "direct-content")]
+            channel: Mutex::new(None),
             cancel: self.0.cancel.child_token(),
             state: self.0.state.clone(),
         }))
@@ -74,10 +82,41 @@ impl FileOwner {
     }
 }
 
+#[derive(Clone)]
+enum Endpoint {
+    Https {
+        url: reqwest::Url,
+        client: reqwest::Client,
+    },
+    #[cfg(feature = "direct-content")]
+    Direct {
+        channel: crate::direct_content::ContentChannel,
+        path: String,
+    },
+}
+impl Endpoint {
+    fn same_resource(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Https { url: a, .. }, Self::Https { url: b, .. }) => a == b,
+            #[cfg(feature = "direct-content")]
+            (
+                Self::Direct {
+                    channel: a,
+                    path: p,
+                },
+                Self::Direct {
+                    channel: b,
+                    path: q,
+                },
+            ) => p == q && a.same_channel(b),
+            #[cfg(feature = "direct-content")]
+            _ => false,
+        }
+    }
+}
 struct TicketGrant {
-    url: reqwest::Url,
+    endpoint: Endpoint,
     host_public_key: PublicKey,
-    client: reqwest::Client,
     expires: u64,
     prefix: bool,
     method: Option<Method>,
@@ -154,6 +193,8 @@ impl FileGateway {
     pub fn owner(&self) -> FileOwner {
         FileOwner(Arc::new(Owner {
             id: crate::signatures::random_id(),
+            #[cfg(feature = "direct-content")]
+            channel: Mutex::new(None),
             cancel: self.shutdown.child_token(),
             state: self.state.clone(),
         }))
@@ -231,9 +272,8 @@ impl FileGateway {
         };
         drop(clients);
         Ok(TicketGrant {
-            url,
+            endpoint: Endpoint::Https { url, client },
             host_public_key,
-            client,
             expires: grant.expires_at_unix_ms,
             prefix: grant.storage_prefix,
             method,
@@ -259,6 +299,17 @@ impl FileGateway {
             .into_iter()
             .map(|g| self.prepare_grant(g))
             .collect::<Result<Vec<_>>>()?;
+        self.register_prepared(owner, prepared)
+    }
+    fn register_prepared(
+        &self,
+        owner: &FileOwner,
+        prepared: Vec<TicketGrant>,
+    ) -> Result<Vec<String>> {
+        ensure!(
+            Arc::ptr_eq(&owner.0.state, &self.state),
+            "File owner mismatch"
+        );
         let mut tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
         ensure!(
@@ -282,7 +333,11 @@ impl FileGateway {
                     id.clone(),
                     Arc::new(TicketSlot {
                         owner_id: owner.0.id.clone(),
-                        cancel: owner.0.cancel.child_token(),
+                        cancel: match &prepared.endpoint {
+                            Endpoint::Https { .. } => owner.0.cancel.child_token(),
+                            #[cfg(feature = "direct-content")]
+                            Endpoint::Direct { channel, .. } => channel.ticket_lifetime(),
+                        },
                         grant: Mutex::new(Arc::new(prepared)),
                     }),
                 );
@@ -293,20 +348,22 @@ impl FileGateway {
     /// Atomically replace the active grant behind an existing loopback ticket URL
     /// without changing the URL or cancelling already-admitted in-flight streams.
     pub async fn renew(&self, owner: &FileOwner, url: &str, grant: FileGrant) -> Result<()> {
-        ensure!(
-            Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
-            "File owner retired"
-        );
-        let id = url
-            .strip_prefix(&self.base)
-            .filter(|id| {
-                !id.is_empty() && !id.contains('/') && !id.contains('?') && !id.contains('#')
-            })
-            .context("Unknown file ticket")?;
+        let id = self.ticket_id(owner, url)?;
         let next = self.prepare_grant(grant)?;
         self.renew_prepared(owner, id, next)
     }
 
+    fn ticket_id<'a>(&self, owner: &FileOwner, url: &'a str) -> Result<&'a str> {
+        ensure!(
+            Arc::ptr_eq(&owner.0.state, &self.state) && !owner.is_retired(),
+            "File owner retired"
+        );
+        url.strip_prefix(&self.base)
+            .filter(|id| {
+                !id.is_empty() && !id.contains('/') && !id.contains('?') && !id.contains('#')
+            })
+            .context("Unknown file ticket")
+    }
     fn renew_prepared(&self, owner: &FileOwner, id: &str, next: TicketGrant) -> Result<()> {
         let tickets = self.state.tickets.lock().expect("file tickets");
         ensure!(!owner.is_retired(), "File owner retired");
@@ -319,7 +376,7 @@ impl FileGateway {
             current.prefix == next.prefix
                 && current.method == next.method
                 && current.host_public_key == next.host_public_key
-                && current.url == next.url,
+                && current.endpoint.same_resource(&next.endpoint),
             "File renewal cannot change ticket host, resource, or mode"
         );
         ensure!(next.expires > now(), "File authorization expired");
@@ -366,6 +423,67 @@ async fn serve_file(State(state): State<Arc<GatewayState>>, request: Request) ->
     headers.insert("cache-control", HeaderValue::from_static("no-store"));
     response
 }
+async fn fetch_https(
+    client: &reqwest::Client,
+    base: &reqwest::Url,
+    grant: &TicketGrant,
+    request: Request,
+    suffix: &str,
+) -> Result<Response> {
+    let url = if grant.prefix {
+        let lowered = suffix.to_ascii_lowercase();
+        ensure!(
+            !lowered.contains("%2f") && !lowered.contains("%5c") && !suffix.contains('\\'),
+            "Invalid file path"
+        );
+        let mut target = reqwest::Url::parse(&format!(
+            "{}/{}",
+            base.as_str().trim_end_matches('/'),
+            suffix
+        ))?;
+        ensure!(
+            target.origin() == base.origin()
+                && target
+                    .path()
+                    .starts_with(&format!("{}/", base.path().trim_end_matches('/'))),
+            "File path escaped session"
+        );
+        target.set_query(request.uri().query());
+        target
+    } else {
+        ensure!(
+            request.uri().query().is_none(),
+            "File ticket cannot change query"
+        );
+        base.clone()
+    };
+    let mut outgoing = client
+        .request(request.method().clone(), url)
+        .headers(grant.headers.clone());
+    for name in [
+        "range",
+        "if-range",
+        "if-match",
+        "if-none-match",
+        "content-type",
+        "content-length",
+        "content-encoding",
+        "x-meow-content-sha256",
+    ] {
+        if let Some(value) = request.headers().get(name) {
+            outgoing = outgoing.header(name, value);
+        }
+    }
+    let body = request.into_body().into_data_stream();
+    let response = outgoing
+        .body(reqwest::Body::wrap_stream(body))
+        .send()
+        .await?;
+    let mut result = Response::builder().status(response.status());
+    *result.headers_mut().expect("valid status") = response.headers().clone();
+    Ok(result.body(Body::from_stream(response.bytes_stream()))?)
+}
+
 async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response> {
     let path = request
         .uri()
@@ -399,73 +517,30 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
                 }),
         "File ticket does not allow this operation"
     );
-    let url = if grant.prefix {
-        let lowered = suffix.to_ascii_lowercase();
-        ensure!(
-            !lowered.contains("%2f") && !lowered.contains("%5c") && !suffix.contains('\\'),
-            "Invalid file path"
-        );
-        let mut target = reqwest::Url::parse(&format!(
-            "{}/{}",
-            grant.url.as_str().trim_end_matches('/'),
-            suffix
-        ))?;
-        ensure!(
-            target.origin() == grant.url.origin()
-                && target
-                    .path()
-                    .starts_with(&format!("{}/", grant.url.path().trim_end_matches('/'))),
-            "File path escaped session"
-        );
-        target.set_query(request.uri().query());
-        target
-    } else {
-        ensure!(
-            request.uri().query().is_none(),
-            "File ticket cannot change query"
-        );
-        grant.url.clone()
-    };
     let permit = state
         .slots
         .clone()
         .try_acquire_owned()
         .context("File transfer capacity exceeded")?;
-    let mut outgoing = grant
-        .client
-        .request(request.method().clone(), url)
-        .headers(grant.headers.clone());
-    for name in [
-        "range",
-        "if-range",
-        "if-match",
-        "if-none-match",
-        "content-type",
-        "content-length",
-        "content-encoding",
-        "x-meow-content-sha256",
-    ] {
-        if let Some(value) = request.headers().get(name) {
-            outgoing = outgoing.header(name, value);
+    let suffix = suffix.to_owned();
+    let outgoing = async {
+        match &grant.endpoint {
+            Endpoint::Https { url, client } => {
+                fetch_https(client, url, &grant, request, &suffix).await
+            }
+            #[cfg(feature = "direct-content")]
+            Endpoint::Direct { channel, path } => {
+                direct::fetch(channel, path, &grant, request).await
+            }
         }
-    }
-    let body = request.into_body().into_data_stream();
-    let outgoing = outgoing.body(reqwest::Body::wrap_stream(body)).send();
-    let response = tokio::select! { result = outgoing => result?, _ = slot.cancel.cancelled() => anyhow::bail!("File authorization retired") };
+    };
+    let response = tokio::select! {
+        biased;
+        _ = slot.cancel.cancelled() => anyhow::bail!("File authorization retired"),
+        result = outgoing => result?,
+    };
     let mut result = Response::builder().status(response.status());
-    for name in [
-        "content-type",
-        "content-length",
-        "content-range",
-        "accept-ranges",
-        "etag",
-        "last-modified",
-        "content-encoding",
-        "content-disposition",
-        "retry-after",
-        "x-meow-object-id",
-        "x-meow-content-sha256",
-    ] {
+    for &name in crate::content_headers::RESPONSE_HEADERS {
         if let Some(value) = response.headers().get(name) {
             result = result.header(name, value);
         }
@@ -491,7 +566,7 @@ async fn transfer(state: Arc<GatewayState>, request: Request) -> Result<Response
         let _permit = permit;
         let _grant = grant;
         let _slot = slot;
-        let mut input = response.bytes_stream();
+        let mut input = response.into_body().into_data_stream();
         loop {
             let next = tokio::select! {
                 biased;
@@ -817,9 +892,8 @@ mod tests {
             {
                 let mut guard = slot.grant.lock().unwrap();
                 *guard = Arc::new(TicketGrant {
-                    url: guard.url.clone(),
+                    endpoint: guard.endpoint.clone(),
                     host_public_key: guard.host_public_key.clone(),
-                    client: guard.client.clone(),
                     expires: 0,
                     prefix: guard.prefix,
                     method: guard.method.clone(),
@@ -1633,9 +1707,8 @@ mod tests {
             let slot = tickets.get(&id).unwrap();
             let mut guard = slot.grant.lock().unwrap();
             *guard = Arc::new(TicketGrant {
-                url: guard.url.clone(),
+                endpoint: guard.endpoint.clone(),
                 host_public_key: guard.host_public_key.clone(),
-                client: guard.client.clone(),
                 expires: 0,
                 prefix: guard.prefix,
                 method: guard.method.clone(),
