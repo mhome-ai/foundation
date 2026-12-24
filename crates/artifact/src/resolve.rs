@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ArtifactIdentity, ArtifactKind, ArtifactPolicy, ArtifactProxyPolicy, ArtifactReference,
-    ArtifactRetention, HostTlsIdentity, HostTlsPublicKey, ProxyArtifactReference,
-    StoredArtifactReference, MAX_PROXY_INLINE_BYTES, MAX_SAFE_INTEGER,
+    ArtifactRetention, HostTlsIdentity, ProxyArtifactReference, StoredArtifactReference,
+    MAX_PROXY_INLINE_BYTES, MAX_SAFE_INTEGER,
 };
 
 object_message! {
@@ -26,14 +26,8 @@ pub struct ResolveArtifactRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "transport", rename_all = "camelCase", deny_unknown_fields)]
 pub enum ArtifactDeliveryOptions {
-    Https {
-        route: ArtifactHttpsRoute,
-    },
-    Native {
-        route: ArtifactNativeRoute,
-        #[serde(rename = "clientKey")]
-        client_key: HostTlsPublicKey,
-    },
+    Https { route: ArtifactHttpsRoute },
+    Native { route: ArtifactNativeRoute },
 }
 
 impl ArtifactDeliveryOptions {
@@ -42,15 +36,6 @@ impl ArtifactDeliveryOptions {
         match self {
             Self::Https { .. } => ArtifactDeliveryTransport::Https,
             Self::Native { .. } => ArtifactDeliveryTransport::Native,
-        }
-    }
-
-    pub fn validate(&self) -> Result<(), crate::ArtifactReferenceError> {
-        match self {
-            Self::Https { .. } => Ok(()),
-            Self::Native { client_key, .. } => client_key
-                .validate()
-                .map_err(|_| crate::invalid("native delivery clientKey is invalid")),
         }
     }
 }
@@ -92,9 +77,6 @@ pub enum ArtifactSessionAccess {
 
 impl ResolveArtifactRequest {
     pub fn reference(&self) -> Result<ArtifactReference, crate::ArtifactReferenceError> {
-        if let Some(delivery) = &self.delivery {
-            delivery.validate()?;
-        }
         let reference = ArtifactReference::parse(&self.uri)?;
         // Enforce lock #1 at request validation too: `proxy/direct` can never request cloud HTTPS.
         if let (
@@ -692,7 +674,7 @@ mod tests {
         .unwrap();
         let host = HostTlsIdentity {
             host_id: "host-1".to_string(),
-            public_key: HostTlsPublicKey {
+            public_key: crate::HostTlsPublicKey {
                 x: VALID_P256_X.to_string(),
                 y: VALID_P256_Y.to_string(),
             },

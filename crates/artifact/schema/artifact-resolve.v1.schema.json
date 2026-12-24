@@ -212,8 +212,7 @@
           "additionalProperties": false,
           "required": [
             "transport",
-            "route",
-            "clientKey"
+            "route"
           ],
           "properties": {
             "transport": {
@@ -225,9 +224,6 @@
                 "local",
                 "p2p"
               ]
-            },
-            "clientKey": {
-              "$ref": "#/$defs/hostTlsPublicKey"
             }
           }
         }

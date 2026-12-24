@@ -19,17 +19,18 @@ use `SESSION` and never cloud HTTPS delivery).
 Resolve accepts optional `delivery`:
 - `{"transport":"https","route":"local"|"cloud"}`: explicit HTTPS delivery on the selected route
   (never downgrades or switches routes). `proxy/direct` rejects `cloud` HTTPS fail-closed.
-- `{"transport":"native","route":"auto"|"local"|"p2p","clientKey":{"x":...,"y":...}}`: requests a
-  Hub-authoritative `SESSION` lease bound to the caller's P-256 public key for direct LAN HTTPS
-  and/or pure-P2P ICE+HTTP/3 playback/read (`auto` prefers local then P2P, `local` restricts to
-  LAN HTTPS, `p2p` requests pure-P2P direct transport).
+- `{"transport":"native","route":"auto"|"local"|"p2p"}` requests a private read.
+  The authenticated App connection supplies the caller identity. The caller cannot select
+  a client ID or key in the body. Auto prefers LAN then direct P2P. A route restriction never
+  permits switching to cloud delivery. The Host channel negotiates once across reads.
+  Each resource still needs its own grant or renewable playback lease.
 
 Omitting `delivery` preserves default stored-artifact delivery behavior. Local delivery reuses the
 Host's self-signed HTTPS endpoint and does not establish trust in external receivers. Cloud
 delivery preserves the storage owner, URI and retention, with a separately issued short-lived
 grant. Hub-owned cloud relay content is currently bounded to 1,523,712 bytes (`proxy/inline` is
 capped at 1 MiB finite non-video/non-subtitle/non-manifest assets; `proxy/direct` never traverses
-cloud bytes). Session lifecycle uses `/app/artifact/session/{renew,close,signal}` routed to the
+cloud bytes). Session lifecycle uses `/app/artifact/session/{renew,close}` routed to the
 Space Hub. Deletion remains a stored-only URI request (`StoredArtifactUri`).
 
 Each session renewal carries a fresh `renewalId` (16 random bytes as 32 lowercase hex digits).

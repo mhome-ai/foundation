@@ -293,13 +293,13 @@ the lifetime or number of files.
    file data travel in signaling. Do not route these messages through an
    Artifact playback session mailbox.
 3. On the Host, call `direct_content::answer` with the independently verified
-   target and shared process limits. Send the answer while running
+   tenant, registered App client, target and shared process limits. Send the answer while running
    `PendingHost::serve` with the Host certificate and signer. Retire the
    handler when the authenticated binding is revoked. Pass a restricted
-   handler for the existing content routes. The handler must check every
-   stored grant or proxy lease, including its active Space and generation,
-   exactly as for LAN. A pinned Host connection alone does not authenticate
-   a Client public key or authorize any read.
+   handler for the existing content routes. Each stream receives the same
+   verified App client. Match it against the owner of each grant or lease,
+   and check membership, Space and generation before dispatching to the
+   regular content gateway. Never derive identity from the request or offer.
 4. Register up to 32 exact reads per call to
    `FileGateway::register_direct_many`. A stored read carries the signed
    content path. Short proxy reads and playback use a proxy path and lease.

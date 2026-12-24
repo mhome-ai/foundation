@@ -3,14 +3,13 @@
 pub use artifact_api::{
     ArtifactDelivery, ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport,
     ArtifactHttpsRoute, ArtifactNativeRoute, ArtifactProxyPolicy, ArtifactReference,
-    ArtifactSessionAccess, ArtifactSessionSignalAction, ArtifactUri, CancelArtifactUploadRequest,
-    CancelArtifactUploadResponse, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
-    CompleteArtifactUploadRequest, CompleteArtifactUploadResponse, DeleteArtifactRequest,
-    ExternalResolveArtifactRequest, ImportArtifactRequest, ProxyArtifactMetadata,
-    ProxyArtifactReference, PutArtifactRequest, PutArtifactResponse, RegisterArtifactProxyRequest,
-    RegisterArtifactProxyResponse, RenewArtifactSessionRequest, RenewArtifactSessionResponse,
-    ResolveArtifactRequest, ResolveArtifactResponse, SignalArtifactSessionRequest,
-    SignalArtifactSessionResponse, StartArtifactUploadRequest, StartArtifactUploadResponse,
+    ArtifactSessionAccess, ArtifactUri, CancelArtifactUploadRequest, CancelArtifactUploadResponse,
+    CloseArtifactSessionRequest, CloseArtifactSessionResponse, CompleteArtifactUploadRequest,
+    CompleteArtifactUploadResponse, DeleteArtifactRequest, ExternalResolveArtifactRequest,
+    ImportArtifactRequest, ProxyArtifactMetadata, ProxyArtifactReference, PutArtifactRequest,
+    PutArtifactResponse, RegisterArtifactProxyRequest, RegisterArtifactProxyResponse,
+    RenewArtifactSessionRequest, RenewArtifactSessionResponse, ResolveArtifactRequest,
+    ResolveArtifactResponse, StartArtifactUploadRequest, StartArtifactUploadResponse,
     StoredArtifactReference, StoredArtifactUri, StoredMediaReference,
     StoredResolveArtifactResponse,
 };
@@ -36,9 +35,6 @@ pub const SESSION_RENEW_TARGET: &str = "/app/artifact/session/renew";
 /// Idempotently close a Hub-authoritative proxy playback/read session and cancel upstream reads.
 pub const SESSION_CLOSE_TARGET: &str = "/app/artifact/session/close";
 
-/// Exchange bounded direct-UDP Trickle ICE signaling with the Hub owning a proxy session.
-pub const SESSION_SIGNAL_TARGET: &str = "/app/artifact/session/signal";
-
 pub const READ_CANCEL_TARGET: &str = "/app/artifact/read/cancel";
 pub const READ_PREPARE_TARGET: &str = "/app/artifact/read/prepare";
 
@@ -55,5 +51,4 @@ pub const REQUEST_TARGETS: &[&str] = &[
     READ_PREPARE_TARGET,
     SESSION_RENEW_TARGET,
     SESSION_CLOSE_TARGET,
-    SESSION_SIGNAL_TARGET,
 ];

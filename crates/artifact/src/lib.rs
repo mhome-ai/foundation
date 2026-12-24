@@ -42,10 +42,8 @@ pub use resolve::{
     ResolveArtifactResponse, ResolveArtifactResponseError, StoredResolveArtifactResponse,
 };
 pub use session::{
-    ArtifactSessionSignalAction, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
-    RenewArtifactSessionRequest, RenewArtifactSessionResponse, SessionContractValidationError,
-    SignalArtifactSessionRequest, SignalArtifactSessionResponse, MAX_SESSION_SIGNAL_CANDIDATES,
-    MAX_SESSION_SIGNAL_CANDIDATE_BYTES,
+    CloseArtifactSessionRequest, CloseArtifactSessionResponse, RenewArtifactSessionRequest,
+    RenewArtifactSessionResponse, SessionContractValidationError,
 };
 pub use stream_upload::{
     ArtifactUploadReceipt, CancelArtifactUploadRequest, CancelArtifactUploadResponse,

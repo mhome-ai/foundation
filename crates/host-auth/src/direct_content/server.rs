@@ -8,6 +8,7 @@ use axum::{
     http::{Method, Request, Response, StatusCode},
     response::IntoResponse,
 };
+use core_api::client_identity::AuthenticatedClient;
 use futures_util::StreamExt;
 
 /// A pending answer owns its ICE sockets. The authenticated control-plane
@@ -15,11 +16,22 @@ use futures_util::StreamExt;
 /// from Host state *before* calling this function. Return the answer to that
 /// caller and run serve concurrently. Drop on failed delivery or cancellation.
 pub async fn answer(
+    tenant_id: &str,
+    client: &AuthenticatedClient,
     expected: &ContentTarget,
     offer: ContentSignal,
     cfg: &P2pTransportConfig,
     limits: &P2pServerLimits,
 ) -> Result<(ContentSignal, PendingHost), P2pError> {
+    // Only trusted ingress can supply a verified App client. Neither the offer
+    // nor the data-plane request can select or replace the connection owner.
+    if client.app_client_id.is_none() || client.validate_for(tenant_id, &expected.space_id).is_err()
+    {
+        return Err(P2pError::new(
+            Code::SignalingUnavailable,
+            "registered App client required",
+        ));
+    }
     offer.check(Direction::Offer, expected, &offer.channel_id)?;
     // Bound sockets while gathering and waiting for nomination, before the
     // QUIC driver takes ownership of its own handshake/active permits.
@@ -40,6 +52,7 @@ pub async fn answer(
     Ok((
         reply,
         PendingHost {
+            client: Arc::new(client.clone()),
             peer,
             credentials,
             cfg: cfg.clone(),
@@ -50,6 +63,7 @@ pub async fn answer(
 }
 
 pub struct PendingHost {
+    client: Arc<AuthenticatedClient>,
     peer: IcePeer,
     credentials: IceCredentials,
     cfg: P2pTransportConfig,
@@ -59,7 +73,8 @@ pub struct PendingHost {
 
 impl PendingHost {
     /// The supplied handler must enforce the same per-resource grants as the
-    /// LAN content routes. Never route the general application router here.
+    /// LAN content routes and match each grant against the authenticated client.
+    /// Never route the general application router here.
     /// Tie shutdown to caller, Space and Hub generation revocation.
     pub async fn serve<F, Fut>(
         self,
@@ -69,7 +84,7 @@ impl PendingHost {
         handle: F,
     ) -> Result<(), P2pError>
     where
-        F: Fn(Request<Body>) -> Fut + Send + Sync + 'static,
+        F: Fn(Arc<AuthenticatedClient>, Request<Body>) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Response<Body>> + Send + 'static,
     {
         let path = self
@@ -86,7 +101,8 @@ impl PendingHost {
             shutdown.clone(),
         )
         .await?;
-        let handle = Arc::new(handle);
+        let client = self.client;
+        let handle = Arc::new(move |request| handle(client.clone(), request));
         serve_http3_with_config(
             session,
             self.cfg.max_concurrent_bidi_streams as usize,

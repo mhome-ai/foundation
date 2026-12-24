@@ -22,6 +22,22 @@ fn config() -> P2pTransportConfig {
     cfg.ice.allow_ipv6 = false;
     cfg
 }
+fn phone() -> core_api::client_identity::AuthenticatedClient {
+    core_api::client_identity::AuthenticatedClient {
+        app_client_id: Some(
+            core_api::client_object_id::app_client_id(
+                "tenant",
+                "user",
+                "800ac07c-2096-44be-b72e-fe9a057aa6c8",
+            )
+            .unwrap(),
+        ),
+        principal: core_api::client_identity::ClientPrincipal::User {
+            user_id: "user".into(),
+        },
+        credential_id: None,
+    }
+}
 fn target() -> ContentTarget {
     ContentTarget {
         space_id: "home".into(),
@@ -65,8 +81,15 @@ async fn native_gateway_multiplexes_real_reads_with_isolated_authority() {
     let server_task = std::sync::OnceLock::new();
     let exchange = |offer| async {
         offered.fetch_add(1, Ordering::SeqCst);
-        let (reply, host) =
-            answer(&target(), wire(offer), &cfg, &P2pServerLimits::default()).await?;
+        let (reply, host) = answer(
+            "tenant",
+            &phone(),
+            &target(),
+            wire(offer),
+            &cfg,
+            &P2pServerLimits::default(),
+        )
+        .await?;
         let (pem, signer, cancel, calls, blocked) = (
             pem.clone(),
             signer.clone(),
@@ -76,7 +99,8 @@ async fn native_gateway_multiplexes_real_reads_with_isolated_authority() {
         );
         server_task
             .set(tokio::spawn(async move {
-                host.serve(pem.as_bytes(), signer, cancel, move |req: Request<Body>| {
+                host.serve(pem.as_bytes(), signer, cancel, move |client, req: Request<Body>| {
+                    assert_eq!(*client, phone());
                     let blocked = blocked.clone();
                     calls.fetch_add(1, Ordering::SeqCst);
                     async move {
@@ -445,7 +469,23 @@ async fn host_rejects_stale_or_invalid_signals_and_limits_pending_negotiations()
         hub_generation: "43".into(),
         ..target()
     };
-    assert!(answer(&stale, copy(), &cfg, &limits).await.is_err());
+    let mut invalid = phone();
+    invalid.app_client_id = None;
+    assert!(answer("tenant", &invalid, &target(), copy(), &cfg, &limits)
+        .await
+        .is_err());
+    invalid = phone();
+    invalid.credential_id = Some("cert".into());
+    invalid.principal = core_api::client_identity::ClientPrincipal::Space {
+        tenant_id: "tenant".into(),
+        space_id: "away".into(),
+    };
+    assert!(answer("tenant", &invalid, &target(), copy(), &cfg, &limits)
+        .await
+        .is_err());
+    assert!(answer("tenant", &phone(), &stale, copy(), &cfg, &limits)
+        .await
+        .is_err());
     for bad in [
         "candidate:1 1 udp 1 127.0.0.1 54321 typ relay",
         "not an SDP candidate",
@@ -453,18 +493,32 @@ async fn host_rejects_stale_or_invalid_signals_and_limits_pending_negotiations()
     ] {
         let mut msg = copy();
         msg.candidates = vec![bad.into()];
-        assert!(answer(&target(), msg, &cfg, &limits).await.is_err());
+        assert!(answer("tenant", &phone(), &target(), msg, &cfg, &limits)
+            .await
+            .is_err());
     }
     let mut too_many = copy();
     too_many.candidates = vec![offer.candidates[0].clone(); 33];
-    assert!(answer(&target(), too_many, &cfg, &limits).await.is_err());
-    let (reply, pending) = answer(&target(), copy(), &cfg, &limits).await.unwrap();
-    assert!(answer(&target(), reply, &cfg, &limits).await.is_err());
-    assert!(answer(&target(), copy(), &cfg, &limits).await.is_err());
+    assert!(
+        answer("tenant", &phone(), &target(), too_many, &cfg, &limits)
+            .await
+            .is_err()
+    );
+    let (reply, pending) = answer("tenant", &phone(), &target(), copy(), &cfg, &limits)
+        .await
+        .unwrap();
+    assert!(answer("tenant", &phone(), &target(), reply, &cfg, &limits)
+        .await
+        .is_err());
+    assert!(answer("tenant", &phone(), &target(), copy(), &cfg, &limits)
+        .await
+        .is_err());
     assert_eq!(limits.handshake_slots.available_permits(), 0);
     drop(pending);
     assert_eq!(limits.handshake_slots.available_permits(), 1);
-    assert!(answer(&target(), copy(), &cfg, &limits).await.is_ok());
+    assert!(answer("tenant", &phone(), &target(), copy(), &cfg, &limits)
+        .await
+        .is_ok());
 }
 
 #[test]

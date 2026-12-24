@@ -105,7 +105,6 @@ for (const name of [
   "artifactProxyRegister",
   "artifactSessionRenew",
   "artifactSessionClose",
-  "artifactSessionSignal",
 ]) {
   test(`${name} control messages match fixtures in AJV`, () => {
     const config = PROTOCOL_PACKAGES.artifact;

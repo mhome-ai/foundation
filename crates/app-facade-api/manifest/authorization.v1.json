@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.255.1",
+  "contractVersion": "1.256.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -34,7 +34,6 @@
     "/app/artifact/read/cancel": "spaceRead",
     "/app/artifact/read/prepare": "spaceRead",
     "/app/artifact/session/renew": "spaceRead",
-    "/app/artifact/session/signal": "spaceRead",
     "/app/artifact/upload/cancel": "spaceWrite",
     "/app/artifact/upload/complete": "spaceWrite",
     "/app/artifact/upload/start": "spaceWrite",

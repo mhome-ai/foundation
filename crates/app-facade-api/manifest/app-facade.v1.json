@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.255.1",
+  "contractVersion": "1.256.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -19,8 +19,7 @@
         "/app/artifact/read/cancel",
         "/app/artifact/read/prepare",
         "/app/artifact/session/renew",
-        "/app/artifact/session/close",
-        "/app/artifact/session/signal"
+        "/app/artifact/session/close"
       ]
     },
     "hub": {

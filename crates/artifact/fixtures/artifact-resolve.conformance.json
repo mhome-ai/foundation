@@ -77,11 +77,7 @@
         "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
         "delivery": {
           "transport": "native",
-          "route": "auto",
-          "clientKey": {
-            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
-            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-          }
+          "route": "auto"
         }
       }
     },
@@ -91,11 +87,7 @@
         "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
         "delivery": {
           "transport": "native",
-          "route": "p2p",
-          "clientKey": {
-            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
-            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-          }
+          "route": "p2p"
         }
       }
     },
@@ -317,12 +309,13 @@
       }
     },
     {
-      "name": "request-native-missing-client-key",
+      "name": "request-native-caller-supplied-identity",
       "value": {
         "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
         "delivery": {
           "transport": "native",
-          "route": "auto"
+          "route": "auto",
+          "appClientId": "ac:untrusted"
         }
       }
     },
@@ -461,15 +454,15 @@
       }
     },
     {
-      "name": "request-native-noncanonical-client-key",
+      "name": "request-native-client-key-removed",
       "value": {
         "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
         "delivery": {
           "transport": "native",
           "route": "auto",
           "clientKey": {
-            "x": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "y": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
           }
         }
       }

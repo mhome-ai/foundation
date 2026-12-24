@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "4.1.0",
+  "contractVersion": "5.0.0",
   "uriPrefix": "meowlink://artifact/v5/",
   "kinds": [
     "image",
@@ -74,11 +74,6 @@
   "sessionClose": {
     "target": "/artifact/session/close",
     "schema": "schema/artifact-session-close.v1.schema.json",
-    "schemaVersion": 1
-  },
-  "sessionSignal": {
-    "target": "/artifact/session/signal",
-    "schema": "schema/artifact-session-signal.v1.schema.json",
     "schemaVersion": 1
   },
   "proxyRegisterMany": {

@@ -1,12 +1,9 @@
 use artifact_api::{
     ArtifactDeliveryOptions, ArtifactDeliveryRoute, ArtifactDeliveryTransport, ArtifactNativeRoute,
-    ArtifactUriRequest, DeleteArtifactRequest, ExternalResolveArtifactRequest, HostTlsPublicKey,
+    ArtifactUriRequest, DeleteArtifactRequest, ExternalResolveArtifactRequest,
     ResolveArtifactRequest,
 };
 use serde_json::json;
-
-const VALID_P256_X: &str = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY";
-const VALID_P256_Y: &str = "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
 
 #[test]
 fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
@@ -65,25 +62,12 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
             "delivery": {
                 "transport": "native",
                 "route": route,
-                "clientKey": {
-                    "x": VALID_P256_X,
-                    "y": VALID_P256_Y
-                }
             }
         });
         let parsed: ResolveArtifactRequest = serde_json::from_value(input.clone()).unwrap();
         let options = parsed.delivery.clone().unwrap();
         assert_eq!(options.transport(), ArtifactDeliveryTransport::Native);
-        assert_eq!(
-            options,
-            ArtifactDeliveryOptions::Native {
-                route: expected,
-                client_key: HostTlsPublicKey {
-                    x: VALID_P256_X.to_string(),
-                    y: VALID_P256_Y.to_string(),
-                },
-            }
-        );
+        assert_eq!(options, ArtifactDeliveryOptions::Native { route: expected });
         assert!(parsed.reference().unwrap().is_proxy());
         assert_eq!(serde_json::to_value(parsed).unwrap(), input);
     }

@@ -43,7 +43,6 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       artifactProxyRegister: "schema/artifact-proxy-register.v1.schema.json",
       artifactSessionRenew: "schema/artifact-session-renew.v1.schema.json",
       artifactSessionClose: "schema/artifact-session-close.v1.schema.json",
-      artifactSessionSignal: "schema/artifact-session-signal.v1.schema.json",
     }),
     fixtures: Object.freeze({
       artifactReference: "fixtures/artifact-reference.conformance.json",
@@ -58,7 +57,6 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       artifactProxyRegister: "fixtures/artifact-proxy-register.conformance.json",
       artifactSessionRenew: "fixtures/artifact-session-renew.conformance.json",
       artifactSessionClose: "fixtures/artifact-session-close.conformance.json",
-      artifactSessionSignal: "fixtures/artifact-session-signal.conformance.json",
     }),
   }),
   conversation: Object.freeze({

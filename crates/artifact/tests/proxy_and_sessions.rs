@@ -1,15 +1,12 @@
 use artifact_api::{
     encode_proxy_token, is_direct_only_proxy_mime, ArtifactDelivery, ArtifactKind,
     ArtifactProxyPolicy, ArtifactReference, ArtifactReferenceErrorKind, ArtifactSessionAccess,
-    ArtifactSessionSignalAction, ArtifactUri, ArtifactUriRequest, CloseArtifactSessionRequest,
-    CloseArtifactSessionResponse, DeleteArtifactRequest, ExternalResolveArtifactRequest,
-    HostTlsIdentity, HostTlsPublicKey, MediaReference, ProxyArtifactMetadata,
-    ProxyArtifactReference, PutArtifactResponse, RegisterArtifactProxyRequest,
-    RegisterArtifactProxyResponse, RenewArtifactSessionRequest, RenewArtifactSessionResponse,
-    ResolveArtifactRequest, ResolveArtifactResponse, SignalArtifactSessionRequest,
-    SignalArtifactSessionResponse, StoredArtifactUri, StoredMediaReference,
-    StoredResolveArtifactResponse, MAX_PROXY_INLINE_BYTES, MAX_SESSION_SIGNAL_CANDIDATES,
-    MAX_SESSION_SIGNAL_CANDIDATE_BYTES,
+    ArtifactUri, ArtifactUriRequest, CloseArtifactSessionRequest, CloseArtifactSessionResponse,
+    DeleteArtifactRequest, ExternalResolveArtifactRequest, HostTlsIdentity, HostTlsPublicKey,
+    MediaReference, ProxyArtifactMetadata, ProxyArtifactReference, PutArtifactResponse,
+    RegisterArtifactProxyRequest, RegisterArtifactProxyResponse, RenewArtifactSessionRequest,
+    RenewArtifactSessionResponse, ResolveArtifactRequest, ResolveArtifactResponse,
+    StoredArtifactUri, StoredMediaReference, StoredResolveArtifactResponse, MAX_PROXY_INLINE_BYTES,
 };
 use serde_json::{json, Value};
 
@@ -41,14 +38,6 @@ fn rust_accepts_proxy_or_session(operation: &str, definition: &str, value: Value
         ("session-close", "response") => {
             serde_json::from_value::<CloseArtifactSessionResponse>(value).is_ok()
         }
-        ("session-signal", "request") => {
-            serde_json::from_value::<SignalArtifactSessionRequest>(value)
-                .is_ok_and(|v| v.validate().is_ok())
-        }
-        ("session-signal", "response") => {
-            serde_json::from_value::<SignalArtifactSessionResponse>(value)
-                .is_ok_and(|v| v.validate().is_ok())
-        }
         _ => panic!("unknown message {operation}/{definition}"),
     }
 }
@@ -56,12 +45,7 @@ fn rust_accepts_proxy_or_session(operation: &str, definition: &str, value: Value
 #[test]
 fn proxy_and_session_fixtures_match_rust_and_published_schemas() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    for operation in [
-        "proxy-register",
-        "session-renew",
-        "session-close",
-        "session-signal",
-    ] {
+    for operation in ["proxy-register", "session-renew", "session-close"] {
         let schema: Value = serde_json::from_slice(
             &std::fs::read(root.join(format!("schema/artifact-{operation}.v1.schema.json")))
                 .unwrap(),
@@ -448,133 +432,11 @@ fn cross_field_session_and_proxy_invariants_are_enforced_in_rust() {
         assert!(req.validate().is_err(), "path must fail: {bad_path}");
     }
 
-    // SignalArtifactSessionRequest enforces candidate batch cap, exact 1024/1025 byte boundary,
-    // IP-literal direct UDP candidates, and redacted Debug output.
-    let signal_schema: Value = serde_json::from_str(include_str!(
-        "../schema/artifact-session-signal.v1.schema.json"
-    ))
-    .unwrap();
-    let signal_validator = jsonschema::validator_for(&signal_schema).unwrap();
-    let base_prefix = "candidate:1 1 udp 2122252543 192.168.1.10 54321 typ host ext ";
-    let exact_1024 = format!(
-        "{base_prefix}{}",
-        "x".repeat(MAX_SESSION_SIGNAL_CANDIDATE_BYTES - base_prefix.len())
-    );
-    let over_1025 = format!("{exact_1024}x");
-    assert_eq!(exact_1024.len(), 1_024);
-    assert_eq!(over_1025.len(), 1_025);
-    for (cand, expected) in [(&exact_1024, true), (&over_1025, false)] {
-        let wire = json!({
-            "sessionId": "sess_1",
-            "hubId": "hub-1",
-            "hubGeneration": "gen-1",
-            "iceGeneration": 1,
-            "sequence": 1,
-            "action": {
-                "type": "CANDIDATE",
-                "candidates": [cand]
-            }
-        });
-        assert_eq!(signal_validator.is_valid(&wire), expected);
-        assert_eq!(
-            serde_json::from_value::<SignalArtifactSessionRequest>(wire)
-                .is_ok_and(|r| r.validate().is_ok()),
-            expected
-        );
-    }
-
-    let offer = SignalArtifactSessionRequest {
-        session_id: "sess_1".to_string(),
-        hub_id: "hub-1".to_string(),
-        hub_generation: "gen-1".to_string(),
-        ice_generation: 1,
-        sequence: 1,
-        action: ArtifactSessionSignalAction::Offer {
-            ufrag: "secret-ufrag".to_string(),
-            pwd: "secret-ice-password-0123456789".to_string(),
-            candidates: vec![exact_1024],
-            end_of_candidates: false,
-        },
-    };
-    let offer_dbg = format!("{offer:?}");
-    assert!(!offer_dbg.contains("secret-ufrag"));
-    assert!(!offer_dbg.contains("secret-ice-password"));
-    assert!(!offer_dbg.contains("192.168.1.10"));
-
-    let signal_resp = SignalArtifactSessionResponse {
-        session_id: "sess_1".to_string(),
-        hub_id: "hub-1".to_string(),
-        hub_generation: "gen-1".to_string(),
-        ice_generation: 1,
-        last_sequence: 1,
-        remote_ufrag: Some("remote-ufrag".to_string()),
-        remote_pwd: Some("remote-ice-password-0123456789".to_string()),
-        candidates: vec!["candidate:1 1 udp 2122252543 192.168.1.2 49000 typ host".to_string()],
-        end_of_candidates: false,
-    };
-    let resp_dbg = format!("{signal_resp:?}");
-    assert!(!resp_dbg.contains("remote-ufrag"));
-    assert!(!resp_dbg.contains("remote-ice-password"));
-    assert!(!resp_dbg.contains("192.168.1.2"));
-
-    let overflow_candidates = vec![
-        "candidate:1 1 udp 2122252543 192.168.1.10 54321 typ host"
-            .to_string();
-        MAX_SESSION_SIGNAL_CANDIDATES + 1
-    ];
-    let overflow_req = SignalArtifactSessionRequest {
-        session_id: "sess_1".to_string(),
-        hub_id: "hub-1".to_string(),
-        hub_generation: "gen-1".to_string(),
-        ice_generation: 1,
-        sequence: 1,
-        action: ArtifactSessionSignalAction::Candidate {
-            candidates: overflow_candidates,
-            end_of_candidates: false,
-        },
-    };
-    assert!(overflow_req.validate().is_err());
-
-    for bad_candidate in [
-        "candidate:1 1 udp 2122252543 host.local 54321 typ host",
-        "candidate:1 1 udp 0 192.168.1.10 54321 typ host",
-        "candidate:1 1 udp 2122252543 192.168.1.10 0 typ host",
-        "candidate:1 1 udp 2122252543 192.168.1.10 54321 typ relay",
-        "1 1 udp 2122252543 192.168.1.10 54321 typ host",
-    ] {
-        let req = SignalArtifactSessionRequest {
-            session_id: "sess_1".to_string(),
-            hub_id: "hub-1".to_string(),
-            hub_generation: "gen-1".to_string(),
-            ice_generation: 1,
-            sequence: 1,
-            action: ArtifactSessionSignalAction::Candidate {
-                candidates: vec![bad_candidate.to_string()],
-                end_of_candidates: false,
-            },
-        };
-        assert!(
-            req.validate().is_err(),
-            "candidate must fail: {bad_candidate}"
-        );
-    }
-
     // Explicit null on optional proxy/session fields is rejected.
     assert!(serde_json::from_value::<ProxyArtifactMetadata>(
         json!({"k": "v", "m": "video/mp4", "s": null})
     )
     .is_err());
-    assert!(
-        serde_json::from_value::<SignalArtifactSessionResponse>(json!({
-            "sessionId": "sess_1",
-            "hubId": "hub-1",
-            "hubGeneration": "gen-1",
-            "iceGeneration": 1,
-            "lastSequence": 0,
-            "remoteUfrag": null
-        }))
-        .is_err()
-    );
 }
 
 #[test]
@@ -614,31 +476,6 @@ fn object_only_control_messages_reject_positional_json_arrays() {
             .is_err()
     );
     assert!(serde_json::from_value::<CloseArtifactSessionResponse>(json!([])).is_err());
-    assert!(
-        serde_json::from_value::<SignalArtifactSessionRequest>(json!([
-            "sess_1",
-            "hub-1",
-            "gen-1",
-            1,
-            1,
-            {"type": "POLL", "ackSequence": 0}
-        ]))
-        .is_err()
-    );
-    assert!(
-        serde_json::from_value::<SignalArtifactSessionResponse>(json!([
-            "sess_1",
-            "hub-1",
-            "gen-1",
-            1,
-            0,
-            null,
-            null,
-            [],
-            false
-        ]))
-        .is_err()
-    );
     assert!(
         serde_json::from_value::<RegisterArtifactProxyRequest>(json!([
             "media_server",
