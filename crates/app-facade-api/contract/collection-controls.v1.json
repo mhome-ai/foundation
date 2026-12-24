@@ -45,7 +45,7 @@
     },
     "lockAll": {
       "actionable": {
-        "basic.device.lockUnlock": { "command": "command.doorLock", "discovery": "data.doorLockAttributes", "unsupportedReason": "lock_command_unsupported" }
+        "basic.device.doorLock": { "command": "command.doorLock", "discovery": "data.doorLockAttributes", "unsupportedReason": "lock_command_unsupported" }
       },
       "skipped": { "basic.device.contactSensor": "contact_sensor_not_lockable" }
     },

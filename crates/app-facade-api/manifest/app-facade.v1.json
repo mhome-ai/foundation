@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.241.1",
+  "contractVersion": "1.257.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -15,7 +15,11 @@
         "/app/artifact/delete",
         "/app/artifact/upload/start",
         "/app/artifact/upload/complete",
-        "/app/artifact/upload/cancel"
+        "/app/artifact/upload/cancel",
+        "/app/artifact/read/cancel",
+        "/app/artifact/read/prepare",
+        "/app/artifact/session/renew",
+        "/app/artifact/session/close"
       ]
     },
     "hub": {
@@ -144,7 +148,7 @@
         "/app/person/backup/import/write",
         "/app/person/backup/read",
         "/app/person/backup/close",
-        "/app/person/clusters/name",
+        "/app/person/batch-get",
         "/app/person/clusters/assign",
         "/app/person/clusters/delete",
         "/app/person/clusters/link",
@@ -155,14 +159,11 @@
         "/app/person/directory/get",
         "/app/person/directory/list",
         "/app/person/face/unlink",
-        "/app/person/get",
         "/app/person/rename",
         "/app/person/list",
         "/app/person/me",
         "/app/person/reset",
         "/app/person/clusters/image",
-        "/app/person/status",
-        "/app/person/summary-images/batch-get",
         "/app/person/update",
         "/app/person/voice/consent",
         "/app/person/voice/delete",
@@ -291,11 +292,22 @@
         "/app/group/delete"
       ]
     },
+    "homeGraph": {
+      "schema": "schema/home-graph.v1.schema.json",
+      "contract": "contract/home-graph-v1.md",
+      "requestTargets": [
+        "/app/graph/describe",
+        "/app/graph/expand"
+      ]
+    },
     "resourceRead": {
       "requestTargets": [
         "/app/device/state/get",
         "/app/entity/state/get",
+        "/app/widget/list",
+        "/app/widget/detail/get",
         "/app/widget/value/get",
+        "/app/widget/history/list",
         "/app/automation/status",
         "/app/graph/relations/get"
       ],

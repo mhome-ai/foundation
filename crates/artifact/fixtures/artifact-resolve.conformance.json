@@ -4,13 +4,13 @@
     {
       "name": "request",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
       }
     },
     {
       "name": "data-url-response",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30,
@@ -23,7 +23,7 @@
     {
       "name": "signed-url-response",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
         "kind": "AUDIO",
         "mimeType": "audio/ogg",
         "sizeBytes": 20,
@@ -38,7 +38,7 @@
     {
       "name": "manual-temporary-response",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/tmp/man/Caller-A/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/tmp/man/Caller-A/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30,
@@ -54,7 +54,7 @@
     {
       "name": "request-https-local",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https",
           "route": "local"
@@ -64,26 +64,154 @@
     {
       "name": "request-https-cloud",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https",
           "route": "cloud"
+        }
+      }
+    },
+    {
+      "name": "request-native-auto-proxy-direct",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "delivery": {
+          "transport": "native",
+          "route": "auto"
+        }
+      }
+    },
+    {
+      "name": "request-native-p2p-proxy-direct",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
+        "delivery": {
+          "transport": "native",
+          "route": "p2p"
+        }
+      }
+    },
+    {
+      "name": "request-https-cloud-proxy-inline",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NjU1MzYsInciOjYwMCwiaCI6OTAwfQ",
+        "delivery": {
+          "transport": "https",
+          "route": "cloud"
+        }
+      }
+    },
+    {
+      "name": "proxy-direct-seekable-session-response",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "proxyPolicy": "direct",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "sizeBytes": 53687091200,
+        "width": 3840,
+        "height": 2160,
+        "durationMillis": 7200000,
+        "delivery": {
+          "type": "SESSION",
+          "sessionId": "sess_01",
+          "lease": "lease-token-01",
+          "expiresAtUnixMs": 2000000300000,
+          "renewAfterUnixMs": 2000000180000,
+          "hubId": "hub-1",
+          "hubGeneration": "gen-1",
+          "hostIdentity": {
+            "hostId": "host-1",
+            "publicKey": {
+              "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+              "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+            }
+          },
+          "access": "seekable",
+          "localUrl": "https://192.168.1.10:8443/artifacts/sessions/sess_01"
+        }
+      }
+    },
+    {
+      "name": "proxy-direct-unknown-length-sequential-session-response",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
+        "proxyPolicy": "direct",
+        "revision": "RERERERERERERERERERERA",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "delivery": {
+          "type": "SESSION",
+          "sessionId": "sess_02",
+          "lease": "lease-token-02",
+          "expiresAtUnixMs": 2000000300000,
+          "renewAfterUnixMs": 2000000180000,
+          "hubId": "hub-1",
+          "hubGeneration": "gen-1",
+          "hostIdentity": {
+            "hostId": "host-1",
+            "publicKey": {
+              "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+              "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+            }
+          },
+          "access": "sequential"
+        }
+      }
+    },
+    {
+      "name": "proxy-inline-data-url-response",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NCwidyI6MSwiaCI6MX0",
+        "proxyPolicy": "inline",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "kind": "IMAGE",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 4,
+        "width": 1,
+        "height": 1,
+        "delivery": {
+          "type": "DATA_URL",
+          "dataUrl": "data:image/jpeg;base64,/9j/2A=="
+        }
+      }
+    },
+    {
+      "name": "proxy-inline-signed-url-response",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoiaSIsIm0iOiJpbWFnZS93ZWJwIiwicyI6MTIzNDV9",
+        "proxyPolicy": "inline",
+        "revision": "RERERERERERERERERERERA",
+        "kind": "IMAGE",
+        "mimeType": "image/webp",
+        "sizeBytes": 12345,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "https://api.mhome.ai/artifacts/content/grant-1",
+          "expiresAtUnixMs": 2000000060000
         }
       }
     }
   ],
   "invalid": [
     {
+      "name": "legacy-v3-request",
+      "value": {
+        "uri": "meowlink://artifact/v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30"
+      }
+    },
+    {
       "name": "unknown-request-field",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "scopeId": "scope"
       }
     },
     {
       "name": "ambiguous-delivery",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30,
@@ -97,7 +225,7 @@
     {
       "name": "signed-url-without-expiry",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
         "kind": "FILE",
         "mimeType": "application/pdf",
         "sizeBytes": 30,
@@ -110,21 +238,21 @@
     {
       "name": "request-delivery-null",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": null
       }
     },
     {
       "name": "request-delivery-empty",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {}
       }
     },
     {
       "name": "request-delivery-missing-route",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https"
         }
@@ -133,7 +261,7 @@
     {
       "name": "request-delivery-missing-transport",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "route": "local"
         }
@@ -142,7 +270,7 @@
     {
       "name": "request-delivery-http",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "http",
           "route": "local"
@@ -152,7 +280,7 @@
     {
       "name": "request-delivery-auto",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https",
           "route": "auto"
@@ -162,7 +290,7 @@
     {
       "name": "request-delivery-unknown-field",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https",
           "route": "local",
@@ -173,11 +301,188 @@
     {
       "name": "request-delivery-null-route",
       "value": {
-        "uri": "meow-artifact://v3/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiaSIsIm0iOiJpbWFnZS9wbmciLCJzIjoxMiwidyI6MiwiaCI6M30",
         "delivery": {
           "transport": "https",
           "route": null
         }
+      }
+    },
+    {
+      "name": "request-native-caller-supplied-identity",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "delivery": {
+          "transport": "native",
+          "route": "auto",
+          "appClientId": "ac:untrusted"
+        }
+      }
+    },
+    {
+      "name": "request-proxy-direct-cloud-https-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "delivery": {
+          "transport": "https",
+          "route": "cloud"
+        }
+      }
+    },
+    {
+      "name": "proxy-direct-signed-url-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "proxyPolicy": "direct",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "sizeBytes": 53687091200,
+        "width": 3840,
+        "height": 2160,
+        "durationMillis": 7200000,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "https://cloud.example/video",
+          "expiresAtUnixMs": 2000000300000
+        }
+      }
+    },
+    {
+      "name": "proxy-direct-unknown-length-seekable-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifQ",
+        "proxyPolicy": "direct",
+        "revision": "RERERERERERERERERERERA",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "delivery": {
+          "type": "SESSION",
+          "sessionId": "sess_02",
+          "lease": "lease-token-02",
+          "expiresAtUnixMs": 2000000300000,
+          "renewAfterUnixMs": 2000000180000,
+          "hubId": "hub-1",
+          "hubGeneration": "gen-1",
+          "hostIdentity": {
+            "hostId": "host-1",
+            "publicKey": {
+              "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+              "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+            }
+          },
+          "access": "seekable"
+        }
+      }
+    },
+    {
+      "name": "stored-session-delivery-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9wZGYiLCJzIjozMH0",
+        "kind": "FILE",
+        "mimeType": "application/pdf",
+        "sizeBytes": 30,
+        "delivery": {
+          "type": "SESSION",
+          "sessionId": "sess_03",
+          "lease": "lease-token-03",
+          "expiresAtUnixMs": 2000000300000,
+          "renewAfterUnixMs": 2000000180000,
+          "hubId": "hub-1",
+          "hubGeneration": "gen-1",
+          "hostIdentity": {
+            "hostId": "host-1",
+            "publicKey": {
+              "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+              "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+            }
+          },
+          "access": "seekable"
+        }
+      }
+    },
+    {
+      "name": "proxy-carrying-stored-retention-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiaSIsIm0iOiJpbWFnZS9qcGVnIiwicyI6NCwidyI6MSwiaCI6MX0",
+        "proxyPolicy": "inline",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "retention": "std",
+        "kind": "IMAGE",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 4,
+        "width": 1,
+        "height": 1,
+        "delivery": {
+          "type": "DATA_URL",
+          "dataUrl": "data:image/jpeg;base64,/9j/2A=="
+        }
+      }
+    },
+    {
+      "name": "proxy-direct-data-url-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "proxyPolicy": "direct",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "kind": "VIDEO",
+        "mimeType": "video/mp4",
+        "sizeBytes": 53687091200,
+        "width": 3840,
+        "height": 2160,
+        "durationMillis": 7200000,
+        "delivery": {
+          "type": "DATA_URL",
+          "dataUrl": "data:video/mp4;base64,AAAA"
+        }
+      }
+    },
+    {
+      "name": "proxy-inline-subtitle-response-forbidden",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/inline/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoiZiIsIm0iOiJ0ZXh0L3Z0dCIsInMiOjEyOH0",
+        "proxyPolicy": "inline",
+        "revision": "IiIiIiIiIiIiIiIiIiIiIg",
+        "kind": "FILE",
+        "mimeType": "text/vtt",
+        "sizeBytes": 128,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "https://api.mhome.ai/artifacts/content/grant-sub",
+          "expiresAtUnixMs": 2000000060000
+        }
+      }
+    },
+    {
+      "name": "request-native-client-key-removed",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/EREREREREREREREREREREQ/IiIiIiIiIiIiIiIiIiIiIg/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQiLCJzIjo1MzY4NzA5MTIwMCwidyI6Mzg0MCwiaCI6MjE2MCwiZCI6NzIwMDAwMH0",
+        "delivery": {
+          "transport": "native",
+          "route": "auto",
+          "clientKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        }
+      }
+    },
+    {
+      "name": "request-single-char-metadata-segment-rejected",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a"
+      }
+    },
+    {
+      "name": "request-noncanonical-metadata-trailing-bits-mod4-3-rejected",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJ0ZXh0L3BsYWluIiwicyI6MX1"
+      }
+    },
+    {
+      "name": "request-noncanonical-metadata-trailing-bits-mod4-2-rejected",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
       }
     }
   ]

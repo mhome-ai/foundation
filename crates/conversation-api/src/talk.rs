@@ -225,7 +225,7 @@ pub struct AudioStart {
 pub struct AudioTranscribe {
     pub owner_id: String,
     pub operation_id: String,
-    pub uri: String,
+    pub uri: artifact_api::StoredArtifactUri,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -247,22 +247,53 @@ pub struct SpeechPrepare {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Speech {
     pub operation_id: String,
-    pub uri: Option<String>,
+    pub uri: Option<artifact_api::StoredArtifactUri>,
     pub text_only_reason: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MediaResolve {
     pub owner_id: String,
-    pub uri: String,
+    pub uri: artifact_api::StoredArtifactUri,
 }
 /// Finite binary HTTP grants reuse the Artifact contract and its pinned host identity.
 pub type UploadGrant = artifact_api::StartArtifactUploadResponse;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ResolvedMedia {
-    pub descriptor: artifact_api::ResolveArtifactResponse,
+    pub descriptor: artifact_api::StoredResolveArtifactResponse,
     pub sha256: String,
+}
+
+impl ResolvedMedia {
+    /// Verify the Pod Talk media contract: stored `AUDIO` (`audio/wav`) within the published byte
+    /// and duration bounds, delivered by `SIGNED_URL`, whose digest matches `sha256`.
+    pub fn validate(&self) -> Result<artifact_api::StoredArtifactReference, &'static str> {
+        let stored = self.descriptor.reference();
+        let meta = stored.metadata();
+        if meta.kind() != artifact_api::ArtifactKind::Audio || meta.mime_type() != "audio/wav" {
+            return Err("Pod Talk resolved media must be stored audio/wav");
+        }
+        if !(44..=SPEECH_BYTES as u64).contains(&meta.size_bytes()) {
+            return Err("Pod Talk resolved media sizeBytes is out of bounds");
+        }
+        if meta
+            .duration_millis()
+            .is_none_or(|duration| duration == 0 || duration > SPEECH_DURATION_MS as u64)
+        {
+            return Err("Pod Talk resolved media durationMillis is missing or out of bounds");
+        }
+        if !matches!(
+            self.descriptor.delivery,
+            artifact_api::ArtifactDelivery::SignedUrl { .. }
+        ) {
+            return Err("Pod Talk resolved media must use SIGNED_URL delivery");
+        }
+        if stored.sha256() != self.sha256 {
+            return Err("Pod Talk resolved media sha256 does not match its descriptor URI");
+        }
+        Ok(stored)
+    }
 }
 pub const SPEECH_TEXT_BYTES: usize = 4096;
 pub const SPEECH_BYTES: usize = 1_536_044;

@@ -30,7 +30,9 @@ context. It requires Space read access. It is not an Agent or MCP catalog entry.
 The successful data object contains `entityEntry`, nullable `entityCard`, and
 `twinAutomations`. The entry and card reuse the existing UI renderer models;
 the schema owns this boundary without duplicating their nested widget/runtime
-contracts. A missing, deleted or differently typed Twin is not found. Device
+contracts. Capability lists inside `entityEntry` (including `capabilities`,
+`visibleCapabilities` and `data.capabilities`) exclude `interface.ui.visibility: internal`
+capabilities while retaining `protocol` capabilities for client SDKs. A missing, deleted or differently typed Twin is not found. Device
 presentation reads reuse the device manager; other Twin entities reuse the general
 manager. Ordinary Entity business detail and Group detail retain their own APIs.
 

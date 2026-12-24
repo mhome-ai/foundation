@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.ai/schema/artifact-proxy-register.v1.schema.json",
+  "title": "mHome Artifact Proxy Register v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "path",
+        "variant",
+        "policy",
+        "kind",
+        "mimeType"
+      ],
+      "dependentRequired": {
+        "width": [
+          "height"
+        ],
+        "height": [
+          "width"
+        ]
+      },
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^/[!-~]*$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "^//"
+              }
+            },
+            {
+              "not": {
+                "pattern": "[\\\\?#]"
+              }
+            },
+            {
+              "not": {
+                "pattern": "(^|/)\\.\\.?(/|$)"
+              }
+            },
+            {
+              "not": {
+                "pattern": "%(?![0-9A-Fa-f]{2})"
+              }
+            },
+            {
+              "not": {
+                "pattern": "%(?:[01][0-9A-Fa-f]|7[Ff]|2[EeFf]|5[Cc]|3[Ff]|23)"
+              }
+            }
+          ]
+        },
+        "query": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "minLength": 1,
+            "maxLength": 128,
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 512,
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          }
+        },
+        "variant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "not": {
+            "enum": [
+              ".",
+              ".."
+            ]
+          }
+        },
+        "policy": {
+          "enum": [
+            "direct",
+            "inline"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "IMAGE",
+            "AUDIO",
+            "VIDEO",
+            "FILE"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "durationMillis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "policy": {
+                "const": "inline"
+              }
+            },
+            "required": [
+              "policy"
+            ]
+          },
+          "then": {
+            "required": [
+              "sizeBytes"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "IMAGE",
+                  "AUDIO",
+                  "FILE"
+                ]
+              },
+              "mimeType": {
+                "type": "string",
+                "not": {
+                  "enum": [
+                    "text/vtt",
+                    "text/x-webvtt",
+                    "text/srt",
+                    "application/x-subrip",
+                    "text/x-ssa",
+                    "text/x-ass",
+                    "application/ttml+xml",
+                    "application/smil+xml",
+                    "application/vnd.apple.mpegurl",
+                    "application/x-mpegurl",
+                    "audio/mpegurl",
+                    "audio/x-mpegurl",
+                    "application/dash+xml",
+                    "application/vnd.ms-sstr+xml",
+                    "application/f4m+xml",
+                    "application/mp4",
+                    "application/x-mpegts"
+                  ]
+                }
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1048576
+              }
+            }
+          }
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "const": "IMAGE"
+                },
+                "mimeType": {
+                  "type": "string",
+                  "pattern": "^image/"
+                },
+                "durationMillis": false
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "AUDIO"
+                },
+                "mimeType": {
+                  "type": "string",
+                  "pattern": "^audio/"
+                },
+                "width": false,
+                "height": false
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "VIDEO"
+                },
+                "mimeType": {
+                  "type": "string",
+                  "pattern": "^video/"
+                }
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "FILE"
+                },
+                "mimeType": {
+                  "type": "string",
+                  "not": {
+                    "pattern": "^video/"
+                  }
+                },
+                "width": false,
+                "height": false,
+                "durationMillis": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/(direct|inline)/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+          "maxLength": 2048
+        }
+      }
+    }
+  }
+}

@@ -48,7 +48,7 @@ pub fn defaults(m: &str) -> Map<String, Value> {
     "nextChargeStartAt":null,"nextChargeTargetEndAt":null,
     "nextChargeEnergyToAdd":null,"nextChargeTargetBatteryLevel":null,"sessionDuration":duration(0.0),"errors":[]},"settings":{"mode":"manual","currentLimit":16}}),
  ENERGY_MANAGER_V1=>json!({"online":true,"clockSeconds":0,"adjustment":{"activity":"idle","power":null,"remainingDuration":duration(0.0)},"preferences":{"balance":"balanced","lowPowerSensitivity":"normal"},"plan":{"stages":[{"name":"Preheat","duration":duration(300.0),"power":2000},{"name":"Maintain","duration":duration(900.0),"power":500}]}}),
- _=>json!({"online":true,"price":{"price":125,"priceDecimalPlaces":3,"currency":"USD","priceLevel":2,"description":"Simulated import tariff"},"carbon":{"gridIntensity":320.5,"gridLevel":"medium","localIntensity":150.25,"localLevel":"low"},"meter":{"meterType":"private","serialNumber":"PLAYGROUND-001","deliveryPoint":"Playground supply"}})}).unwrap()
+ _=>json!({"online":true,"price":{"priceMicros":125000,"currency":"USD","priceLevel":2,"description":"Simulated import tariff"},"carbon":{"gridIntensity":320.5,"gridLevel":"medium","localIntensity":150.25,"localLevel":"low"},"meter":{"meterType":"private","serialNumber":"PLAYGROUND-001","deliveryPoint":"Playground supply"}})}).unwrap()
 }
 fn meta(cap: &str) -> Result<Value> {
     Ok(match cap {
@@ -64,7 +64,7 @@ fn meta(cap: &str) -> Result<Value> {
             json!({"supportedStates":["balance","lowPowerSensitivity"],"supportedSettings":["balance","lowPowerSensitivity"],"balancePriorities":["comfort","efficiency"],"reportableBalances":["comfort","balanced","efficient","local"],"selectableBalances":["comfort","balanced","efficient"],"reportableLowPowerSensitivities":["low","normal","high"],"selectableLowPowerSensitivities":["low","normal","high"]})
         }
         "data.electricityPriceAttributes" => {
-            json!({"supportedStates":["price","priceLevel"],"direction":"import"})
+            json!({"supportedStates":["priceMicros","priceLevel"],"direction":"import"})
         }
         "data.electricityCarbonIntensityAttributes" => {
             json!({"supportedStates":["gridIntensity","gridLevel","localIntensity","localLevel"],"gridLevels":["low","medium","high"],"localLevels":["low","medium","high"]})
@@ -421,16 +421,10 @@ fn validated_state(
                         .all(|v| v.as_str().is_some_and(|s| !s.is_empty()))),
                     "Invalid charging errors"
                 ),
-                "price" => {
+                "priceMicros" => {
                     ensure!(
                         number(v, -9007199254740991.0, 9007199254740991.0)?.fract() == 0.0,
                         "Price must be integer"
-                    );
-                }
-                "priceDecimalPlaces" => {
-                    ensure!(
-                        number(v, 0.0, 255.0)?.fract() == 0.0,
-                        "Price scale must be integer"
                     );
                 }
                 "priceLevel" | "gridIntensity" | "localIntensity" | "power" => {
@@ -462,11 +456,8 @@ fn validated_state(
         }
     }
 
-    if cap == "state.electricityPrice" && !r["price"].is_null() {
-        ensure!(
-            !r["currency"].is_null() && !r["priceDecimalPlaces"].is_null(),
-            "Monetary prices require currency and scale"
-        );
+    if cap == "state.electricityPrice" && !r["priceMicros"].is_null() {
+        ensure!(!r["currency"].is_null(), "Monetary prices require currency");
     }
     Ok(r)
 }
@@ -531,7 +522,7 @@ mod tests {
             ENERGY_TARIFF_V1,
             &mut p,
             "state.electricityPrice",
-            json!({"price":1.5}).as_object().unwrap()
+            json!({"priceMicros":1.5}).as_object().unwrap()
         )
         .is_err());
         assert_eq!(p, before);
@@ -539,9 +530,9 @@ mod tests {
             ENERGY_TARIFF_V1,
             &mut p,
             "state.electricityPrice",
-            json!({"price":-20}).as_object().unwrap(),
+            json!({"priceMicros":-20000}).as_object().unwrap(),
         )
         .unwrap();
-        assert_eq!(p["price"]["priceDecimalPlaces"], 3);
+        assert_eq!(p["price"]["priceMicros"], -20000);
     }
 }

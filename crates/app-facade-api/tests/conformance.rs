@@ -298,6 +298,58 @@ fn hub_manifests_and_fixtures_match_the_shared_contract() {
     let local_value: Value =
         serde_json::from_str(include_str!("../fixtures/local-hub-state.configured.json")).unwrap();
     assert!(local_validator.is_valid(&local_value));
+
+    // The native client preserves the published source Hub until the authority switches it.
+    let mut cloud: Value =
+        serde_json::from_str(include_str!("../fixtures/hub-state.configured.json")).unwrap();
+    let mut local = local_value;
+    for phase in ["REPLACING_HUB", "READY_TO_SWITCH"] {
+        let operation = serde_json::json!({
+            "kind": "REPLACE", "state": "RUNNING", "phase": phase,
+            "hubId": "hub-1", "startedAt": 1700000000000_i64
+        });
+        cloud["operation"] = operation.clone();
+        local["operation"] = operation;
+        assert!(validator.is_valid(&cloud));
+        assert!(local_validator.is_valid(&local));
+        let remote = serde_json::from_value::<HubState>(cloud.clone()).unwrap();
+        let native = serde_json::from_value::<LocalHubState>(local.clone()).unwrap();
+        remote.validate(None).unwrap();
+        native.validate(None).unwrap();
+        assert_eq!(remote.operation, native.operation);
+        assert_eq!(
+            serde_json::to_value(&native.operation).unwrap(),
+            cloud["operation"]
+        );
+    }
+    for (field, value) in [
+        ("kind", "REMOVE"),
+        ("kind", "SETUP"),
+        ("phase", "FINALIZING"),
+        ("removalStrategy", "NORMAL_BACKUP"),
+        ("hubId", ""),
+    ] {
+        let mut invalid = cloud.clone();
+        invalid["operation"][field] = value.into();
+        assert!(!validator.is_valid(&invalid));
+        assert!(serde_json::from_value::<HubState>(invalid)
+            .unwrap()
+            .validate(None)
+            .is_err());
+        let mut invalid = local.clone();
+        invalid["operation"][field] = value.into();
+        assert!(!local_validator.is_valid(&invalid));
+        assert!(serde_json::from_value::<LocalHubState>(invalid)
+            .unwrap()
+            .validate(None)
+            .is_err());
+    }
+    for field in ["kind", "phase"] {
+        let mut invalid = cloud.clone();
+        invalid["operation"][field] = "UNKNOWN".into();
+        assert!(!validator.is_valid(&invalid));
+        assert!(serde_json::from_value::<HubState>(invalid).is_err());
+    }
 }
 
 #[test]
@@ -853,7 +905,10 @@ fn topology_snapshot_matches_public_schema() {
 
 #[test]
 fn artifact_is_registered_as_a_scope_mode_app_facade_domain() {
-    use app_facade_api::artifact::{EXTERNAL_RESOLVE_TARGET, REQUEST_TARGETS, RESOLVE_TARGET};
+    use app_facade_api::artifact::{
+        EXTERNAL_RESOLVE_TARGET, REQUEST_TARGETS, RESOLVE_TARGET, SESSION_CLOSE_TARGET,
+        SESSION_RENEW_TARGET,
+    };
     use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
 
     let manifest: Value =
@@ -873,6 +928,13 @@ fn artifact_is_registered_as_a_scope_mode_app_facade_domain() {
             .execution,
         ExecutionSelector::Cloud
     );
+    for session_target in [SESSION_RENEW_TARGET, SESSION_CLOSE_TARGET] {
+        assert_eq!(
+            route_policy_for_target(session_target).unwrap().execution,
+            ExecutionSelector::Hub,
+            "{session_target}"
+        );
+    }
 }
 
 #[test]

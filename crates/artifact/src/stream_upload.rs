@@ -87,18 +87,8 @@ impl StartArtifactUploadResponse {
             ));
         }
         if let Some(host) = &self.host_identity {
-            let valid_key = |key: &str| {
-                key.len() == 43
-                    && key
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-            };
-            if host.host_id.is_empty()
-                || !valid_key(&host.public_key.x)
-                || !valid_key(&host.public_key.y)
-            {
-                return Err(invalid("artifact upload Host identity is invalid"));
-            }
+            host.validate()
+                .map_err(|_| invalid("artifact upload Host identity is invalid"))?;
         }
         Ok(())
     }

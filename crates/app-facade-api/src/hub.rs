@@ -45,6 +45,9 @@ pub struct HubState {
 
 impl HubState {
     pub fn validate(&self, known_hub_id: Option<&str>) -> Result<(), &'static str> {
+        if let Some(operation) = &self.operation {
+            operation.validate_replacement()?;
+        }
         if self.configured != self.hub.is_some() {
             return Err("configured must exactly match whether a published Hub is present");
         }
@@ -87,6 +90,7 @@ pub struct HubCloudView {
 pub enum HubOperationKind {
     Setup,
     Remove,
+    Replace,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -99,6 +103,10 @@ pub enum HubOperationState {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum HubOperationPhase {
+    /// The owner reserved the handover. This alone says nothing about source readiness.
+    ReplacingHub,
+    /// Both receipts are accepted. Ownership has not switched yet.
+    ReadyToSwitch,
     WaitingForHub,
     PreparingData,
     SyncingData,
@@ -126,6 +134,27 @@ pub struct HubOperation {
     pub removal_strategy: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure: Option<HubOperationFailure>,
+}
+
+impl HubOperation {
+    fn validate_replacement(&self) -> Result<(), &'static str> {
+        let replacement = self.kind == HubOperationKind::Replace;
+        if replacement
+            != matches!(
+                self.phase,
+                HubOperationPhase::ReplacingHub | HubOperationPhase::ReadyToSwitch
+            )
+        {
+            return Err("Hub replacement phase does not match the operation kind");
+        }
+        if replacement
+            && (self.removal_strategy.is_some()
+                || self.hub_id.as_deref().is_none_or(|id| id.trim().is_empty()))
+        {
+            return Err("Hub replacement requires a source Hub and no removal strategy");
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -207,6 +236,9 @@ impl HubSetupPreparation {
 
 impl LocalHubState {
     pub fn validate(&self, known_hub_id: Option<&str>) -> Result<(), &'static str> {
+        if let Some(operation) = &self.operation {
+            operation.validate_replacement()?;
+        }
         if self.configured != self.hub.is_some() {
             return Err("configured must exactly match whether a published Hub is present");
         }

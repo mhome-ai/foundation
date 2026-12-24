@@ -33,7 +33,7 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
     assert!(catalog["items"][0].get("mediaContentId").is_none());
     for input in [
         json!({"providerMediaContentId":"playlist:dinner"}),
-        json!({"mediaContent":{"uri":"meow-artifact://fixture/audio"}}),
+        json!({"mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
     ] {
         let result = handle_command(
             model,
@@ -47,7 +47,7 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
     for input in [
         json!({"mediaContentId":"playlist:dinner"}),
         json!({"providerMediaContentId":"missing"}),
-        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":"meow-artifact://fixture/audio"}}),
+        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
     ] {
         let before = attrs.clone();
         assert!(handle_command(
@@ -184,7 +184,7 @@ fn stopping_unknown_valve_feedback_and_restarting_jobs_do_not_reuse_false_observ
 fn turn_on_brightness_is_applied_on_the_next_power_transition_only() {
     let id = LIGHT_RGB_DIMMER_V1;
     let mut a = default_attributes(id).unwrap();
-    let set = "command.setLightSetting";
+    let set = "command.lightSetting";
     let power = "command.lightOnOff";
     let on = json!({"command":"on"});
     for bad in [
@@ -286,7 +286,7 @@ fn saved_setting_catalogs_match_the_model_and_reject_partial_updates_atomically(
             LIGHT_RGB_DIMMER_V1,
             "state.lightSetting",
             "data.lightSettingAttributes",
-            "command.setLightSetting",
+            "command.lightSetting",
             false,
         ),
         (
@@ -344,7 +344,7 @@ fn saved_setting_catalogs_match_the_model_and_reject_partial_updates_atomically(
 fn switching_fades_patch_one_direction_without_resetting_the_level_or_changing_the_output() {
     let id = LIGHT_RGB_DIMMER_V1;
     let mut a = default_attributes(id).unwrap();
-    let set = "command.setLightSetting";
+    let set = "command.lightSetting";
     let fields = project_discovery(id, &a, set, "$f1").unwrap();
     assert_eq!(
         fields["supportedSettings"],

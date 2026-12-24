@@ -8,6 +8,9 @@ use core_api::{
 use p256::ecdsa::SigningKey;
 use std::collections::BTreeSet;
 
+#[path = "plugin_move_tests.rs"]
+mod plugin_move_tests;
+
 struct Fixture {
     root: tempfile::TempDir,
     host: Arc<Authority>,
@@ -265,6 +268,9 @@ async fn local_operator_can_manage_admins_without_impersonating_a_user_or_removi
 }
 impl Fixture {
     async fn new(mode: HostMode) -> Self {
+        Self::named(mode, "host").await
+    }
+    async fn named(mode: HostMode, id: &str) -> Self {
         let root = tempfile::tempdir().unwrap();
         let issuer = new_key();
         let coordinates = public_key(issuer.verifying_key());
@@ -288,7 +294,7 @@ impl Fixture {
         let host = if mode == HostMode::SpaceDep {
             Authority::open_dependent(
                 root.path().into(),
-                "host".into(),
+                id.into(),
                 RuntimeEnv::Prod,
                 "https://127.0.0.1:1/api/v1",
                 root.path().join("device-binding.json"),
@@ -299,7 +305,7 @@ impl Fixture {
         } else {
             Authority::open(
                 root.path().into(),
-                "host".into(),
+                id.into(),
                 mode,
                 RuntimeEnv::Prod,
                 "https://127.0.0.1:1/api/v1",

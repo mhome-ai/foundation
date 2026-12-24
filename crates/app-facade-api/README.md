@@ -302,7 +302,16 @@ UI Integration metadata uses `/app/presentation/integration/get`; see
 ## Artifact delivery
 
 `/app/artifact/resolve` follows the Space execution route and can return a Host-local
-URL with its TLS identity. `/app/artifact/external/resolve` is an explicit cloud-only
+URL with its TLS identity. For private reads a registered native App uses
+the live LAN route first. Off LAN, `/app/hub/content/get` returns the Hub
+binding and `/app/hub/content/connect` exchanges one connection offer and
+answer. Both operations require Space read access and an authenticated App
+installation. The Hub owns execution, including when the control call arrives
+through the cloud. The same routing applies to read preparation, cancellation,
+playback renewal and close. No file grant belongs in the signaling payload.
+A failed direct read is never replayed through another route.
+
+`/app/artifact/external/resolve` is an explicit cloud-only
 read using the same `ResolveArtifactRequest` and `ResolveArtifactResponse` contract.
 It returns a short-lived signed HTTPS URL through an externally reachable cloud
 origin. Its deadline is capped by the artifact's expiry at issuance. Issuing a URL

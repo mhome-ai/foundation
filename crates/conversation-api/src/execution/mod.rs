@@ -33,7 +33,9 @@ pub use crate::{
 };
 pub use agent::{AccessMode, AgentCommand, Interaction, QueuedRun, RunOptions, SteeringInput};
 pub use artifact_api::{
-    ARTIFACT_URL_PREFIX, ArtifactKind, ArtifactMetadata, ArtifactReference, ArtifactUri,
+    ARTIFACT_URL_PREFIX, ArtifactKind, ArtifactMetadata, ArtifactProxyPolicy, ArtifactReference,
+    ArtifactUri, ProxyArtifactMetadata, ProxyArtifactReference, StoredArtifactReference,
+    StoredArtifactUri,
 };
 pub use context::{Actor, InvocationContext, SpaceContext};
 pub use error::{ExternalError, ExternalErrorKind};

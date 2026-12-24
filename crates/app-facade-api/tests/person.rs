@@ -1,56 +1,58 @@
-use app_facade_api::person::ClusterName;
+use app_facade_api::person::ClusterAssign;
 #[test]
-fn naming_requires_the_exact_card_epoch_revision_and_photo() {
+fn assignment_requires_the_exact_card_epoch_revision_and_photo() {
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
-    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterName"]).unwrap();
-    let valid = serde_json::json!({"id":"group","name":"Alice","expectedEpoch":"epoch","expectedRevision":"4","representativeSampleId":"photo"});
+    let validator = jsonschema::validator_for(&schema["$defs"]["ClusterAssign"]).unwrap();
+    let valid = serde_json::json!({"id":"group","personId":"h:00112233-4455-6677-8899-aabbccddeeff","expectedPersonRevision":"3","expectedEpoch":"epoch","expectedRevision":"4","representativeSampleId":"photo"});
     assert!(validator.is_valid(&valid));
-    assert!(serde_json::from_value::<ClusterName>(valid.clone()).is_ok());
+    assert!(serde_json::from_value::<ClusterAssign>(valid.clone()).is_ok());
     let mut invalid = valid;
     invalid
         .as_object_mut()
         .unwrap()
         .remove("representativeSampleId");
     assert!(!validator.is_valid(&invalid));
-    assert!(serde_json::from_value::<ClusterName>(invalid).is_err());
+    assert!(serde_json::from_value::<ClusterAssign>(invalid).is_err());
 }
 
 #[test]
-fn summary_batch_has_no_pagination_or_id_count_cap() {
-    use app_facade_api::person::{SummaryImagesInput, SummaryImagesOutput};
+fn camera_references_and_internal_counters_are_not_app_operations() {
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    let targets = manifest["domains"]["person"]["requestTargets"]
+        .as_array()
+        .unwrap();
+    for removed in ["/app/person/status", "/app/person/summary-images/batch-get"] {
+        assert!(!targets.iter().any(|v| v == removed));
+        assert!(app_facade_api::authorization::required(removed).is_none());
+    }
+    for target in targets {
+        assert!(app_facade_api::authorization::required(target.as_str().unwrap()).is_some());
+    }
+}
+
+#[test]
+fn cluster_page_contains_complete_cards_or_scoped_failures() {
+    use serde_json::json;
     let schema: serde_json::Value =
         serde_json::from_str(include_str!("../schema/person.v1.schema.json")).unwrap();
-    let validator = jsonschema::validator_for(&schema["$defs"]["SummaryImagesInput"]).unwrap();
-    for count in [0, 51, 1000] {
-        let value = serde_json::json!({"ids": (0..count).map(|i| format!("h:00000000-0000-0000-0000-{i:012x}")).collect::<Vec<_>>()});
-        assert!(validator.is_valid(&value));
-        assert_eq!(
-            serde_json::from_value::<SummaryImagesInput>(value)
-                .unwrap()
-                .ids
-                .len(),
-            count
-        );
+    let check = jsonschema::validator_for(&schema["$defs"]["ClusterPage"]).unwrap();
+    let card = json!({"requestedId":"a","found":true,"resource":{"id":"a","personId":"h:00112233-4455-6677-8899-aabbccddeeff","kind":"known","name":"Sam","revision":"1","representativeSampleId":"photo"}});
+    let bad = json!({"requestedId":"b","found":false,"reason":"unavailable","problem":{"code":"RESOURCE_UNAVAILABLE","message":"failed","details":{"requestedId":"b"}}});
+    let page = json!({"epoch":"e","items":[card,bad],"nextCursor":"b"});
+    assert!(check.is_valid(&page));
+    let dto: app_facade_api::person::ClusterPage = serde_json::from_value(page.clone()).unwrap();
+    assert_eq!(serde_json::to_value(dto).unwrap(), page);
+    assert!(check.is_valid(&json!({"epoch":"e","items":[bad],"nextCursor":null})));
+    for invalid in [
+        card["resource"].clone(),
+        json!({"requestedId":"a","found":true}),
+        json!({"requestedId":"a","found":false,"reason":"unavailable"}),
+        json!({"requestedId":"a","found":false,"reason":"unavailable","problem":bad["problem"],"resource":card["resource"]}),
+    ] {
+        assert!(!check.is_valid(&json!({"epoch":"e","items":[invalid],"nextCursor":null})));
     }
-    assert!(!validator.is_valid(&serde_json::json!({"ids":["untyped"]})));
-    assert!(!validator.is_valid(&serde_json::json!({"ids":[],"cursor":"next"})));
-    let output = serde_json::json!({"items":[{"id":"h:00000000-0000-0000-0000-000000000001","uri":"meow-artifact://scoped/image"}],"missingIds":["h:00000000-0000-0000-0000-000000000002"]});
-    let value: SummaryImagesOutput = serde_json::from_value(output.clone()).unwrap();
-    assert_eq!(serde_json::to_value(value).unwrap(), output);
-    assert!(
-        jsonschema::validator_for(&schema["$defs"]["SummaryImagesOutput"])
-            .unwrap()
-            .is_valid(&output)
-    );
-}
-
-#[test]
-fn summary_references_are_hub_owned() {
-    use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
-    let policy =
-        route_policy_for_target(app_facade_api::person::SUMMARY_IMAGES_BATCH_GET_TARGET).unwrap();
-    assert_eq!(policy.execution, ExecutionSelector::Hub);
 }
 
 #[test]
@@ -61,11 +63,11 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
     };
     for (op, execution, permission) in [
         ("list", SpaceMode, SpaceRead),
-        ("get", SpaceMode, SpaceRead),
+        ("batch-get", SpaceMode, SpaceRead),
         ("me", SpaceMode, SpaceRead),
         ("create", SpaceMode, SpaceWrite),
         ("rename", SpaceMode, SpaceWrite),
-        ("clusters/name", Hub, SpaceWrite),
+        ("delete", Cloud, SpaceWrite),
         ("clusters/assign", Hub, SpaceWrite),
         ("clusters/list", Hub, SpaceRead),
         ("backup/export", Hub, SpaceWrite),
@@ -95,6 +97,12 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
         assert!(!valid.is_valid(&profile));
         profile.as_object_mut().unwrap().remove(key);
     }
+    assert!(check("ProfileDeleteInput").is_valid(&json!({"id":id,"expectedRevision":"1"})));
+    assert!(!check("ProfileDeleteInput").is_valid(&json!({"id":id})));
+    assert!(!check("ProfileDeleteInput")
+        .is_valid(&json!({"id":id,"expectedRevision":"1","force":true})));
+    assert!(check("ProfileDeleteOutput").is_valid(&json!({"id":id})));
+    assert!(app_facade_api::authorization::required("/app/person/clusters/name").is_none());
     let rename = check("ProfileRenameInput");
     assert!(rename.is_valid(&json!({"id":id,"name":"李","expectedRevision":"3"})));
     for rev in [
@@ -115,7 +123,21 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
         assert!(!check("ProfileCreateInput").is_valid(&json!({"name":name})));
     }
     assert!(check("ProfileCreateInput").is_valid(&json!({"name":"🐾".repeat(80)})));
-    assert!(!check("ProfileListInput").is_valid(&json!({"cursor":"u:x"})));
+    let list = check("ProfileListInput");
+    assert!(list.is_valid(&json!({})));
+    assert!(!list.is_valid(&json!({"cursor":id})));
+    assert!(!list.is_valid(&json!({"limit":10})));
+    let batch = check("ProfileBatchGetInput");
+    assert!(batch.is_valid(&json!({"ids":vec![id; 101]})));
+    for invalid in [
+        json!({}),
+        json!({"id":id}),
+        json!({"ids":[]}),
+        json!({"ids":[id,"x"]}),
+        json!({"ids":[id],"cursor":id}),
+    ] {
+        assert!(!batch.is_valid(&invalid));
+    }
 }
 
 #[test]

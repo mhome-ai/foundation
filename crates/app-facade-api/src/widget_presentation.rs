@@ -10,6 +10,56 @@ pub const LIST: &str = "/app/presentation/widget/list";
 pub const NAMES: &str = "/app/presentation/widget/names/get";
 pub const DEFAULTS: &str = "/app/presentation/widget/defaults/get";
 
+/// Canonical Data Widget data types accepted by standalone and Dashboard creation.
+pub const DATA_WIDGET_TYPES: &[&str] = &[
+    "Number",
+    "Bool",
+    "String",
+    "Temperature",
+    "TemperatureDiff",
+    "Duration",
+    "Weight",
+    "Length",
+    "Speed",
+    "DateGeneral",
+    "TimeGeneral",
+    "Timestamp",
+];
+
+/// Optional Data Widget constraint/preference fields clearable via `clearFields`.
+pub const DATA_WIDGET_CLEARABLE_FIELDS: &[&str] = &["min", "max", "step", "unit"];
+
+/// Canonical unit codes permitted for a NumberUnit Data Widget family.
+pub fn number_unit_codes(data_type: &str) -> Option<&'static [&'static str]> {
+    match data_type {
+        "Duration" => Some(&["ms", "sec", "min", "hour", "day"]),
+        "Temperature" => Some(&["C", "F", "K"]),
+        "TemperatureDiff" => Some(&["dC", "dF", "dK"]),
+        "Weight" => Some(&["g", "kg", "mg", "oz", "lb"]),
+        "Length" => Some(&["m", "cm", "km", "mm", "inch", "foot", "yard", "mile"]),
+        "Speed" => Some(&["kmh", "mph"]),
+        _ => None,
+    }
+}
+
+/// Deterministic fallback unit code when neither a current value nor `unit` preference is set.
+pub fn default_number_unit(data_type: &str) -> Option<&'static str> {
+    match data_type {
+        "Duration" => Some("min"),
+        "Temperature" => Some("C"),
+        "TemperatureDiff" => Some("dC"),
+        "Weight" => Some("g"),
+        "Length" => Some("cm"),
+        "Speed" => Some("kmh"),
+        _ => None,
+    }
+}
+
+/// True iff `data_type` is a NumberUnit family and `unit` is a canonical unit code of that family.
+pub fn is_valid_number_unit(data_type: &str, unit: &str) -> bool {
+    number_unit_codes(data_type).is_some_and(|codes| codes.contains(&unit))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetType {

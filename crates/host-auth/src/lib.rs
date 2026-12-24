@@ -1,6 +1,7 @@
 //! Shared Host authentication rules and optional pinned LAN TLS transport.
 pub mod access;
 pub mod node_connection;
+pub mod plugin_move;
 pub mod policy;
 pub mod signatures;
 
@@ -14,7 +15,15 @@ pub mod storage_local;
 pub mod tls;
 
 #[cfg(feature = "file-gateway")]
+mod content_headers;
+#[cfg(feature = "file-gateway")]
 pub mod file_gateway;
+
+#[cfg(feature = "p2p-transport")]
+pub mod p2p_transport;
+
+#[cfg(feature = "direct-content")]
+pub mod direct_content;
 
 #[cfg(feature = "authority")]
 pub mod authority;

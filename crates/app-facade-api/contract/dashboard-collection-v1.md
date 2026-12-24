@@ -92,9 +92,11 @@ bodies own content, views, business references and size-only `defaultSizes`.
 never independent stored placement authorities. Physical Device parentage does
 not change this presentation model; arbitrary logical Cards can be composed.
 
-The layout schema is `schema/canvas-layout.v1.schema.json`. Root coordinates are
+The layout schema is `schema/canvas-layout.v1.schema.json` (`schemaVersion: 2`). Root coordinates are
 Canvas-global; member coordinates are relative to their combo. Each item
-has independent sm/md/lg layouts, limited to 2/4/6 columns respectively. Members
+has independent sm/md/lg layouts, limited to 4/8/12 columns respectively. Atomic
+Cards and combo members have width 1–4 and `w = 1` must have `h = 1`; Collections
+and fused combos require `w >= 2`. Members
 are leaf Card references, never nested combos. IDs are unique and leaves
 cannot be placed twice. Siblings cannot overlap; children must fit within their
 outer rectangle. Coordinates use nonnegative signed-32-bit integers. The UTF-8

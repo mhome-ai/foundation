@@ -11,15 +11,20 @@ icons include the root and every Provider in its visible catalog, regardless of
 installation. `typeNames` labels object types; `typeKinds` declares each type as `value`,
 `entity`, or `twin`; `groupSupported` indicates type-level group support.
 `fieldLabels` maps public request and response paths (for example
-`command.setPowerStartupSetting.request.onOffBehavior`) and Type property paths
+`command.powerStartupSetting.request.onOffBehavior`) and Type property paths
 (`types.basic.device.AlarmStatus.properties.severity`) to the active Space language.
 The owning package supplies the English fallback. Entries without labels are
 omitted. Option codes and their labels use the existing option reference contract.
 These maps describe the schema, never an instance's active state. `twinNames`
 labels the root's applicable production Twin templates, not entity instances.
 Developer draft overrides belong to developer tooling, not ordinary App display.
-`capabilities` uses the shared CapabilityDescriptor, including full IDs and
-visibility. No scripts, entity instances, live states or connection data are read.
+`capabilities` uses the shared CapabilityDescriptor with effective merged
+`visibility` (`internal` > `protocol` > `full`, inheriting canonical parent
+restrictions: `full` or `protocol` on client views; `full` only in Agent/MCP
+discovery). Capabilities marked `interface.ui.visibility: internal`, along with
+their `fieldLabels` and `optionLabelRefs` entries, are filtered out of external
+presentation responses. Generic UI capability lists hide non-`full` descriptors.
+No scripts, entity instances, live states or connection data are read.
 
 The optional display maps are omitted when empty. For state, event, data,
 command and named object fields, look up the exact field path in

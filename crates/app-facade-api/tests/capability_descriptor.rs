@@ -39,3 +39,26 @@ fn parent_is_an_actual_override_not_self_or_an_unrelated_method() {
     descriptor.parent_capability_id = Some("basic.device.command.powerOnOff".into());
     assert!(descriptor.validate().is_ok());
 }
+
+#[test]
+fn visibility_accepts_full_and_protocol_and_rejects_internal_or_unknown() {
+    assert_eq!(CapabilityDescriptor::default().visibility, "full");
+    for visibility in ["full", "protocol"] {
+        let descriptor = CapabilityDescriptor {
+            capability_id: "basic.device.command.openWebrtcSession".into(),
+            kind: "COMMAND".into(),
+            visibility: visibility.into(),
+            ..Default::default()
+        };
+        assert!(descriptor.validate().is_ok(), "{visibility}");
+    }
+    for visibility in ["", "internal", "hidden", "PROTOCOL", "INTERNAL", "private"] {
+        let descriptor = CapabilityDescriptor {
+            capability_id: "basic.device.command.openWebrtcSession".into(),
+            kind: "COMMAND".into(),
+            visibility: visibility.into(),
+            ..Default::default()
+        };
+        assert!(descriptor.validate().is_err(), "{visibility}");
+    }
+}

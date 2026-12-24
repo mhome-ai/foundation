@@ -309,7 +309,20 @@
   },
   "/app/artifact/resolve": {
     "ms": [
+      "expiresAtUnixMs",
+      "delivery.expiresAtUnixMs",
+      "delivery.renewAfterUnixMs"
+    ]
+  },
+  "/app/artifact/read/prepare": {
+    "ms": [
       "expiresAtUnixMs"
+    ]
+  },
+  "/app/artifact/session/renew": {
+    "ms": [
+      "expiresAtUnixMs",
+      "renewAfterUnixMs"
     ]
   },
   "/app/artifact/external/resolve": {

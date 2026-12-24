@@ -11,8 +11,9 @@ cursor, quantity limit or an additional latest-100 projection. Storage batching
 remains internal. Source-owned write, retention, compaction and expiry policies
 are unchanged; erased observations cannot be recovered by a read. Historic reads
 never refresh providers or trigger storage compaction/repair. Current state remains
-a separate read. Device/Entity timelines preserve trace references and outcomes;
-Widget values retain their original types, including false and null.
+a separate read. Device/Entity timelines preserve trace references and outcomes
+while excluding `interface.ui.visibility: internal` capabilities and skipping
+command history writes for all non-`full` (`protocol` and `internal`) commands; Widget values retain their original types, including false and null.
 
 Automation activity also accepts the existing `since` duration as a convenient
 relative window (up to seven days), mutually exclusive with explicit bounds. Both

@@ -33,6 +33,7 @@ pub const CLOUD_TARGETS: &[&str] = &[
     "/app/presentation/space/list",
     "/app/presentation/space/get",
     "/app/resource/transfer/prepare",
+    "/app/person/delete",
     "/app/nfc/sources/list",
     "/app/billing/summary/get",
     "/app/billing/payment/list",
@@ -44,8 +45,8 @@ pub const CLOUD_TARGETS: &[&str] = &[
 ];
 
 const SPACE_MODE_TARGETS: &[&str] = &[
+    "/app/person/batch-get",
     "/app/person/create",
-    "/app/person/get",
     "/app/person/list",
     "/app/person/me",
     "/app/person/rename",
@@ -101,7 +102,13 @@ pub const CONNECTION_TARGETS: &[&str] = &["/app/client/space/focus"];
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[
+    "/app/artifact/read/cancel",
+    "/app/artifact/read/prepare",
+    "/app/artifact/session/renew",
+    "/app/artifact/session/close",
     "/app/hub/restart",
+    "/app/hub/content/get",
+    "/app/hub/content/connect",
     "/app/hub/status",
     "/app/integration/preview/apply",
     "/app/integration/preview/status",

@@ -3,7 +3,7 @@ use std::fmt;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
 
-use crate::{ArtifactKind, ArtifactReference};
+use crate::{ArtifactKind, StoredArtifactReference, StoredArtifactUri};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -58,6 +58,11 @@ impl PutArtifactRequest {
         crate::validate_size_bytes(bytes.len() as u64).map_err(invalid)?;
         Ok(bytes)
     }
+
+    #[must_use]
+    pub const fn policy(&self) -> crate::ArtifactPolicy {
+        crate::ArtifactPolicy::new(self.identity, self.retention)
+    }
 }
 
 object_message! {
@@ -72,7 +77,7 @@ pub struct PutArtifactResponse {
         deserialize_with = "crate::deserialize_optional_non_null"
     )]
     pub expires_at_unix_ms: Option<u64>,
-    pub uri: String,
+    pub uri: StoredArtifactUri,
     pub kind: ArtifactKind,
     pub mime_type: String,
     pub size_bytes: u64,
@@ -98,14 +103,13 @@ pub struct PutArtifactResponse {
 }
 
 impl PutArtifactResponse {
-    pub fn validate(&self) -> Result<ArtifactReference, PutArtifactValidationError> {
+    pub fn validate(&self) -> Result<StoredArtifactReference, PutArtifactValidationError> {
         if self.policy().is_temporary() != self.expires_at_unix_ms.is_some()
             || self.expires_at_unix_ms == Some(0)
         {
             return Err(invalid("artifact lifetime and expiration are inconsistent"));
         }
-        let reference = ArtifactReference::parse(&self.uri)
-            .map_err(|_| invalid("artifact put URI is invalid"))?;
+        let reference = self.uri.reference();
         let metadata = reference.metadata();
         if self.policy() != reference.policy()
             || self.kind != metadata.kind()
@@ -120,6 +124,11 @@ impl PutArtifactResponse {
             ));
         }
         Ok(reference)
+    }
+
+    #[must_use]
+    pub const fn policy(&self) -> crate::ArtifactPolicy {
+        crate::ArtifactPolicy::new(self.identity, self.retention)
     }
 }
 
@@ -138,18 +147,6 @@ fn invalid(message: &'static str) -> PutArtifactValidationError {
     PutArtifactValidationError(message)
 }
 
-impl PutArtifactRequest {
-    pub const fn policy(&self) -> crate::ArtifactPolicy {
-        crate::ArtifactPolicy::new(self.identity, self.retention)
-    }
-}
-
-impl PutArtifactResponse {
-    pub const fn policy(&self) -> crate::ArtifactPolicy {
-        crate::ArtifactPolicy::new(self.identity, self.retention)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,7 +155,6 @@ mod tests {
     fn request_rejects_kind_mime_mismatch() {
         let request = PutArtifactRequest {
             identity: crate::ArtifactPolicy::AUTO_STD.identity,
-
             retention: crate::ArtifactPolicy::AUTO_STD.retention,
             creation_id: None,
             kind: ArtifactKind::Audio,

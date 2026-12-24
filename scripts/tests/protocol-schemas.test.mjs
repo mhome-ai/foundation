@@ -78,9 +78,11 @@ for (const name of ["artifactPut", "artifactResolve"]) {
     for (const identity of ["auto", "man"]) {
       for (const retention of ["std", "tmp"]) {
         const parts = response.uri.split("/");
-        parts[5] = retention;
-        parts[6] = identity;
-        if (identity === "man") parts[7] = "Caller-A";
+        // Stored references end in retention/identity/resourceId/sha256/metadata.
+        const start = parts.length - 5;
+        parts[start] = retention;
+        parts[start + 1] = identity;
+        if (identity === "man") parts[start + 2] = "Caller-A";
         const value = { ...response, identity, retention, uri: parts.join("/") };
         delete value.expiresAtUnixMs;
         assert.equal(validate(value), retention === "std");
@@ -95,8 +97,16 @@ for (const name of ["artifactPut", "artifactResolve"]) {
 }
 
 
-for (const name of ["artifactUploadStart", "artifactUploadReceipt", "artifactUploadComplete", "artifactUploadCancel"]) {
-  test(`${name} control messages match streaming fixtures in AJV`, () => {
+for (const name of [
+  "artifactUploadStart",
+  "artifactUploadReceipt",
+  "artifactUploadComplete",
+  "artifactUploadCancel",
+  "artifactProxyRegister",
+  "artifactSessionRenew",
+  "artifactSessionClose",
+]) {
+  test(`${name} control messages match fixtures in AJV`, () => {
     const config = PROTOCOL_PACKAGES.artifact;
     const schema = readJson(path.join(root, config.crateDir, config.schemas[name]));
     const fixture = readJson(path.join(root, config.crateDir, config.fixtures[name]));

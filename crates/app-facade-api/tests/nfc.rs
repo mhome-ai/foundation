@@ -109,3 +109,22 @@ fn delete_accepts_complete_large_selections_and_keeps_unique_id_rules() {
     assert!(accepts(DELETE, json!({"tagIds":ids})));
     assert!(!accepts(DELETE, json!({"tagIds":["same","same"]})));
 }
+
+#[test]
+fn nfc_cleanup_is_opt_in_and_list_receipts_are_sparse() {
+    let plain = json!({"tagIds":["t"]});
+    let direct: DeleteInput = serde_json::from_value(plain.clone()).unwrap();
+    assert!(!direct.only_if_pending);
+    assert_eq!(serde_json::to_value(direct).unwrap(), plain);
+    let guard = json!({"tagIds":["t"],"onlyIfPending":true});
+    let guarded: DeleteInput = serde_json::from_value(guard.clone()).unwrap();
+    assert!(guarded.only_if_pending);
+    assert_eq!(serde_json::to_value(guarded).unwrap(), guard);
+    for value in [
+        json!({"nfcTags":[]}),
+        json!({"nfcTags":[],"items":[{"requestedId":"bad","found":false,"reason":"unavailable","problem":{"code":"RESOURCE_UNAVAILABLE","message":"failed","details":{"requestedId":"bad"}}}]}),
+    ] {
+        let parsed: ListOutput = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+    }
+}

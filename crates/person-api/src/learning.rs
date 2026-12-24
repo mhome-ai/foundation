@@ -66,7 +66,6 @@ mod tests {
         let mut legacy = value;
         legacy["sourceTrackId"] = "fake".into();
         assert!(serde_json::from_value::<super::SampleEvidence>(legacy).is_err());
-        assert_eq!(crate::PROTOCOL_VERSION, "person.v3");
     }
 
     #[test]

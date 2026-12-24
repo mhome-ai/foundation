@@ -423,6 +423,11 @@ mod tests {
         view.operation.as_mut().unwrap().host_id = Some("paired-host".into());
         view.operation.as_mut().unwrap().kind = HubOperationKind::Remove;
         assert!(select(&view).is_err());
+        let op = view.operation.as_mut().unwrap();
+        op.kind = HubOperationKind::Replace;
+        op.phase = HubOperationPhase::ReadyToSwitch;
+        op.state = HubOperationState::Running;
+        assert!(select(&view).is_err());
         view.operation = None;
         view.configured = true;
         view.hub = Some(LocalHubView {

@@ -7,10 +7,228 @@
       "$ref": "#/$defs/request"
     },
     {
-      "$ref": "#/$defs/response"
+      "$ref": "#/$defs/storedResponse"
+    },
+    {
+      "$ref": "#/$defs/proxyDirectResponse"
+    },
+    {
+      "$ref": "#/$defs/proxyInlineResponse"
     }
   ],
   "$defs": {
+    "proxyToken": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$"
+    },
+    "hostTlsPublicKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "y": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        }
+      }
+    },
+    "hostTlsIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostId",
+        "publicKey"
+      ],
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^\\S(.*\\S)?$",
+          "not": {
+            "pattern": "[\\u0000-\\u001f\\u007f]"
+          }
+        },
+        "publicKey": {
+          "$ref": "#/$defs/hostTlsPublicKey"
+        }
+      }
+    },
+    "dataUrlDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "dataUrl"
+      ],
+      "properties": {
+        "type": {
+          "const": "DATA_URL"
+        },
+        "dataUrl": {
+          "type": "string",
+          "pattern": "^data:[^;,]+;base64,.+$"
+        }
+      }
+    },
+    "inlineDataUrlDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "dataUrl"
+      ],
+      "properties": {
+        "type": {
+          "const": "DATA_URL"
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 1400000,
+          "pattern": "^data:[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)$"
+        }
+      }
+    },
+    "signedUrlDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "url",
+        "expiresAtUnixMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "SIGNED_URL"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "expiresAtUnixMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "sessionDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "sessionId",
+        "lease",
+        "expiresAtUnixMs",
+        "renewAfterUnixMs",
+        "hubId",
+        "hubGeneration",
+        "hostIdentity",
+        "access"
+      ],
+      "properties": {
+        "type": {
+          "const": "SESSION"
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "lease": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^[!-~]+$"
+        },
+        "expiresAtUnixMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "renewAfterUnixMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "hubId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^\\S(.*\\S)?$",
+          "not": {
+            "pattern": "[\\u0000-\\u001f\\u007f]"
+          }
+        },
+        "hubGeneration": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "hostIdentity": {
+          "$ref": "#/$defs/hostTlsIdentity"
+        },
+        "access": {
+          "enum": [
+            "seekable",
+            "sequential"
+          ]
+        },
+        "localUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https://[!-~]+$"
+        }
+      }
+    },
+    "deliveryOptions": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transport",
+            "route"
+          ],
+          "properties": {
+            "transport": {
+              "const": "https"
+            },
+            "route": {
+              "enum": [
+                "local",
+                "cloud"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "transport",
+            "route"
+          ],
+          "properties": {
+            "transport": {
+              "const": "native"
+            },
+            "route": {
+              "enum": [
+                "auto",
+                "local",
+                "p2p"
+              ]
+            }
+          }
+        }
+      ]
+    },
     "request": {
       "type": "object",
       "additionalProperties": false,
@@ -20,15 +238,42 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v3/",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?:(?:std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})|proxy/(?:direct|inline)/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw])/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
           "maxLength": 2048
         },
         "delivery": {
           "$ref": "#/$defs/deliveryOptions"
         }
+      },
+      "not": {
+        "required": [
+          "uri",
+          "delivery"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "pattern": "^meowlink://artifact/v5/[^/]+/[^/]+/proxy/direct/"
+          },
+          "delivery": {
+            "type": "object",
+            "required": [
+              "transport",
+              "route"
+            ],
+            "properties": {
+              "transport": {
+                "const": "https"
+              },
+              "route": {
+                "const": "cloud"
+              }
+            }
+          }
+        }
       }
     },
-    "response": {
+    "storedResponse": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -41,7 +286,7 @@
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v3/",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
           "maxLength": 2048
         },
         "kind": {
@@ -80,82 +325,20 @@
         "delivery": {
           "oneOf": [
             {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "dataUrl"
-              ],
-              "properties": {
-                "type": {
-                  "const": "DATA_URL"
-                },
-                "dataUrl": {
-                  "type": "string",
-                  "pattern": "^data:[^;,]+;base64,.+$"
-                }
-              }
+              "$ref": "#/$defs/dataUrlDelivery"
             },
             {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "type",
-                "url",
-                "expiresAtUnixMs"
-              ],
-              "properties": {
-                "type": {
-                  "const": "SIGNED_URL"
-                },
-                "url": {
-                  "type": "string",
-                  "pattern": "^https?://"
-                },
-                "expiresAtUnixMs": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 9007199254740991
-                }
-              }
+              "$ref": "#/$defs/signedUrlDelivery"
             }
           ]
         },
         "hostIdentity": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "hostId",
-            "publicKey"
-          ],
-          "properties": {
-            "hostId": {
-              "type": "string",
-              "minLength": 1
-            },
-            "publicKey": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "x",
-                "y"
-              ],
-              "properties": {
-                "x": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
-                },
-                "y": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
-                }
-              }
-            }
-          }
+          "$ref": "#/$defs/hostTlsIdentity"
         },
         "expiresAtUnixMs": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 9007199254740991
         },
         "identity": {
           "enum": [
@@ -205,23 +388,206 @@
         }
       ]
     },
-    "deliveryOptions": {
+    "proxyDirectResponse": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "transport",
-        "route"
+        "uri",
+        "proxyPolicy",
+        "revision",
+        "kind",
+        "mimeType",
+        "delivery"
       ],
       "properties": {
-        "transport": {
-          "const": "https"
+        "uri": {
+          "type": "string",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/direct/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+          "maxLength": 2048
         },
-        "route": {
+        "proxyPolicy": {
+          "const": "direct"
+        },
+        "revision": {
+          "$ref": "#/$defs/proxyToken"
+        },
+        "kind": {
           "enum": [
-            "local",
-            "cloud"
+            "IMAGE",
+            "AUDIO",
+            "VIDEO",
+            "FILE"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "durationMillis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "hostIdentity": {
+          "$ref": "#/$defs/hostTlsIdentity"
+        },
+        "delivery": {
+          "$ref": "#/$defs/sessionDelivery"
+        }
+      },
+      "dependentRequired": {
+        "width": [
+          "height"
+        ],
+        "height": [
+          "width"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "sizeBytes": {}
+              },
+              "required": [
+                "sizeBytes"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "delivery": {
+                "type": "object",
+                "properties": {
+                  "access": {
+                    "const": "sequential"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "proxyInlineResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "proxyPolicy",
+        "revision",
+        "kind",
+        "mimeType",
+        "sizeBytes",
+        "delivery"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/inline/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+          "maxLength": 2048
+        },
+        "proxyPolicy": {
+          "const": "inline"
+        },
+        "revision": {
+          "$ref": "#/$defs/proxyToken"
+        },
+        "kind": {
+          "enum": [
+            "IMAGE",
+            "AUDIO",
+            "FILE"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "pattern": "^(?!video/)[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$",
+          "not": {
+            "enum": [
+              "text/vtt",
+              "text/x-webvtt",
+              "text/srt",
+              "application/x-subrip",
+              "text/x-ssa",
+              "text/x-ass",
+              "application/ttml+xml",
+              "application/smil+xml",
+              "application/vnd.apple.mpegurl",
+              "application/x-mpegurl",
+              "audio/mpegurl",
+              "audio/x-mpegurl",
+              "application/dash+xml",
+              "application/vnd.ms-sstr+xml",
+              "application/f4m+xml",
+              "application/mp4",
+              "application/x-mpegts"
+            ]
+          }
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "durationMillis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "hostIdentity": {
+          "$ref": "#/$defs/hostTlsIdentity"
+        },
+        "delivery": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/inlineDataUrlDelivery"
+            },
+            {
+              "$ref": "#/$defs/signedUrlDelivery"
+            },
+            {
+              "$ref": "#/$defs/sessionDelivery"
+            }
           ]
         }
+      },
+      "dependentRequired": {
+        "width": [
+          "height"
+        ],
+        "height": [
+          "width"
+        ]
       }
     }
   }

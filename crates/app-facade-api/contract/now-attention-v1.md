@@ -40,7 +40,7 @@ Without it, pending Dialogs use household association and a 15-minute half-life.
 Task failure, notification priority and schedule trigger times are not inferred
 as user-decision facts.
 
-Standard device facts cover safety alarms (`state.water` `wet`/`dry`,
+Standard device facts cover safety alarms (`state.waterDetection` `wet`/`dry`,
 `state.smokeDetector` `alarmState` `detected`/`clear`, and
 `state.carbonMonoxideDetector` `alarmState` `detected`/`clear`) and explicit
 device maintenance conditions (`state.waterTank` `state` `critical`/`normal`,

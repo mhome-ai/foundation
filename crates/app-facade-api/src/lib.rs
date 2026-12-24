@@ -16,6 +16,7 @@ pub mod collection_blueprint;
 pub mod entity_presentation;
 pub mod group;
 pub mod history;
+pub mod home_graph;
 pub mod host_provision;
 pub mod hub;
 pub mod integration;

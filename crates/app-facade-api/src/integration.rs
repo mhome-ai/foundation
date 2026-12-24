@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CapabilityDescriptor {
     pub capability_id: String,
@@ -19,6 +19,20 @@ pub struct CapabilityDescriptor {
     pub visibility: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
+}
+
+impl Default for CapabilityDescriptor {
+    fn default() -> Self {
+        Self {
+            capability_id: String::new(),
+            parent_capability_id: None,
+            kind: String::new(),
+            display_name: String::new(),
+            description: String::new(),
+            visibility: "full".into(),
+            tag: None,
+        }
+    }
 }
 
 impl CapabilityDescriptor {
@@ -42,7 +56,7 @@ impl CapabilityDescriptor {
         if self.kind != method.to_ascii_uppercase() {
             return Err("type must match the capability method");
         }
-        if !matches!(self.visibility.as_str(), "full" | "internal") {
+        if !matches!(self.visibility.as_str(), "full" | "protocol") {
             return Err("invalid capability visibility");
         }
         if self

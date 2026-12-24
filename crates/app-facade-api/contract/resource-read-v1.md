@@ -16,7 +16,7 @@ follow the Space execution authority on both local Core and cloud.
 | `/app/entity/list` | `{entityType}` | Complete static directory metadata of the exact general Entity type; same-type Groups included; no list modes |
 | `/app/entity/detail/get` | `{entityType, ids}` | Selected metadata identical to list rows, under ordered `items[].entity` |
 | `/app/entity/state/get` | `{entityType, ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`<domain>.<entity>.state.online`) when supported; no source refresh; see [Entity contract](entity-v1.md) |
-| `/app/widget/list` | `{}` | Summaries: id, displayName, description, type, tag; Data adds dataType/repeated. No list mode or full-definition catalog |
+| `/app/widget/list` | `{type?, excludeSources?}` | Summaries: id, displayName, description, type, tag, optional pendingDeletion; Data adds dataType/repeated. No list mode or full-definition catalog |
 | `/app/widget/detail/get` | `{ids}` | Existing ordered `items` with `widget` configuration; no value, next or nextTimestamp |
 | `/app/widget/value/get` | `{ids}` | Ordered `items` with `resource: {widgetId, revision, value, next?, nextTimestamp?}` |
 | `/app/automation/status` | `{ids}` | Ordered `items` with `resource: {automationId, enabled, runnable, lastExecution, running, blocked, lastRunAt}`; temporary programs also include `expireAt` |
@@ -31,10 +31,15 @@ Twin lookup; `ready` confirms application, not member reachability. Group diagno
 and application errors are available through Group detail. Device enable/disable
 accepts physical IDs only. This does not add Group enablement or alter lifecycle writes.
 
-Device discovery keeps full callable `capabilities` and separate default
-`visibleCapabilities` after schema shadow. Empty visibility is authoritative;
-unknown projections omit it without falling back to full support. Both Full and
-Essential preserve this distinction. See [Entity discovery](entity-v1.md).
+Device discovery keeps externally visible `capabilities` (`C_client` for clients,
+`C_agent` for Agent/MCP discovery) and separate default `visibleCapabilities` after
+schema shadow. `visibility: internal` capabilities never appear in external lists,
+cached attributes, state/history reads, or external `/app/capability/invoke*` calls;
+`visibility: protocol` capabilities appear in client discovery and remain callable
+by client SDKs through generic invocation, while excluded from Agent/MCP discovery,
+general UI capability lists and Automation authoring. Empty visibility is
+authoritative; unknown projections omit it without falling back to full support.
+Both Full and Essential preserve this distinction. See [Entity discovery](entity-v1.md).
 
 See [Device lifecycle outcomes](device-lifecycle-v1.md) for batch writes and retry behavior.
 
@@ -97,12 +102,13 @@ adapters, separate from the shared definition/state/history contracts.
   batch. No observations, history, related automations or suggestions are loaded.
 
 `twin` contains `entityId`, `entityType`, `integration`, `capabilities`,
-`visibleCapabilities`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical data capability IDs as
-keys and preserve typed JSON values, including units, false, zero and empty arrays.
-`capabilities` retains complete callable support, including shadowed dependencies.
+`visibleCapabilities`, `blueprintIds`, `attributes`, `available`, and optional `problem`. Attributes use canonical non-internal data capability IDs as
+keys and preserve typed JSON values, including units, false, zero and empty arrays, excluding `visibility: internal` data capabilities.
+`capabilities` retains externally visible support (`full` and `protocol` on client views; `full` only in Agent/MCP discovery), including shadowed dependencies, while excluding `visibility: internal` capabilities.
 `visibleCapabilities` is the authoritative presentation subset computed from schema
-shadow declarations. Use it to select visible actions and default media entrypoints;
-use complete support to validate their helper operations and input transports. An
+shadow declarations. Use it to select visible actions and default client protocol
+entrypoints (such as WebRTC families); use `capabilities` to validate helper
+operations. An
 empty visible list is meaningful and must never fall back to the complete list.
 Both lists come from the same Twin projection. Clients do not infer replacement
 from Provider names or capability priorities. Explicit calls are not redirected by
@@ -149,8 +155,9 @@ pages use the shared definition, status and graph readers.
 
 Widget detail uses an explicit public definition DTO on Core and cloud, including
 revision and a boolean repeated flag. It excludes runtime value/next/nextTimestamp.
-Essential omits global/baseId/steps/stepUnits; editable constraints,
-options and complete Circadian schedules remain. Full preserves the full definition DTO.
+Essential omits global/baseId/steps/stepUnits; editable constraints, optional
+`unit` preference, options and complete Circadian schedules remain. Full preserves
+the full definition DTO.
 History timestamps are epoch seconds; nextTimestamp and explicitly typed Timestamp
 values are epoch milliseconds in Full. Essential presents these dates in the Home
 IANA timezone, with UTC fallback for missing/invalid timezone configuration. Numeric

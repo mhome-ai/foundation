@@ -59,16 +59,9 @@ pub fn project(target: &str, input: &Value, outcome: &crate::FacadeResponse) -> 
         hook => {
             if hook == Some("circadian")
                 && target.ends_with("/update")
-                && ![
-                    "schedules",
-                    "curve",
-                    "offset",
-                    "multiplier",
-                    "locationId",
-                    "location_id",
-                ]
-                .iter()
-                .any(|key| input.get(key).is_some())
+                && !["schedules", "curve", "offset", "multiplier", "locationId"]
+                    .iter()
+                    .any(|key| input.get(key).is_some())
             {
                 return None;
             }
@@ -95,25 +88,6 @@ fn select(out: &mut Map<String, Value>, source: &Value, fields: &Value) {
         // Preserve false, zero and explicit null (e.g. resetting a value).
         if let Some(value) = value {
             out.insert(field.replace('.', "_"), value.clone());
-        }
-    }
-    if !out.contains_key("widgetId") {
-        if let Some(id) = source.get("widget_id").or_else(|| source.get("id")) {
-            if fields
-                .as_array()
-                .is_some_and(|f| f.iter().any(|v| v == "widgetId"))
-            {
-                out.insert("widgetId".into(), id.clone());
-            }
-        }
-    }
-    if !out.contains_key("locationId")
-        && fields
-            .as_array()
-            .is_some_and(|f| f.iter().any(|v| v == "locationId"))
-    {
-        if let Some(id) = source.get("location_id") {
-            out.insert("locationId".into(), id.clone());
         }
     }
 }
@@ -351,5 +325,34 @@ mod tests {
             &result
         )
         .is_none());
+    }
+
+    #[test]
+    fn legacy_widget_aliases_are_not_projected() {
+        let ok = crate::FacadeResponse::acknowledged();
+        assert!(project(
+            "/app/widget/circadian/config/update",
+            &json!({"widget_id": "w-c", "location_id": "home"}),
+            &ok
+        )
+        .is_none());
+        let projected = project(
+            "/app/widget/circadian/config/update",
+            &json!({"widget_id": "w-c", "curve": "Day", "location_id": "home"}),
+            &ok,
+        )
+        .unwrap();
+        assert!(projected.get("widgetId").is_none());
+        assert!(projected.get("locationId").is_none());
+        assert_eq!(projected["curve"], "Day");
+
+        let data_update = project(
+            "/app/widget/data/update",
+            &json!({"id": "w-d", "typedValue": 42}),
+            &ok,
+        )
+        .unwrap();
+        assert!(data_update.get("widgetId").is_none());
+        assert_eq!(data_update["typedValue"], 42);
     }
 }

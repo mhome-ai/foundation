@@ -19,11 +19,11 @@ fn seconds(n: f64) -> Value {
 
 pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
     object_map(match c {
-        "state.powerStartupSetting" | "command.setPowerStartupSetting" => json!({
+        "state.powerStartupSetting" | "command.powerStartupSetting" => json!({
             "supportedStates":["onOffBehavior"],"supportedSettings":["onOffBehavior"],
             "reportableOnOffBehaviors":POWER,"selectableOnOffBehaviors":POWER
         }),
-        "state.lightStartupSetting" | "command.setLightStartupSetting" => {
+        "state.lightStartupSetting" | "command.lightStartupSetting" => {
             let fields = [
                 "onOffBehavior",
                 "brightness",
@@ -53,10 +53,12 @@ pub fn attributes(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>>
         | "state.freezeDetectionSetting"
         | "command.freezeDetectionSetting"
         | "data.freezeDetectionAttributes"
-        | "state.occupancySetting"
-        | "command.occupancySetting" => {
+        | "state.motionDetectionSetting"
+        | "command.motionDetectionSetting"
+        | "state.presenceDetectionSetting"
+        | "command.presenceDetectionSetting" => {
             let mut data = json!({"supportedStates":["sensitivity"],"supportedSettings":["sensitivity"],"reportableSensitivities":[1,2,3],"selectableSensitivities":[1,2,3],"defaultSensitivity":2});
-            if c.ends_with(".occupancySetting") && a.contains_key("holdSeconds") {
+            if c.ends_with(".motionDetectionSetting") && a.contains_key("holdSeconds") {
                 data["supportedStates"] = json!(["holdDuration", "sensitivity"]);
                 data["supportedSettings"] = json!(["holdDuration", "sensitivity"]);
                 data["minHoldDuration"] = seconds(1.);
@@ -205,9 +207,12 @@ pub fn read(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
             }
             Ok(effect)
         }
-        "state.occupancySetting" | "state.contactSensorSetting" | "state.waterDetectionSetting" => {
+        "state.motionDetectionSetting"
+        | "state.presenceDetectionSetting"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting" => {
             let mut v = json!({"sensitivity":sensitivity(a.get("detectionSensitivity"))?});
-            if c == "state.occupancySetting" && a.contains_key("holdSeconds") {
+            if c == "state.motionDetectionSetting" && a.contains_key("holdSeconds") {
                 number(&value_attr(a, "holdSeconds")?, 1., 3600.)?;
                 number(&value_attr(a, "remainingSeconds")?, 0., 3600.)?;
                 v["holdDuration"] = seconds(required_number(a, "holdSeconds")?);
@@ -248,12 +253,15 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
             s.extend(r.clone());
             a.insert("startup".into(), json!(s));
         }
-        "state.occupancySetting" | "state.contactSensorSetting" | "state.waterDetectionSetting" => {
+        "state.motionDetectionSetting"
+        | "state.presenceDetectionSetting"
+        | "state.contactSensorSetting"
+        | "state.waterDetectionSetting" => {
             ensure!(
                 !r.is_empty()
                     && r.keys().all(|k| k == "sensitivity"
                         || (k == "holdDuration"
-                            && c == "state.occupancySetting"
+                            && c == "state.motionDetectionSetting"
                             && a.contains_key("holdSeconds"))),
                 "Expected supported detection settings"
             );
@@ -360,11 +368,12 @@ pub fn command(
         }
         _ => {
             let state = match c {
-                "command.setLightStartupSetting" => "state.lightStartupSetting",
-                "command.setPowerStartupSetting" => "state.powerStartupSetting",
+                "command.lightStartupSetting" => "state.lightStartupSetting",
+                "command.powerStartupSetting" => "state.powerStartupSetting",
                 "command.contactSensorSetting" => "state.contactSensorSetting",
                 "command.waterDetectionSetting" => "state.waterDetectionSetting",
-                "command.occupancySetting" => "state.occupancySetting",
+                "command.motionDetectionSetting" => "state.motionDetectionSetting",
+                "command.presenceDetectionSetting" => "state.presenceDetectionSetting",
                 _ => bail!("Unsupported setting"),
             };
             observe(a, state, r)?;
@@ -381,7 +390,7 @@ pub fn advance_motion(a: &mut Map<String, Value>, elapsed: f64) -> Result<Comman
     a.insert("remainingSeconds".into(), json!(remaining.as_secs_f64()));
     if expired {
         a.insert("motionState".into(), json!("noMotion"));
-        projected_event(a, "state.motion")
+        projected_event(a, "state.motionDetection")
     } else {
         Ok(CommandOutcome::no_response())
     }

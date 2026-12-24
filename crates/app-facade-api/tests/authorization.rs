@@ -76,6 +76,24 @@ fn current_conversation_and_talk_routes_are_all_declared() {
         );
     }
     for target in [
+        "/app/hub/content/get",
+        "/app/hub/content/connect",
+        "/app/artifact/read/cancel",
+        "/app/artifact/read/prepare",
+        "/app/artifact/session/renew",
+        "/app/artifact/session/close",
+    ] {
+        assert_eq!(
+            authorization::required(target),
+            Some(authorization::OperationPolicy::SpaceRead),
+            "Artifact session policy: {target}"
+        );
+        assert!(
+            !authorization::allows_service(target),
+            "Artifact session routes must never be service operations: {target}"
+        );
+    }
+    for target in [
         "/app/system/hosts/claim",
         "/app/widget/state/get",
         "/app/widget/brief/list",
@@ -468,7 +486,6 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
         ("/app/person/directory/create", SpaceWrite),
         ("/app/person/directory/get", SpaceRead),
         ("/app/person/update", SpaceWrite),
-        ("/app/person/delete", SpaceWrite),
         ("/app/person/clusters/link", SpaceWrite),
         ("/app/person/face/unlink", SpaceWrite),
         ("/app/person/voice/get", SpaceWrite),

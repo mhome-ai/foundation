@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "valid": [
+    {
+      "name": "close-request",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1",
+        "hubGeneration": "gen-1"
+      }
+    },
+    {
+      "name": "close-response",
+      "definition": "response",
+      "value": {}
+    }
+  ],
+  "invalid": [
+    {
+      "name": "close-request-missing-generation",
+      "definition": "request",
+      "value": {
+        "sessionId": "sess_01",
+        "hubId": "hub-1"
+      }
+    },
+    {
+      "name": "close-response-unknown-field",
+      "definition": "response",
+      "value": {
+        "closed": true
+      }
+    }
+  ]
+}

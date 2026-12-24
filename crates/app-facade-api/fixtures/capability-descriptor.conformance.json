@@ -54,9 +54,39 @@
         "visibility": "full",
         "tag": "time"
       }
+    },
+    {
+      "name": "protocol capability",
+      "value": {
+        "capabilityId": "basic.device.command.openWebrtcSession",
+        "type": "COMMAND",
+        "displayName": "Open WebRTC session",
+        "description": "Opens a device WebRTC signaling session.",
+        "visibility": "protocol"
+      }
     }
   ],
   "invalid": [
+    {
+      "name": "internal capability excluded from external presentation",
+      "value": {
+        "capabilityId": "basic.device.data.rtspSource",
+        "type": "DATA",
+        "displayName": "RTSP source",
+        "description": "Reads an internal RTSP source URL.",
+        "visibility": "internal"
+      }
+    },
+    {
+      "name": "unknown visibility",
+      "value": {
+        "capabilityId": "basic.device.command.powerOnOff",
+        "type": "COMMAND",
+        "displayName": "Power on / off",
+        "description": "Controls the device on/off state.",
+        "visibility": "hidden"
+      }
+    },
     {
       "name": "null tag",
       "value": {

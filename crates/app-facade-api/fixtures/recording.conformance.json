@@ -285,6 +285,40 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
+      "capabilityId": "basic.device.command.openWebrtcSession",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-1",
+        "offerSdp": "v=0"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcOpen",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-2",
+        "offerSdp": "v=0"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
       "capabilityId": "basic.device.command.getImageSnapshot",
       "request": {}
     },
@@ -298,6 +332,258 @@
     "input": {
       "capabilityId": "basic.device.command.prepareWebrtcSession",
       "request": {}
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.addWebrtcCandidates",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-1",
+        "candidates": [
+          {
+            "candidate": "candidate:1 1 UDP 2122252543 192.0.2.1 54400 typ host"
+          }
+        ]
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.getWebrtcCandidates",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-1"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.closeWebrtcSession",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-1"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcPrepare",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        }
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcAddCandidates",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-2",
+        "candidates": [
+          {
+            "candidate": "candidate:1 1 UDP 2122252543 192.0.2.1 54400 typ host"
+          }
+        ]
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcGetCandidates",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-2"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.cameraWebrtcClose",
+      "request": {
+        "device": {
+          "uid": "cam-1"
+        },
+        "sessionId": "s-2"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.prepareWebrtcSession",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.getWebrtcOffer",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.submitWebrtcAnswer",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3",
+        "answerSdp": "v=0"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.getWebrtcCandidates",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.addWebrtcCandidates",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3",
+        "candidates": []
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.adoptWebrtcSession",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.app.command.endWebrtcSession",
+      "request": {
+        "client": {
+          "id": "client-1"
+        },
+        "sessionId": "s-3"
+      }
+    },
+    "outcome": {
+      "status": "success"
+    },
+    "expected": null
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.playStream",
+      "request": {
+        "device": {
+          "uid": "speaker-1"
+        },
+        "url": "http://192.0.2.10/track.mp3",
+        "mediaKind": "audio"
+      }
     },
     "outcome": {
       "status": "success"
@@ -426,8 +712,8 @@
   {
     "target": "/app/widget/circadian/config/update",
     "input": {
-      "widget_id": "w-c",
-      "location_id": "home"
+      "widgetId": "w-c",
+      "locationId": "home"
     },
     "outcome": {
       "status": "success"
@@ -1056,7 +1342,7 @@
       "request": {
         "device": "speaker",
         "mediaContent": {
-          "uri": "meow-artifact://v1/tenant/space/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "internal": "private-request"
       }
@@ -1073,7 +1359,7 @@
       "parameters": {
         "device": "speaker",
         "mediaContent": {
-          "uri": "meow-artifact://v1/tenant/space/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         }
       },
       "status": "success"
@@ -1190,7 +1476,7 @@
       "request": {
         "device": "speaker",
         "audio": {
-          "uri": "meow-artifact://v1/tenant/space/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "volume": 25,
         "priority": "high",
@@ -1209,7 +1495,7 @@
       "parameters": {
         "device": "speaker",
         "audio": {
-          "uri": "meow-artifact://v1/tenant/space/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/encoded"
+          "uri": "meowlink://artifact/v5/tenant/space/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
         },
         "volume": 25,
         "priority": "high"

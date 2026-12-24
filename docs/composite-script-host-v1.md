@@ -12,11 +12,12 @@ There is exactly one object argument with those two fields. Use a full canonical
 capability ID. Parameters contain only business fields accepted by the target
 request decoder. Host value limits apply. Binary fields are not accepted.
 
-An authorized local Composite command's main script can invoke a directly
-declared data read or command for one bound subject. The caller supplies
-neither the entity nor a route. The host resolves the declared subject from
-the validated outer request. Reject explicit subject overrides, even if equal.
-Never accept authority, execution role, tenant, Space, connection or target
+An authorized local Composite command's main script can invoke any directly
+declared data read or command. The script supplies the complete business
+request, including the selected business target subjects (such as
+`{device: {uid}}` or `{client: {id}}`), which the host validates against the
+authorized subjects and Space boundary; Core never supplies an implicit target.
+Never accept authority, execution role, tenant, Space, connection or route
 overrides from script input. Resolve a current-client selector only against
 the originating client. Preserve the original caller and automation origin
 for each subcommand. Resolve the target's own current provider and access.
@@ -36,7 +37,7 @@ A complete data response must be non-null. A successful command resolves
 to its business result or null if it declares no response fields. Reject
 partial failures, never replay effects and preserve error codes while
 redacting sensitive provider details. An unsupported bound subject reports
-`DEPENDENCY_UNSUPPORTED`. Optional reads may explicitly handle this condition.
+`UNSUPPORTED`. Optional reads may explicitly handle this condition.
 The deadline and cancellation of the originating operation remain in force.
 
 ## Media sessions

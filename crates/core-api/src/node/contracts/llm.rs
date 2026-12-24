@@ -187,13 +187,10 @@ pub struct TtsVoiceEnrollmentSource {
 
 impl TtsVoiceEnrollmentSource {
     pub fn validate(&self) -> Result<(), &'static str> {
-        let uri = self.audio_uri.trim();
-        if uri.is_empty()
-            || uri.len() != self.audio_uri.len()
-            || !uri.starts_with("meow-artifact://")
-            || uri.bytes().any(|b| b.is_ascii_whitespace())
-        {
-            return Err("enrollment audioUri must be a canonical meow-artifact:// URI");
+        let reference = artifact_api::StoredArtifactReference::parse(&self.audio_uri)
+            .map_err(|_| "enrollment audioUri must be a canonical stored artifact URI")?;
+        if reference.metadata().kind() != artifact_api::ArtifactKind::Audio {
+            return Err("enrollment audioUri must refer to audio");
         }
         let transcript = self.transcript.trim();
         if transcript.is_empty() {
@@ -336,7 +333,7 @@ pub struct TtsSynthesizeResponse {
     pub ok: bool,
     pub model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uri: Option<String>,
+    pub uri: Option<artifact_api::StoredArtifactUri>,
     pub mime_type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
@@ -416,6 +413,54 @@ mod tests {
         assert!(minimal.instructions.is_none());
         assert!(minimal.clone_source.is_none());
         assert!(minimal.validate_clone_source().is_ok());
+
+        let stored_uri: artifact_api::StoredArtifactUri =
+            artifact_api::StoredArtifactReference::new(
+                "tenant",
+                "space",
+                "b".repeat(64),
+                artifact_api::ArtifactMetadata::audio("audio/wav", 32_044, Some(1_000)).unwrap(),
+            )
+            .unwrap()
+            .uri()
+            .unwrap()
+            .parse()
+            .unwrap();
+        let response: TtsSynthesizeResponse = serde_json::from_value(serde_json::json!({
+            "ok": true,
+            "model": "kokoro:v1.0-en",
+            "uri": stored_uri.as_str(),
+            "mimeType": "audio/wav"
+        }))
+        .expect("deserialize canonical stored TTS response");
+        assert_eq!(response.uri.as_ref(), Some(&stored_uri));
+
+        let proxy_uri = artifact_api::ProxyArtifactReference::new(
+            "tenant",
+            "space",
+            artifact_api::ArtifactProxyPolicy::Direct,
+            artifact_api::encode_proxy_token([0x11; 16]),
+            artifact_api::encode_proxy_token([0x22; 16]),
+            artifact_api::ProxyArtifactMetadata::audio("audio/wav", Some(32_044), Some(1_000))
+                .unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let v3_uri = stored_uri
+            .as_str()
+            .replace("/artifact/v5/", "/artifact/v3/");
+        for rejected in [proxy_uri, v3_uri] {
+            assert!(
+                serde_json::from_value::<TtsSynthesizeResponse>(serde_json::json!({
+                    "ok": true,
+                    "model": "kokoro:v1.0-en",
+                    "uri": rejected,
+                    "mimeType": "audio/wav"
+                }))
+                .is_err()
+            );
+        }
     }
 
     #[test]
@@ -437,7 +482,15 @@ mod tests {
         }
 
         let source = TtsVoiceEnrollmentSource {
-            audio_uri: "meow-artifact://audio-ref-1".to_string(),
+            audio_uri: artifact_api::StoredArtifactReference::new(
+                "tenant",
+                "space",
+                "a1".repeat(32),
+                artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap(),
+            )
+            .unwrap()
+            .uri()
+            .unwrap(),
             transcript: "当前客厅温度二十三点五摄氏度。".to_string(),
             source_sha256: Some("a1".repeat(32)),
         };
@@ -500,13 +553,13 @@ mod tests {
     fn voice_wire_fixtures_match_strict_prepare_purge_and_clone_source_schemas() {
         // Enrollment source must use flat `audioUri`, not nested `audio.uri`.
         let nested_audio = serde_json::json!({
-            "audio": { "uri": "meow-artifact://audio-ref-1" },
+            "audio": { "uri": artifact_api::StoredArtifactReference::new("tenant", "space", "a1".repeat(32), artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap()).unwrap().uri().unwrap() },
             "transcript": "你好"
         });
         assert!(serde_json::from_value::<TtsVoiceEnrollmentSource>(nested_audio).is_err());
 
         let flat_source = serde_json::json!({
-            "audioUri": "meow-artifact://audio-ref-1",
+            "audioUri": artifact_api::StoredArtifactReference::new("tenant", "space", "a1".repeat(32), artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap()).unwrap().uri().unwrap(),
             "transcript": "你好",
             "sourceSha256": "a1".repeat(32)
         });

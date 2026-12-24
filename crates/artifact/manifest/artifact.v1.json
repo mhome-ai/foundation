@@ -1,7 +1,7 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "1.17.0",
-  "uriPrefix": "meow-artifact://v3/",
+  "contractVersion": "5.0.0",
+  "uriPrefix": "meowlink://artifact/v5/",
   "kinds": [
     "image",
     "audio",
@@ -55,6 +55,40 @@
   "uploadStream": {
     "contract": "contract/stream-upload-v1.md",
     "receiptSchema": "schema/artifact-upload-receipt.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "proxyMetadata": {
+    "schema": "schema/artifact-proxy-metadata.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "proxyRegister": {
+    "operation": "artifact.proxy.register",
+    "schema": "schema/artifact-proxy-register.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "sessionRenew": {
+    "target": "/artifact/session/renew",
+    "schema": "schema/artifact-session-renew.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "sessionClose": {
+    "target": "/artifact/session/close",
+    "schema": "schema/artifact-session-close.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "proxyRegisterMany": {
+    "operation": "artifact.proxy.registerMany",
+    "schema": "schema/artifact-proxy-register-many.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "readPrepare": {
+    "target": "/artifact/read/prepare",
+    "schema": "schema/artifact-read-prepare.v1.schema.json",
+    "schemaVersion": 1
+  },
+  "readCancel": {
+    "target": "/artifact/read/cancel",
+    "schema": "schema/artifact-read-cancel.v1.schema.json",
     "schemaVersion": 1
   }
 }

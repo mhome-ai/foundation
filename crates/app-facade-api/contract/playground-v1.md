@@ -26,16 +26,22 @@ software or create a second environment. No runtime or cloud database is added.
 
 Simulator IDs are Provider-local IDs, not Twin IDs. Capability names are relative
 standard names such as `state.lightBrightness` and `command.vacuumControl`. Payloads contain
-business arguments only. Parameterized observations preserve their selection, such
-as `consumable: hepaFilter`. Names, fields, ranges and commands are checked by the
-model before mutation. A failed compound update has no partial state effects.
+business arguments only. Management routes (`/app/playground/capability/get`,
+`/app/playground/command/invoke`, `/app/playground/state/update`, `/app/playground/event/trigger`)
+admit `full` and `protocol` capabilities while rejecting `interface.ui.visibility: internal`
+capabilities, and simulator snapshots returned by `/app/playground/get` and
+`/app/playground/model/list` exclude `internal` capabilities from `capabilities`,
+`capabilityData` and `commandHistory` (Agent/MCP discovery additionally hides
+`protocol` capabilities).
+Names, fields, ranges and commands are checked by the model before mutation. A
+failed compound update has no partial state effects.
 
 Device inventory changes use the existing Playground Integration inventory polling.
 Management does not create or remove Twin rows directly. Simulation commands use the
 same model implementation as ordinary Integration calls, but do not claim to verify
 schema compilation or an end-to-end Automation run. Media-capable models also expose
-sources and bounded WebRTC signaling through these management routes, before or
-after Integration onboarding. Provider-owned session limits and explicit close
+sources and bounded `protocol`-tier WebRTC signaling through these management routes,
+before or after Integration onboarding. Provider-owned session limits and explicit close
 remain in effect; management does not create a Twin or delegate these sessions to
 the standard device-session registry. Snapshots, audio recordings and vacuum maps
 are materialized by Core as Space-owned Artifacts. Management map contents identify

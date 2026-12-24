@@ -1,0 +1,630 @@
+{
+  "catalog": {
+    "catalogId": "catalog-12",
+    "relations": [
+      {
+        "relationId": "platform/deviceRoom",
+        "fromType": "basic.device.Device",
+        "toType": "Room",
+        "readMode": "business",
+        "forward": {"name":"room","cardinality":"0..1"},
+        "reverse": {"name":"devices","cardinality":"0..*"}
+      },
+      {
+        "relationId": "basic.device/videoZones",
+        "fromType": "basic.device.Device",
+        "toType": "basic.device.VideoZone",
+        "readMode": "external",
+        "forward": {"name":"videoZones","cardinality":"0..*"}
+      },
+      {
+        "relationId": "example.media/playlistTracks",
+        "fromType": "example.media.Playlist",
+        "toType": "example.media.Track",
+        "readMode": "snapshot",
+        "forward": {"name":"tracks","cardinality":"0..*"},
+        "reverse": {"name":"playlists","cardinality":"0..*"}
+      }
+    ]
+  },
+  "calls": {
+    "describeDevice": {
+      "path": "/app/graph/describe",
+      "request": {"control":{"mode":"direct"},"input":{"type":"basic.device.Device"}},
+      "response": {
+        "status": "success",
+        "data": {
+          "catalogId": "catalog-12",
+          "type": "basic.device.Device",
+          "navigations": [
+            {
+              "relationId": "platform/deviceRoom",
+              "direction": "forward",
+              "name": "room",
+              "targetType": "Room",
+              "cardinality": "0..1",
+              "readMode": "business"
+            },
+            {
+              "relationId": "basic.device/videoZones",
+              "direction": "forward",
+              "name": "videoZones",
+              "targetType": "basic.device.VideoZone",
+              "cardinality": "0..*",
+              "readMode": "external"
+            }
+          ]
+        }
+      }
+    },
+    "describeRoom": {
+      "path": "/app/graph/describe",
+      "request": {"control":{"mode":"direct"},"input":{"type":"Room"}},
+      "response": {
+        "status": "success",
+        "data": {
+          "catalogId": "catalog-12",
+          "type": "Room",
+          "navigations": [
+            {
+              "relationId": "platform/deviceRoom",
+              "direction": "reverse",
+              "name": "devices",
+              "targetType": "basic.device.Device",
+              "cardinality": "0..*",
+              "readMode": "business"
+            }
+          ]
+        }
+      }
+    },
+    "describePlaylist": {
+      "path": "/app/graph/describe",
+      "request": {"control":{"mode":"direct"},"input":{"type":"example.media.Playlist"}},
+      "response": {
+        "status": "success",
+        "data": {
+          "catalogId": "catalog-12",
+          "type": "example.media.Playlist",
+          "navigations": [
+            {
+              "relationId": "example.media/playlistTracks",
+              "direction": "forward",
+              "name": "tracks",
+              "targetType": "example.media.Track",
+              "cardinality": "0..*",
+              "readMode": "snapshot"
+            }
+          ]
+        }
+      }
+    },
+    "describeTrack": {
+      "path": "/app/graph/describe",
+      "request": {"control":{"mode":"direct"},"input":{"type":"example.media.Track"}},
+      "response": {
+        "status": "success",
+        "data": {
+          "catalogId": "catalog-12",
+          "type": "example.media.Track",
+          "navigations": [
+            {
+              "relationId": "example.media/playlistTracks",
+              "direction": "reverse",
+              "name": "playlists",
+              "targetType": "example.media.Playlist",
+              "cardinality": "0..*",
+              "readMode": "snapshot"
+            }
+          ]
+        }
+      }
+    },
+    "roomForward": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "platform/deviceRoom",
+          "direction": "forward",
+          "parents": [
+            {"_type":"TwinRef","type":"basic.device.Device","uid":"lamp-1"},
+            {"_type":"TwinRef","type":"basic.device.Device","uid":"plug-2"},
+            {"_type":"TwinRef","type":"basic.device.Device","uid":"lamp-1"}
+          ]
+        }
+      },
+      "response": {
+        "status": "success",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "complete",
+              "matches": [
+                {
+                  "target": {"_type":"EntityRef","type":"Room","id":"living","source":{"integrationId":"base"},"context":{}}
+                }
+              ]
+            },
+            {"slot":1,"outcome":"complete","matches":[]},
+            {
+              "slot": 2,
+              "outcome": "complete",
+              "matches": [
+                {
+                  "target": {"_type":"EntityRef","type":"Room","id":"living","source":{"integrationId":"base"},"context":{}}
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "roomReverse": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "platform/deviceRoom",
+          "direction": "reverse",
+          "parents": [{"_type":"EntityRef","type":"Room","id":"living","source":{"integrationId":"base"},"context":{}}]
+        }
+      },
+      "response": {
+        "status": "success",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "complete",
+              "matches": [{"target":{"_type":"TwinRef","type":"basic.device.Device","uid":"lamp-1"}}]
+            }
+          ]
+        }
+      }
+    },
+    "zones": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "basic.device/videoZones",
+          "direction": "forward",
+          "parents": [
+            {"_type":"TwinRef","type":"basic.device.Device","uid":"cam-3"},
+            {"_type":"TwinRef","type":"basic.device.Device","uid":"lamp-1"}
+          ]
+        }
+      },
+      "response": {
+        "status": "success",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "complete",
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "basic.device.VideoZone",
+                    "id": "[\"native-3\",\"motion:07\"]",
+                    "source": {"integrationId":"onvif.device","connectionId":"cam-c"},
+                    "context": {"deviceId":"native-3"}
+                  }
+                }
+              ]
+            },
+            {"slot":1,"outcome":"unsupported"}
+          ]
+        }
+      }
+    },
+    "storedForward": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "example.media/playlistTracks",
+          "direction": "forward",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "morning",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            },
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "evening",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            },
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "quiet",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "success",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "complete",
+              "observedAtMs": 1800000000000,
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Track",
+                    "id": "t7",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                },
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Track",
+                    "id": "t9",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              ]
+            },
+            {
+              "slot": 1,
+              "outcome": "complete",
+              "observedAtMs": 1800000000000,
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Track",
+                    "id": "t7",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              ]
+            },
+            {"slot":2,"outcome":"complete","observedAtMs":1800000000000,"matches":[]}
+          ]
+        }
+      }
+    },
+    "storedReverse": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "example.media/playlistTracks",
+          "direction": "reverse",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Track",
+              "id": "t7",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            },
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Track",
+              "id": "t9",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "success",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "complete",
+              "observedAtMs": 1800000000000,
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Playlist",
+                    "id": "evening",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                },
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Playlist",
+                    "id": "morning",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              ]
+            },
+            {
+              "slot": 1,
+              "outcome": "complete",
+              "observedAtMs": 1800000000000,
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Playlist",
+                    "id": "morning",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "mixed": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "example.media/playlistTracks",
+          "direction": "forward",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "quiet",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            },
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "morning",
+              "source": {"integrationId":"example.media","connectionId":"music-b"},
+              "context": {}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "partial",
+        "data": {
+          "items": [
+            {"slot":0,"outcome":"complete","observedAtMs":1800000000000,"matches":[]},
+            {
+              "slot": 1,
+              "outcome": "unavailable",
+              "problem": {
+                "code": "RELATION_NOT_READY",
+                "message": "No current snapshot is available.",
+                "details": {
+                  "slot": 1,
+                  "reference": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Playlist",
+                    "id": "morning",
+                    "source": {"integrationId":"example.media","connectionId":"music-b"},
+                    "context": {}
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "warnings": [
+          {
+            "code": "RELATION_NOT_READY",
+            "message": "No current snapshot is available.",
+            "details": {
+              "slot": 1,
+              "reference": {
+                "_type": "EntityRef",
+                "type": "example.media.Playlist",
+                "id": "morning",
+                "source": {"integrationId":"example.media","connectionId":"music-b"},
+                "context": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "allUnavailable": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "example.media/playlistTracks",
+          "direction": "forward",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "morning",
+              "source": {"integrationId":"example.media","connectionId":"music-b"},
+              "context": {}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "error",
+        "error": {
+          "code": "RESOURCE_UNAVAILABLE",
+          "message": "No relation lookup succeeded.",
+          "details": {
+            "items": [
+              {
+                "slot": 0,
+                "outcome": "unavailable",
+                "problem": {
+                  "code": "RELATION_NOT_READY",
+                  "message": "No current snapshot is available.",
+                  "details": {
+                    "slot": 0,
+                    "reference": {
+                      "_type": "EntityRef",
+                      "type": "example.media.Playlist",
+                      "id": "morning",
+                      "source": {"integrationId":"example.media","connectionId":"music-b"},
+                      "context": {}
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "staleCatalog": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-11",
+          "relationId": "platform/deviceRoom",
+          "direction": "forward",
+          "parents": [{"_type":"TwinRef","type":"basic.device.Device","uid":"lamp-1"}]
+        }
+      },
+      "response": {
+        "status": "error",
+        "error": {"code":"RELATION_CATALOG_CHANGED","message":"Read the current relation catalog before rebinding."}
+      }
+    },
+    "reverseNotDefined": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "basic.device/videoZones",
+          "direction": "reverse",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "basic.device.VideoZone",
+              "id": "[\"native-3\",\"motion:07\"]",
+              "source": {"integrationId":"onvif.device","connectionId":"cam-c"},
+              "context": {"deviceId":"native-3"}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "error",
+        "error": {"code":"RELATION_DIRECTION_UNSUPPORTED","message":"The relation does not expose a reverse navigation."}
+      }
+    },
+    "absentParent": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "platform/deviceRoom",
+          "direction": "forward",
+          "parents": [{"_type":"TwinRef","type":"basic.device.Device","uid":"removed-4"}]
+        }
+      },
+      "response": {"status":"success","data":{"items":[{"slot":0,"outcome":"not_found"}]}}
+    },
+    "truncated": {
+      "path": "/app/graph/expand",
+      "request": {
+        "control": {"mode":"direct"},
+        "input": {
+          "catalogId": "catalog-12",
+          "relationId": "example.media/playlistTracks",
+          "direction": "forward",
+          "parents": [
+            {
+              "_type": "EntityRef",
+              "type": "example.media.Playlist",
+              "id": "morning",
+              "source": {"integrationId":"example.media","connectionId":"music-a"},
+              "context": {}
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": "partial",
+        "data": {
+          "items": [
+            {
+              "slot": 0,
+              "outcome": "incomplete",
+              "observedAtMs": 1800000000000,
+              "matches": [
+                {
+                  "target": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Track",
+                    "id": "t7",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              ],
+              "problem": {
+                "code": "RELATION_BUDGET_EXCEEDED",
+                "message": "Only a subset of matches could be returned.",
+                "details": {
+                  "slot": 0,
+                  "reference": {
+                    "_type": "EntityRef",
+                    "type": "example.media.Playlist",
+                    "id": "morning",
+                    "source": {"integrationId":"example.media","connectionId":"music-a"},
+                    "context": {}
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "warnings": [
+          {
+            "code": "RELATION_BUDGET_EXCEEDED",
+            "message": "Only a subset of matches could be returned.",
+            "details": {
+              "slot": 0,
+              "reference": {
+                "_type": "EntityRef",
+                "type": "example.media.Playlist",
+                "id": "morning",
+                "source": {"integrationId":"example.media","connectionId":"music-a"},
+                "context": {}
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

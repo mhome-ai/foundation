@@ -1059,11 +1059,11 @@
               "properties": {
                 "x": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 },
                 "y": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 }
               }
             }
@@ -1082,12 +1082,13 @@
         "kind",
         "mimeType",
         "sizeBytes",
+        "durationMillis",
         "delivery"
       ],
       "properties": {
         "uri": {
           "type": "string",
-          "pattern": "^meow-artifact://v3/",
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
           "maxLength": 2048
         },
         "kind": {
@@ -1114,7 +1115,7 @@
         "durationMillis": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991
+          "maximum": 32000
         },
         "delivery": {
           "type": "object",
@@ -1163,11 +1164,11 @@
               "properties": {
                 "x": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 },
                 "y": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                  "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
                 }
               }
             }
@@ -1281,8 +1282,8 @@
             {
               "type": "string",
               "minLength": 1,
-              "maxLength": 4096,
-              "pattern": "^meow-artifact://v3/"
+              "maxLength": 2048,
+              "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$"
             },
             {
               "type": "null"
@@ -1556,7 +1557,8 @@
         "uri": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4096
+          "maxLength": 2048,
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$"
         }
       },
       "required": [
@@ -1628,7 +1630,8 @@
         "uri": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4096
+          "maxLength": 2048,
+          "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$"
         }
       },
       "required": [

@@ -22,9 +22,10 @@ fn every_catalog_data_capability_has_a_business_read_projection() {
             let request = match cap.as_str() {
                 "data.videoZoneAttributes" => json!({"zone":"zone-1"}),
                 "data.videoZoneCreationAttributes" => json!({"purpose":"privacy"}),
-                "data.alarmControlAttributes" => json!({"command":"reset"}),
+                "data.alarmControlAttributes" | "data.electricalProtectionControlAttributes" => {
+                    json!({"command":"reset"})
+                }
                 "data.securitySystemCommandAttributes" => json!({"command":"disarm"}),
-                "data.consumableAttributes" => json!({"consumable":"hepaFilter"}),
                 "data.powerAdjustmentCheck" => {
                     json!({"power":1000,"duration":{"_type":"Duration","unit":"sec","value":30}})
                 }
@@ -71,7 +72,7 @@ fn common_metadata_is_visible_in_model_catalogs_and_standard_reads() {
         ),
         (
             AIR_MONITOR_V1,
-            "data.airCompositionSensorAttributes",
+            "data.airCompositionAttributes",
             "supportedStates",
         ),
     ] {
@@ -92,6 +93,12 @@ fn parameterized_alarm_reads_use_business_command_and_reject_missing_or_invalid_
         (
             alarm_models::DEVICE_ALARM_V1,
             "data.alarmControlAttributes",
+            vec!["reset", "acknowledge"],
+            "availableScopes",
+        ),
+        (
+            alarm_models::DEVICE_ALARM_V1,
+            "data.electricalProtectionControlAttributes",
             vec!["reset", "acknowledge"],
             "availableScopes",
         ),

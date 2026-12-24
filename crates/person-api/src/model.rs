@@ -76,20 +76,6 @@ pub struct FaceCluster {
     pub revision: String,
     pub representative_sample_id: String,
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PersonStatus {
-    pub epoch: String,
-    pub revision: String,
-    pub person_count: u32,
-    pub cluster_count: u32,
-    pub sample_count: u32,
-    pub image_bytes: u64,
-    pub image_limit_bytes: u64,
-    pub unknown_retention_days: u32,
-    pub models: Vec<EmbeddingSpace>,
-}
-
 /// Full base-type value shared by catalogs and current-state capabilities.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

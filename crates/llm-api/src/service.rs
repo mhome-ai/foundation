@@ -82,6 +82,51 @@ mod tests {
     }
 
     #[test]
+    fn asr_request_rejects_proxy_and_legacy_audio_references() {
+        use artifact_api::{
+            encode_proxy_token, ArtifactMetadata, ArtifactProxyPolicy, ProxyArtifactMetadata,
+            ProxyArtifactReference, StoredArtifactReference,
+        };
+        let stored_uri = StoredArtifactReference::new(
+            "tenant-1",
+            "space-1",
+            "a".repeat(64),
+            ArtifactMetadata::audio("audio/wav", 100, Some(1_000)).unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        let req: AsrRequest = serde_json::from_value(serde_json::json!({
+            "audio": { "uri": stored_uri }
+        }))
+        .unwrap();
+        assert!(req
+            .audio
+            .validate("tenant-1", "space-1", artifact_api::ArtifactKind::Audio)
+            .is_ok());
+
+        let proxy_uri = ProxyArtifactReference::new(
+            "tenant-1",
+            "space-1",
+            ArtifactProxyPolicy::Direct,
+            encode_proxy_token([0x11; 16]),
+            encode_proxy_token([0x22; 16]),
+            ProxyArtifactMetadata::audio("audio/flac", Some(1024), Some(1_000)).unwrap(),
+        )
+        .unwrap()
+        .uri()
+        .unwrap();
+        assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
+            "audio": { "uri": proxy_uri }
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
+            "audio": { "uri": stored_uri.replace("/artifact/v5/", "/artifact/v3/") }
+        }))
+        .is_err());
+    }
+
+    #[test]
     fn response_includes_normalized_usage() {
         let response = LlmCompleteResponse {
             usage: Some(crate::TokenUsage {
@@ -99,7 +144,7 @@ mod tests {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AsrRequest {
-    pub audio: artifact_api::MediaReference,
+    pub audio: artifact_api::StoredMediaReference,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
 }

@@ -1,5 +1,5 @@
 //! Space members manage one representative card per group.
-pub use crate::{FaceCluster, Person, PersonStatus};
+pub use crate::{FaceCluster, Person};
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -14,25 +14,9 @@ pub struct Page<T> {
     pub next_cursor: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ClusterPage {
-    pub epoch: String,
-    pub items: Vec<FaceCluster>,
-    pub next_cursor: Option<String>,
-}
-#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IdInput {
     pub id: String,
-}
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ClusterName {
-    pub expected_epoch: String,
-    pub id: String,
-    pub expected_revision: String,
-    pub representative_sample_id: String,
-    pub name: String,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -119,4 +103,27 @@ pub struct Chunk {
 pub struct ImageInput {
     pub id: String,
     pub representative_sample_id: String,
+}
+
+#[cfg(test)]
+mod directory_tests {
+    use super::*;
+
+    #[test]
+    fn camera_directory_v4_carries_ids_only() {
+        assert_eq!(crate::PROTOCOL_VERSION, "person.v4");
+        let id = "h:00000000-0000-4000-8000-000000000001";
+        let page = Page {
+            items: vec![id.to_owned()],
+            next_cursor: Some(id.into()),
+        };
+        assert_eq!(
+            serde_json::to_value(page).unwrap(),
+            serde_json::json!({"items":[id],"nextCursor":id})
+        );
+        assert!(serde_json::from_value::<Page<String>>(serde_json::json!({
+            "items":[{"id":id,"name":"Alice"}],"nextCursor":null
+        }))
+        .is_err());
+    }
 }

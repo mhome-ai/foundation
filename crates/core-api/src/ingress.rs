@@ -289,7 +289,7 @@ mod tests {
             "processGeneration":"process","revision":1,"process":"running","updatedAtMs":1,
             "instance":{"nodeId":"node","runtimeId":"r","hubId":"h","tenantId":"tenant","spaceId":"scope",
                 "identity":"commissioned","hub":"resolved","connection":"connected","runtime":"ready",
-                "runtimeGeneration":1,"connectionGeneration":1,"revision":1,"effective":"online","updatedAtMs":1},
+                "runtimeGeneration":1,"connectionGeneration":1,"businessReady":true,"revision":1,"effective":"online","updatedAtMs":1},
             "runtime":{"runtimeId":"r","runtime":"ready","generation":1,"revision":1,"updatedAtMs":1},
             "connectionKey":"forged"
         });

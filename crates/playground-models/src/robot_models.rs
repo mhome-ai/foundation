@@ -1,7 +1,30 @@
-//! Robot jobs and individually selected consumables. Names remain device-local.
+//! Robot jobs and aggregate device consumables. Names remain device-local.
 use super::*;
 use anyhow::bail;
+use std::collections::BTreeSet;
+
 pub const VACUUM_V1: &str = "playground.vacuum.cleaner.v1";
+const CONSUMABLE_CATEGORIES: &[&str] = &[
+    "filter",
+    "hepaFilter",
+    "activatedCarbonFilter",
+    "waterFilter",
+    "preFilter",
+    "brush",
+    "mainBrush",
+    "sideBrush",
+    "mopPad",
+    "dustBag",
+    "sensor",
+    "salt",
+    "rinseAid",
+    "detergent",
+    "descaler",
+    "deodorizer",
+    "litter",
+    "other",
+];
+
 pub fn supported(model: &str) -> bool {
     model == VACUUM_V1
 }
@@ -18,39 +41,190 @@ pub fn capabilities() -> Vec<String> {
         "command.vacuumSetting",
         "command.vacuumSkipArea",
         "command.vacuumCleanAreas",
-        "data.consumables",
         "data.consumableAttributes",
-        "state.consumable",
+        "state.consumables",
         "command.resetConsumable",
     ]
     .iter()
     .map(|v| v.to_string())
     .collect()
 }
-pub fn parameterized(cap: &str) -> bool {
-    matches!(cap, "state.consumable" | "data.consumableAttributes")
+pub fn parameterized(_cap: &str) -> bool {
+    false
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"vacuumState":"docked","errors":[],"cleaningMode":"vacuum","program":"auto","suction":"normal","waterFlow":"off","areas":[{"id":"living","name":"Living room"},{"id":"kitchen","name":"Kitchen"}],"selectedAreas":[],"skippedAreas":[],"consumables":{"hepaFilter":{"remaining":75,"state":"normal","installed":true},"activatedCarbonFilter":{"remaining":20,"state":"warning","installed":true}},"pose":{"localization":"unlocalized","receivedAt":{"_type":"Timestamp","value":1796688000000_u64}},"mapContent":{"schemaVersion":1,"deviceUid":"","mapId":"playground-map","frameId":"playground-frame","coordinateSystem":{"unit":"m","xAxis":"right","yAxis":"up","angleUnit":"rad","angleDirection":"counterclockwise","angleZeroAxis":"+x"},"requiredLayerIds":["rooms"],"layers":[{"id":"rooms","kind":"regions","data":{"regions":[]}}]}})).unwrap()
+    object_map(json!({
+        "online": true,
+        "vacuumState": "docked",
+        "errors": [],
+        "cleaningMode": "vacuum",
+        "program": "auto",
+        "suction": "normal",
+        "waterFlow": "off",
+        "areas": [
+            {"id": "living", "name": "Living room"},
+            {"id": "kitchen", "name": "Kitchen"}
+        ],
+        "selectedAreas": [],
+        "skippedAreas": [],
+        "consumables": [
+            {
+                "id": "hepaFilter",
+                "category": "hepaFilter",
+                "name": "HEPA Filter",
+                "remaining": 75,
+                "state": "normal",
+                "installed": true
+            },
+            {
+                "id": "activatedCarbonFilter",
+                "category": "activatedCarbonFilter",
+                "name": "Activated Carbon Filter",
+                "remaining": 20,
+                "state": "warning",
+                "installed": true
+            }
+        ],
+        "pose": {
+            "localization": "unlocalized",
+            "receivedAt": {"_type": "Timestamp", "value": 1796688000000_u64}
+        },
+        "mapContent": {
+            "schemaVersion": 1,
+            "deviceUid": "",
+            "mapId": "playground-map",
+            "frameId": "playground-frame",
+            "coordinateSystem": {
+                "unit": "m",
+                "xAxis": "right",
+                "yAxis": "up",
+                "angleUnit": "rad",
+                "angleDirection": "counterclockwise",
+                "angleZeroAxis": "+x"
+            },
+            "requiredLayerIds": ["rooms"],
+            "layers": [{"id": "rooms", "kind": "regions", "data": {"regions": []}}]
+        }
+    }))
+    .unwrap()
 }
 fn catalog() -> Value {
-    json!({"supportedStates":["errors","cleaningAreas","pendingAreas","skippedAreas","cleaningMode","program","suction","waterFlow"],"supportedCommands":["start","cleanAll","pause","stop","returnToDock","locate"],"supportedSettings":["cleaningMode","program","suction","waterFlow"],"availableCleaningModes":["vacuum","mop","vacuumAndMop"],"availablePrograms":["auto","edge"],"availableSuctionLevels":["quiet","normal","turbo"],"availableWaterFlowLevels":["off","low","high"]})
+    json!({
+        "supportedStates": ["errors", "cleaningAreas", "pendingAreas", "skippedAreas", "cleaningMode", "program", "suction", "waterFlow"],
+        "supportedCommands": ["start", "cleanAll", "pause", "stop", "returnToDock", "locate"],
+        "supportedSettings": ["cleaningMode", "program", "suction", "waterFlow"],
+        "availableCleaningModes": ["vacuum", "mop", "vacuumAndMop"],
+        "availablePrograms": ["auto", "edge"],
+        "availableSuctionLevels": ["quiet", "normal", "turbo"],
+        "availableWaterFlowLevels": ["off", "low", "high"]
+    })
 }
-fn consumable<'a>(
-    attrs: &'a Map<String, Value>,
-    request: &Map<String, Value>,
-) -> Result<&'a Map<String, Value>> {
-    let name = required_string(request, "consumable")?;
-    attrs
+
+fn consumable_rows(attrs: &Map<String, Value>) -> Result<&Vec<Value>> {
+    let rows = attrs
         .get("consumables")
-        .and_then(|v| v.get(&name))
-        .and_then(Value::as_object)
-        .ok_or_else(|| anyhow!("Unknown consumable"))
+        .and_then(Value::as_array)
+        .filter(|items| !items.is_empty())
+        .ok_or_else(|| anyhow!("Missing consumables"))?;
+    let mut ids = BTreeSet::new();
+    for row in rows {
+        let entry = row
+            .as_object()
+            .ok_or_else(|| anyhow!("Invalid consumable fixture"))?;
+        let id = entry
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| anyhow!("Missing consumable id"))?;
+        ensure!(ids.insert(id), "Duplicate consumable id");
+        let category = entry
+            .get("category")
+            .and_then(Value::as_str)
+            .filter(|s| CONSUMABLE_CATEGORIES.contains(s))
+            .ok_or_else(|| anyhow!("Invalid consumable category"))?;
+        let _ = category;
+        if let Some(name) = entry.get("name") {
+            ensure!(
+                name.as_str().is_some_and(|s| !s.is_empty()),
+                "Invalid consumable name"
+            );
+        }
+        validate_consumable_fields(entry)?;
+    }
+    Ok(rows)
 }
+
+fn consumable_attributes(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
+    let rows = consumable_rows(attrs)?;
+    let descriptors: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            let mut item = json!({
+                "id": row["id"],
+                "category": row["category"],
+                "supportedStates": ["remaining", "state", "installed"],
+                "supportedCommands": ["reset"],
+                "maintenanceStates": ["normal", "warning", "critical"]
+            });
+            if let Some(name) = row.get("name") {
+                item["name"] = name.clone();
+            }
+            item
+        })
+        .collect();
+    object_map(json!({"consumables": descriptors}))
+}
+
+fn consumables_snapshot(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
+    let rows = consumable_rows(attrs)?;
+    let mut has_critical = false;
+    let mut has_unknown_state = false;
+    let mut has_warning = false;
+    let mut lowest: Option<(f64, Value)> = None;
+    let mut statuses = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let Some(rem) = row["remaining"].as_f64() {
+            lowest = Some(match lowest {
+                Some((cur, val)) if cur <= rem => (cur, val),
+                _ => (rem, row["remaining"].clone()),
+            });
+        }
+        match row["state"].as_str() {
+            Some("critical") => has_critical = true,
+            Some("warning") => has_warning = true,
+            Some("normal") => {}
+            None => has_unknown_state = true,
+            _ => bail!("Invalid consumable state"),
+        }
+        statuses.push(json!({
+            "id": row["id"],
+            "category": row["category"],
+            "remaining": row["remaining"],
+            "state": row["state"],
+            "installed": row["installed"]
+        }));
+    }
+    let overall_state = if has_critical {
+        json!("critical")
+    } else if has_unknown_state {
+        Value::Null
+    } else if has_warning {
+        json!("warning")
+    } else {
+        json!("normal")
+    };
+    let lowest_value = lowest.map(|(_, val)| val).unwrap_or(Value::Null);
+    object_map(json!({
+        "state": overall_state,
+        "lowestRemaining": lowest_value,
+        "consumables": statuses
+    }))
+}
+
 pub fn discovery(
     a: &Map<String, Value>,
     cap: &str,
-    r: &Map<String, Value>,
+    _r: &Map<String, Value>,
 ) -> Result<Map<String, Value>> {
     match cap {
         "state.vacuum"
@@ -59,8 +233,8 @@ pub fn discovery(
         | "command.vacuumControl"
         | "command.vacuumSetting"
         | "data.vacuumAttributes" => object_map(catalog()),
-        "state.consumable" | "command.resetConsumable" if r.contains_key("consumable") => {
-            read(a, "data.consumableAttributes", r)
+        "state.consumables" | "command.resetConsumable" | "data.consumableAttributes" => {
+            consumable_attributes(a)
         }
         _ => Ok(Map::new()),
     }
@@ -102,7 +276,7 @@ fn area_progress(attrs: &Map<String, Value>) -> Result<Map<String, Value>> {
 pub fn read(
     attrs: &Map<String, Value>,
     cap: &str,
-    request: &Map<String, Value>,
+    _request: &Map<String, Value>,
 ) -> Result<Map<String, Value>> {
     let out = match cap {
         "data.vacuumAttributes" => object_map(catalog()),
@@ -129,16 +303,8 @@ pub fn read(
             .map(|k| Ok((k.to_string(), value_attr(attrs, k)?)))
             .collect::<Result<_>>()?),
         "state.vacuumPose" => object_attr(attrs, "pose"),
-        "data.consumables" => object_map(
-            json!({"consumables":attrs.get("consumables").and_then(Value::as_object).ok_or_else(||anyhow!("Missing consumables"))?.keys().collect::<Vec<_>>()}),
-        ),
-        "data.consumableAttributes" => {
-            consumable(attrs, request)?;
-            object_map(
-                json!({"supportedStates":["remaining","state","installed"],"supportedCommands":["reset"],"maintenanceStates":["normal","warning","critical"]}),
-            )
-        }
-        "state.consumable" => Ok(consumable(attrs, request)?.clone()),
+        "data.consumableAttributes" => consumable_attributes(attrs),
+        "state.consumables" => consumables_snapshot(attrs),
         _ if cap.starts_with("command.") && capabilities().iter().any(|c| c == cap) => {
             Ok(Map::new())
         }
@@ -187,7 +353,7 @@ pub fn read(
             let areas = out["areas"]
                 .as_array()
                 .ok_or_else(|| anyhow!("Invalid cleaning areas"))?;
-            let mut ids = std::collections::BTreeSet::new();
+            let mut ids = BTreeSet::new();
             ensure!(
                 areas.iter().all(|row| row["id"]
                     .as_str()
@@ -199,16 +365,6 @@ pub fn read(
             );
         }
         "data.vacuumMap" => ensure!(out["mapContent"].is_object(), "Invalid map fixture"),
-        "state.consumable" => validate_consumable(&out)?,
-        "data.consumables" => {
-            for (name, v) in attrs["consumables"].as_object().unwrap() {
-                ensure!(!name.is_empty(), "Empty consumable name");
-                validate_consumable(
-                    v.as_object()
-                        .ok_or_else(|| anyhow!("Invalid consumable fixture"))?,
-                )?;
-            }
-        }
         _ => {}
     }
     Ok(out)
@@ -256,7 +412,7 @@ pub fn command(
                 .and_then(Value::as_array)
                 .filter(|v| !v.is_empty())
                 .ok_or_else(|| anyhow!("Select cleaning areas"))?;
-            let mut seen = std::collections::BTreeSet::new();
+            let mut seen = BTreeSet::new();
             for value in values {
                 let key: (String, String) =
                     serde_json::from_str(value.as_str().ok_or_else(|| anyhow!("Invalid area ID"))?)
@@ -331,12 +487,18 @@ pub fn command(
         }
         "command.resetConsumable" => {
             ensure!(request.len() == 1, "Invalid consumable reset");
-            consumable(attrs, request)?;
-            let name = required_string(request, "consumable")?;
-            next.get_mut("consumables").unwrap()[name.clone()]["remaining"] = json!(100);
-            next.get_mut("consumables").unwrap()[name]["state"] = json!("normal");
-            *attrs = next;
-            return Ok(CommandOutcome::no_response());
+            let id = required_string(request, "consumableId")?;
+            let rows = next
+                .get_mut("consumables")
+                .and_then(Value::as_array_mut)
+                .ok_or_else(|| anyhow!("Missing consumables"))?;
+            let item = rows
+                .iter_mut()
+                .find(|row| row["id"] == id)
+                .ok_or_else(|| anyhow!("Unknown consumable"))?;
+            item["remaining"] = json!(100);
+            item["state"] = json!("normal");
+            "state.consumables"
         }
         _ => bail!("Unsupported robot command"),
     };
@@ -415,66 +577,92 @@ pub fn observe(
             validate_pose(input)?;
             next.insert("pose".into(), json!(input));
         }
-        "state.consumable" => {
-            let selected = required_string(input, "consumable")?;
-            let query = object_map(json!({"consumable": selected}))?;
-            consumable(attrs, &query)?;
+        "state.consumables" => {
             ensure!(
-                input.len() > 1
+                !input.is_empty()
                     && input
                         .keys()
-                        .all(|k| ["consumable", "remaining", "state", "installed"]
-                            .contains(&k.as_str())),
-                "Invalid consumable observation"
+                        .all(|k| ["state", "lowestRemaining", "consumables"].contains(&k.as_str())),
+                "Invalid consumables observation"
             );
-            for (key, value) in input.iter().filter(|(key, _)| key.as_str() != "consumable") {
+            let updates = input
+                .get("consumables")
+                .and_then(Value::as_array)
+                .filter(|rows| !rows.is_empty())
+                .ok_or_else(|| {
+                    anyhow!("Consumables observation requires consumable status rows")
+                })?;
+            let rows = next
+                .get_mut("consumables")
+                .and_then(Value::as_array_mut)
+                .ok_or_else(|| anyhow!("Missing consumables"))?;
+            let mut seen = BTreeSet::new();
+            for update in updates {
+                let obj = update
+                    .as_object()
+                    .ok_or_else(|| anyhow!("Invalid consumable status row"))?;
+                let id = required_string(obj, "id")?;
                 ensure!(
-                    value.is_null()
-                        || match key.as_str() {
-                            "remaining" => value
-                                .as_f64()
-                                .is_some_and(|n| n.is_finite() && (0.0..=100.0).contains(&n)),
-                            "state" => value
-                                .as_str()
-                                .is_some_and(|s| ["normal", "warning", "critical"].contains(&s)),
-                            "installed" => value.is_boolean(),
-                            _ => false,
-                        },
-                    "Invalid consumable observation value"
+                    seen.insert(id.clone()),
+                    "Duplicate consumable id in observation"
                 );
-                next.get_mut("consumables").unwrap()[selected.clone()][key.clone()] = value.clone();
+                ensure!(
+                    obj.keys().all(|k| {
+                        ["id", "category", "remaining", "state", "installed"].contains(&k.as_str())
+                    }),
+                    "Unknown consumable status field"
+                );
+                let target = rows
+                    .iter_mut()
+                    .find(|row| row["id"] == id)
+                    .ok_or_else(|| anyhow!("Unknown consumable"))?;
+                if let Some(category) = obj.get("category") {
+                    ensure!(
+                        category == &target["category"],
+                        "Consumable category mismatch"
+                    );
+                }
+                for key in ["remaining", "state", "installed"] {
+                    if let Some(value) = obj.get(key) {
+                        target[key] = value.clone();
+                    }
+                }
+            }
+            let projected = consumables_snapshot(&next)?;
+            if let Some(overall) = input.get("state") {
+                ensure!(
+                    overall == &projected["state"],
+                    "Overall consumable state contradicts individual consumables"
+                );
+            }
+            if let Some(lowest) = input.get("lowestRemaining") {
+                ensure!(
+                    lowest == &projected["lowestRemaining"],
+                    "lowestRemaining contradicts individual consumables"
+                );
             }
         }
         _ => bail!("Observation requires a supported robot state"),
     }
-    if cap == "state.consumable" {
-        let q = object_map(json!({"consumable":input["consumable"]}))?;
-        read(&next, cap, &q)?;
-    } else {
-        read(&next, cap, &Map::new())?;
-    }
+    read(&next, cap, &Map::new())?;
     *attrs = next;
     Ok(())
 }
-fn validate_consumable(v: &Map<String, Value>) -> Result<()> {
-    ensure!(
-        v.len() == 3
-            && ["remaining", "state", "installed"]
-                .iter()
-                .all(|k| v.contains_key(*k)),
-        "Incomplete consumable fixture"
-    );
-    for (k, v) in v {
+fn validate_consumable_fields(v: &Map<String, Value>) -> Result<()> {
+    for key in ["remaining", "state", "installed"] {
+        let value = v
+            .get(key)
+            .ok_or_else(|| anyhow!("Incomplete consumable fixture"))?;
         ensure!(
-            v.is_null()
-                || match k.as_str() {
-                    "remaining" => v
+            value.is_null()
+                || match key {
+                    "remaining" => value
                         .as_f64()
                         .is_some_and(|n| n.is_finite() && (0.0..=100.0).contains(&n)),
-                    "state" => v
+                    "state" => value
                         .as_str()
                         .is_some_and(|s| ["normal", "warning", "critical"].contains(&s)),
-                    "installed" => v.is_boolean(),
+                    "installed" => value.is_boolean(),
                     _ => false,
                 },
             "Invalid consumable fixture"
@@ -690,20 +878,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(a["selectedAreas"], json!([]));
-        let req = json!({"consumable":"hepaFilter"});
-        command(&mut a, "command.resetConsumable", req.as_object().unwrap()).unwrap();
+        let req = json!({"consumableId":"hepaFilter"});
+        let outcome = command(&mut a, "command.resetConsumable", req.as_object().unwrap()).unwrap();
+        assert_eq!(outcome.events.len(), 1);
+        assert_eq!(outcome.events[0].capability, "state.consumables");
         assert_eq!(
-            read(&a, "state.consumable", req.as_object().unwrap()).unwrap()["remaining"],
+            read(&a, "state.consumables", &Map::new()).unwrap()["consumables"][0]["remaining"],
             100
         );
         assert_eq!(
-            read(&b, "state.consumable", req.as_object().unwrap()).unwrap()["remaining"],
+            read(&b, "state.consumables", &Map::new()).unwrap()["consumables"][0]["remaining"],
             75
         );
-        assert!(read(
-            &b,
-            "data.consumableAttributes",
-            json!({"consumable":"missing"}).as_object().unwrap()
+        assert_eq!(
+            read(&b, "state.consumables", &Map::new()).unwrap()["lowestRemaining"],
+            20
+        );
+        assert_eq!(
+            read(&b, "state.consumables", &Map::new()).unwrap()["state"],
+            "warning"
+        );
+        assert!(command(
+            &mut b,
+            "command.resetConsumable",
+            json!({"consumableId":"missing"}).as_object().unwrap()
         )
         .is_err());
         let old = b.clone();

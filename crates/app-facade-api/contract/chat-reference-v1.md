@@ -8,17 +8,17 @@ Messaging channels (Core and Cloud).
 This contract applies to conversational text only. Two distinct platform
 contracts remain independent and unchanged:
 
-- Private media attachments: `![description](meow-artifact://v3/...)`
+- Private media attachments: `![description](meowlink://artifact/v5/...)`
 - Backend Automation `waitUserInput` form DSL: `<MeowInput var="$x">...</MeowInput>`
   and server-generated inert `<input ...>` description references.
 
 ## Canonical wire syntax
 
 All new producers (Agent prompts, chat input editors, and drag-and-drop sources)
-emit standard Markdown links using the `meow:` URI scheme:
+emit standard Markdown links using the `meowlink:` URI scheme:
 
 ```markdown
-[label](meow://<kind>?<query>)
+[label](meowlink://<kind>?<query>)
 ```
 
 DeepLinks are the only supported chat reference syntax. XML object tags and
@@ -26,12 +26,12 @@ shortcut tags are neither emitted nor interpreted by consumers.
 
 | `kind` | Canonical format | Required query params | Optional query params | Scope |
 | --- | --- | --- | --- | --- |
-| `entity` | `[label](meow://entity?type=<T>&id=<ID>)` | `type`, `id` | — | Devices (`basic.device.Device`), ordinary entities, and groups (`id=g:...`) |
-| `automation` | `[label](meow://automation?id=<ID>)` | `id` | — | Regular/temporary automations and automation groups |
-| `widget` | `[label](meow://widget?type=<T>&id=<ID>)` | `type`, `id` | `automation` | Global and automation-owned widgets (aliases `data`, `button`, `circadian` normalize to `basic.widget.*`) |
-| `route` | `[label](meow://route?url=<base64url>)` | `url` | — | In-app relative path (decoded path must start with `/` and not `//`) |
-| `shortcut` | `[prompt](meow://shortcut?phrase=<P>)` | `phrase` | — | Interactive shortcut creation prompt |
-| `suggestion` | `[label](meow://suggestion?id=<ID>)` | `id` | — | Reserved for Suggestion references |
+| `entity` | `[label](meowlink://entity?type=<T>&id=<ID>)` | `type`, `id` | — | Devices (`basic.device.Device`), ordinary entities, and groups (`id=g:...`) |
+| `automation` | `[label](meowlink://automation?id=<ID>)` | `id` | — | Regular/temporary automations and automation groups |
+| `widget` | `[label](meowlink://widget?type=<T>&id=<ID>)` | `type`, `id` | `automation` | Global and automation-owned widgets (aliases `data`, `button`, `circadian` normalize to `basic.widget.*`) |
+| `route` | `[label](meowlink://route?url=<base64url>)` | `url` | — | In-app relative path (decoded path must start with `/` and not `//`) |
+| `shortcut` | `[prompt](meowlink://shortcut?phrase=<P>)` | `phrase` | — | Interactive shortcut creation prompt |
+| `suggestion` | `[label](meowlink://suggestion?id=<ID>)` | `id` | — | Reserved for Suggestion references |
 
 ## Encoding and decoding rules
 
@@ -56,7 +56,7 @@ Actionable parsers (App click navigation, Lexical mention import, Compact
 operation targets) separate syntax recognition from business decoding:
 
 1. **Scheme and structure**:
-   - Accept only `meow://` (case-insensitive scheme and host/kind).
+   - Accept only `meowlink://` (case-insensitive scheme and host/kind).
    - Reject credentials (`user@host`), ports, extra path segments, or fragments.
    - Reject duplicate query keys or missing/blank required parameters.
 2. **Strict single-pass RFC 3986 query decoding**:
@@ -73,18 +73,18 @@ operation targets) separate syntax recognition from business decoding:
    - Preserve the link's human-readable `label` as initial/fallback display text
      until asynchronous name hydration resolves, without mutating the Markdown
      source string.
-5. **Bounded tolerance for `meow://shortcut?phrase=...`**:
-   - Accept standard percent-encoded destinations (`meow://shortcut?phrase=Office%20lights`),
-     CommonMark angle-bracket destinations (`<meow://shortcut?phrase=Office lights>`),
+5. **Bounded tolerance for `meowlink://shortcut?phrase=...`**:
+   - Accept standard percent-encoded destinations (`meowlink://shortcut?phrase=Office%20lights`),
+     CommonMark angle-bracket destinations (`<meowlink://shortcut?phrase=Office lights>`),
      and a bounded single-line balanced-parenthesis fallback outside code spans
-     and code blocks if a model omits `%20` in `meow://shortcut?phrase=...`.
+     and code blocks if a model omits `%20` in `meowlink://shortcut?phrase=...`.
 
 ## Per-surface capability matrix
 
-| Surface | Supported actionable kinds | Unsupported / unknown `meow://` kinds |
+| Surface | Supported actionable kinds | Unsupported / unknown `meowlink://` kinds |
 | --- | --- | --- |
 | Lexical editor & drag-and-drop | `entity`, `automation`, `widget` become `MentionNode` | Kept as canonical plain text; never coerced into `entity` mentions |
-| Default App assistant reply | `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meow://...">` |
+| Default App assistant reply | `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
 | Default App user bubble / temp text / notifications | Explicit per-caller opt-in only (e.g., `NotificationDialogCard` does not enable `route` or `shortcut` actions) | Inert readable `label` |
 | Compact App (`default-pod`) | Supported device / automation / widget targets (without misclassifying `g:` groups) | Inert readable `label` |
 | External Messaging (Core & Cloud) & TTS | None (non-App surface) | Universal text projection below |
@@ -101,21 +101,21 @@ conversations, callback tokens, form values, resource IDs, or media URIs.
 
 Outside fenced code blocks, indented code blocks, and inline code spans:
 
-1. Any `[label](meow://...)` link — including angle-bracket destinations,
-   reference-style `[label][ref]` + `[ref]: meow://...`, bounded unencoded-space
-   `meow://shortcut?phrase=...`, and unknown or parameter-invalid `meow://`
+1. Any `[label](meowlink://...)` link — including angle-bracket destinations,
+   reference-style `[label][ref]` + `[ref]: meowlink://...`, bounded unencoded-space
+   `meowlink://shortcut?phrase=...`, and unknown or parameter-invalid `meowlink://`
    targets — projects to its inner `label` (preserving inner Markdown formatting
    such as `**bold**`; falling back to a safe generic kind word when `label` is
-   empty). Internal reference definitions targeting `meow://...` are removed,
+   empty). Internal reference definitions targeting `meowlink://...` are removed,
    including multiline destinations/titles and shadowed duplicate definitions.
    Cleanup uses Markdown parser source spans and merges overlapping removals;
    inline shortcut fallback never scans definition destinations or titles.
    Link resolution still follows the first definition for each label.
-2. Autolinks `<meow://...>` never expose the internal URI; they project to the
+2. Autolinks `<meowlink://...>` never expose the internal URI; they project to the
    safe generic kind fallback (`device`, `entity`, `automation`, `widget`,
    `route`, `shortcut`, `suggestion`, or `item`).
-3. Internal images `![alt](meow://...)` degrade to `alt` (or safe fallback).
-   Artifact images `![alt](meow-artifact://...)` are untouched.
+3. Internal images `![alt](meowlink://...)` degrade to `alt` (or safe fallback).
+   Artifact images `![alt](meowlink://artifact/v5/...)` and their Markdown reference definitions are preserved for the media renderer.
 4. External links (`http://`, `https://`, `mailto:`, `tg://`) and all code
    blocks/inline code spans remain verbatim.
 5. Projection is idempotent: `project(project(text)) == project(text)`.

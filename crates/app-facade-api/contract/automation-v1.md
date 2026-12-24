@@ -1,7 +1,10 @@
 # Automation controls and display names
 
 These Space-scoped public operations accept user programs, including temporary Task Flows.
-Generated Twin and Group programs remain internal resources.
+Generated Twin and Group programs remain internal resources. User Automation
+definitions and runtime checks admit only `interface.ui.visibility: full`
+capabilities and reject both `internal` and `protocol` capabilities (including
+provider overrides inheriting a stricter canonical parent visibility).
 
 - `/app/automation/start` accepts `automationId` and optional `timezone` and
   `locationSymbol` for execution text. Authenticated actor information is server-owned.

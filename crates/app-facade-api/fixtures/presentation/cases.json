@@ -3251,6 +3251,31 @@
     "code": "INVALID_RESPONSE"
   },
   {
+    "name": "/app/widget/circadian/runtime/update acknowledgement True",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {
+      "success": true
+    },
+    "status": "success",
+    "acknowledgement": true
+  },
+  {
+    "name": "/app/widget/circadian/runtime/update acknowledgement False",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {
+      "success": false
+    },
+    "status": "error",
+    "code": "OPERATION_FAILED"
+  },
+  {
+    "name": "/app/widget/circadian/runtime/update acknowledgement None",
+    "target": "/app/widget/circadian/runtime/update",
+    "data": {},
+    "status": "error",
+    "code": "INVALID_RESPONSE"
+  },
+  {
     "name": "full string remains valid",
     "target": "/app/test/string",
     "data": "line one\nline two",
@@ -3978,7 +4003,7 @@
           "id": "value-d",
           "description": null,
           "tag": null,
-          "type": "basic.widget.DataWidget",
+          "type": "data",
           "dataType": "Number",
           "repeated": false,
           "displayName": "Level"
@@ -3989,7 +4014,7 @@
       "widgets": [
         {
           "id": "value-d",
-          "type": "basic.widget.DataWidget",
+          "type": "data",
           "dataType": "Number",
           "repeated": false,
           "displayName": "Level"
@@ -6374,6 +6399,60 @@
     }
   },
   {
+    "name": "widget-config-independent-found-with-problem",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "circ-c",
+          "found": true,
+          "widget": {
+            "id": "circ-c",
+            "revision": 2,
+            "type": "circadian",
+            "displayName": "Lighting",
+            "source": "widget",
+            "dataType": "Number",
+            "pendingDeletion": null,
+            "optionLabelRef": null,
+            "valueOptions": null
+          },
+          "problem": {
+            "code": "WIDGET_SCHEDULE_UNAVAILABLE",
+            "message": "Circadian schedule could not be decoded",
+            "details": {
+              "requestedId": "circ-c"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "circ-c",
+          "found": true,
+          "widget": {
+            "id": "circ-c",
+            "revision": 2,
+            "type": "circadian",
+            "displayName": "Lighting",
+            "source": "widget",
+            "dataType": "Number"
+          },
+          "problem": {
+            "code": "WIDGET_SCHEDULE_UNAVAILABLE",
+            "message": "Circadian schedule could not be decoded",
+            "details": {
+              "requestedId": "circ-c"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "name": "widget-value-independent-mixed",
     "target": "/app/widget/value/get",
     "data": {
@@ -7149,6 +7228,86 @@
             "command.cameraSnapshots"
           ],
           "visibleCapabilities": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "widget-definition-unit-essential",
+    "target": "/app/widget/detail/get",
+    "data": {
+      "items": [
+        {
+          "requestedId": "temp-f-d",
+          "found": true,
+          "widget": {
+            "id": "temp-f-d",
+            "revision": 3,
+            "type": "data",
+            "displayName": "Outdoor Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": "F",
+            "global": true,
+            "baseId": "temp-f-d",
+            "steps": [
+              1
+            ],
+            "stepUnits": [
+              "C",
+              "F",
+              "K"
+            ],
+            "pendingDeletion": null
+          }
+        },
+        {
+          "requestedId": "temp-default-d",
+          "found": true,
+          "widget": {
+            "id": "temp-default-d",
+            "revision": 1,
+            "type": "data",
+            "displayName": "Room Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": null,
+            "pendingDeletion": null
+          }
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "items": [
+        {
+          "requestedId": "temp-f-d",
+          "found": true,
+          "widget": {
+            "id": "temp-f-d",
+            "revision": 3,
+            "type": "data",
+            "displayName": "Outdoor Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false,
+            "unit": "F"
+          }
+        },
+        {
+          "requestedId": "temp-default-d",
+          "found": true,
+          "widget": {
+            "id": "temp-default-d",
+            "revision": 1,
+            "type": "data",
+            "displayName": "Room Target",
+            "source": "widget",
+            "dataType": "Temperature",
+            "repeated": false
+          }
         }
       ]
     }

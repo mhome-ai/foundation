@@ -164,7 +164,7 @@
             },
             "uri": {
               "type": "string",
-              "value": "artifact://example/image"
+              "value": "meowlink://artifact/v5/example/image"
             }
           }
         },

@@ -141,6 +141,14 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         }
       }
       if (name === "appFacade") {
+        // The graph references the shared object schema by URL. A manifest-only
+        // file inventory cannot detect a missing transitive reference.
+        const reference = "schema/object-reference.v1.schema.json";
+        assert.ok(packedFiles.has(reference), `${reference} missing from npm package`);
+        const read = (file) => JSON.parse(fs.readFileSync(path.join(staged.stagingRoot, file), "utf8"));
+        const graph = read(read(config.manifest).domains.homeGraph.schema);
+        assert.equal(graph.$defs.expandInput.properties.parents.items.$ref, read(reference).$id);
+
         // Cloud response presentation loads this resource directly, not through a $ref.
         const timesPath = "manifest/presentation-times.v1.json";
         assert.ok(packedFiles.has(timesPath), `${timesPath} missing from npm package`);

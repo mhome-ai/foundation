@@ -22,7 +22,7 @@ pub fn images(content: &str) -> Vec<ProfileImage> {
             Event::Start(Tag::Image {
                 dest_url, title, ..
             }) => {
-                if image_depth == 0 && dest_url.starts_with("meow-artifact:") {
+                if image_depth == 0 && dest_url.starts_with("meowlink://artifact/") {
                     current = Some(ProfileImage {
                         range,
                         uri: dest_url.into_string(),
@@ -87,29 +87,29 @@ mod tests {
     use super::*;
     #[test]
     fn image_rewrite_preserves_prose_code_and_reference_meaning() {
-        let text = "Ali.\n![Ali](meow-artifact://old \"photo\")\n`![code](meow-artifact://ignored)`\n\n![Other][photo]\n\n[photo]: meow-artifact://second\n";
+        let text = "Ali.\n![Ali](meowlink://artifact/old \"photo\")\n`![code](meowlink://artifact/ignored)`\n\n![Other][photo]\n\n[photo]: meowlink://artifact/second\n";
         let found = images(text);
         assert_eq!(
             found.iter().map(|x| x.uri.as_str()).collect::<Vec<_>>(),
-            ["meow-artifact://old", "meow-artifact://second"]
+            ["meowlink://artifact/old", "meowlink://artifact/second"]
         );
         let result = rewrite(
             text,
             &found,
             &HashMap::from([
                 (
-                    "meow-artifact://old".into(),
-                    "meow-artifact://durable".into(),
+                    "meowlink://artifact/old".into(),
+                    "meowlink://artifact/durable".into(),
                 ),
                 (
-                    "meow-artifact://second".into(),
-                    "meow-artifact://other".into(),
+                    "meowlink://artifact/second".into(),
+                    "meowlink://artifact/other".into(),
                 ),
             ]),
         );
-        assert!(result.contains("![Ali](meow-artifact://durable \"photo\")"));
-        assert!(result.contains("![Other](meow-artifact://other)"));
-        assert!(result.contains("`![code](meow-artifact://ignored)`"));
+        assert!(result.contains("![Ali](meowlink://artifact/durable \"photo\")"));
+        assert!(result.contains("![Other](meowlink://artifact/other)"));
+        assert!(result.contains("`![code](meowlink://artifact/ignored)`"));
     }
 }
 
@@ -118,22 +118,24 @@ mod nested_tests {
     use super::*;
     #[test]
     fn unicode_multiline_and_nested_alt_have_one_visible_image() {
-        let content = "猫。\n![阿狸 ![内层](meow-artifact://inner)\n尾巴](meow-artifact://outer)";
+        let content =
+            "猫。\n![阿狸 ![内层](meowlink://artifact/inner)\n尾巴](meowlink://artifact/outer)";
         let nodes = images(content);
         assert_eq!(nodes.len(), 1);
-        assert_eq!(nodes[0].uri, "meow-artifact://outer");
+        assert_eq!(nodes[0].uri, "meowlink://artifact/outer");
         let rewritten = rewrite(
             content,
             &nodes,
             &HashMap::from([(
-                "meow-artifact://outer".into(),
-                "meow-artifact://owned".into(),
+                "meowlink://artifact/outer".into(),
+                "meowlink://artifact/owned".into(),
             )]),
         );
-        assert_eq!(images(&rewritten)[0].uri, "meow-artifact://owned");
+        assert_eq!(images(&rewritten)[0].uri, "meowlink://artifact/owned");
         assert!(rewritten.starts_with("猫。\n"));
-        assert!(
-            images("```md\n![x](meow-artifact://code)\n```\n[x](meow-artifact://link)").is_empty()
-        );
+        assert!(images(
+            "```md\n![x](meowlink://artifact/code)\n```\n[x](meowlink://artifact/link)"
+        )
+        .is_empty());
     }
 }

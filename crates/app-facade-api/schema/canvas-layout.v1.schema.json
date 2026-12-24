@@ -11,7 +11,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "items": {
       "type": "array",
@@ -36,7 +36,7 @@
                 "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
               },
               "layouts": {
-                "$ref": "#/definitions/profiles"
+                "$ref": "#/definitions/cardProfiles"
               }
             }
           },
@@ -112,7 +112,7 @@
         "w": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 6
+          "maximum": 12
         },
         "h": {
           "type": "integer",
@@ -120,6 +120,56 @@
           "maximum": 2147483647
         }
       }
+    },
+    "cardRect": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/rect"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "w": {
+              "type": "integer",
+              "maximum": 4
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "w": {
+                "const": 1
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "h": {
+                "const": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "collectionRect": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/rect"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "w": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        }
+      ]
     },
     "profiles": {
       "type": "object",
@@ -141,6 +191,46 @@
         }
       }
     },
+    "cardProfiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "properties": {
+        "sm": {
+          "$ref": "#/definitions/cardRect"
+        },
+        "md": {
+          "$ref": "#/definitions/cardRect"
+        },
+        "lg": {
+          "$ref": "#/definitions/cardRect"
+        }
+      }
+    },
+    "collectionProfiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "properties": {
+        "sm": {
+          "$ref": "#/definitions/collectionRect"
+        },
+        "md": {
+          "$ref": "#/definitions/collectionRect"
+        },
+        "lg": {
+          "$ref": "#/definitions/collectionRect"
+        }
+      }
+    },
     "member": {
       "type": "object",
       "additionalProperties": false,
@@ -156,7 +246,7 @@
           "pattern": "^(?=(?:[\\u0000-\\ud7ff\\ue000-\\uffff]|[^\\u0000-\\uffff])*$)[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF](?:[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\uFEFF]*[^\\s\\u0000-\\u001f\\u007f-\\u009f\\uFEFF])?$"
         },
         "layouts": {
-          "$ref": "#/definitions/profiles"
+          "$ref": "#/definitions/cardProfiles"
         }
       }
     },
@@ -232,7 +322,7 @@
                 "w": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 6
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -252,7 +342,7 @@
                 "w": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 6
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -272,7 +362,7 @@
                 "w": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 6
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -302,8 +392,8 @@
               "properties": {
                 "w": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 6
+                  "minimum": 2,
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -322,8 +412,8 @@
               "properties": {
                 "w": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 6
+                  "minimum": 2,
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -342,8 +432,8 @@
               "properties": {
                 "w": {
                   "type": "integer",
-                  "minimum": 1,
-                  "maximum": 6
+                  "minimum": 2,
+                  "maximum": 12
                 },
                 "h": {
                   "type": "integer",
@@ -440,7 +530,7 @@
           "maxLength": 512
         },
         "layouts": {
-          "$ref": "#/definitions/profiles"
+          "$ref": "#/definitions/collectionProfiles"
         },
         "blueprintId": {
           "type": "string",

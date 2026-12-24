@@ -14,7 +14,8 @@ Inputs reject unknown fields. entityType is a nonblank string, trimmed at the
 boundary. category is device, widget, automation or entity, derived by the server.
 Candidate names do not replace IDs. Empty capabilities and false group values are
 preserved. `visibleCapabilities` carries the default discovery projection;
-`capabilities` retains shadowed callable support. Empty visibility is authoritative;
+`capabilities` retains externally visible support, excluding `visibility: internal`
+capabilities (and `protocol` capabilities in Agent/MCP discovery). Empty visibility is authoritative;
 omitted visibility is unknown and must not fall back to full support. Group
 projection failures retain identity and `problem` while omitting unknown lists.
 No business input selects another Space.

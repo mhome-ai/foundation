@@ -132,6 +132,7 @@ pub fn defaults(m: &str) -> Map<String, Value> {
                 .as_object()
                 .unwrap()
                 .keys()
+                .filter(|k| k.as_str() != "state")
                 .chain(setting.as_object().unwrap().keys())
                 .collect::<Vec<_>>());
             meta["supportedSettings"] =
@@ -261,7 +262,10 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
             .as_array()
             .ok_or_else(|| anyhow!("Missing supported readings"))?;
         out.retain(|key, _| {
-            (cap == "state.dishwasher" && key == "state")
+            (matches!(
+                cap,
+                "state.dishwasher" | "state.oven" | "state.microwave" | "state.cooktop"
+            ) && key == "state")
                 || fields.iter().any(|field| field == key.as_str())
         });
     }

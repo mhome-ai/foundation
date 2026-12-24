@@ -42,9 +42,9 @@ test("device matches use canonical roles and entity views under strict Draft-07"
     const accepts = (role, blueprintId) => check({ ...device, matches: [
       { role: "lights", blueprintId: "basic.device.light" }, { role, blueprintId }
     ] });
-    assert.ok(accepts("motion_2", "basic.device.motion"));
+    assert.ok(accepts("motion_2", "basic.device.motionDetection"));
     assert.equal(check({ ...device, entityId: "", matches: [{ role: "lights", blueprintId: "basic.device.light" }] }), false);
-    for (const role of ["", "Motion", "a-b", "x\n"]) assert.equal(accepts(role, "basic.device.motion"), false);
+    for (const role of ["", "Motion", "a-b", "x\n"]) assert.equal(accepts(role, "basic.device.motionDetection"), false);
     for (const id of ["basic.device.collection", "basic.device.collection.lights",
       "basic.1dev.light", "basic.device", "basic.device.a b"]) assert.equal(accepts("other", id), false);
     assert.equal(accepts("lights", "basic.device.light"), false);

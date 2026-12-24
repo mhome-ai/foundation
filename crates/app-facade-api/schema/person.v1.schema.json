@@ -5,18 +5,7 @@
   "$defs": {
     "ProfileListInput": {
       "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "cursor": {
-          "type": "string",
-          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
-        },
-        "limit": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 100
-        }
-      }
+      "additionalProperties": false
     },
     "ProfileMeInput": {
       "type": "object",
@@ -37,18 +26,20 @@
         "context": { "const": {} }
       }
     },
-    "ProfileGetInput": {
+    "ProfileBatchGetInput": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+          }
         }
       },
-      "required": [
-        "id"
-      ]
+      "required": ["ids"]
     },
     "ProfileCreateInput": {
       "type": "object",
@@ -90,6 +81,39 @@
         "id",
         "name",
         "expectedRevision"
+      ]
+    },
+    "ProfileDeleteInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "id",
+        "expectedRevision"
+      ]
+    },
+    "ProfileDeleteOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "id"
       ]
     },
     "ProfileWriteOutput": {
@@ -291,39 +315,6 @@
         "expectedEpoch"
       ]
     },
-    "ClusterName": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "expectedRevision": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
-        "expectedEpoch": {
-          "type": "string",
-          "minLength": 1
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "representativeSampleId": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "id",
-        "expectedRevision",
-        "expectedEpoch",
-        "name",
-        "representativeSampleId"
-      ]
-    },
     "ClusterAssign": {
       "type": "object",
       "additionalProperties": false,
@@ -378,57 +369,67 @@
         "representativeSampleId"
       ]
     },
-    "SummaryImagesInput": {
+    "ClusterPage": {
       "type": "object",
       "additionalProperties": false,
+      "required": ["epoch", "items", "nextCursor"],
       "properties": {
-        "ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^h:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-          }
-        }
-      },
-      "required": [
-        "ids"
-      ]
-    },
-    "SummaryImagesOutput": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
+        "epoch": { "type": "string", "minLength": 1 },
+        "nextCursor": { "type": ["string", "null"], "minLength": 1 },
         "items": {
           "type": "array",
           "items": {
             "type": "object",
-            "additionalProperties": false,
+            "required": ["requestedId", "found"],
             "properties": {
-              "id": {
-                "type": "string"
-              },
-              "uri": {
-                "type": "string",
-                "pattern": "^meow-artifact://"
-              }
+              "requestedId": { "type": "string", "minLength": 1 },
+              "found": { "type": "boolean" }
             },
-            "required": [
-              "id",
-              "uri"
-            ]
-          }
-        },
-        "missingIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
+            "oneOf": [
+              {
+                "required": ["resource"],
+                "properties": {
+                  "found": { "const": true },
+                  "resource": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "personId", "name", "kind", "revision", "representativeSampleId"],
+                    "properties": {
+                      "id": { "type": "string", "minLength": 1 },
+                      "personId": { "type": "string", "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+                      "name": { "type": "string", "minLength": 1 },
+                      "kind": { "enum": ["known", "unknown"] },
+                      "revision": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+                      "representativeSampleId": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              },
+              {
+                "required": ["reason", "problem"],
+                "properties": {
+                  "found": { "const": false },
+                  "reason": { "const": "unavailable" },
+                  "problem": {
+                    "type": "object",
+                    "required": ["code", "message", "details"],
+                    "properties": {
+                      "code": { "const": "RESOURCE_UNAVAILABLE" },
+                      "message": { "type": "string" },
+                      "details": {
+                        "type": "object",
+                        "required": ["requestedId"],
+                        "properties": { "requestedId": { "type": "string", "minLength": 1 } }
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "unevaluatedProperties": false
           }
         }
-      },
-      "required": [
-        "items",
-        "missingIds"
-      ]
+      }
     }
   }
 }

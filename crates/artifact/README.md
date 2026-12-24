@@ -2,25 +2,45 @@
 
 Storage-independent artifact references shared by mHome runtimes.
 
-The crate is the source of truth for the `meow-artifact://v3/` URI format and its
-immutable image, audio, video, and file metadata. The published schema and conformance
-fixtures are intended for non-Rust runtimes.
+The crate is the source of truth for the unified `meowlink://artifact/v5/` URI format and its
+immutable image, audio, video, and file metadata across both content-addressed stored artifacts
+(`std` / `tmp`) and zero-storage real-time proxy artifacts (`proxy/direct` / `proxy/inline`).
+The published schema and conformance fixtures are intended for non-Rust runtimes. Only v5 under this scheme is accepted by the runtime.
 
 The crate also defines the transport-neutral `/artifact/resolve`, `/artifact/put`, and
 `/artifact/upload/prepare` request and response contracts. The upload preparation
 contract keeps large artifact bytes on an authenticated HTTP data plane instead of
 embedding them in a control-plane message.
-Delivery is an explicit `DATA_URL` or `SIGNED_URL` union; a signed URL may point to a
-cloud object store or an authenticated local streaming endpoint.
+Delivery is an explicit `DATA_URL`, `SIGNED_URL`, or `SESSION` union; a signed URL may point to
+a cloud object store or an authenticated local streaming endpoint, while `SESSION` grants a
+Hub-authoritative renewable playback/read lease for proxy artifacts (unbounded `proxy/direct` MUST always
+use `SESSION` and never cloud HTTPS delivery).
 
-Resolve accepts optional `delivery: {"transport":"https","route":"local"|"cloud"}`.
-Omitting it preserves the runtime's existing delivery behavior. Explicit requests
-must return HTTPS on the selected route or fail; they never downgrade or switch
-routes. Local delivery reuses the Host's self-signed HTTPS endpoint and does not
-establish trust in external receivers. Cloud delivery preserves the storage owner,
-URI and retention, with a separately issued short-lived grant. Hub-owned cloud
-relay content is currently bounded to 1,523,712 bytes; resolution rejects larger
-content before issuing a URL. Deletion remains a separate URI-only request.
+Resolve accepts optional `delivery`:
+- `{"transport":"https","route":"local"|"cloud"}`: explicit HTTPS delivery on the selected route
+  (never downgrades or switches routes). `proxy/direct` rejects `cloud` HTTPS fail-closed.
+- `{"transport":"native","route":"auto"|"local"|"p2p"}` requests a private read.
+  The authenticated App connection supplies the caller identity. The caller cannot select
+  a client ID or key in the body. Auto prefers LAN then direct P2P. A route restriction never
+  permits switching to cloud delivery. The Host channel negotiates once across reads.
+  Each resource still needs its own grant or renewable playback lease.
+
+Omitting `delivery` preserves default stored-artifact delivery behavior. Local delivery reuses the
+Host's self-signed HTTPS endpoint and does not establish trust in external receivers. Cloud
+delivery preserves the storage owner, URI and retention, with a separately issued short-lived
+grant. Hub-owned cloud relay content is currently bounded to 1,523,712 bytes (`proxy/inline` is
+capped at 1 MiB finite non-video/non-subtitle/non-manifest assets; `proxy/direct` never traverses
+cloud bytes). Session lifecycle uses `/app/artifact/session/{renew,close}` routed to the
+Space Hub. Deletion remains a stored-only URI request (`StoredArtifactUri`).
+
+Each session renewal carries a fresh `renewalId` (16 random bytes as 32 lowercase hex digits).
+If the response is lost, retry the same request including the original lease and ID. The Hub
+rechecks the live session, owner, Hub generation and source authorization. Only the most recent
+successful renewal can return the same grant again, and only before the original lease expires.
+A retry neither rotates the lease nor extends any deadline. A different ID cannot use an old
+lease, and the last ID cannot rotate the new lease. Closing or revoking the session discards
+this state. The previous lease remains usable for reads for at most 15 seconds after rotation,
+bounded by its original expiry, independently of response recovery.
 
 Finite producers whose length and digest are unknown at start use
 `/artifact/upload/start`, one binary HTTP PUT, then `/artifact/upload/complete`
@@ -33,7 +53,7 @@ do not implement a runtime endpoint or change the existing known-file upload.
 Retention mode and resource identity are encoded in the reference. Exact TTL deadlines,
 filesystem paths, signed URLs, and cloud object keys remain runtime concerns.
 
-Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meow-artifact://v3/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/scope at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs only at consumers. Conversation media sources retain their existing tagged artifact protocol. Video storage remains unsupported by the runtimes.
+Capability media values (`Image`, `Audio`) use `MediaReference`: exactly `{ "uri": "meowlink://artifact/v5/..." }`. The reference has no URL, inline bytes, MIME or creation timestamp fields. Parse and check kind and tenant/Space at capability boundaries; do not implicitly import media. Upload bytes with `PutArtifactRequest` or explicitly download finite HTTP(S) content with `ImportArtifactRequest` via `/app/artifact/put` and `/app/artifact/import`. Storage metadata and upload transports retain their MIME and byte fields. Resolve to temporary delivery URLs or Hub sessions only at consumers. Conversation media sources and LLM inputs remain stored-only (`StoredArtifactUri`). Video storage remains unsupported by the runtimes; large video/media streams use zero-storage `proxy/direct` artifacts.
 
 Upload/import preserves bytes. Callers perform conversion before upload. Public ingress is limited to 1 MiB; internal producers retain their own limits. The shared reference and storage contracts do not impose the public ingress limit.
 
@@ -58,12 +78,15 @@ report both dimensions. All four combinations are supported. Removed `lifecycle`
 and `temporary` fields are rejected. Optional fields must be omitted when absent;
 explicit `null` is rejected.
 
-The canonical URI is
-`meow-artifact://v3/<tenant>/<scope>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`.
-SHA-256 always hashes the original bytes. Both policy dimensions participate in
-resource identity and deletion. The same bytes stored as std and tmp are independent.
-Metadata remains canonical base64url JSON. Versions 1 and 2 are rejected; callers
-and runtimes must cut over together, without automatic legacy data migration.
+The canonical stored URI is
+`meowlink://artifact/v5/<tenant>/<space>/<retention>/<identity>/<resourceId>/<sha256>/<metadata>`,
+and the canonical proxy URI is
+`meowlink://artifact/v5/<tenant>/<space>/proxy/<policy>/<resourceId>/<revision>/<metadata>`
+(`policy` = `direct` | `inline`, 22-character canonical unpadded base64url 128-bit `resourceId`
+and `revision`). SHA-256 always hashes the original bytes for stored artifacts. Both policy
+dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
+are independent. Metadata remains canonical base64url JSON. Versions 1 through 4 are rejected;
+callers and runtimes must cut over together, without automatic legacy data migration.
 
 - `auto`: resource ID equals the content digest. Repeated identical content shares
   a resource within the same tenant, Space and retention namespace.
@@ -83,7 +106,7 @@ and runtimes must cut over together, without automatic legacy data migration.
   reclamation uses an asynchronous tmp-only bucket rule (one day). Callers may
   explicitly delete sooner. These rules apply equally to auto/tmp and man/tmp.
 
-`/artifact/delete` takes `{ "uri": "meow-artifact://…" }` and returns `{}`. Missing content succeeds.
+`/artifact/delete` takes `{ "uri": "meowlink://artifact/…" }` and returns `{}`. Missing content succeeds.
 It deletes only the selected resource in its tenant, Space and identity/retention namespace;
 metadata aliases of that resource share deletion. Independently created manual resources
 do not share deletion. An already opened snapshot may finish after deletion or expiry.
@@ -103,3 +126,38 @@ must adopt the identity/retention contract before consuming this protocol releas
 service must not emulate temporary storage with an uncoordinated process-local map.
 
 Explicit import `mimeType` overrides must use the same canonical lowercase MIME and kind rules as uploads. Importers normalize the source HTTP Content-Type only when no override is supplied.
+
+### V5 bounded reads
+
+A direct proxy with canonical metadata field `b` is eligible only for
+`/app/artifact/read/prepare`. It cannot be used for renewable playback, inline
+delivery or third-party resolution. The registered maximum is distinct from the
+optional exact length. For negotiated media, `m` is the first allowed format.
+The response Content-Type selects the actual format from `b.mimeTypes`.
+Registration accepts 1–32 ordered items per `artifact.proxy.registerMany`.
+Preparation normalizes duplicates in first-seen order, validates the whole Space
+selection and limits it to 32 entries and 8 MiB. Fetch each successful result
+independently via its own pinned GET and Bearer header. Never persist leases.
+Registration returns one ordered {uri} or {problem: {code}} per input. Invalid input
+and shared authorization failures reject the operation. Independent failures do
+not roll back completed registrations. When a registration is no longer available,
+refresh the current page through its provider once before retrying the thumbnail.
+
+Return unused tickets with /app/artifact/read/cancel and {ids: [...]} containing
+1–32 exact read IDs from the last path segments. Cancellation is owner and Space
+bound and idempotent. Already consumed IDs have no effect. Only renew unstarted
+work by preparing a new selection. Never replay a consumed ticket. The client
+must still check the actual MIME, length and byte limit. JSON Schema checks
+structure. First MIME equality, exact size versus limit, decoded URI metadata,
+and aggregate size require semantic validation.
+
+For offline inventory conversion, join stored references to authoritative
+object records before running the migrate_v4 example. Supply one JSON object
+per line with uri, tenantId, spaceId, resourceId, sha256, identity, retention,
+metadata (the canonical stored metadata object with k, m, s and optional w, h,
+d) and, for temporary objects only, expiresAtUnixMs. Derive identity and retention
+from the object key, and size and media attributes from verified object data.
+Never copy these checks from the candidate URI. Skip unavailable inventory until
+it can be independently verified. Stage output separately. Reject the whole staged output on
+any nonzero exit. Re-register proxies, rebuild derived indexes, compare counts
+and digests and switch only during a write freeze with a tested backup.

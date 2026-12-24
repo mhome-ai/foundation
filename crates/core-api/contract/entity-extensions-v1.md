@@ -42,11 +42,17 @@ replacement. Last-reference cleanup uses the original provider owner. Dropping a
 listener stops delivery and renewal; explicit close requests prompt removal,
 while the lease bounds cleanup after cancellation or connection loss.
 
-WebRTC uses the standard native and Camera command families. Core retains a
-bounded in-memory route keyed by Space, device, opening contract and session ID.
-Signaling retains the original source/Connection/Node lifetime. Source change or
-association removal revokes normal use; close can still release the admitted
-owner. Unknown close is idempotent and cannot select a new owner. Core-to-App
-handoff includes the exact `sourceCapability`; no seamless recovery across Core
-restart or source replacement is promised. This is a media lifetime policy, not
-an arbitrary caller-selected routing override.
+WebRTC device and Camera plugin signaling capabilities use
+`interface.ui.visibility: protocol`: client SDKs select the unshadowed family
+from entity projections and invoke them through generic capability invocation,
+while Agent/MCP discovery, general UI lists and Automation authoring exclude
+`protocol` capabilities without adding a separate caller-identity invoke block.
+Core retains a bounded in-memory route keyed by Space, device, opening contract and
+session ID. Signaling retains the original source/Connection/Node lifetime.
+Source change or association removal revokes normal use; `close` can still
+release the admitted owner. Unknown close is idempotent and cannot select a new
+owner. Core-to-App Cast handoff authorizes the receiving AppClient on the
+existing session and passes `deviceId` plus the exact `sourceCapability` on
+`basic.app.command.prepareWebrtcSession` (which remains `visibility: internal`);
+no seamless recovery across Core restart or source replacement is promised. This
+is a media lifetime policy, not an arbitrary caller-selected routing override.

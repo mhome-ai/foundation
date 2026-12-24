@@ -114,6 +114,8 @@ pub struct UpdateInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeleteInput {
     pub tag_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_if_pending: bool,
 }
 
 pub fn required(value: &str, field: &str) -> Result<String, String> {
@@ -211,6 +213,9 @@ pub struct Tag {
 #[serde(rename_all = "camelCase")]
 pub struct ListOutput {
     pub nfc_tags: Vec<Tag>,
+    /// Only emitted for incomplete reads. Definitions remain in nfcTags.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<crate::resource_read::ResourceReadItem<()>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,6 +232,36 @@ pub struct CreateOutput {
     pub write_payload: String,
 }
 
+const PAYLOAD_PREFIX: &str = "meowlink://nfc/";
+
 pub fn write_payload(space_id: &str, tag_id: &str) -> String {
-    format!("mhomeai://nfc/{space_id}:{tag_id}")
+    format!("{PAYLOAD_PREFIX}{space_id}:{tag_id}")
+}
+
+/// Returns the Space and tag from a physical NFC payload, independent of the app brand.
+pub fn parse_payload(payload: &str) -> Option<(&str, &str)> {
+    let (space, tag) = payload.strip_prefix(PAYLOAD_PREFIX)?.split_once(':')?;
+    let valid = |id: &str| {
+        !id.is_empty() && !id.contains([':', '/', '?', '#']) && !id.contains(char::is_whitespace)
+    };
+    (valid(space) && valid(tag)).then_some((space, tag))
+}
+
+#[test]
+fn tag_payload_is_independent_of_the_login_scheme() {
+    let payload = write_payload("s", "t");
+    assert_eq!(payload, "meowlink://nfc/s:t");
+    assert_eq!(parse_payload(&payload), Some(("s", "t")));
+    for invalid in [
+        "mhomeai://nfc/s:t",
+        "meowlink://auth/callback",
+        "meowlink://nfc/s:",
+        "meowlink://nfc/s:t:x",
+        "meowlink://nfc/s:t?",
+        "meowlink://nfc/s:t#x",
+        "meowlink://nfc/s:t/",
+        "meowlink://nfc/s: t",
+    ] {
+        assert_eq!(parse_payload(invalid), None);
+    }
 }

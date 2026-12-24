@@ -48,7 +48,7 @@ fn invalid_types_options_and_ranges_never_commit_and_valid_partial_updates_round
         ),
         (
             AIR_MONITOR_V1,
-            "state.airCompositionSensor",
+            "state.airComposition",
             json!({"pm25":-1}),
             json!({"pm25":null}),
         ),
@@ -119,7 +119,7 @@ fn failed_compound_commands_are_atomic_and_native_constraints_are_enforced() {
         (
             SPEAKER_MEDIA_BROADCAST_V1,
             "command.broadcastAudio",
-            json!({"audio":{"uri":"meow-artifact://a"},"volume":101}),
+            json!({"audio":{"uri":"meowlink://artifact/a"},"volume":101}),
         ),
     ] {
         let mut a = default_attributes(model).unwrap();
@@ -221,10 +221,10 @@ fn catalogs_are_metadata_and_audio_identity_is_identical_on_both_call_paths() {
         SPEAKER_MEDIA_BROADCAST_V1,
         &mut a,
         "command.broadcastAudio",
-        &m(json!({"audio":{"uri":"meow-artifact://test"},"volume":50.5})),
+        &m(json!({"audio":{"uri":"meowlink://artifact/test"},"volume":50.5})),
     )
     .unwrap();
-    assert_eq!(a["lastAudio"], json!({"uri":"meow-artifact://test"}));
+    assert_eq!(a["lastAudio"], json!({"uri":"meowlink://artifact/test"}));
     assert_eq!(a["track"]["title"], "Audio announcement");
     assert_eq!(
         duration_seconds(Some(

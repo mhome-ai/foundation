@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.ai/schema/artifact-read-prepare.v1.schema.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uris"
+      ],
+      "properties": {
+        "uris": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/boundedUri"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hostIdentity",
+        "expiresAtUnixMs",
+        "items"
+      ],
+      "properties": {
+        "hostIdentity": {
+          "$ref": "artifact-resolve.v1.schema.json#/$defs/hostTlsIdentity"
+        },
+        "expiresAtUnixMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "uri",
+                  "url",
+                  "lease"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "ready"
+                  },
+                  "uri": {
+                    "$ref": "#/$defs/boundedUri"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://"
+                  },
+                  "lease": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "uri"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "not_found"
+                  },
+                  "uri": {
+                    "$ref": "#/$defs/boundedUri"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "uri",
+                  "problem"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "unavailable"
+                  },
+                  "uri": {
+                    "$ref": "#/$defs/boundedUri"
+                  },
+                  "problem": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "code"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "boundedUri": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/proxy/direct/[A-Za-z0-9_-]{21}[AQgw]/[A-Za-z0-9_-]{21}[AQgw]/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$",
+      "description": "After decoding metadata validate bounded policy, first MIME, size and total byte budget using the Artifact contract."
+    }
+  }
+}

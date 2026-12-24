@@ -31,7 +31,25 @@ User Clients hold their ordinary cloud login plus cached five-minute Host access
 tokens. Native Clients persist Host pins and pending claim receipts; they do not
 create Host-specific Client keys. Core forwards a User's token and preserves the
 original caller. Space Clients have no Host management authority. There are no
-Host refresh tokens, enrollment endpoints, offline leases or delegated Core grants.
+Host refresh tokens, enrollment endpoints, offline management leases or delegated Core grants.
+
+### Plugin move authorization
+
+The trusted launcher can accept a single existing Node move using a current
+User management token on each Host. Both Hosts persist the same bounded plan
+without the token. Obtain installation details and the pinned Hub independently
+of request data. A plan expires within 30 minutes. Closing it preserves a
+withdrawal until expiry. Neither a migration record nor a proof grants access
+to the management API, file storage or a Node connection.
+
+Before pause, transfer and commit the Hub must construct a fresh single-use
+`plugin_move::Challenge` from its trusted plan. Both Hosts recheck their
+ACL, generation, installation and authenticated Hub before signing. Consume
+both replies within 30 seconds. The Hub must still recheck current ownership,
+Space epoch and binding in its decision transaction. After interruption, query
+the durable decision before resuming either side. Timeout cannot elect a winner.
+Host adapters must keep this authorization separate from the Plugin's business
+connection. The library exposes no migration network routes.
 
 First claim requires a direct LAN native Client, a fresh Host challenge and a
 locally held random exchange secret. Cloud confirmation never substitutes for
@@ -218,3 +236,97 @@ Both endpoints check the peer account and session. The child verifies the reply
 against its pinned Host public key. The Host retains its exclusive lease through
 in-flight signing. Processes running as the same user are part of the same trust
 boundary. This does not isolate arbitrary untrusted code in that account.
+
+## Pure-P2P direct transport (`p2p-transport`, optional)
+
+The default-off `p2p-transport` feature provides the shared pure-P2P data-plane
+transport adapter (`p2p_transport`) for native Clients and Hubs:
+
+- Sans-IO Full ICE (`is` with `pii` redaction and `ring`-backed HMAC-SHA1) driven
+  by an owned Tokio UDP/STUN driver (`host`, `srflx`, `prflx` only; IPv4 and IPv6).
+  `turn:`/`turns:`/`stuns:` URLs, URL userinfo/query/path, relay candidates and TCP
+  candidates are rejected fail-closed so media bytes never traverse a relay.
+- Strict RFC 7983 STUN-vs-QUIC demultiplexing (requiring the QUIC fixed bit `0x40`
+  on both ingress and egress), provisional-to-committed path lifecycle with unused
+  candidate invalidation and socket retirement, and bounded `quinn::AsyncUdpSocket`
+  bridging (`IceAbstractUdpSocket`) with honest `may_fragment() == true` and
+  disabled PMTUD (fixed 1,200-byte MTU).
+- Pinned TLS 1.3 QUIC (`grease_quic_bit(false)` on both endpoints, 0-RTT disabled,
+  ALPN `h3`, client `PeerPin` verification) with dedicated bounded server session
+  OS threads gated by separate `handshake_slots` and `active_sessions` limits.
+- First-party thin `h3::quic` adapter directly over `quinn` (`h3` without `h3-quinn`)
+  delivering synchronous `STOP_SENDING(H3_REQUEST_CANCELLED / 0x10c)` across pending
+  headers/reads, server-side `SendStream::stopped()` and receive-side `RESET_STREAM`
+  cancellation observation while awaiting stalled upstream I/O, concurrent cloned
+  client request senders, independent HTTP/3 deadlines, and six structured
+  `P2pDiagnosticCode` outcomes with typed `P2pErrorKind` causes.
+- `p2p_transport` enforces runtime tracing suppression around all third-party ICE
+  calls (`tracing::Dispatch::none()`, zero global lock overhead) and redacts `IceCredentials` /
+  `IceCandidateSignal` `Debug` output so credentials never leak even under host
+  `TRACE` subscribers; `ICE_DEPENDENCY_TRACING_FILTER` (`is=off,str0m_proto=off`)
+  remains exported as defense-in-depth for host log configs. All wire-transmitted
+  credentials, tie-breakers, and STUN transaction IDs (both gathering and ICE
+  connectivity checks) use `ring::rand::SystemRandom`. Default-feature consumers
+  incur zero P2P dependencies; product routing adoption remains gated behind later
+  phases.
+
+## Direct content reads (`direct-content`, optional)
+
+This feature joins the native file gateway and the pure-P2P transport. Enabling
+it builds the adapters. The native Client checks its authenticated LAN route
+before calling `register_remote_many` off LAN. The first remote batch uses
+`/app/hub/content/get` with empty input to read the current Space, Hub,
+generation and public key. Then `/app/hub/content/connect` exchanges the
+offer and answer as direct/full App calls. Both are Hub targets requiring
+a verified App installation and Space read access. The cloud can forward
+control calls. No file URL, grant or bytes are part of that exchange.
+Later reads reuse the live channel. A failed open returns an error and a
+future explicit open may start a new connection. There is no automatic
+cloud download or replay. Discovery uses the App's WebRTC STUN endpoints. Artifact identities and retention stay
+unchanged. The handshake describes a connection between peers, independent of
+the lifetime or number of files.
+
+1. Keep a `FileOwner` for the authenticated Client, account and active Space.
+   Obtain `FileOwner::content_channel` with the trusted
+   Host public key and the current Space ID, Hub ID and Hub generation.
+   The connection manager owns network changes and the choice of STUN servers.
+   A default ICE configuration has no external STUN servers.
+2. Call `ContentChannel::select_read_route` with the live authenticated LAN
+   binding if available, and a callback exchanging one serialized
+   `ContentSignal` for one answer. A matching LAN binding skips signaling.
+   Otherwise both sides gather candidates before sending.
+   Bound the authenticated request and response sizes and deadline, redact the
+   entire payload from logs, and verify membership, caller identity and current
+   Hub ownership independently of the supplied target. No file credentials or
+   file data travel in signaling. Do not route these messages through an
+   Artifact playback session mailbox.
+3. On the Host, call `direct_content::answer` with the independently verified
+   tenant, registered App client, target and shared process limits. Send the answer while running
+   `PendingHost::serve` with the Host certificate and signer. Retire the
+   handler when the authenticated binding is revoked. Pass a restricted
+   handler for the existing content routes. Each stream receives the same
+   verified App client. Match it against the owner of each grant or lease,
+   and check membership, Space and generation before dispatching to the
+   regular content gateway. Never derive identity from the request or offer.
+4. Register up to 32 exact reads per call to
+   `FileGateway::register_direct_many`. A stored read carries the signed
+   content path. Short proxy reads and playback use a proxy path and lease.
+   Never submit a LAN address as a remote authority. Keep the one-use or
+   renewable semantics at the resource owner. Renew the same playback ticket
+   with `renew_direct` and release individual tickets with `release`.
+   The WebView only uses local file tickets. The Host adapter accepts GET
+   and HEAD on the two read routes, excluding uploads, Storage operations,
+   arbitrary URLs and application control paths.
+5. A channel shares the outcome of its connection attempt. Reset a failed
+   or obsolete network epoch explicitly with `reset_content_channel`.
+   Retire the owner on logout or Space change. Do not replay a read after a
+   failure. A consumed short ticket may no longer be valid. A confirmed
+   `ReadRoute::NoDirectPath` before reading lets the caller check for an independently
+   authorized alternative. It never converts an authorization, signaling or
+   Host identity error into a cloud request.
+
+Run `cargo test --locked -p mhome-host-auth --features direct-content` for
+the gateway, direct transport and combined read tests. These exercise real
+ICE, pinned QUIC and HTTP/3 with a local signaling callback and test content
+handler. Real NAT traversal, cloud forwarding and product access control
+require separate runtime verification.

@@ -9,7 +9,7 @@ pub fn supported(model: &str) -> bool {
 }
 pub fn defaults(model: &str) -> Map<String, Value> {
     if model == SENSOR_STATION_V1 {
-        object_map(json!({"online":true,"flow":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"notDetected","freezeSensitivity":2,"rainSensitivity":2})).unwrap()
+        object_map(json!({"online":true,"flowRate":1.25,"pressure":101.325,"soilMoisture":45,"freezeState":"notDetected","rainState":"notDetected","freezeSensitivity":2,"rainSensitivity":2})).unwrap()
     } else {
         object_map(json!({"online":true,"position":"up","positions":["up","down"],"mode":"unlocked","reportableModes":["unlocked","locked"],"selectableModes":["unlocked","locked"],"identifySeconds":0})).unwrap()
     }
@@ -17,10 +17,11 @@ pub fn defaults(model: &str) -> Map<String, Value> {
 pub fn capabilities(model: &str) -> Vec<String> {
     let caps: &[&str] = if model == SENSOR_STATION_V1 {
         &[
-            "state.flow",
+            "state.flowRate",
             "state.pressure",
             "state.soilMoisture",
-            "state.freeze",
+            "state.freezeDetection",
+            "state.rainDetection",
             "data.freezeDetectionAttributes",
             "state.freezeDetectionSetting",
             "command.freezeDetectionSetting",
@@ -76,11 +77,11 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
     }
     if !value.is_null() {
         match cap {
-            "state.freeze" => ensure!(
+            "state.freezeDetection" | "state.rainDetection" => ensure!(
                 value
                     .as_str()
                     .is_some_and(|s| ["detected", "notDetected", "unknown"].contains(&s)),
-                "Invalid freeze state"
+                "Invalid detection state"
             ),
             "state.buttonPosition" => ensure_in_string_list(
                 attrs,
@@ -109,10 +110,11 @@ pub fn state(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<Map<S
 }
 fn observation(cap: &str) -> Result<(&'static str, &'static str)> {
     Ok(match cap {
-        "state.flow" => ("flow", "flow"),
+        "state.flowRate" => ("flowRate", "flowRate"),
         "state.pressure" => ("pressure", "pressure"),
         "state.soilMoisture" => ("soilMoisture", "soilMoisture"),
-        "state.freeze" => ("state", "freezeState"),
+        "state.freezeDetection" => ("state", "freezeState"),
+        "state.rainDetection" => ("state", "rainState"),
         "state.buttonPosition" => ("position", "position"),
         "state.controlLock" => ("mode", "mode"),
         "state.freezeDetectionSetting" => ("sensitivity", "freezeSensitivity"),
@@ -208,8 +210,8 @@ mod tests {
         observe(
             SENSOR_STATION_V1,
             &mut attrs,
-            "state.flow",
-            json!({"flow":null}).as_object().unwrap(),
+            "state.flowRate",
+            json!({"flowRate":null}).as_object().unwrap(),
         )
         .unwrap();
         assert_eq!(
