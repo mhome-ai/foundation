@@ -274,7 +274,7 @@ fn valve_targets_use_saved_opening_without_changing_measured_position() {
 fn streams_replace_track_metadata_and_validate_before_mutation() {
     let m = SPEAKER_MEDIA_BROADCAST_V1;
     let mut a = default_attributes(m).unwrap();
-    let c = "command.playStream";
+    let c = "command.playMedia";
     let url = "https://example.test/stream";
     let events = write(
         m,
@@ -290,8 +290,13 @@ fn streams_replace_track_metadata_and_validate_before_mutation() {
     );
     for bad in [
         json!({"url":"file:///tmp/test","mediaKind":"audio"}),
+        json!({"url":"https://user@example.test/track","mediaKind":"audio"}),
+        json!({"url":"https://host.test/artifact/v1/proxy/session","mediaKind":"audio"}),
+        json!({"url":"http://127.0.0.1/track","mediaKind":"audio"}),
         json!({"url":url}),
         json!({"url":url,"mediaKind":"unknown"}),
+        json!({"url":url,"mediaKind":"audio","providerMediaContentId":"playlist:dinner"}),
+        json!({"url":url,"mediaKind":"audio","mediaContent":{"uri":"meowlink://artifact/a"}}),
         json!({"url":url,"mediaKind":"audio","duration":-1}),
     ] {
         reject(m, &mut a, c, bad);
@@ -467,7 +472,7 @@ fn stream_reports_can_change_shape_without_accepting_invalid_metadata() {
     write(
         m,
         &mut a,
-        "command.playStream",
+        "command.playMedia",
         json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true}),
     );
     let cap = "state.mediaTrack";

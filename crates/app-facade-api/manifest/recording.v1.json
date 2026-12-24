@@ -346,8 +346,7 @@
     ],
     "playMedia": [
       "device",
-      "providerMediaContentId",
-      "mediaContent"
+      "providerMediaContentId"
     ],
     "controlMediaPlayback": [
       "device",

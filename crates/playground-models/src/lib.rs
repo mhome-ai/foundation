@@ -896,7 +896,6 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "command.setAudioVolume",
             "command.setAudioMute",
             "command.playMedia",
-            "command.playStream",
             "command.controlMediaPlayback",
             "command.broadcastAudio",
         ][..],
@@ -1357,7 +1356,7 @@ pub fn project_discovery(
 
     match capability {
         "data.mediaAttributes" => object_map(
-            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent","url"],"supportedArtifactKinds":["audio"],"supportedMediaKinds":["audio","video","image"]}),
         ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
@@ -1391,7 +1390,7 @@ pub fn project_discovery(
         }
 
         "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
-            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent","url"],"supportedArtifactKinds":["audio"],"supportedMediaKinds":["audio","video","image"]}),
         ),
         "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
@@ -2031,7 +2030,6 @@ fn handle_command_inner(
             settings::patch_configuration(attrs, "state.doorLockSetting", request)?;
             projected_event(attrs, "state.doorLockSetting")
         }
-        "command.playStream" => speaker_play_stream(attrs, request),
         "command.lightSetting" => {
             patch_light_setting(attrs, request)?;
             projected_event(attrs, "state.lightSetting")
@@ -2609,14 +2607,27 @@ fn speaker_set_audio_mute(
     ))
 }
 
-fn speaker_play_stream(
-    a: &mut Map<String, Value>,
-    r: &Map<String, Value>,
-) -> Result<CommandOutcome> {
+fn speaker_play_url(a: &mut Map<String, Value>, r: &Map<String, Value>) -> Result<CommandOutcome> {
+    ensure!(
+        !r.contains_key("mediaContent") && !r.contains_key("providerMediaContentId"),
+        "Select exactly one media source"
+    );
     let url = url::Url::parse(&required_string(r, "url")?)?;
     ensure!(
-        matches!(url.scheme(), "http" | "https") && url.host_str().is_some(),
-        "Expected HTTP(S) media"
+        matches!(url.scheme(), "http" | "https")
+            && url.host_str().is_some_and(|host| {
+                let host = host.trim_end_matches('.');
+                host != "localhost"
+                    && !host.ends_with(".localhost")
+                    && !host
+                        .trim_matches(['[', ']'])
+                        .parse::<std::net::IpAddr>()
+                        .is_ok_and(|ip| ip.is_loopback() || ip.is_unspecified())
+            })
+            && url.username().is_empty()
+            && url.password().is_none()
+            && !url.path().starts_with("/artifact/v1/proxy/"),
+        "Expected a direct HTTP(S) media URL"
     );
     legacy_validation::choice(&value_attr(r, "mediaKind")?, &["audio", "video", "image"])?;
     for key in [
@@ -2668,6 +2679,9 @@ fn speaker_play_media(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    if request.contains_key("url") {
+        return speaker_play_url(attrs, request);
+    }
     ensure!(
         request
             .keys()
@@ -2678,7 +2692,7 @@ fn speaker_play_media(
         request.contains_key("providerMediaContentId") != request.contains_key("mediaContent"),
         "Select exactly one media source"
     );
-    let media_content_id = if request.contains_key("providerMediaContentId") {
+    let title = if request.contains_key("providerMediaContentId") {
         let id = required_string(request, "providerMediaContentId")?;
         ensure!(
             attrs
@@ -2691,16 +2705,11 @@ fn speaker_play_media(
         );
         id
     } else {
-        let audio = request
-            .get("mediaContent")
-            .and_then(Value::as_object)
-            .ok_or_else(|| anyhow!("mediaContent must be an Audio value"))?;
-        let uri = required_string(audio, "uri")?;
-        ensure!(
-            uri.starts_with("meowlink://artifact/"),
-            "mediaContent requires a Space artifact"
-        );
-        uri
+        let audio: artifact_api::StoredMediaReference =
+            serde_json::from_value(request["mediaContent"].clone())?;
+        audio.reference(artifact_api::ArtifactKind::Audio)?;
+        // Simulated playback never projects a private reference into the track title.
+        "Playground Audio".to_string()
     };
     attrs.insert(
         "playbackState".to_string(),
@@ -2711,7 +2720,7 @@ fn speaker_play_media(
     attrs.insert(
         "track".to_string(),
         json!({
-            "title": media_content_id,
+            "title": title,
             "artist": "Playground",
             "album": "Bench Media",
             "mediaSource": "local"

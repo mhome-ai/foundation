@@ -41,7 +41,7 @@ projections according to `interface.ui.visibility` (`full` | `protocol` | `inter
   and `visibleCapabilities` (`V_client = C_client - shadow(S)`), retaining `protocol`
   capabilities (such as device-side WebRTC signaling and `data.resolveMedia`) so client
   SDKs select families through `shadow` and call generic invocation while excluding
-  `internal` primitives (`data.rtspSource`, `command.playStream`, `basic.app.command.*Webrtc*`).
+  `internal` primitives (`data.rtspSource`, `basic.app.command.*Webrtc*`).
 - Agent/MCP discovery surfaces hide `protocol` in addition to `internal`
   (`C_agent = S ∩ {visibility == full}`, `V_agent = C_agent - shadow(S)`), and
   Automation definitions and Blueprint actionable controls admit `full` only.

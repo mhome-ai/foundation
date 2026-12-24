@@ -31,9 +31,31 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
         "playlist:dinner"
     );
     assert!(catalog["items"][0].get("mediaContentId").is_none());
+    use artifact_api::{
+        ArtifactMetadata, ArtifactProxyPolicy, ArtifactReference, ProxyArtifactMetadata,
+    };
+    let stored = |metadata| {
+        ArtifactReference::stored("tenant", "space", "a".repeat(64), metadata)
+            .unwrap()
+            .uri()
+            .unwrap()
+    };
+    let audio = stored(ArtifactMetadata::audio("audio/ogg", 20, None).unwrap());
+    let image = stored(ArtifactMetadata::image("image/png", 20, 2, 3).unwrap());
+    let proxy = ArtifactReference::proxy(
+        "tenant",
+        "space",
+        ArtifactProxyPolicy::Direct,
+        "AAAAAAAAAAAAAAAAAAAAAA",
+        "AQEBAQEBAQEBAQEBAQEBAQ",
+        ProxyArtifactMetadata::audio("audio/ogg", Some(20), None).unwrap(),
+    )
+    .unwrap()
+    .uri()
+    .unwrap();
     for input in [
         json!({"providerMediaContentId":"playlist:dinner"}),
-        json!({"mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
+        json!({"mediaContent":{"uri":audio}}),
     ] {
         let result = handle_command(
             model,
@@ -43,11 +65,16 @@ fn playback_accepts_current_sources_and_rejects_old_or_ambiguous_inputs_atomical
         )
         .unwrap();
         assert_eq!(result.events[0].payload["state"], "playing");
+        assert!(!json!(attrs).to_string().contains("meowlink://"));
     }
     for input in [
+        json!({"mediaContent":{"uri":image}}),
+        json!({"mediaContent":{"uri":proxy}}),
+        json!({"mediaContent":{"uri":audio,"extra":0}}),
+        json!({"mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
         json!({"mediaContentId":"playlist:dinner"}),
         json!({"providerMediaContentId":"missing"}),
-        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":"meowlink://artifact/fixture/audio"}}),
+        json!({"providerMediaContentId":"playlist:dinner","mediaContent":{"uri":audio}}),
     ] {
         let before = attrs.clone();
         assert!(handle_command(

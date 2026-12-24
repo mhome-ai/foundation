@@ -576,7 +576,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.playStream",
+      "capabilityId": "basic.device.command.playMedia",
       "request": {
         "device": {
           "uid": "speaker-1"
@@ -588,7 +588,16 @@
     "outcome": {
       "status": "success"
     },
-    "expected": null
+    "expected": {
+      "event": "device.command",
+      "capabilityId": "basic.device.command.playMedia",
+      "parameters": {
+        "device": {
+          "uid": "speaker-1"
+        }
+      },
+      "status": "success"
+    }
   },
   {
     "target": "/app/capability/invoke/json",
@@ -1357,10 +1366,7 @@
       "event": "device.command",
       "capabilityId": "basic.device.command.playMedia",
       "parameters": {
-        "device": "speaker",
-        "mediaContent": {
-          "uri": "meowlink://artifact/v5/tenant/space/std/auto/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiYSIsIm0iOiJhdWRpby9tcGVnIiwicyI6M30"
-        }
+        "device": "speaker"
       },
       "status": "success"
     }

@@ -274,7 +274,9 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         }
         "command.contactSensorSetting" | "command.waterDetectionSetting" => &["sensitivity"],
         "command.doorLockSetting" | "command.thermostatSetting" => return Ok(()), // Patch validated against the model fields before mutation.
-        "command.playStream" => &[
+        "command.playMedia" => &[
+            "providerMediaContentId",
+            "mediaContent",
             "url",
             "mediaKind",
             "mimeType",
@@ -310,7 +312,6 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         "command.setThermostatMode" => &["hvacMode", "presetMode"],
         "command.setThermostatTemperature" => &["coolingSetpoint", "heatingSetpoint"],
         "command.setAudioVolume" => &["volume"],
-        "command.playMedia" => &["providerMediaContentId", "mediaContent"],
         "command.broadcastAudio" => &["audio", "volume", "priority"],
         "command.testSmokeDetector" | "command.testCarbonMonoxideDetector" => &[],
         "command.setSmokeDetectorSensitivity" => &["sensitivity"],

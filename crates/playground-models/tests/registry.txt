@@ -51,7 +51,6 @@ command.openWebrtcSession playground.camera.media.v1
 command.ovenControl playground.kitchen.oven.v1
 command.ovenSetting playground.kitchen.oven.v1
 command.playMedia playground.media.television.v1 playground.speaker.media-broadcast.v1
-command.playStream playground.speaker.media-broadcast.v1
 command.powerOnOff playground.fan.air-purifier.v1 playground.plug.energy.v1
 command.powerStartupSetting playground.plug.energy.v1
 command.prepareWebrtcSession playground.camera.media.v1

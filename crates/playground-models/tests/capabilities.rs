@@ -138,9 +138,6 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         "setFan" => json!({"speed":50}),
         "setAudioVolume" => json!({"volume":22}),
         "setAudioMute" => json!({"command":"mute"}),
-        "playStream" => {
-            json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true})
-        }
         "broadcastAudio" => json!({"audio":{"uri":"meowlink://artifact/a"},"volume":60}),
         _ => panic!("Add a successful Playground command case for {m}/{name}"),
     }
