@@ -1338,8 +1338,57 @@
       "event": "device.command",
       "capabilityId": "basic.device.command.playMedia",
       "parameters": {
+        "device": "speaker"
+      },
+      "status": "success"
+    }
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.playMedia",
+      "request": {
         "device": "speaker",
-        "providerMediaContentId": "favorite:rain"
+        "providerMediaContentId": "sonos-meta:v1:{\"metadata\":\"<DIDL-Lite xmlns:dc=\\\"http://purl.org/dc/elements/1.1/\\\" xmlns:upnp=\\\"urn:schemas-upnp-org:metadata-1-0/upnp/\\\" xmlns:r=\\\"urn:schemas-rinconnetworks-com:metadata-1-0/\\\" xmlns=\\\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\\\"><item id=\\\"7\\\"><dc:title>Sample</dc:title><res>https://media.example.invalid/clip.ogg?sample=SYNTHETIC_DEMO</res></item></DIDL-Lite>\",\"uri\":\"https://media.example.invalid/clip.ogg?sample=SYNTHETIC_DEMO\"}",
+        "internal": "private-request"
+      }
+    },
+    "outcome": {
+      "status": "success",
+      "data": {
+        "internal": "private-response"
+      }
+    },
+    "expected": {
+      "event": "device.command",
+      "capabilityId": "basic.device.command.playMedia",
+      "parameters": {
+        "device": "speaker"
+      },
+      "status": "success"
+    }
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.playMedia",
+      "request": {
+        "device": "speaker",
+        "providerMediaContentId": "ha:music:https%3A%2F%2Fmedia.example.invalid%2Fclip.ogg%3Fsample%3DSYNTHETIC_DEMO",
+        "internal": "private-request"
+      }
+    },
+    "outcome": {
+      "status": "success",
+      "data": {
+        "internal": "private-response"
+      }
+    },
+    "expected": {
+      "event": "device.command",
+      "capabilityId": "basic.device.command.playMedia",
+      "parameters": {
+        "device": "speaker"
       },
       "status": "success"
     }

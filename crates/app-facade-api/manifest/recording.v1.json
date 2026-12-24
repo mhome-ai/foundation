@@ -345,8 +345,7 @@
       "command"
     ],
     "playMedia": [
-      "device",
-      "providerMediaContentId"
+      "device"
     ],
     "controlMediaPlayback": [
       "device",
