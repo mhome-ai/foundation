@@ -105,7 +105,9 @@ pub struct PutArtifactResponse {
 impl PutArtifactResponse {
     pub fn validate(&self) -> Result<StoredArtifactReference, PutArtifactValidationError> {
         if self.policy().is_temporary() != self.expires_at_unix_ms.is_some()
-            || self.expires_at_unix_ms == Some(0)
+            || self
+                .expires_at_unix_ms
+                .is_some_and(|value| !(1..=crate::MAX_SAFE_INTEGER).contains(&value))
         {
             return Err(invalid("artifact lifetime and expiration are inconsistent"));
         }

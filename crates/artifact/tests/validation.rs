@@ -262,6 +262,33 @@ fn request_fields_allow_omission_but_reject_explicit_null() {
 }
 
 #[test]
+fn put_and_upload_expirations_must_be_safe_wire_integers() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/artifact-put.conformance.json")).unwrap();
+    let value = fixture["valid"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["value"].get("expiresAtUnixMs").is_some())
+        .unwrap()["value"]
+        .clone();
+    let mut put: PutArtifactResponse = serde_json::from_value(value).unwrap();
+    for expiry in [1, MAX_SAFE_INTEGER, 0, MAX_SAFE_INTEGER + 1, u64::MAX] {
+        let valid = (1..=MAX_SAFE_INTEGER).contains(&expiry);
+        put.expires_at_unix_ms = Some(expiry);
+        let upload: PrepareArtifactUploadResponse = serde_json::from_value(json!({
+            "uploadId":"upload", "url":"https://example.test/upload", "expiresAtUnixMs":expiry
+        }))
+        .unwrap();
+        assert_eq!(
+            (put.validate().is_ok(), upload.validate().is_ok()),
+            (valid, valid),
+            "{expiry}"
+        );
+    }
+}
+
+#[test]
 fn response_and_metadata_fields_reject_explicit_null() {
     let fixture: Value =
         serde_json::from_str(include_str!("../fixtures/artifact-put.conformance.json")).unwrap();

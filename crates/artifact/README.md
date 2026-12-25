@@ -113,7 +113,10 @@ callers and runtimes must cut over together, without automatic legacy data migra
   Reads, metadata queries and repeated ingestion do not maintain expiry timestamps.
 - `tmp`: local MeowCore uses memory only, with one-hour idle retention and loss on
   process restart. Content reads and repeated ingestion renew it; metadata and
-  resolve do not. No disk spill or aggregate memory quota is applied. Cloud uses
+  resolve do not. Each local StorageRuntime shares a 64 MiB budget across stream
+  reservations and retained temporary content. Open readers keep the bytes charged
+  even after deletion or expiry. Exhaustion returns TEMPORARY_UNAVAILABLE without
+  spilling to disk. Cloud uses
   shared object storage with one-hour access lifetime from server Last-Modified;
   re-upload renews it, reads do not. Both reject expired content immediately and
   report `expiresAtUnixMs`. Existing per-upload limits apply. Cloud physical
