@@ -1,6 +1,6 @@
 [package]
 name = "mhome-conversation-api"
-version = "10.0.2"
+version = "10.0.3"
 edition = "2024"
 rust-version = "1.94"
 license.workspace = true
@@ -15,8 +15,8 @@ include = ["contract/**", "src/**", "tests/**", "schema/**", "fixtures/**", "man
 name = "conversation_api"
 
 [dependencies]
-llm-api = { package = "mhome-llm-api", version = "=6.0.2", path = "../llm-api" }
-artifact-api = { package = "mhome-artifact-api", version = "=5.0.0", path = "../artifact" }
+llm-api = { package = "mhome-llm-api", version = "=6.0.3", path = "../llm-api" }
+artifact-api = { package = "mhome-artifact-api", version = "=5.0.1", path = "../artifact" }
 async-trait = "0.1"
 thiserror = "2"
 serde_ignored = "0.1"

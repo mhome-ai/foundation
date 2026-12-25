@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.artifact.v1",
-  "contractVersion": "5.0.0",
+  "contractVersion": "5.0.1",
   "uriPrefix": "meowlink://artifact/v5/",
   "kinds": [
     "image",

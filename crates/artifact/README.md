@@ -16,14 +16,22 @@ a cloud object store or an authenticated local streaming endpoint, while `SESSIO
 Hub-authoritative renewable playback/read lease for proxy artifacts (unbounded `proxy/direct` MUST always
 use `SESSION` and never cloud HTTPS delivery).
 
-Resolve accepts optional `delivery`:
-- `{"transport":"https","route":"local"|"cloud"}`: explicit HTTPS delivery on the selected route
-  (never downgrades or switches routes). `proxy/direct` rejects `cloud` HTTPS fail-closed.
-- `{"transport":"native","route":"auto"|"local"|"p2p"}` requests a private read.
-  The authenticated App connection supplies the caller identity. The caller cannot select
-  a client ID or key in the body. Auto prefers LAN then direct P2P. A route restriction never
-  permits switching to cloud delivery. The Host channel negotiates once across reads.
-  Each resource still needs its own grant or renewable playback lease.
+Ordinary resolve accepts optional `delivery`. Explicit HTTPS requests use
+`{"transport":"https","route":"local"}` or `{"transport":"https","route":"cloud"}`.
+The runtime must honor the requested route or fail. Direct proxies reject cloud HTTPS.
+
+The shared schema reserves `transport: "native"` with routes `auto`, `local` and `p2p`.
+Current Hub and cloud runtimes reject explicit native delivery with `UNSUPPORTED`.
+For private reads, the native App resolves stored references without `delivery`
+and direct playback with local HTTPS. The native file gateway chooses an available
+LAN route or negotiates direct P2P. It never retries through cloud delivery.
+The authenticated connection identifies the App. Each resource requires a grant
+or renewable playback lease even when several reads share a connection.
+
+The App's separate `/app/artifact/external/resolve` accepts only
+`ExternalResolveArtifactRequest`, an object containing just the canonical stored
+`uri`. It rejects proxies and all extra fields, including `delivery`. The response
+uses the stored resolve shape with a short-lived public HTTPS `SIGNED_URL`.
 
 Omitting `delivery` preserves default stored-artifact delivery behavior. Local delivery reuses the
 Host's self-signed HTTPS endpoint and does not establish trust in external receivers. Cloud
