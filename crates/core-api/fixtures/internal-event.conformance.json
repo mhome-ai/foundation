@@ -319,34 +319,6 @@
       }
     },
     {
-      "name": "provider_environment_invalidated",
-      "value": {
-        "schema_version": 1,
-        "event_id": "event-provider_environment_invalidated",
-        "event_type": "provider_environment_invalidated",
-        "origin": {
-          "deployment": "aws-production",
-          "process_id": "incarnation-1"
-        },
-        "authority": {
-          "kind": "tenant",
-          "tenant_id": "tenant-1"
-        },
-        "visibility": {
-          "kind": "shared"
-        },
-        "subject_id": "resource-1",
-        "change": "invalidated",
-        "changed_fields": [
-          "name"
-        ],
-        "resource_revision": null,
-        "occurred_at_unix_ms": 1900000000000,
-        "correlation_id": null,
-        "causation_id": null
-      }
-    },
-    {
       "name": "bridge_route_invalidated",
       "value": {
         "schema_version": 1,
@@ -812,6 +784,34 @@
     }
   ],
   "invalid": [
+    {
+      "name": "retired provider_environment_invalidated",
+      "value": {
+        "schema_version": 1,
+        "event_id": "event-provider_environment_invalidated",
+        "event_type": "provider_environment_invalidated",
+        "origin": {
+          "deployment": "aws-production",
+          "process_id": "incarnation-1"
+        },
+        "authority": {
+          "kind": "tenant",
+          "tenant_id": "tenant-1"
+        },
+        "visibility": {
+          "kind": "shared"
+        },
+        "subject_id": "resource-1",
+        "change": "invalidated",
+        "changed_fields": [
+          "name"
+        ],
+        "resource_revision": null,
+        "occurred_at_unix_ms": 1900000000000,
+        "correlation_id": null,
+        "causation_id": null
+      }
+    },
     {
       "name": "unsupported version",
       "value": {

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.110.4",
+  "contractVersion": "1.111.0",
   "protocols": {
     "spacePreferenceReport": {
       "target": "/space/preference/reportUpdate",
@@ -127,8 +127,7 @@
       "applyTarget": "/app/integration/preview/apply",
       "statusTarget": "/app/integration/preview/status",
       "transferPrepareTarget": "/app/resource/transfer/prepare",
-      "transferReadTarget": "/bridge/resource/transfer/read",
-      "runtimeEnvReadTarget": "/dispatch/integration/preview/env/read"
+      "transferReadTarget": "/bridge/resource/transfer/read"
     },
     "vacuumMap": {
       "contract": "contract/vacuum-map-v1.md",

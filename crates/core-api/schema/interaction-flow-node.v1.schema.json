@@ -24,7 +24,11 @@
       "maxLength": 128,
       "pattern": "^[A-Za-z0-9_.\\/-]+$"
     },
-    "variable": { "type": "string", "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]{0,126}$" },
+    "variable": {
+      "type": "string",
+      "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]{0,126}$",
+      "not": { "const": "$env" }
+    },
     "valueRef": {
       "type": "object",
       "additionalProperties": false,

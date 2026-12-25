@@ -61,7 +61,6 @@ Integers stay within 0–9007199254740991. Receivers reject raw UTF-8 documents 
 | integration_membership_changed | Space | Integration |
 | integration_connection_changed | Space | Connection |
 | integration_catalog_changed | Tenant, optionally user-visible | Integration/catalog source |
-| provider_environment_invalidated | Tenant | Provider |
 | bridge_route_invalidated | Space | Connection incarnation |
 | user_navigation_changed | Account | Navigation layout |
 | widget_inventory_changed | Space | Widget |
@@ -75,7 +74,7 @@ Integers stay within 0–9007199254740991. Receivers reject raw UTF-8 documents 
 | suggestion_item_changed | Space, optionally user-visible | Suggestion item |
 | group_membership_changed | Space | Group |
 
-Provider-environment and Bridge-route events require `change=invalidated`.
+Bridge-route events require `change=invalidated`.
 Subscription matching, field-to-fact dependency tables, publishers, authorization,
 resource reads and recipient projections belong to their runtime/business owners.
 This table defines types; it does not assert implementation of every producer.

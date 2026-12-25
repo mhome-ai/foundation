@@ -296,7 +296,7 @@ impl InteractionFlowDefinition {
                 let mut step_inputs = HashSet::new();
                 for field in &form.fields {
                     require_variable("input variable", &field.var)?;
-                    if is_builtin(&field.var) || !step_inputs.insert(field.var.as_str()) {
+                    if is_reserved(&field.var) || !step_inputs.insert(field.var.as_str()) {
                         return Err(FlowValidationError::new(format!(
                             "duplicate or reserved interaction-flow input variable: {}",
                             field.var
@@ -325,7 +325,7 @@ impl InteractionFlowDefinition {
                     "interaction-flow resolver key/output mismatch",
                 ));
             }
-            if is_builtin(name) || inputs.contains(name.as_str()) {
+            if is_reserved(name) || inputs.contains(name.as_str()) {
                 return Err(FlowValidationError::new(format!(
                     "duplicate or reserved interaction-flow resolver output: {name}"
                 )));
@@ -757,8 +757,12 @@ fn is_identifier(value: &str) -> bool {
             .all(|character| character.is_ascii_alphanumeric() || character == '_')
 }
 
-fn is_builtin(value: &str) -> bool {
+fn is_reserved(value: &str) -> bool {
     matches!(value, "$env" | "$context")
+}
+
+fn is_builtin(value: &str) -> bool {
+    value == "$context"
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1092,6 +1096,71 @@ mod tests {
             serde_json::from_value::<FlowCompleteRequest>(fixture["completeRequest"].clone())
                 .is_err()
         );
+        assert!(!validator.is_valid(&fixture));
+    }
+
+    #[test]
+    fn env_variable_is_reserved_and_rejected_as_a_builtin_reference() {
+        let mut valid_context = definition();
+        valid_context
+            .lifecycle
+            .complete
+            .as_mut()
+            .unwrap()
+            .args
+            .push(FlowArgument::Ref {
+                value_ref: FlowValueRef {
+                    root: "$context".into(),
+                    path: vec![],
+                },
+            });
+        valid_context.validate().unwrap();
+
+        let mut env_ref = definition();
+        env_ref
+            .lifecycle
+            .complete
+            .as_mut()
+            .unwrap()
+            .args
+            .push(FlowArgument::Ref {
+                value_ref: FlowValueRef {
+                    root: "$env".into(),
+                    path: vec![],
+                },
+            });
+        assert!(env_ref.validate().is_err());
+
+        let mut env_input = definition();
+        let FlowStepContent::Form { form, .. } =
+            &mut env_input.steps.get_mut("credentials").unwrap().content
+        else {
+            unreachable!();
+        };
+        form.fields[0].var = "$env".into();
+        assert!(env_input.validate().is_err());
+
+        let mut env_resolver = definition();
+        env_resolver.resolvers.insert(
+            "$env".into(),
+            FlowValueResolver {
+                output_var: "$env".into(),
+                handler: FlowHandler {
+                    operation: "discover".into(),
+                    args: vec![],
+                },
+            },
+        );
+        assert!(env_resolver.validate().is_err());
+
+        let schema: Value = serde_json::from_str(NODE_PROTOCOL_SCHEMA).unwrap();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        let mut fixture: Value = serde_json::from_str(include_str!(
+            "../fixtures/interaction-flow-node.conformance.json"
+        ))
+        .unwrap();
+        fixture["definitionResponse"]["definition"]["lifecycle"]["complete"]["args"] =
+            json!([{"type": "ref", "valueRef": {"root": "$env"}}]);
         assert!(!validator.is_valid(&fixture));
     }
 

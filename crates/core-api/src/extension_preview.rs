@@ -1,4 +1,4 @@
-//! Complete development material. Provider values travel separately and never enter the snapshot.
+//! Complete development material for local Integration Preview.
 use crate::extension_sources::{IntegrationSource, PackageType, SnapshotId, SourceReadResponse};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -6,9 +6,7 @@ use std::collections::BTreeMap;
 
 pub const APPLY_TARGET: &str = "/app/integration/preview/apply";
 pub const STATUS_TARGET: &str = "/app/integration/preview/status";
-pub const ENV_READ_ROUTE: &str = "/dispatch/integration/preview/env/read";
 pub const MAX_PACKAGE_BYTES: usize = 16 * 1024 * 1024;
-pub const MAX_CONFIGURATION_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -71,9 +69,6 @@ impl PreviewManifest {
 pub struct ApplyPreviewRequest {
     pub material: crate::resource_transfer::TextPayload,
     pub scripts: BTreeMap<String, crate::resource_transfer::TextPayload>,
-    /// Missing preserves previous values; null removes an explicitly named value.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub configuration: Option<BTreeMap<String, serde_json::Value>>,
 }
 
 impl ApplyPreviewRequest {
@@ -85,16 +80,6 @@ impl ApplyPreviewRequest {
                 > 1024 * 1024
         {
             return Err("Preview request exceeds the inline size limit");
-        }
-        if let Some(configuration) = &self.configuration {
-            if configuration.len() > 1000
-                || serde_json::to_vec(configuration)
-                    .map_err(|_| "Invalid Preview configuration")?
-                    .len()
-                    > MAX_CONFIGURATION_BYTES
-            {
-                return Err("Preview configuration exceeds the size limit");
-            }
         }
         Ok(())
     }
@@ -214,8 +199,13 @@ mod tests {
                 text: "x".repeat(1024 * 1024),
             },
             scripts: BTreeMap::new(),
-            configuration: None,
         };
         assert!(request.validate().is_err());
+        let legacy_request = serde_json::json!({
+            "material": {"kind": "inline", "text": "{}"},
+            "scripts": {},
+            "configuration": {"token": "private"}
+        });
+        assert!(serde_json::from_value::<ApplyPreviewRequest>(legacy_request).is_err());
     }
 }
