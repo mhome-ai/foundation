@@ -42,7 +42,7 @@ pub use error::{ExternalError, ExternalErrorKind};
 pub use event::{
     AgentEvent, AgentObservation, DurableEvent, EventPublisher, InteractionRequest, Observer,
 };
-pub use facade::{AppFacade, FacadeRequest, FacadeResult, PreparedAction};
+pub use facade::{AppFacade, FacadeRequest, FacadeResult, PreparedAction, StoredImageInspector};
 pub use id::{
     ActionId, ClientId, EventId, MessageId, OperationId, RunId, SpaceId, TenantId, ThreadId, UserId,
 };

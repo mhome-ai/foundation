@@ -93,6 +93,7 @@ fn ports_keep_default_chat_implementations_and_object_safety() {
     // Existing object users are exactly InvocationContext specializations.
     let _: &dyn Llm<InvocationContext> = model;
     let _: &dyn AppFacade<InvocationContext> = facade;
+    assert!(facade.stored_image_inspector().is_none());
     let _: &dyn ContextSource<InvocationContext> = source;
     let _: &dyn Llm<SuggestionInvocationContext> = &BackgroundAdapter;
 }

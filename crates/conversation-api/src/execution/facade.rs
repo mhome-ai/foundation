@@ -52,6 +52,19 @@ pub struct FacadeResult {
     pub value: Value,
 }
 
+/// A model adapter that opens stored images by URI only needs an admission check.
+/// The implementation must authorize the caller, check the current Space and
+/// verify the image exists. This neither grants delivery nor pins the content.
+#[async_trait]
+pub trait StoredImageInspector<C: Send + Sync = InvocationContext>: Send + Sync {
+    /// Return the original business problem on failure, including its stable code.
+    async fn inspect_image(
+        &self,
+        context: &C,
+        uri: &super::StoredArtifactUri,
+    ) -> Result<(), super::FacadeProblem>;
+}
+
 /// Environment-specific implementation of the App Facade boundary.
 ///
 /// Implementations may execute in-process (`MeowCore`) or through RPC (Tiger/Lion), but they
@@ -61,6 +74,12 @@ pub struct FacadeResult {
 /// not grant permission to execute writes or prepare/commit business operations.
 #[async_trait]
 pub trait AppFacade<C: Send + Sync = InvocationContext>: Send + Sync {
+    /// Offered only when the model consumes the same URI without a delivery grant.
+    /// Absence selects the normal Resolve path. Inspection errors are final.
+    fn stored_image_inspector(&self) -> Option<&dyn StoredImageInspector<C>> {
+        None
+    }
+
     /// Executes a direct App Facade request.
     async fn invoke(
         &self,
