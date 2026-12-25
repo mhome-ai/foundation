@@ -1,0 +1,10 @@
+{
+  "target": "/pod/talk/turn/submit",
+  "direction": "response",
+  "body": {
+    "requestId": "request-steer",
+    "threadId": "thread",
+    "disposition": "steering",
+    "resultRequestId": "request-root"
+  }
+}

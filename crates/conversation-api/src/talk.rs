@@ -1,6 +1,6 @@
 //! Bounded Pod presentation protocol. This is deliberately separate from Chat targets.
 //! No histories, tool argument trees, execution commands or audio bytes cross this surface.
-use crate::{ControlVersion, ConversationSurface, RunStatus};
+use crate::{ControlVersion, ConversationSurface, MessageDelivery, RunStatus};
 use serde::{Deserialize, Serialize};
 
 pub const VIEW_GET: &str = "/pod/talk/view/get";
@@ -36,6 +36,8 @@ pub const TEXT_BYTES: usize = 4096;
 pub const REPLY_BYTES: usize = 16 * 1024;
 pub const PENDING_BYTES: usize = 4096;
 pub const ID_BYTES: usize = 256;
+pub const GATE_REASON_BYTES: usize = 64;
+pub const LOCALE_BYTES: usize = 16;
 pub const RECORDING_BYTES: u32 = 960_000;
 pub const AUDIO_DURATION_MS: u32 = 30_000;
 
@@ -58,6 +60,8 @@ pub struct Capabilities {
     pub transcribe: bool,
     pub speak: bool,
     pub unavailable_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_delivery: Option<bool>,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -141,6 +145,8 @@ pub struct Receipt {
     pub request_id: String,
     pub thread_id: Option<String>,
     pub disposition: crate::TurnSubmitDisposition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_request_id: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -150,8 +156,11 @@ pub struct Changed {
     pub surface_id: ConversationSurface,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct ViewGet {}
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ViewGet {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accept_input_delivery: Option<bool>,
+}
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TurnSubmit {
@@ -159,12 +168,18 @@ pub struct TurnSubmit {
     pub request_id: String,
     pub text: String,
     pub occurred_at_unix_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery: Option<MessageDelivery>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread_id: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RequestGet {
     pub owner_id: String,
     pub request_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow_steering: Option<bool>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -226,12 +241,42 @@ pub struct AudioTranscribe {
     pub owner_id: String,
     pub operation_id: String,
     pub uri: artifact_api::StoredArtifactUri,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interruption: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BargeAction {
+    None,
+    Resume,
+    StopPlayback,
+    EndConversation,
+    Repeat,
+    CommitTask,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TurnHint {
+    Ready,
+    Continue,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Transcript {
     pub operation_id: String,
     pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub admitted: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub barge_action: Option<BargeAction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_hint: Option<TurnHint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -315,6 +360,20 @@ pub fn valid_text(value: &str) -> bool {
     !value.trim().is_empty() && value.len() <= TEXT_BYTES && !value.contains('\0')
 }
 
+pub fn valid_transcript_text(value: &str) -> bool {
+    value.len() <= TEXT_BYTES && !value.contains('\0')
+}
+
+pub fn valid_gate_reason(value: &str) -> bool {
+    !value.trim().is_empty()
+        && value.len() <= GATE_REASON_BYTES
+        && !value.chars().any(char::is_control)
+}
+
+pub fn valid_locale(value: &str) -> bool {
+    !value.trim().is_empty() && value.len() <= LOCALE_BYTES && !value.chars().any(char::is_control)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -344,5 +403,16 @@ mod tests {
         assert!(!valid_text(&"猫".repeat(TEXT_BYTES / 3 + 1)));
         assert!(!valid_text("yes\0no"));
         assert!(!valid_identifier("request\nother"));
+        assert!(valid_transcript_text(""));
+        assert!(!valid_transcript_text("yes\0no"));
+        assert!(!valid_transcript_text(&"猫".repeat(TEXT_BYTES / 3 + 1)));
+        assert!(valid_gate_reason("gate_disabled"));
+        assert!(!valid_gate_reason(""));
+        assert!(!valid_gate_reason("bad\nreason"));
+        assert!(!valid_gate_reason(&"a".repeat(GATE_REASON_BYTES + 1)));
+        assert!(valid_locale("zh-CN"));
+        assert!(!valid_locale(""));
+        assert!(!valid_locale("en\tUS"));
+        assert!(!valid_locale(&"a".repeat(LOCALE_BYTES + 1)));
     }
 }

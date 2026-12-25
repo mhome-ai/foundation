@@ -1,0 +1,12 @@
+{
+  "target": "/pod/talk/turn/submit",
+  "direction": "request",
+  "body": {
+    "ownerId": "core:one",
+    "requestId": "request-steer",
+    "text": "Actually make it warm white",
+    "occurredAtUnixMs": 12346,
+    "delivery": "steer",
+    "threadId": "thread"
+  }
+}

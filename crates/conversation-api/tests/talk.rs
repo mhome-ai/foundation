@@ -201,3 +201,157 @@ fn resolved_media_enforces_pod_talk_byte_and_duration_bounds_with_schema_parity(
         assert!(media.validate().is_err(), "Rust must reject {name}");
     }
 }
+
+#[test]
+fn pod_talk_delivery_steering_and_barge_fields_keep_schema_and_rust_parity() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/pod-talk.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+
+    // Steering receipt requires a non-null resultRequestId.
+    let valid_steering = serde_json::json!({
+        "target": TURN_SUBMIT,
+        "direction": "response",
+        "body": {
+            "requestId": "req-2",
+            "threadId": "thread-1",
+            "disposition": "steering",
+            "resultRequestId": "req-1"
+        }
+    });
+    assert!(validator.is_valid(&valid_steering));
+    let receipt: Receipt = serde_json::from_value(valid_steering["body"].clone()).unwrap();
+    assert_eq!(receipt.result_request_id.as_deref(), Some("req-1"));
+
+    for invalid_body in [
+        serde_json::json!({
+            "requestId": "req-2",
+            "threadId": "thread-1",
+            "disposition": "steering"
+        }),
+        serde_json::json!({
+            "requestId": "req-2",
+            "threadId": "thread-1",
+            "disposition": "steering",
+            "resultRequestId": null
+        }),
+    ] {
+        let envelope = serde_json::json!({
+            "target": TURN_SUBMIT,
+            "direction": "response",
+            "body": invalid_body
+        });
+        assert!(
+            !validator.is_valid(&envelope),
+            "steering receipt without non-null resultRequestId must be rejected"
+        );
+    }
+
+    // Duplicate receipt may carry resultRequestId or omit it.
+    let dup_steering = serde_json::json!({
+        "target": TURN_SUBMIT,
+        "direction": "response",
+        "body": {
+            "requestId": "req-2",
+            "threadId": "thread-1",
+            "disposition": "duplicate",
+            "resultRequestId": "req-1"
+        }
+    });
+    assert!(validator.is_valid(&dup_steering));
+    decode::<Receipt>(dup_steering["body"].clone());
+
+    // Transcript supports empty text and barge-in metadata, and rejects null enums/unknown actions.
+    let valid_transcript = serde_json::json!({
+        "target": AUDIO_TRANSCRIBE,
+        "direction": "response",
+        "body": {
+            "operationId": "op-1",
+            "text": "",
+            "admitted": false,
+            "gateReason": "empty_transcript",
+            "bargeAction": "resume",
+            "turnHint": "ready",
+            "language": "en"
+        }
+    });
+    assert!(validator.is_valid(&valid_transcript));
+    let decoded: Transcript = serde_json::from_value(valid_transcript["body"].clone()).unwrap();
+    assert_eq!(decoded.admitted, Some(false));
+    assert_eq!(decoded.barge_action, Some(BargeAction::Resume));
+    assert_eq!(decoded.turn_hint, Some(TurnHint::Ready));
+    assert_eq!(decoded.language.as_deref(), Some("en"));
+
+    for invalid_transcript in [
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello",
+            "bargeAction": null
+        }),
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello",
+            "bargeAction": "unknown_action"
+        }),
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello",
+            "turnHint": null
+        }),
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello",
+            "admitted": null
+        }),
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello\u{0000}world"
+        }),
+        serde_json::json!({
+            "operationId": "op-1",
+            "text": "hello",
+            "language": "toolonglocalevalue"
+        }),
+    ] {
+        let envelope = serde_json::json!({
+            "target": AUDIO_TRANSCRIBE,
+            "direction": "response",
+            "body": invalid_transcript
+        });
+        assert!(
+            !validator.is_valid(&envelope),
+            "invalid transcript must be rejected: {invalid_transcript}"
+        );
+    }
+
+    // Optional fields omit themselves cleanly when None.
+    let minimal = Transcript {
+        operation_id: "op-min".into(),
+        text: "hello".into(),
+        admitted: None,
+        gate_reason: None,
+        barge_action: None,
+        turn_hint: None,
+        language: None,
+    };
+    let serialized = serde_json::to_value(&minimal).unwrap();
+    assert_eq!(
+        serialized,
+        serde_json::json!({ "operationId": "op-min", "text": "hello" })
+    );
+
+    let minimal_caps = Capabilities {
+        submit: true,
+        answer: true,
+        transcribe: true,
+        speak: true,
+        unavailable_reason: None,
+        input_delivery: None,
+    };
+    assert!(
+        serde_json::to_value(&minimal_caps)
+            .unwrap()
+            .get("inputDelivery")
+            .is_none()
+    );
+}
