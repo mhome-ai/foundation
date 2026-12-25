@@ -308,7 +308,9 @@ Host identity on the Hub or an object-store signed URL in the cloud. Inline
 proxies can return inline data. Direct playback uses a renewable session.
 Explicit native delivery is reserved and currently returns `UNSUPPORTED`.
 For private reads a registered native App uses
-the live LAN route first. Off LAN, `/app/hub/content/get` returns the Hub
+the live LAN route when a local HTTPS endpoint is present. A Hub without
+a LAN endpoint can issue a signed content path, a prepared read path, or a
+session without `localUrl`. These are private-channel grants only. For P2P, `/app/hub/content/get` returns the Hub
 binding and `/app/hub/content/connect` exchanges one connection offer and
 answer. Both operations require Space read access and an authenticated App
 installation. The Hub owns execution, including when the control call arrives

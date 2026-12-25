@@ -192,6 +192,28 @@
           "expiresAtUnixMs": 2000000060000
         }
       }
+    },
+    {
+      "name": "private-content-path",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "kind": "AUDIO",
+        "mimeType": "audio/ogg",
+        "sizeBytes": 20,
+        "durationMillis": 1500,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "/artifact/v1/content/signed.grant",
+          "expiresAtUnixMs": 1900000000000
+        },
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        }
+      }
     }
   ],
   "invalid": [
@@ -483,6 +505,87 @@
       "name": "request-noncanonical-metadata-trailing-bits-mod4-2-rejected",
       "value": {
         "uri": "meowlink://artifact/v5/tenant/scope/proxy/direct/MzMzMzMzMzMzMzMzMzMzMw/RERERERERERERERERERERA/eyJrIjoidiIsIm0iOiJ2aWRlby9tcDQifR"
+      }
+    },
+    {
+      "name": "unbound-content-path",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "kind": "AUDIO",
+        "mimeType": "audio/ogg",
+        "sizeBytes": 20,
+        "durationMillis": 1500,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "/artifact/v1/content/signed.grant",
+          "expiresAtUnixMs": 1900000000000
+        }
+      }
+    },
+    {
+      "name": "invalid-content-path-authority",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "kind": "AUDIO",
+        "mimeType": "audio/ogg",
+        "sizeBytes": 20,
+        "durationMillis": 1500,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "//example.test/artifact/v1/content/signed.grant",
+          "expiresAtUnixMs": 1900000000000
+        },
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid-content-path-proxy",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "kind": "AUDIO",
+        "mimeType": "audio/ogg",
+        "sizeBytes": 20,
+        "durationMillis": 1500,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "/artifact/v1/proxy/sess",
+          "expiresAtUnixMs": 1900000000000
+        },
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid-content-path-query",
+      "value": {
+        "uri": "meowlink://artifact/v5/tenant/scope/std/auto/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/eyJrIjoiYSIsIm0iOiJhdWRpby9vZ2ciLCJzIjoyMCwiZCI6MTUwMH0",
+        "kind": "AUDIO",
+        "mimeType": "audio/ogg",
+        "sizeBytes": 20,
+        "durationMillis": 1500,
+        "delivery": {
+          "type": "SIGNED_URL",
+          "url": "/artifact/v1/content/signed.grant?x",
+          "expiresAtUnixMs": 1900000000000
+        },
+        "hostIdentity": {
+          "hostId": "host-1",
+          "publicKey": {
+            "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+            "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+          }
+        }
       }
     }
   ]

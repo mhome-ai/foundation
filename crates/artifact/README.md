@@ -22,9 +22,15 @@ The runtime must honor the requested route or fail. Direct proxies reject cloud 
 
 The shared schema reserves `transport: "native"` with routes `auto`, `local` and `p2p`.
 Current Hub and cloud runtimes reject explicit native delivery with `UNSUPPORTED`.
-For private reads, the native App resolves stored references without `delivery`
-and direct playback with local HTTPS. The native file gateway chooses an available
-LAN route or negotiates direct P2P. It never retries through cloud delivery.
+For private reads, the native App omits `delivery` for both stored references
+and direct playback. The native file gateway uses
+LAN HTTPS when both the endpoint and a local connection are available, or negotiates direct P2P.
+A registered App may receive a Host-bound URL reference without a LAN origin.
+For stored reads this is exactly `/artifact/v1/content/<signed-grant>` with
+`hostIdentity`. Prepared reads use `/artifact/v1/proxy/<read-id>`. Sessions
+omit `localUrl` and use `/artifact/v1/proxy/<sessionId>`. Only the pinned
+private channel can resolve these paths. Never pass them to a browser or resolve
+them against a default origin. Public and explicit HTTPS responses require absolute URLs. It never retries through cloud delivery.
 The authenticated connection identifies the App. Each resource requires a grant
 or renewable playback lease even when several reads share a connection.
 

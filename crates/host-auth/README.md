@@ -273,8 +273,10 @@ transport adapter (`p2p_transport`) for native Clients and Hubs:
 ## Direct content reads (`direct-content`, optional)
 
 This feature joins the native file gateway and the pure-P2P transport. Enabling
-it builds the adapters. The native Client checks its authenticated LAN route
-before calling `register_remote_many` off LAN. The first remote batch uses
+it builds the adapters. The native Client uses LAN HTTPS only with an absolute
+grant and a connected Hub for the same Space. A signed read path without an
+origin always uses `register_remote_many`, even with a LAN connection. These
+paths cannot be registered for local HTTP. The first remote batch uses
 `/app/hub/content/get` with empty input to read the current Space, Hub,
 generation and public key. Then `/app/hub/content/connect` exchanges the
 offer and answer as direct/full App calls. Both are Hub targets requiring
