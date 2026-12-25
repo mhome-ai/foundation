@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mhome.ai/schema/entity-read.v1.schema.json",
+  "description": "General Entity read envelopes. The selected nominal type supplies the business properties.",
+  "oneOf": [{"$ref": "#/$defs/list"}, {"$ref": "#/$defs/detail"}],
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "strings": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+    "problem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "details": true}
+    },
+    "metadata": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "entityType"],
+      "properties": {
+        "kind": {"enum": ["entity", "twin"]},
+        "entityType": {"$ref": "#/$defs/text"},
+        "integration": {"$ref": "#/$defs/text"},
+        "connectId": {"$ref": "#/$defs/text"},
+        "active": {"type": "boolean"},
+        "issue": {"type": "boolean"},
+        "availabilityStatus": {"$ref": "#/$defs/text"},
+        "tags": {"$ref": "#/$defs/strings"},
+        "entityIds": {"$ref": "#/$defs/strings"},
+        "capabilities": {"$ref": "#/$defs/strings"},
+        "visibleCapabilities": {"$ref": "#/$defs/strings"}
+      },
+      "dependentRequired": {"connectId": ["integration"]},
+      "if": {"properties": {"entityType": {"const": "Group"}}},
+      "then": {
+        "required": ["entityIds"],
+        "properties": {"kind": {"const": "entity"}, "integration": false, "connectId": false}
+      },
+      "else": {"properties": {"entityIds": false, "capabilities": false}}
+    },
+    "pair": {
+      "type": "object",
+      "required": ["metadata", "entity"],
+      "properties": {
+        "metadata": {"$ref": "#/$defs/metadata"},
+        "entity": {
+          "type": "object", "required": ["id", "name"],
+          "properties": {
+            "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"},
+            "integration": false, "connectId": false,
+            "capabilities": {"$ref": "#/$defs/strings"},
+            "relations": {"$ref": "#/$defs/strings"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"metadata": {"properties": {"kind": {"const": "twin"}}}}},
+          "then": {
+            "properties": {
+              "metadata": {"required": ["integration"]},
+              "entity": {"required": ["uid"], "properties": {"uid": {"$ref": "#/$defs/text"}}}
+            }
+          },
+          "else": {"properties": {"entity": {"properties": {"uid": false}}}}
+        },
+        {
+          "if": {"properties": {"metadata": {"properties": {"entityType": {"const": "Location"}}}}},
+          "then": {"properties": {
+            "metadata": {"properties": {"kind": {"const": "entity"}}},
+            "entity": {"properties": {"id": {"pattern": "^l:(?!l:)\\S+$"}}}
+          }}
+        },
+        {
+          "if": {"properties": {"metadata": {"properties": {"entityType": {"const": "Group"}}}}},
+          "then": {"properties": {"entity": {
+            "required": ["memberType", "revision", "applyState"],
+            "properties": {"capabilities": false, "memberType": {"$ref": "#/$defs/text"},
+              "revision": {"type": "integer"}, "applyState": {"enum": ["applying","ready","failed","deleting"]}}
+          }}}
+        }
+      ]
+    },
+    "resource": {"$ref": "#/$defs/pair", "unevaluatedProperties": false},
+    "list": {
+      "type": "object", "additionalProperties": false, "required": ["entities"],
+      "properties": {"entities": {"type": "array", "items": {"oneOf": [
+        {"$ref": "#/$defs/pair", "properties": {"problem": {"$ref": "#/$defs/problem"}}, "unevaluatedProperties": false},
+        {
+          "type": "object", "additionalProperties": false, "required": ["requestedId", "reason", "problem"],
+          "properties": {"requestedId": {"$ref": "#/$defs/text"}, "reason": {"const": "unavailable"}, "problem": {"$ref": "#/$defs/problem"}}
+        }
+      ]}}}
+    },
+    "detail": {
+      "type": "object", "additionalProperties": false, "required": ["items"],
+      "properties": {"items": {"type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false, "required": ["requestedId", "found"],
+        "properties": {
+          "requestedId": {"$ref": "#/$defs/text"}, "found": {"type": "boolean"},
+          "resource": {"$ref": "#/$defs/resource"}, "problem": {"$ref": "#/$defs/problem"},
+          "reason": {"enum": ["not_found", "unavailable"]}
+        },
+        "if": {"properties": {"found": {"const": true}}},
+        "then": {"required": ["resource"], "properties": {"reason": false}},
+        "else": {
+          "required": ["reason"], "properties": {"resource": false},
+          "if": {"properties": {"reason": {"const": "unavailable"}}},
+          "then": {"required": ["problem"]}, "else": {"properties": {"problem": false}}
+        }
+      }}}
+    }
+  }
+}

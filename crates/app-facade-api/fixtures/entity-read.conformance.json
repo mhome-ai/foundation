@@ -1,0 +1,530 @@
+[
+  {
+    "name": "connections",
+    "entityType": "basic.printer.Printer",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "basic.printer.Printer",
+            "integration": "ipp.printer",
+            "connectId": "office",
+            "visibleCapabilities": [
+              "state.status"
+            ],
+            "active": true,
+            "issue": false,
+            "tags": []
+          },
+          "entity": {
+            "uid": "t:office",
+            "id": "queue-01",
+            "name": "Office",
+            "model": "A1",
+            "capabilities": [
+              "data.attributes",
+              "state.status"
+            ]
+          }
+        },
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "basic.printer.Printer",
+            "integration": "ipp.printer",
+            "connectId": "home",
+            "visibleCapabilities": [
+              "state.status"
+            ],
+            "active": true,
+            "issue": false,
+            "tags": []
+          },
+          "entity": {
+            "uid": "t:home",
+            "id": "queue-01",
+            "name": "Office",
+            "model": "A1",
+            "capabilities": [
+              "data.attributes",
+              "state.status"
+            ]
+          }
+        },
+        {
+          "requestedId": "t:broken",
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Missing definition",
+            "details": {
+              "requestedId": "t:broken"
+            }
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "t:home",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "basic.printer.Printer",
+              "integration": "ipp.printer",
+              "connectId": "home",
+              "visibleCapabilities": [
+                "state.status"
+              ],
+              "active": true,
+              "issue": false,
+              "tags": []
+            },
+            "entity": {
+              "uid": "t:home",
+              "id": "queue-01",
+              "name": "Office",
+              "model": "A1",
+              "capabilities": [
+                "data.attributes",
+                "state.status"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "t:gone",
+          "found": false,
+          "reason": "not_found"
+        },
+        {
+          "requestedId": "t:office",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "basic.printer.Printer",
+              "integration": "ipp.printer",
+              "connectId": "office",
+              "visibleCapabilities": [
+                "state.status"
+              ],
+              "active": true,
+              "issue": false,
+              "tags": []
+            },
+            "entity": {
+              "uid": "t:office",
+              "id": "queue-01",
+              "name": "Office",
+              "model": "A1",
+              "capabilities": [
+                "data.attributes",
+                "state.status"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "t:broken",
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "Missing definition",
+            "details": {
+              "requestedId": "t:broken"
+            }
+          },
+          "found": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "location",
+    "entityType": "Location",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Location",
+            "active": true
+          },
+          "entity": {
+            "id": "l:home",
+            "name": "Home",
+            "latitude": 0,
+            "longitude": 0,
+            "timezone": "UTC",
+            "address": "Example street",
+            "countryCode": "GB"
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "l:home",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Location",
+              "active": true
+            },
+            "entity": {
+              "id": "l:home",
+              "name": "Home",
+              "latitude": 0,
+              "longitude": 0,
+              "timezone": "UTC",
+              "address": "Example street",
+              "countryCode": "GB"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "group",
+    "entityType": "basic.phone.Phone",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:a",
+              "t:b"
+            ]
+          },
+          "entity": {
+            "id": "g:family",
+            "name": "Family",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          },
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Failed to read members",
+            "details": {
+              "requestedId": "g:family"
+            }
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "g:family",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Group",
+              "entityIds": [
+                "t:a",
+                "t:b"
+              ]
+            },
+            "entity": {
+              "id": "g:family",
+              "name": "Family",
+              "memberType": "basic.phone.Phone",
+              "revision": 7,
+              "applyState": "ready"
+            }
+          },
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Failed to read members",
+            "details": {
+              "requestedId": "g:family"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "AppClient",
+    "entityType": "AppClient",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "AppClient",
+            "integration": "basic.app"
+          },
+          "entity": {
+            "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "My phone",
+            "clientType": "ios",
+            "deviceType": "phone",
+            "capabilities": [
+              "command.openPage"
+            ]
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "AppClient",
+              "integration": "basic.app"
+            },
+            "entity": {
+              "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "My phone",
+              "clientType": "ios",
+              "deviceType": "phone",
+              "capabilities": [
+                "command.openPage"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "MessagingClient",
+    "entityType": "MessagingClient",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "MessagingClient",
+            "integration": "basic.messaging"
+          },
+          "entity": {
+            "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "Family",
+            "capabilities": [
+              "command.sendNotification"
+            ]
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "MessagingClient",
+              "integration": "basic.messaging"
+            },
+            "entity": {
+              "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "Family",
+              "capabilities": [
+                "command.sendNotification"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "demo.test.Sensor",
+    "entityType": "demo.test.Sensor",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "demo.test.Sensor",
+            "integration": "demo.test"
+          },
+          "entity": {
+            "id": "sensor-1",
+            "uid": "t:sensor",
+            "name": "Sensor",
+            "online": false,
+            "total": 0,
+            "values": [],
+            "problem": {
+              "message": "Low battery",
+              "code": "BUSINESS"
+            },
+            "widgets": [
+              {
+                "problem": {
+                  "code": "BUSINESS",
+                  "message": "Low battery"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "t:sensor",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "demo.test.Sensor",
+              "integration": "demo.test"
+            },
+            "entity": {
+              "id": "sensor-1",
+              "uid": "t:sensor",
+              "name": "Sensor",
+              "online": false,
+              "total": 0,
+              "values": [],
+              "problem": {
+                "message": "Low battery",
+                "code": "BUSINESS"
+              },
+              "widgets": [
+                {
+                  "problem": {
+                    "code": "BUSINESS",
+                    "message": "Low battery"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "readable-group",
+    "entityType": "basic.phone.Phone",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:p1",
+              "t:p2"
+            ],
+            "capabilities": [],
+            "visibleCapabilities": [],
+            "tags": [
+              "phone"
+            ]
+          },
+          "entity": {
+            "id": "g:phones",
+            "name": "Phones",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "g:phones",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Group",
+              "entityIds": [
+                "t:p1",
+                "t:p2"
+              ],
+              "capabilities": [],
+              "visibleCapabilities": [],
+              "tags": [
+                "phone"
+              ]
+            },
+            "entity": {
+              "id": "g:phones",
+              "name": "Phones",
+              "memberType": "basic.phone.Phone",
+              "revision": 7,
+              "applyState": "ready"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "outgoing-navigation",
+    "entityType": "mlink.mac.Mac",
+    "list": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "mlink.mac.Mac",
+            "integration": "mlink.mac",
+            "connectId": "work"
+          },
+          "entity": {
+            "id": "mac-1",
+            "uid": "t:mac",
+            "name": "Mac",
+            "capabilities": [],
+            "relations": [
+              "mlink.mac/macCalendars"
+            ]
+          }
+        }
+      ]
+    },
+    "detail": {
+      "items": [
+        {
+          "requestedId": "t:mac",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "mlink.mac.Mac",
+              "integration": "mlink.mac",
+              "connectId": "work"
+            },
+            "entity": {
+              "id": "mac-1",
+              "uid": "t:mac",
+              "name": "Mac",
+              "capabilities": [],
+              "relations": [
+                "mlink.mac/macCalendars"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+]

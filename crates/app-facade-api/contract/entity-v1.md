@@ -1,5 +1,8 @@
 # General Entity reads
 
+The [typed read contract](entity-read.md) defines the coordinated replacement for
+list and detail. The following wire format remains active until that cutover.
+
 All reads use authenticated tenant and Space. Device, Automation and Widget types
 belong to their dedicated domains. Location, AppClient and MessagingClient are
 built-in Entity types. The two client catalogs accept an exact type without a
