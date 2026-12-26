@@ -592,3 +592,85 @@ fn presentation_and_guidance_limits_are_shared_with_the_schema() {
         check_wire(&d, false);
     }
 }
+
+#[test]
+fn same_step_resolvers_cannot_depend_on_sensitive_inputs_directly_or_transitively() {
+    for (control, sensitive) in [("password", false), ("text", true)] {
+        let mut base = definition();
+        base["steps"]["credentials"]["content"]["form"]["fields"][1]["control"] = json!(control);
+        base["steps"]["credentials"]["content"]["form"]["fields"][1]["sensitive"] = json!(sensitive);
+        base["resolvers"]["$direct"] = resolver("$direct", "$password");
+        base["resolvers"]["$chained"] = resolver("$chained", "$direct");
+
+        // Two-step separation is legal: pair step renders resolvers that read $password collected earlier.
+        let mut two_step = base.clone();
+        two_step["steps"]["pair"]["content"]["presentation"]["displays"][0]["valueRef"] =
+            json!({"root":"$chained","path":["name"]});
+        two_step["steps"]["pair"]["content"]["form"]["fields"] = json!([
+            {"var":"$model","control":"select","valueType":"string","required":true,"optionsRef":{"root":"$direct"}}
+        ]);
+        check_wire(&two_step, true);
+
+        // A submit action output saved on an earlier step is a leaf even if the next step also has a sensitive field.
+        let mut submit_leaf = base.clone();
+        submit_leaf["resolvers"]["$fromSubmit"] = resolver("$fromSubmit", "$challenge");
+        submit_leaf["steps"]["pair"]["content"]["form"]["fields"] = json!([
+            {"var":"$password","control":control,"valueType":"string","required":true,"sensitive":sensitive},
+            {"var":"$choice","control":"select","valueType":"string","required":true,"optionsRef":{"root":"$fromSubmit"}}
+        ]);
+        check_wire(&submit_leaf, true);
+
+        // Same-step render/hydration references through either direct or transitive resolvers are rejected.
+        for dep in ["$direct", "$chained"] {
+            let mut bad_options = base.clone();
+            bad_options["steps"]["credentials"]["content"]["form"]["fields"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({
+                    "var":"$model","control":"select","valueType":"string","required":true,
+                    "optionsRef":{"root":dep}
+                }));
+            assert!(validate(&bad_options)
+                .unwrap_err()
+                .to_string()
+                .contains("sensitive input from the same step"));
+
+            let mut bad_default = base.clone();
+            bad_default["steps"]["credentials"]["content"]["form"]["fields"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({
+                    "var":"$endpoint","control":"text","valueType":"string","required":false,
+                    "defaultValueRef":{"root":dep,"path":["name"]}
+                }));
+            assert!(validate(&bad_default)
+                .unwrap_err()
+                .to_string()
+                .contains("sensitive input from the same step"));
+
+            let mut bad_display = base.clone();
+            bad_display["steps"]["credentials"]["content"]["presentation"]["displays"] = json!([
+                {"label":"Account","valueRef":{"root":dep,"path":["name"]}}
+            ]);
+            assert!(validate(&bad_display)
+                .unwrap_err()
+                .to_string()
+                .contains("sensitive input from the same step"));
+
+            let mut bad_media = base.clone();
+            bad_media["steps"]["credentials"]["content"]["presentation"]["media"] = json!([
+                {"type":"ephemeral","kind":"qr","valueRef":{"root":dep,"path":["qr"]},"alt":"Code"}
+            ]);
+            assert!(validate(&bad_media)
+                .unwrap_err()
+                .to_string()
+                .contains("sensitive input from the same step"));
+        }
+
+        // Same-step submit action and lifecycle handlers may still consume sensitive inputs or resolvers over them.
+        let mut submit_uses_resolver = base.clone();
+        submit_uses_resolver["steps"]["credentials"]["transition"]["action"]["handler"]["args"] =
+            json!([reference("$host"), reference("$chained")]);
+        check_wire(&submit_uses_resolver, true);
+    }
+}

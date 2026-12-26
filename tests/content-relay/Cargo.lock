@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.112.0"
+version = "1.113.0"
 dependencies = [
  "base64",
  "http",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.10.3"
+version = "2.10.4"
 dependencies = [
  "anyhow",
  "base64",

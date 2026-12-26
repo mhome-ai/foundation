@@ -57,6 +57,7 @@ impl InteractionFlowDefinition {
             inputs,
             producers,
             forbidden: HashSet::new(),
+            forbidden_sensitive: HashSet::new(),
         };
         if let Some(summary) = self.confirm.as_ref().and_then(|c| c.summary.as_ref()) {
             validate_title(&summary.title)?;
@@ -64,6 +65,7 @@ impl InteractionFlowDefinition {
         }
         for step in self.steps.values() {
             projection.forbidden.clear();
+            projection.forbidden_sensitive.clear();
             if let FlowTransition::Submit { action } = &step.transition {
                 if let Some(output) = &action.save_as {
                     // A stored output is a leaf at hydration time. Never hydrate
@@ -75,6 +77,29 @@ impl InteractionFlowDefinition {
                                 .any(|dep| projection.forbidden.contains(dep))
                             {
                                 projection.forbidden.insert(name);
+                            }
+                        }
+                    }
+                }
+            }
+            if let FlowStepContent::Form { form, .. } = &step.content {
+                // Sensitive inputs are excluded from step resolution dependencies
+                // so partial secrets are never auto-dispatched while typing.
+                // Split credential collection and dependent resolution into two steps.
+                let mut sensitive_deps: HashSet<&str> = form
+                    .fields
+                    .iter()
+                    .filter(|field| field.is_sensitive())
+                    .map(|field| field.var.as_str())
+                    .collect();
+                if !sensitive_deps.is_empty() {
+                    for name in &order {
+                        if let Some(resolver) = self.resolvers.get(*name) {
+                            if dependencies(&resolver.handler)
+                                .any(|dep| sensitive_deps.contains(dep))
+                            {
+                                sensitive_deps.insert(name);
+                                projection.forbidden_sensitive.insert(name);
                             }
                         }
                     }
@@ -257,6 +282,7 @@ struct Projection<'a> {
     inputs: HashMap<&'a str, &'a FlowFormField>,
     producers: HashMap<&'a str, Producer<'a>>,
     forbidden: HashSet<&'a str>,
+    forbidden_sensitive: HashSet<&'a str>,
 }
 
 #[derive(Clone, Copy)]
@@ -275,6 +301,11 @@ impl Projection<'_> {
         if self.forbidden.contains(root) {
             return Err(FlowValidationError::new(
                 "interaction-flow step depends on its own submit output",
+            ));
+        }
+        if self.forbidden_sensitive.contains(root) {
+            return Err(FlowValidationError::new(
+                "interaction-flow step resolver cannot depend on a sensitive input from the same step",
             ));
         }
         let allowed = if let Some(field) = self.inputs.get(root) {
