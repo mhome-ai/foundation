@@ -253,6 +253,20 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
             sw != weights.is_empty(),
             "Weight choices must match supportWeight"
         );
+        for (i, p) in portions.iter().enumerate() {
+            ensure!(
+                !portions[..i].iter().any(|prev| prev.as_f64() == p.as_f64()),
+                "Duplicate portion choice"
+            );
+        }
+        for (i, w) in weights.iter().enumerate() {
+            ensure!(
+                !weights[..i]
+                    .iter()
+                    .any(|prev| weights_match(prev, w).unwrap_or(false)),
+                "Duplicate weight choice"
+            );
+        }
         ensure!(
             actual["canGetFeedingState"] == true || actual["canGetFoodLevel"] == true,
             "Pet feeder must support feedingState or foodLevel"
@@ -272,6 +286,15 @@ fn weight_grams(v: &Value) -> Result<f64> {
     };
     ensure!(n.is_finite() && n > 0., "Invalid food weight");
     Ok(n)
+}
+fn weights_match(a: &Value, b: &Value) -> Result<bool> {
+    let ga = weight_grams(a)?;
+    let gb = weight_grams(b)?;
+    if a["unit"] == b["unit"] {
+        Ok(a["value"].as_f64() == b["value"].as_f64())
+    } else {
+        Ok((ga - gb).abs() <= 1e-12 * ga.max(gb).max(1.0))
+    }
 }
 pub fn discovery(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
     ensure!(
@@ -493,15 +516,14 @@ pub fn command(
                 "Unsupported portion count"
             );
         } else if let Some(w) = r.get("weight") {
-            let grams = weight_grams(w)?;
+            let _ = weight_grams(w)?;
             ensure!(
                 meta["supportWeight"] == true
                     && meta["availableWeights"]
                         .as_array()
-                        .is_some_and(|items| items.iter().any(|v| {
-                            weight_grams(v)
-                                .is_ok_and(|n| (n - grams).abs() <= 1e-9 * grams.max(1.0))
-                        })),
+                        .is_some_and(|items| items
+                            .iter()
+                            .any(|v| weights_match(v, w).unwrap_or(false))),
                 "Unsupported food weight"
             );
         } else {

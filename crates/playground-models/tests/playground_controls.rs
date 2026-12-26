@@ -1390,16 +1390,18 @@ fn pet_feeder_enforces_joint_contracts_exact_weights_and_activity_free_dispensin
         json!({"weight": {"_type": "Weight", "value": 0.02, "unit": "kg"}}),
     );
     assert!(second.events.is_empty());
-    // Exact weight matching rejects near-miss fractional grams.
-    assert!(handle_command(
-        PET_FEEDER_V1,
-        &mut a,
-        "command.dispensePetFood",
-        json!({"weight": {"_type": "Weight", "value": 20.00005, "unit": "g"}})
-            .as_object()
-            .unwrap()
-    )
-    .is_err());
+    // Exact same-unit weight matching rejects even tiny fractional near-misses.
+    for near_miss in [20.00005, 20.00000001] {
+        assert!(handle_command(
+            PET_FEEDER_V1,
+            &mut a,
+            "command.dispensePetFood",
+            json!({"weight": {"_type": "Weight", "value": near_miss, "unit": "g"}})
+                .as_object()
+                .unwrap()
+        )
+        .is_err());
+    }
     // Empty food level still blocks dispensing.
     apply_observed_payload(
         PET_FEEDER_V1,
@@ -1424,6 +1426,15 @@ fn pet_feeder_enforces_joint_contracts_exact_weights_and_activity_free_dispensin
         json!({"supportPortions": false, "availablePortions": [1]}),
         json!({"supportWeight": true, "availableWeights": []}),
         json!({"supportWeight": false, "availableWeights": [{"_type": "Weight", "value": 20, "unit": "g"}]}),
+        json!({"availablePortions": [1, 1, 2]}),
+        json!({"availableWeights": [
+            {"_type": "Weight", "value": 20, "unit": "g"},
+            {"_type": "Weight", "value": 20, "unit": "g"}
+        ]}),
+        json!({"availableWeights": [
+            {"_type": "Weight", "value": 20, "unit": "g"},
+            {"_type": "Weight", "value": 0.02, "unit": "kg"}
+        ]}),
         json!({"canGetFeedingState": false, "canGetFoodLevel": false}),
     ] {
         let mut meta = base_meta.clone();
