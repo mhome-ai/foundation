@@ -1527,7 +1527,7 @@
   {
     "target": "/app/capability/invoke/json",
     "input": {
-      "capabilityId": "basic.device.command.broadcastAudio",
+      "capabilityId": "basic.device.command.broadcast",
       "request": {
         "device": "speaker",
         "audio": {
@@ -1546,7 +1546,7 @@
     },
     "expected": {
       "event": "device.command",
-      "capabilityId": "basic.device.command.broadcastAudio",
+      "capabilityId": "basic.device.command.broadcast",
       "parameters": {
         "device": "speaker",
         "audio": {
@@ -1554,6 +1554,32 @@
         },
         "volume": 25,
         "priority": "high"
+      },
+      "status": "success"
+    }
+  },
+  {
+    "target": "/app/capability/invoke/json",
+    "input": {
+      "capabilityId": "basic.device.command.broadcast",
+      "request": {
+        "device": "speaker",
+        "text": "Dinner is ready",
+        "internal": "private-request"
+      }
+    },
+    "outcome": {
+      "status": "success",
+      "data": {
+        "internal": "private-response"
+      }
+    },
+    "expected": {
+      "event": "device.command",
+      "capabilityId": "basic.device.command.broadcast",
+      "parameters": {
+        "device": "speaker",
+        "text": "Dinner is ready"
       },
       "status": "success"
     }

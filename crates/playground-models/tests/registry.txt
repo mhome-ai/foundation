@@ -1,7 +1,7 @@
 command.addWebrtcCandidates playground.camera.media.v1
 command.alarmControl playground.alarm.device.v1
 command.alarmSetting playground.alarm.device.v1
-command.broadcastAudio playground.speaker.media-broadcast.v1
+command.broadcast playground.speaker.media-broadcast.v1
 command.cancelMessage playground.media.television.v1
 command.cancelPowerAdjustment playground.energy.manager.v1
 command.capturePrivacy playground.camera.controls.v1 playground.camera.media.v1
@@ -117,6 +117,7 @@ data.alarmControlAttributes playground.alarm.device.v1
 data.audioDetectionAttributes playground.camera.controls.v1
 data.audioOutputAttributes playground.media.television.v1
 data.batteryAttributes playground.alarm.smoke-co.v1 playground.button.scene.v1 playground.lock.configurable.v1 playground.lock.deadbolt.v1 playground.sensor.air-monitor.v1 playground.sensor.contact.v1 playground.sensor.illuminance.v1 playground.sensor.leak.v1 playground.sensor.motion.v1 playground.sensor.presence.v1
+data.broadcastAttributes playground.speaker.media-broadcast.v1
 data.buttonAttributes playground.button.scene.v1
 data.buttonPositionAttributes playground.control.panel.v1
 data.capturePrivacyAttributes playground.camera.controls.v1 playground.camera.media.v1

@@ -118,7 +118,7 @@ fn failed_compound_commands_are_atomic_and_native_constraints_are_enforced() {
         ),
         (
             SPEAKER_MEDIA_BROADCAST_V1,
-            "command.broadcastAudio",
+            "command.broadcast",
             json!({"audio":{"uri":"meowlink://artifact/a"},"volume":101}),
         ),
     ] {
@@ -220,7 +220,7 @@ fn catalogs_are_metadata_and_audio_identity_is_identical_on_both_call_paths() {
     handle_command(
         SPEAKER_MEDIA_BROADCAST_V1,
         &mut a,
-        "command.broadcastAudio",
+        "command.broadcast",
         &m(json!({"audio":{"uri":"meowlink://artifact/test"},"volume":50.5})),
     )
     .unwrap();

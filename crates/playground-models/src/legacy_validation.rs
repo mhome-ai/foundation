@@ -312,7 +312,7 @@ pub(super) fn command(cap: &str, r: &Map<String, Value>) -> Result<()> {
         "command.setThermostatMode" => &["hvacMode", "presetMode"],
         "command.setThermostatTemperature" => &["coolingSetpoint", "heatingSetpoint"],
         "command.setAudioVolume" => &["volume"],
-        "command.broadcastAudio" => &["audio", "volume", "priority"],
+        "command.broadcast" => &["audio", "text", "volume", "priority"],
         "command.testSmokeDetector" | "command.testCarbonMonoxideDetector" => &[],
         "command.setSmokeDetectorSensitivity" => &["sensitivity"],
         "command.setSmokeDetectorMute" | "command.setCarbonMonoxideDetectorMute" => &["muteState"],
