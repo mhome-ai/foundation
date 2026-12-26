@@ -471,3 +471,124 @@ fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
         5
     );
 }
+
+#[test]
+fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_no_recording() {
+    use app_facade_api::{
+        recording,
+        routing::{route_policy_for_target, ExecutionSelector},
+        FacadeResponse,
+    };
+    use authorization::OperationPolicy::{SpaceRead, SpaceWrite};
+
+    let person_targets = [
+        ("/app/person/directory/list", SpaceRead),
+        ("/app/person/directory/create", SpaceWrite),
+        ("/app/person/directory/get", SpaceRead),
+        ("/app/person/update", SpaceWrite),
+        ("/app/person/clusters/link", SpaceWrite),
+        ("/app/person/face/unlink", SpaceWrite),
+        ("/app/person/voice/get", SpaceWrite),
+        ("/app/person/voice/save", SpaceWrite),
+        ("/app/person/voice/consent", SpaceWrite),
+        ("/app/person/voice/delete", SpaceWrite),
+        ("/app/person/voice/transcribe", SpaceWrite),
+    ];
+    let tts_voice_targets = [
+        ("/app/agent/llm/tts/voice/status", SpaceRead),
+        ("/app/agent/llm/tts/voice/default", SpaceWrite),
+        ("/app/agent/llm/tts/voice/enroll", SpaceWrite),
+        ("/app/agent/llm/tts/voice/preview", SpaceWrite),
+        ("/app/agent/llm/tts/voice/cache/purge", SpaceWrite),
+    ];
+
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    let person_manifest_targets: Vec<&str> = manifest["domains"]["person"]["requestTargets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    let llm_manifest_targets: Vec<&str> = manifest["domains"]["agentLlm"]["requestTargets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+
+    let sensitive_input = serde_json::json!({
+        "personId": "h:12345678-1234-4abc-8abc-123456789abc",
+        "audioBase64": "UklGRiQAAABXQVZF",
+        "refTranscript": "private voice transcript",
+        "localConsentConfirmed": true
+    });
+    let outcome = FacadeResponse::success(serde_json::json!({
+        "audioBase64": "UklGRiQAAABXQVZF",
+        "text": "private voice transcript"
+    }));
+
+    for (target, policy) in person_targets {
+        assert_eq!(authorization::required(target), Some(policy), "{target}");
+        assert!(!authorization::allows_service(target), "{target}");
+        assert_eq!(
+            route_policy_for_target(target).unwrap().execution,
+            ExecutionSelector::Hub,
+            "{target}"
+        );
+        assert!(
+            !recording::selected(target),
+            "Person/voice target must not be recorded in household logs: {target}"
+        );
+        assert!(
+            recording::project(target, &sensitive_input, &outcome).is_none(),
+            "Person/voice payload must never project into household logs: {target}"
+        );
+        assert!(
+            person_manifest_targets.contains(&target),
+            "Missing from app-facade.v1.json person.requestTargets: {target}"
+        );
+    }
+
+    for (target, policy) in tts_voice_targets {
+        assert_eq!(authorization::required(target), Some(policy), "{target}");
+        assert!(!authorization::allows_service(target), "{target}");
+        assert_eq!(
+            route_policy_for_target(target).unwrap().execution,
+            ExecutionSelector::SpaceMode,
+            "{target}"
+        );
+        assert!(
+            !recording::selected(target),
+            "TTS voice target must not be recorded in household logs: {target}"
+        );
+        assert!(
+            recording::project(target, &sensitive_input, &outcome).is_none(),
+            "TTS voice payload must never project into household logs: {target}"
+        );
+        assert!(
+            llm_manifest_targets.contains(&target),
+            "Missing from app-facade.v1.json agentLlm.requestTargets: {target}"
+        );
+    }
+
+    // Retired VoiceProfile bypass paths must remain denied.
+    for retired in [
+        "/llm/voice/list",
+        "/llm/voice/enroll",
+        "/llm/voice/byok/save",
+        "/llm/voice/binding/set",
+        "/llm/voice/delete",
+        "/llm/voice/preview",
+        "/llm/voice/transcribe",
+        "/app/agent/llm/voice/list",
+        "/app/person/unknown",
+        "/app/agent/llm/tts/voice/unknown",
+    ] {
+        assert_eq!(
+            authorization::required(retired),
+            None,
+            "Retired or undeclared target must be denied: {retired}"
+        );
+    }
+}
