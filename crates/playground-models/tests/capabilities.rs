@@ -319,6 +319,30 @@ fn speaker_settings_are_atomic_and_independent_of_microphone() {
             );
             assert_eq!(attrs, before);
         }
+        for cap in ["command.setVideoViewport", "command.speakerSetting"] {
+            assert!(project_state(model, &attrs, cap).is_err());
+            assert!(apply_observed_payload(
+                model,
+                &mut attrs,
+                cap,
+                json!({"volume":10}).as_object().unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
+        let mixed_null = json!({"muteState":null,"volume":42});
+        let mixed_result =
+            apply_observed_payload(model, &mut attrs, setting, mixed_null.as_object().unwrap());
+        if model == CAMERA_V1 {
+            mixed_result.unwrap();
+            assert_eq!(
+                json!(project_state(model, &attrs, setting).unwrap()),
+                mixed_null
+            );
+        } else {
+            assert!(mixed_result.is_err());
+            assert_eq!(attrs, before);
+        }
     }
     for invalid in [
         json!({"speaker":{}}),

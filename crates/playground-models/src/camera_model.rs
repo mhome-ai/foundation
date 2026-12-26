@@ -222,6 +222,10 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
     if c.starts_with("data.") {
         return attributes(a, c);
     }
+    ensure!(
+        c.starts_with("state.") || c.starts_with("event."),
+        "Unsupported camera state"
+    );
     if c == "state.objectDetection" {
         let v = value_attr(a, "detections")?;
         validate_detections(&v)?;
@@ -234,7 +238,10 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
         validate_audio(&value)?;
     } else {
         let allowed = discovery(c)?;
-        let allowed = allowed["supportedStates"].as_array().unwrap();
+        let allowed = allowed
+            .get("supportedStates")
+            .and_then(Value::as_array)
+            .ok_or_else(|| anyhow!("Unsupported camera state"))?;
         ensure!(
             !value.is_empty() && value.values().any(|v| !v.is_null()),
             "Empty camera setting"
@@ -439,6 +446,10 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
         return video_zones::observe(a, c, r);
     }
     ensure!(!r.is_empty(), "Empty camera observation");
+    ensure!(
+        c.starts_with("state.") || c.starts_with("event."),
+        "Unsupported camera observation"
+    );
     let mut next = a.clone();
     if c == "state.objectDetection" {
         ensure!(r.len() == 1, "Unexpected detection fields");
@@ -457,7 +468,10 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
         let key = group(c)?;
         let mut old = object_attr(a, key)?;
         let allowed = discovery(c)?;
-        let allowed = allowed["supportedStates"].as_array().unwrap();
+        let allowed = allowed
+            .get("supportedStates")
+            .and_then(Value::as_array)
+            .ok_or_else(|| anyhow!("Unsupported camera observation"))?;
         ensure!(
             r.keys().all(|k| allowed.contains(&json!(k))),
             "Unexpected camera observation fields"
