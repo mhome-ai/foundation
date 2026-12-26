@@ -31,7 +31,7 @@
       "if": {"properties": {"entityType": {"const": "Group"}}},
       "then": {
         "required": ["entityIds"],
-        "properties": {"kind": {"const": "entity"}, "integration": false, "connectId": false}
+        "properties": {"entityIds": true, "kind": {"const": "entity"}, "integration": false, "connectId": false}
       },
       "else": {"properties": {"entityIds": false, "capabilities": false}}
     },
@@ -52,37 +52,37 @@
       },
       "allOf": [
         {
-          "if": {"properties": {"metadata": {"properties": {"kind": {"const": "twin"}}}}},
+          "if": {"properties": {"metadata": {"type": "object", "properties": {"kind": {"const": "twin"}}}}},
           "then": {
             "properties": {
-              "metadata": {"required": ["integration"]},
-              "entity": {"required": ["uid"], "properties": {"uid": {"$ref": "#/$defs/text"}}}
+              "metadata": {"type": "object", "required": ["integration"], "properties": {"integration": true}},
+              "entity": {"type": "object", "required": ["uid"], "properties": {"uid": {"$ref": "#/$defs/text"}}}
             }
           },
-          "else": {"properties": {"entity": {"properties": {"uid": false}}}}
+          "else": {"properties": {"entity": {"type": "object", "properties": {"uid": false}}}}
         },
         {
-          "if": {"properties": {"metadata": {"properties": {"entityType": {"const": "Location"}}}}},
+          "if": {"properties": {"metadata": {"type": "object", "properties": {"entityType": {"const": "Location"}}}}},
           "then": {"properties": {
-            "metadata": {"properties": {"kind": {"const": "entity"}}},
-            "entity": {"properties": {"id": {"pattern": "^l:(?!l:)\\S+$"}}}
+            "metadata": {"type": "object", "properties": {"kind": {"const": "entity"}}},
+            "entity": {"type": "object", "properties": {"id": {"type": "string", "pattern": "^l:(?!l:)\\S+$"}}}
           }}
         },
         {
-          "if": {"properties": {"metadata": {"properties": {"entityType": {"const": "Group"}}}}},
+          "if": {"properties": {"metadata": {"type": "object", "properties": {"entityType": {"const": "Group"}}}}},
           "then": {"properties": {"entity": {
-            "required": ["memberType", "revision", "applyState"],
+            "type": "object", "required": ["memberType", "revision", "applyState"],
             "properties": {"capabilities": false, "memberType": {"$ref": "#/$defs/text"},
               "revision": {"type": "integer"}, "applyState": {"enum": ["applying","ready","failed","deleting"]}}
           }}}
         }
       ]
     },
-    "resource": {"$ref": "#/$defs/pair", "unevaluatedProperties": false},
+    "resource": {"type": "object", "$ref": "#/$defs/pair", "unevaluatedProperties": false},
     "list": {
       "type": "object", "additionalProperties": false, "required": ["entities"],
       "properties": {"entities": {"type": "array", "items": {"oneOf": [
-        {"$ref": "#/$defs/pair", "properties": {"problem": {"$ref": "#/$defs/problem"}}, "unevaluatedProperties": false},
+        {"type": "object", "$ref": "#/$defs/pair", "properties": {"problem": {"$ref": "#/$defs/problem"}}, "unevaluatedProperties": false},
         {
           "type": "object", "additionalProperties": false, "required": ["requestedId", "reason", "problem"],
           "properties": {"requestedId": {"$ref": "#/$defs/text"}, "reason": {"const": "unavailable"}, "problem": {"$ref": "#/$defs/problem"}}
@@ -99,11 +99,11 @@
           "reason": {"enum": ["not_found", "unavailable"]}
         },
         "if": {"properties": {"found": {"const": true}}},
-        "then": {"required": ["resource"], "properties": {"reason": false}},
+        "then": {"required": ["resource"], "properties": {"resource": true, "reason": false}},
         "else": {
           "required": ["reason"], "properties": {"resource": false},
           "if": {"properties": {"reason": {"const": "unavailable"}}},
-          "then": {"required": ["problem"]}, "else": {"properties": {"problem": false}}
+          "then": {"required": ["problem"], "properties": {"problem": true}}, "else": {"properties": {"problem": false}}
         }
       }}}
     }

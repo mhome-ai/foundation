@@ -151,12 +151,21 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         assert.equal(fixtures.entityRead, "fixtures/entity-read.conformance.json");
         for (const entry of [schemas.entityRead, fixtures.entityRead])
           assert.ok(packedFiles.has(entry), `${entry} missing from npm package`);
-        const validate = new Ajv2020({ strict: false }).compile(read(schemas.entityRead));
+        const validate = new Ajv2020({ strict: true }).compile(read(schemas.entityRead));
         const examples = read(fixtures.entityRead);
         assert.ok(examples.length > 0);
         for (const { name, list, detail } of examples)
           for (const payload of [list, detail])
             assert.ok(validate(payload), `${name}: ${JSON.stringify(validate.errors)}`);
+
+        const found = { requestedId: "a", found: true };
+        const unavailable = { requestedId: "a", found: false, reason: "unavailable" };
+        assert.equal(validate({ items: [found] }), false);
+        assert.equal(validate({ items: [unavailable] }), false);
+        const entity = { id: "a", uid: "t:a", name: "A" };
+        const metadata = { kind: "twin", entityType: "demo.item.Item" };
+        assert.equal(validate({ entities: [{ metadata, entity }] }), false);
+        assert.equal(validate({ entities: [{ metadata: { ...metadata, integration: "demo.item" }, entity }] }), true);
 
         const graph = read(read(config.manifest).domains.homeGraph.schema);
         assert.equal(graph.$defs.expandInput.properties.parents.items.$ref, read(reference).$id);
