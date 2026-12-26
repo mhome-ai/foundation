@@ -4084,93 +4084,99 @@
     "data": {
       "entities": [
         {
-          "id": "lamp-1",
-          "name": "Desk",
-          "entityType": "demo.light.Light",
-          "integration": "demo.light",
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {
-            "id": "source-local-7",
-            "on": false,
-            "level": "0",
-            "observedAt": "1700000000"
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Location",
+            "active": true
           },
-          "tags": [
-            "demo.blueprint"
-          ],
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false,
-          "entityIds": []
-        },
-        {
-          "id": "g:lights",
-          "name": "Lights",
-          "entityType": "demo.light.Light",
-          "integration": "demo.light",
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {},
-          "tags": [],
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": true,
-          "entityIds": [
-            "lamp-1"
-          ]
-        },
-        {
-          "id": "home",
-          "name": "Desk",
-          "entityType": "Location",
-          "integration": null,
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {
-            "id": "home",
-            "displayName": "Home",
+          "entity": {
+            "id": "l:home",
+            "name": "Home",
             "latitude": 0,
             "longitude": 0,
-            "altitude": 0,
-            "timezone": "Asia/Shanghai"
-          },
-          "tags": [
-            "demo.blueprint"
-          ],
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false,
-          "entityIds": []
+            "timezone": "UTC",
+            "address": "Example street",
+            "countryCode": "GB"
+          }
         },
         {
-          "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
-          "name": "Desk",
-          "entityType": "AppClient",
-          "integration": "basic.app",
-          "active": false,
-          "capabilities": [
-            "state.online"
-          ],
-          "data": {
-            "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
-            "displayName": "Phone",
-            "clientType": "ios",
-            "deviceType": "phone"
+          "metadata": {
+            "kind": "entity",
+            "entityType": "AppClient",
+            "integration": "basic.app"
           },
-          "tags": [
-            "demo.blueprint"
-          ],
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false,
-          "entityIds": []
+          "entity": {
+            "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "My phone",
+            "clientType": "ios",
+            "deviceType": "phone",
+            "capabilities": [
+              "command.openPage"
+            ]
+          }
+        },
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "MessagingClient",
+            "integration": "basic.messaging"
+          },
+          "entity": {
+            "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "Family",
+            "capabilities": [
+              "command.sendNotification"
+            ]
+          }
+        },
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:p1",
+              "t:p2"
+            ],
+            "capabilities": [],
+            "visibleCapabilities": [],
+            "tags": [
+              "phone"
+            ]
+          },
+          "entity": {
+            "id": "g:phones",
+            "name": "Phones",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          }
+        },
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "demo.test.Sensor",
+            "integration": "demo.test"
+          },
+          "entity": {
+            "id": "sensor-1",
+            "uid": "t:sensor",
+            "name": "Sensor",
+            "online": false,
+            "total": 0,
+            "values": [],
+            "problem": {
+              "message": "Low battery",
+              "code": "BUSINESS"
+            },
+            "widgets": [
+              {
+                "problem": {
+                  "code": "BUSINESS",
+                  "message": "Low battery"
+                }
+              }
+            ]
+          }
         }
       ]
     },
@@ -4178,74 +4184,96 @@
     "essential": {
       "entities": [
         {
-          "id": "lamp-1",
-          "name": "Desk",
-          "entityType": "demo.light.Light",
-          "integration": "demo.light",
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {
-            "id": "source-local-7",
-            "on": false,
-            "level": "0",
-            "observedAt": "1700000000"
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Location",
+            "active": true
           },
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false
-        },
-        {
-          "id": "g:lights",
-          "name": "Lights",
-          "entityType": "demo.light.Light",
-          "integration": "demo.light",
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {},
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": true,
-          "entityIds": [
-            "lamp-1"
-          ]
-        },
-        {
-          "id": "home",
-          "name": "Desk",
-          "entityType": "Location",
-          "active": false,
-          "capabilities": [
-            "state.powerOnOff"
-          ],
-          "data": {
+          "entity": {
+            "id": "l:home",
+            "name": "Home",
             "latitude": 0,
             "longitude": 0,
-            "altitude": 0,
-            "timezone": "Asia/Shanghai"
-          },
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false
+            "timezone": "UTC",
+            "address": "Example street",
+            "countryCode": "GB"
+          }
         },
         {
-          "id": "ac:cfOg8uuJesXVgPuMG1deZLmd_5edf5U5yXtHNAe6S5I",
-          "name": "Desk",
-          "entityType": "AppClient",
-          "integration": "basic.app",
-          "active": false,
-          "capabilities": [
-            "state.online"
-          ],
-          "data": {
-            "clientType": "ios"
+          "metadata": {
+            "kind": "entity",
+            "entityType": "AppClient",
+            "integration": "basic.app"
           },
-          "availabilityStatus": "Unavailable",
-          "issue": true,
-          "group": false
+          "entity": {
+            "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "My phone",
+            "clientType": "ios",
+            "deviceType": "phone",
+            "capabilities": [
+              "command.openPage"
+            ]
+          }
+        },
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "MessagingClient",
+            "integration": "basic.messaging"
+          },
+          "entity": {
+            "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "Family",
+            "capabilities": [
+              "command.sendNotification"
+            ]
+          }
+        },
+        {
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:p1",
+              "t:p2"
+            ],
+            "capabilities": [],
+            "visibleCapabilities": []
+          },
+          "entity": {
+            "id": "g:phones",
+            "name": "Phones",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          }
+        },
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "demo.test.Sensor",
+            "integration": "demo.test"
+          },
+          "entity": {
+            "id": "sensor-1",
+            "uid": "t:sensor",
+            "name": "Sensor",
+            "online": false,
+            "total": 0,
+            "values": [],
+            "problem": {
+              "message": "Low battery",
+              "code": "BUSINESS"
+            },
+            "widgets": [
+              {
+                "problem": {
+                  "code": "BUSINESS",
+                  "message": "Low battery"
+                }
+              }
+            ]
+          }
         }
       ]
     }
@@ -4256,36 +4284,119 @@
     "data": {
       "items": [
         {
-          "requestedId": "lamp-1",
+          "requestedId": "l:home",
           "found": true,
-          "entity": {
-            "id": "lamp-1",
-            "name": "Desk",
-            "entityType": "demo.light.Light",
-            "integration": "demo.light",
-            "active": false,
-            "capabilities": [
-              "state.powerOnOff"
-            ],
-            "data": {
-              "id": "source-local-7",
-              "on": false,
-              "level": "0",
-              "observedAt": "1700000000"
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Location",
+              "active": true
             },
-            "tags": [
-              "demo.blueprint"
-            ],
-            "availabilityStatus": "Unavailable",
-            "issue": true,
-            "group": false,
-            "entityIds": []
+            "entity": {
+              "id": "l:home",
+              "name": "Home",
+              "latitude": 0,
+              "longitude": 0,
+              "timezone": "UTC",
+              "address": "Example street",
+              "countryCode": "GB"
+            }
           }
         },
         {
-          "requestedId": "missing",
-          "found": false,
-          "reason": "not_found"
+          "requestedId": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "AppClient",
+              "integration": "basic.app"
+            },
+            "entity": {
+              "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "My phone",
+              "clientType": "ios",
+              "deviceType": "phone",
+              "capabilities": [
+                "command.openPage"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "MessagingClient",
+              "integration": "basic.messaging"
+            },
+            "entity": {
+              "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "Family",
+              "capabilities": [
+                "command.sendNotification"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "g:phones",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Group",
+              "entityIds": [
+                "t:p1",
+                "t:p2"
+              ],
+              "capabilities": [],
+              "visibleCapabilities": [],
+              "tags": [
+                "phone"
+              ]
+            },
+            "entity": {
+              "id": "g:phones",
+              "name": "Phones",
+              "memberType": "basic.phone.Phone",
+              "revision": 7,
+              "applyState": "ready"
+            }
+          }
+        },
+        {
+          "requestedId": "t:sensor",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "demo.test.Sensor",
+              "integration": "demo.test"
+            },
+            "entity": {
+              "id": "sensor-1",
+              "uid": "t:sensor",
+              "name": "Sensor",
+              "online": false,
+              "total": 0,
+              "values": [],
+              "problem": {
+                "message": "Low battery",
+                "code": "BUSINESS"
+              },
+              "widgets": [
+                {
+                  "problem": {
+                    "code": "BUSINESS",
+                    "message": "Low battery"
+                  }
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -4293,32 +4404,116 @@
     "essential": {
       "items": [
         {
-          "requestedId": "lamp-1",
+          "requestedId": "l:home",
           "found": true,
-          "entity": {
-            "id": "lamp-1",
-            "name": "Desk",
-            "entityType": "demo.light.Light",
-            "integration": "demo.light",
-            "active": false,
-            "capabilities": [
-              "state.powerOnOff"
-            ],
-            "data": {
-              "id": "source-local-7",
-              "on": false,
-              "level": "0",
-              "observedAt": "1700000000"
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Location",
+              "active": true
             },
-            "availabilityStatus": "Unavailable",
-            "issue": true,
-            "group": false
+            "entity": {
+              "id": "l:home",
+              "name": "Home",
+              "latitude": 0,
+              "longitude": 0,
+              "timezone": "UTC",
+              "address": "Example street",
+              "countryCode": "GB"
+            }
           }
         },
         {
-          "requestedId": "missing",
-          "found": false,
-          "reason": "not_found"
+          "requestedId": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "AppClient",
+              "integration": "basic.app"
+            },
+            "entity": {
+              "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "My phone",
+              "clientType": "ios",
+              "deviceType": "phone",
+              "capabilities": [
+                "command.openPage"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "MessagingClient",
+              "integration": "basic.messaging"
+            },
+            "entity": {
+              "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "name": "Family",
+              "capabilities": [
+                "command.sendNotification"
+              ]
+            }
+          }
+        },
+        {
+          "requestedId": "g:phones",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "entity",
+              "entityType": "Group",
+              "entityIds": [
+                "t:p1",
+                "t:p2"
+              ],
+              "capabilities": [],
+              "visibleCapabilities": []
+            },
+            "entity": {
+              "id": "g:phones",
+              "name": "Phones",
+              "memberType": "basic.phone.Phone",
+              "revision": 7,
+              "applyState": "ready"
+            }
+          }
+        },
+        {
+          "requestedId": "t:sensor",
+          "found": true,
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "demo.test.Sensor",
+              "integration": "demo.test"
+            },
+            "entity": {
+              "id": "sensor-1",
+              "uid": "t:sensor",
+              "name": "Sensor",
+              "online": false,
+              "total": 0,
+              "values": [],
+              "problem": {
+                "message": "Low battery",
+                "code": "BUSINESS"
+              },
+              "widgets": [
+                {
+                  "problem": {
+                    "code": "BUSINESS",
+                    "message": "Low battery"
+                  }
+                }
+              ]
+            }
+          }
         }
       ]
     }
@@ -5937,17 +6132,19 @@
         {
           "requestedId": "good",
           "found": true,
-          "entity": {
-            "id": "good",
-            "name": "Good",
-            "entityType": "demo.light.Light",
-            "active": true,
-            "issue": false,
-            "capabilities": [],
-            "data": {},
-            "tags": [],
-            "group": false,
-            "entityIds": []
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "demo.light.Light",
+              "integration": "demo.light",
+              "tags": []
+            },
+            "entity": {
+              "uid": "good",
+              "id": "lamp",
+              "name": "Good",
+              "capabilities": []
+            }
           }
         },
         {
@@ -5975,15 +6172,18 @@
         {
           "requestedId": "good",
           "found": true,
-          "entity": {
-            "id": "good",
-            "name": "Good",
-            "entityType": "demo.light.Light",
-            "active": true,
-            "issue": false,
-            "capabilities": [],
-            "data": {},
-            "group": false
+          "resource": {
+            "metadata": {
+              "kind": "twin",
+              "entityType": "demo.light.Light",
+              "integration": "demo.light"
+            },
+            "entity": {
+              "uid": "good",
+              "id": "lamp",
+              "name": "Good",
+              "capabilities": []
+            }
           }
         },
         {
@@ -6568,19 +6768,28 @@
     "data": {
       "entities": [
         {
-          "id": "known",
-          "problem": {
-            "code": "RESOURCE_UNAVAILABLE",
-            "message": "Optional projection unavailable",
-            "details": {
-              "requestedId": "known"
-            }
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:a",
+              "t:b"
+            ]
           },
-          "name": "Known",
-          "entityType": "demo.light.Light",
-          "group": true,
-          "entityIds": [],
-          "data": {}
+          "entity": {
+            "id": "g:family",
+            "name": "Family",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          },
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Failed to read members",
+            "details": {
+              "requestedId": "g:family"
+            }
+          }
         }
       ]
     },
@@ -6588,19 +6797,28 @@
     "essential": {
       "entities": [
         {
-          "id": "known",
-          "problem": {
-            "code": "RESOURCE_UNAVAILABLE",
-            "message": "Optional projection unavailable",
-            "details": {
-              "requestedId": "known"
-            }
+          "metadata": {
+            "kind": "entity",
+            "entityType": "Group",
+            "entityIds": [
+              "t:a",
+              "t:b"
+            ]
           },
-          "name": "Known",
-          "entityType": "demo.light.Light",
-          "group": true,
-          "entityIds": [],
-          "data": {}
+          "entity": {
+            "id": "g:family",
+            "name": "Family",
+            "memberType": "basic.phone.Phone",
+            "revision": 7,
+            "applyState": "ready"
+          },
+          "problem": {
+            "code": "GROUP_MEMBERS_UNAVAILABLE",
+            "message": "Failed to read members",
+            "details": {
+              "requestedId": "g:family"
+            }
+          }
         }
       ]
     }
@@ -7307,6 +7525,120 @@
             "source": "widget",
             "dataType": "Temperature",
             "repeated": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "typed-entity-list-all-unavailable",
+    "target": "/app/entity/list",
+    "data": {
+      "entities": [
+        {
+          "requestedId": "bad",
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    },
+    "status": "partial",
+    "essential": {
+      "entities": [
+        {
+          "requestedId": "bad",
+          "reason": "unavailable",
+          "problem": {
+            "code": "RESOURCE_UNAVAILABLE",
+            "message": "The selected resource could not be read",
+            "details": {
+              "requestedId": "bad"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "typed-entity-list-business-fields",
+    "target": "/app/entity/list",
+    "data": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "demo.test.Item",
+            "integration": "demo.test"
+          },
+          "entity": {
+            "uid": "t:1",
+            "id": "one",
+            "name": "Example",
+            "problem": {
+              "code": "RESOURCE_UNAVAILABLE",
+              "message": "The selected resource could not be read",
+              "details": {
+                "requestedId": "bad"
+              }
+            },
+            "widgets": [
+              {
+                "problem": {
+                  "code": "RESOURCE_UNAVAILABLE",
+                  "message": "The selected resource could not be read",
+                  "details": {
+                    "requestedId": "bad"
+                  }
+                }
+              }
+            ],
+            "tags": [
+              "business"
+            ]
+          }
+        }
+      ]
+    },
+    "status": "success",
+    "essential": {
+      "entities": [
+        {
+          "metadata": {
+            "kind": "twin",
+            "entityType": "demo.test.Item",
+            "integration": "demo.test"
+          },
+          "entity": {
+            "uid": "t:1",
+            "id": "one",
+            "name": "Example",
+            "problem": {
+              "code": "RESOURCE_UNAVAILABLE",
+              "message": "The selected resource could not be read",
+              "details": {
+                "requestedId": "bad"
+              }
+            },
+            "widgets": [
+              {
+                "problem": {
+                  "code": "RESOURCE_UNAVAILABLE",
+                  "message": "The selected resource could not be read",
+                  "details": {
+                    "requestedId": "bad"
+                  }
+                }
+              }
+            ],
+            "tags": [
+              "business"
+            ]
           }
         }
       ]

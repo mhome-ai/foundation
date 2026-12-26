@@ -245,55 +245,23 @@ pub fn essential(target: &str, data: &Value) -> Value {
     }
 }
 
-// Directory metadata is shared by list and selected detail. Source-defined data
-// remains intact: a provider-local data.id is not the canonical entity ID.
+// Preserve the typed object verbatim, including any business field named tags.
 fn entity_metadata(target: &str, data: &Value) -> Value {
     let mut result = data.clone();
-    let collection = if target == "/app/entity/list" {
-        "entities"
-    } else {
-        "items"
-    };
-    if let Some(rows) = result.get_mut(collection).and_then(Value::as_array_mut) {
+    let list = target == "/app/entity/list";
+    let key = if list { "entities" } else { "items" };
+    if let Some(rows) = result.get_mut(key).and_then(Value::as_array_mut) {
         for row in rows {
-            let entity = if collection == "items" {
-                row.get_mut("entity")
-            } else {
+            let pair = if list {
                 Some(row)
+            } else {
+                row.get_mut("resource")
             };
-            let Some(fields) = entity.and_then(Value::as_object_mut) else {
-                continue;
-            };
-            fields.remove("tags");
-            if fields.get("group").and_then(Value::as_bool) != Some(true) {
-                fields.remove("entityIds");
-            }
-            for field in ["integration", "availabilityStatus"] {
-                if fields.get(field).is_some_and(Value::is_null) {
-                    fields.remove(field);
-                }
-            }
-            let kind = fields
-                .get("entityType")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            if let Some(data) = fields.get_mut("data").and_then(Value::as_object_mut) {
-                if kind == "Location" {
-                    data.retain(|key, _| {
-                        matches!(
-                            key.as_str(),
-                            "address"
-                                | "timezone"
-                                | "countryCode"
-                                | "latitude"
-                                | "longitude"
-                                | "altitude"
-                        )
-                    });
-                } else if kind == "AppClient" {
-                    data.retain(|key, _| key == "clientType");
-                }
+            if let Some(metadata) = pair
+                .and_then(|p| p.get_mut("metadata"))
+                .and_then(Value::as_object_mut)
+            {
+                metadata.remove("tags");
             }
         }
     }

@@ -1,7 +1,6 @@
 # General Entity list and selected detail
 
-Target for a single coordinated cutover. The current wire behavior is documented
-in [general entity reads](entity-v1.md). Do not add a mode, fallback, second
+See the [general read policies](entity-v1.md). Do not add a mode, fallback, second
 endpoint or an additional provider call per item.
 
 - `/app/entity/list` accepts `{entityType, includeGroups?, integrationId?, connectId?}`

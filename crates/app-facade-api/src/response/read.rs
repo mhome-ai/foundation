@@ -41,6 +41,13 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let mut warnings: Vec<FacadeProblem> = rows
         .iter()
         .flat_map(|row| {
+            if matches!(target, "/app/entity/list" | "/app/entity/detail/get") {
+                return row
+                    .get("problem")
+                    .and_then(|p| serde_json::from_value(p.clone()).ok())
+                    .into_iter()
+                    .collect::<Vec<FacadeProblem>>();
+            }
             let mut problems = Vec::new();
             for object in [
                 Some(row),
@@ -93,7 +100,8 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     if warnings.is_empty() {
         return Some(FacadeResponse::success(data.clone()));
     }
-    if !resolution_failure
+    if target != "/app/entity/list"
+        && !resolution_failure
         && !rows.is_empty()
         && rows.iter().all(|row| row["reason"] == "unavailable")
     {
