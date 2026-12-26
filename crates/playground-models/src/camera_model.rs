@@ -233,7 +233,17 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
     } else if c == "event.audioDetection" {
         validate_audio(&value)?;
     } else {
+        let allowed = discovery(c)?;
+        let allowed = allowed["supportedStates"].as_array().unwrap();
+        ensure!(
+            !value.is_empty() && value.values().any(|v| !v.is_null()),
+            "Empty camera setting"
+        );
         for (k, v) in &value {
+            ensure!(
+                allowed.contains(&json!(k)),
+                "Unsupported camera setting field"
+            );
             valid_field(k, v)?;
         }
     }
@@ -446,8 +456,10 @@ pub fn observe(a: &mut Map<String, Value>, c: &str, r: &Map<String, Value>) -> R
     } else {
         let key = group(c)?;
         let mut old = object_attr(a, key)?;
+        let allowed = discovery(c)?;
+        let allowed = allowed["supportedStates"].as_array().unwrap();
         ensure!(
-            r.keys().all(|k| old.contains_key(k)),
+            r.keys().all(|k| allowed.contains(&json!(k))),
             "Unexpected camera observation fields"
         );
         for (k, v) in r {

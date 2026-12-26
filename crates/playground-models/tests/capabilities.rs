@@ -305,7 +305,57 @@ fn speaker_settings_are_atomic_and_independent_of_microphone() {
             .is_err());
             assert_eq!(attrs, before);
         }
+        for patch in [
+            json!({}),
+            json!({"bogus":"on"}),
+            json!({"muteState":"unmute","volume":101}),
+            json!({"muteState":"on"}),
+            json!({"muteState":null,"volume":null}),
+            json!({"volume":-1}),
+        ] {
+            assert!(
+                apply_observed_payload(model, &mut attrs, setting, patch.as_object().unwrap())
+                    .is_err()
+            );
+            assert_eq!(attrs, before);
+        }
     }
+    for invalid in [
+        json!({"speaker":{}}),
+        json!({"speaker":{"bogus":"on"}}),
+        json!({"speaker":{"muteState":null}}),
+        json!({"speaker":{"muteState":null,"volume":null}}),
+        json!({"speaker":{"volume":101}}),
+    ] {
+        assert!(normalize_instance(DeviceInstance {
+            id: "cam-invalid".into(),
+            display_name: "Camera".into(),
+            model_id: CAMERA_V1.into(),
+            attributes: invalid.as_object().unwrap().clone(),
+        })
+        .is_err());
+    }
+    let mut partial = normalize_instance(DeviceInstance {
+        id: "cam-partial".into(),
+        display_name: "Camera".into(),
+        model_id: CAMERA_V1.into(),
+        attributes: json!({"speaker":{"muteState":"mute"}})
+            .as_object()
+            .unwrap()
+            .clone(),
+    })
+    .unwrap();
+    apply_observed_payload(
+        CAMERA_V1,
+        &mut partial.attributes,
+        "state.speakerSetting",
+        json!({"volume":42.5}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        json!(project_state(CAMERA_V1, &partial.attributes, "state.speakerSetting").unwrap()),
+        json!({"muteState":"mute","volume":42.5})
+    );
 }
 
 #[test]
