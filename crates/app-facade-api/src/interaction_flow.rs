@@ -101,20 +101,70 @@ pub struct InteractionFlowCancelRequest {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum FlowRendererView {
-    TypedForm,
+pub enum FlowEphemeralMediaKindView {
+    Image,
+    Qr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum FlowMediaView {
+    Asset {
+        src: String,
+        alt: String,
+    },
+    Ephemeral {
+        kind: FlowEphemeralMediaKindView,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        data_url: Option<String>,
+        alt: String,
+        source_var: String,
+        available: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FlowDisplayView {
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_var: Option<String>,
+    pub available: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FlowPresentationView {
-    pub renderer: FlowRendererView,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub body: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub media: Vec<FlowMediaView>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displays: Vec<FlowDisplayView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FlowConfirmSummaryItemView {
+    pub label: String,
+    pub value: Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FlowConfirmSummaryView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<String>,
+    pub title: Option<String>,
+    pub items: Vec<FlowConfirmSummaryItemView>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -145,22 +195,50 @@ pub struct FlowFormFieldView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub help: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub option_source_id: Option<String>,
+    /// A successfully materialized empty list is distinct from an unresolved source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<Vec<Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub option_unavailable_text: Option<String>,
+    pub empty_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_text: Option<String>,
     pub read_only: bool,
+    pub sensitive: bool,
     pub has_value: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_rows: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FlowResolutionState {
+    Unresolved,
+    Ready,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FlowResolutionProblem {
+    pub code: String,
+    pub message: String,
+    #[serde(default)]
+    pub recoverable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FlowResolutionView {
     pub var: String,
-    pub available: bool,
+    pub state: FlowResolutionState,
+    pub refreshable: bool,
     #[serde(default)]
     pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<FlowResolutionProblem>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -188,6 +266,8 @@ pub enum FlowStepViewContent {
     Form {
         presentation: FlowPresentationView,
         form: FlowFormView,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        submit_label: Option<String>,
     },
     ExternalAuth {
         presentation: FlowPresentationView,
@@ -211,6 +291,10 @@ pub struct InteractionFlowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub back_step_id: Option<String>,
     pub ready_to_complete: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirm_summary: Option<FlowConfirmSummaryView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notice: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -235,6 +319,13 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn fixture() -> Value {
+        serde_json::from_str(include_str!(
+            "../fixtures/interaction-flow.conformance.json"
+        ))
+        .unwrap()
+    }
+
     #[test]
     fn public_source_cannot_choose_a_handler_or_route() {
         let request = serde_json::from_value::<InteractionFlowStartRequest>(json!({
@@ -253,24 +344,7 @@ mod tests {
 
     #[test]
     fn view_is_a_current_step_projection_without_definition_or_handlers() {
-        let view = InteractionFlowView {
-            session_id: "session-1".into(),
-            revision: 1,
-            step_id: "credentials".into(),
-            content: FlowStepViewContent::Form {
-                presentation: FlowPresentationView {
-                    renderer: FlowRendererView::TypedForm,
-                    title: Some("Connect".into()),
-                    description: None,
-                    content: None,
-                },
-                form: FlowFormView::default(),
-            },
-            values: HashMap::new(),
-            resolutions: Vec::new(),
-            back_step_id: None,
-            ready_to_complete: true,
-        };
+        let view: InteractionFlowView = serde_json::from_value(fixture()["view"].clone()).unwrap();
         let value = serde_json::to_value(view).unwrap();
         assert!(value.get("steps").is_none());
         assert!(value.get("resolvers").is_none());
@@ -279,10 +353,7 @@ mod tests {
 
     #[test]
     fn submission_identity_is_independent_of_a_live_session_and_owner_is_not_public() {
-        let mut fixture: Value = serde_json::from_str(include_str!(
-            "../fixtures/interaction-flow.conformance.json"
-        ))
-        .unwrap();
+        let mut fixture = fixture();
         let request: InteractionFlowSubmissionRequest =
             serde_json::from_value(fixture["submissionRequest"].clone()).unwrap();
         assert_eq!(request.submission_id, "command-3");
@@ -307,17 +378,135 @@ mod tests {
     }
 
     #[test]
-    fn conformance_fixture_matches_the_published_app_schema() {
+    fn public_view_round_trips_resolution_states_media_and_confirmation() {
         let schema: Value = serde_json::from_str(PROTOCOL_SCHEMA).unwrap();
-        let fixture: Value = serde_json::from_str(include_str!(
-            "../fixtures/interaction-flow.conformance.json"
-        ))
-        .unwrap();
         let validator = jsonschema::validator_for(&schema).unwrap();
-        let errors = validator
-            .iter_errors(&fixture)
-            .map(|error| error.to_string())
-            .collect::<Vec<_>>();
-        assert!(errors.is_empty(), "fixture failed: {errors:?}");
+        let mut flow = fixture();
+        let mut view: InteractionFlowView = serde_json::from_value(flow["view"].clone()).unwrap();
+        assert_eq!(serde_json::to_value(&view).unwrap(), flow["view"]);
+        assert!(validator.is_valid(&flow));
+        let FlowStepViewContent::Form {
+            form,
+            presentation,
+            submit_label,
+        } = &mut view.content
+        else {
+            panic!()
+        };
+        assert_eq!(form.fields[0].options, Some(vec![]));
+        assert_eq!(
+            form.fields[0].option_source_id.as_deref(),
+            Some("$discovery")
+        );
+        assert!(form.fields[1].sensitive && form.fields[1].has_value);
+        assert!(!view.values.contains_key("$password"));
+        assert!(matches!(
+            &presentation.media[1],
+            FlowMediaView::Ephemeral {
+                kind: FlowEphemeralMediaKindView::Image,
+                data_url: Some(_),
+                ..
+            }
+        ));
+        assert!(matches!(
+            view.resolutions[2].state,
+            FlowResolutionState::Failed
+        ));
+        assert!(view.resolutions[2].error.as_ref().unwrap().recoverable);
+        assert_eq!(submit_label.as_deref(), Some("Continue"));
+        form.fields[0].options = None;
+        view.resolutions[0].state = FlowResolutionState::Unresolved;
+        flow["view"] = serde_json::to_value(&view).unwrap();
+        assert!(flow["view"]["content"]["form"]["fields"][0]
+            .get("options")
+            .is_none());
+        assert!(validator.is_valid(&flow));
+        view.content = FlowStepViewContent::ExternalAuth {
+            presentation: FlowPresentationView::default(),
+            authorization_url: "https://example.org/authorize".into(),
+            completion_mode: ExternalAuthCompletionModeView::Poll,
+            poll_after_ms: Some(1000),
+        };
+        view.resolutions.clear();
+        view.ready_to_complete = true;
+        view.confirm_summary = Some(FlowConfirmSummaryView {
+            title: Some("Save camera".into()),
+            items: vec![FlowConfirmSummaryItemView {
+                label: "Camera".into(),
+                value: json!("001"),
+            }],
+        });
+        flow["view"] = serde_json::to_value(&view).unwrap();
+        assert!(validator.is_valid(&flow));
+        assert_eq!(
+            serde_json::from_value::<InteractionFlowView>(flow["view"].clone()).unwrap(),
+            view
+        );
+        let problem: FlowResolutionProblem =
+            serde_json::from_value(json!({"code":"UNAVAILABLE","message":"Unavailable"})).unwrap();
+        assert!(!problem.recoverable);
+    }
+
+    #[test]
+    fn public_schema_rejects_legacy_private_and_malformed_fields() {
+        let schema: Value = serde_json::from_str(PROTOCOL_SCHEMA).unwrap();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        for (path, key, value) in [
+            ("/content/presentation", "renderer", json!("typedForm")),
+            (
+                "/content/form/fields/0",
+                "optionUnavailableText",
+                json!("none"),
+            ),
+            (
+                "/content/form/fields/0",
+                "optionsRef",
+                json!({"root":"$discovery"}),
+            ),
+            (
+                "/content/form/fields/0",
+                "options",
+                json!([{"label":"Host","value":"host","private":"hidden"}]),
+            ),
+            ("/content/form/fields/1", "sensitive", json!(false)),
+            (
+                "/content/presentation/media/0",
+                "src",
+                json!("javascript:alert(1)"),
+            ),
+            (
+                "/content/presentation/media/1",
+                "valueRef",
+                json!({"root":"$secret"}),
+            ),
+            (
+                "/content/presentation/displays/0",
+                "value",
+                json!({"token":"secret"}),
+            ),
+            ("/resolutions/0", "available", json!(true)),
+            ("/resolutions/0", "state", json!("loading")),
+            ("/resolutions/2/error", "details", json!({})),
+            ("/content", "submitLabel", json!("  ")),
+            (
+                "",
+                "confirmSummary",
+                json!({"items":[{"label":"Name","value":{"private":"secret"}}]}),
+            ),
+            ("", "notice", json!(true)),
+        ] {
+            let mut f = fixture();
+            f["view"].pointer_mut(path).unwrap()[key] = value;
+            assert!(!validator.is_valid(&f), "accepted {path}/{key}");
+        }
+        for key in ["sensitive", "required"] {
+            let mut f = fixture();
+            f["view"]["content"]["form"]["fields"][0]
+                .as_object_mut()
+                .unwrap()
+                .remove(key);
+            assert!(!validator.is_valid(&f));
+            assert!(serde_json::from_value::<InteractionFlowView>(f["view"].clone()).is_err());
+        }
     }
 }

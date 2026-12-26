@@ -3,12 +3,26 @@ use serde_json::{json, Value};
 
 #[test]
 fn lifecycle_control_values_survive_backend_presentation_without_client_reconstruction() {
-    let raw = json!({"status":"needs_input","sessionId":"ifs-1","mode":"custom","pollAfterMs":250,"expiresAt":1730615400000_i64,
-        "connections":[{"connectId":"001"}],"errors":{},"ok":false,"recoverable":true,
-        "view":{"stepId":"credentials","revision":7,"backStepId":"previous","resolutions":[],"values":{"$region":"001"},
-            "content":{"type":"form","form":{"fields":[
-                {"var":"$region","valueType":"string","control":"select","options":[{"label":"Region","value":"001"}]},
-                {"var":"$enabled","valueType":"boolean","control":"select","options":[{"label":"Enabled","value":true}]}]}}}});
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../fixtures/interaction-flow.conformance.json"
+    ))
+    .unwrap();
+    let mut view = fixture["view"].clone();
+    check_lifecycle_view("needs_input", &view);
+    view["backStepId"] = json!("previous");
+    view["readyToComplete"] = json!(true);
+    view["confirmSummary"] = json!({"title":"Save camera","items":[{"label":"Camera","value":"001"},{"label":"Enabled","value":true}]});
+    view["content"]["form"]["fields"][0]["options"] = json!([{"label":"Camera","value":"001"}]);
+    view["values"]["$host"] = json!("001");
+    check_lifecycle_view("needs_confirmation", &view);
+}
+
+fn check_lifecycle_view(status: &str, wire: &Value) {
+    let view: app_facade_api::interaction_flow::InteractionFlowView =
+        serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&view).unwrap(), *wire);
+    let raw = json!({"status":status,"sessionId":view.session_id,"mode":"custom","pollAfterMs":250,"expiresAt":1730615400000_i64,
+        "connections":[{"connectId":"001"}],"errors":{},"ok":false,"recoverable":true,"view":view});
     for route in ["install", "connect", "uninstall", "disconnect"] {
         for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
             let response = app_facade_api::response::render_in_timezone(

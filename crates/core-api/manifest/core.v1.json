@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.111.1",
+  "contractVersion": "1.112.0",
   "protocols": {
     "spacePreferenceReport": {
       "target": "/space/preference/reportUpdate",

@@ -721,7 +721,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mhome-artifact-api"
-version = "5.1.0"
+version = "5.1.1"
 dependencies = [
  "base64",
  "mhome-crypto",
@@ -761,9 +761,10 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.111.1"
+version = "1.112.0"
 dependencies = [
  "base64",
+ "http",
  "mhome-artifact-api",
  "mhome-conversation-api",
  "mhome-crypto",
@@ -795,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.10.2"
+version = "2.10.3"
 dependencies = [
  "anyhow",
  "base64",
@@ -821,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-llm-api"
-version = "6.0.4"
+version = "6.0.5"
 dependencies = [
  "mhome-artifact-api",
  "serde",

@@ -51,6 +51,27 @@ This is business authorization, independent of operating-system permissions.
 handler protocol. Definitions name logical operations only; MeowCore chooses
 and pins the Node instance and fixed transport routes for each session.
 
+Protocol v1 uses structured forms and external authorization. The presentation
+contains a title, plain Markdown body, labeled displays and asset or ephemeral
+media. Only assets may name a packaged image or HTTPS resource. Form fields
+always specify `required`. Text options suggest values and accept manual entries.
+Select fields require membership. Passwords are always sensitive.
+
+Run `InteractionFlowDefinition::validate` after decoding. The schema checks
+wire structure. Validation also checks cross-step input consistency, static
+select membership, routing targets and the combined data dependency graph.
+A resolver can hydrate on demand and only supports explicit renewal when
+`refreshable` is true. Submit handlers run only on an explicit step submission.
+Consumers of an action output read the saved result. Missing results cannot
+trigger the action. An outcome of `stay` keeps the current step. An irreversible
+step or finish target cuts Back navigation when the transition succeeds.
+
+Producer outputs are private by default. Declare exact dot paths in `public`
+for scalar displays, defaults, authorization URLs and review summaries.
+Use `ephemeralMedia` separately for short-lived image data. Core must check
+the materialized type and expose only the selected projection. Option sources
+are projected to label/value pairs. A summary never executes handlers.
+
 The Node owns the source session returned with a definition. Core closes that
 session through the fixed close route after completion, cancellation, expiry,
 or a failed start. Close is idempotent, and Nodes must also expire abandoned

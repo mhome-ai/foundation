@@ -187,13 +187,20 @@ verify that the schema is available through the published descriptor.
 commands. Handler operations, the complete step graph, and Node routing
 identity remain internal to MeowCore.
 
-Core owns defaults, resolver results, and read-only values. Clients may write
-only editable inputs. Password plaintext is accepted as input but is never
-projected back; `hasValue` lets a client render back navigation without
-recovering the secret. Each current-step resolver projection reports whether
-its complete referenced value is available and which visible inputs can make
-it stale, so clients can resolve it reactively without learning handlers or
-the hidden graph.
+Plugin flows and Integration Custom Connect share `InteractionFlowView`.
+Render the structured presentation, form fields and optional submit label
+directly. The body is plain Markdown. Treat ephemeral media as session data.
+`notice` carries a safe step message. Show the materialized `confirmSummary`
+when ready and offer Back only when Core supplies `backStepId`.
+
+Core owns defaults, resolver results and read-only values. Clients may write
+only editable inputs. Sensitive fields, including passwords, use `hasValue`
+without returning plaintext. Match `optionSourceId` to a resolution's `var`.
+A ready source with `options: []` is a successful empty scan. Unresolved
+sources await hydration. Failed sources may supply a safe structured problem.
+Only refreshable sources permit explicit renewal. Text suggestions allow manual
+entry even if discovery fails. Selects require a valid option when populated.
+Clients track requests in flight locally.
 
 Final completion can return `completed: false` with `submission.status: accepted`:
 the business owner has saved the input but installation has not finished. Clients
