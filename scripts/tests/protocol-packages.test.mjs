@@ -149,9 +149,13 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         const { schemas, fixtures } = read("protocol.json");
         assert.equal(schemas.entityRead, "schema/entity-read.v1.schema.json");
         assert.equal(fixtures.entityRead, "fixtures/entity-read.conformance.json");
-        for (const entry of [schemas.entityRead, fixtures.entityRead])
+        assert.equal(fixtures.entityProjection, "fixtures/entity-projection.json");
+        for (const entry of [schemas.entityRead, fixtures.entityRead, fixtures.entityProjection])
           assert.ok(packedFiles.has(entry), `${entry} missing from npm package`);
         const validate = new Ajv2020({ strict: true }).compile(read(schemas.entityRead));
+        for (const row of read(fixtures.entityProjection).cases)
+          for (const pair of [row.user, row.agent])
+            assert.ok(validate({ entities: [pair] }), JSON.stringify(validate.errors));
         const examples = read(fixtures.entityRead);
         assert.ok(examples.length > 0);
         for (const { name, list, detail } of examples)

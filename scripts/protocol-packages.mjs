@@ -170,6 +170,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       agentLlm: "fixtures/agent-llm.conformance.json",
       billing: "fixtures/billing.conformance.json",
       entityRead: "fixtures/entity-read.conformance.json",
+      entityProjection: "fixtures/entity-projection.json",
       entityPresentation: "fixtures/entity-presentation.conformance.json",
       integrationPresentation: "fixtures/integration-presentation.conformance.json",
       group: "fixtures/group.conformance.json",

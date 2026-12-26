@@ -101,7 +101,7 @@
         "if": {"properties": {"found": {"const": true}}},
         "then": {"required": ["resource"], "properties": {"resource": true, "reason": false}},
         "else": {
-          "required": ["reason"], "properties": {"resource": false},
+          "required": ["reason"], "properties": {"resource": false, "reason": true},
           "if": {"properties": {"reason": {"const": "unavailable"}}},
           "then": {"required": ["problem"], "properties": {"problem": true}}, "else": {"properties": {"problem": false}}
         }
