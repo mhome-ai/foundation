@@ -20,7 +20,7 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         "setVideoZoneDetection" => json!({"zone":"zone-1","enabledState":"disabled"}),
         "capturePrivacy" => json!({"mode":"on"}),
         "imageSetting" => json!({"flipMode":"on"}),
-        "microphoneSetting" => json!({"muteState":"mute"}),
+        "microphoneSetting" | "speakerSetting" => json!({"muteState":"mute"}),
         "ptzControl" => json!({"preset":"door"}),
         "createPtzPreset" => json!({"name":"Office"}),
         "replacePtzPreset" | "removePtzPreset" => json!({"preset":"door"}),
@@ -247,4 +247,63 @@ fn every_advertised_model_operation_is_exercised() {
         changes.is_empty(),
         "Model coverage changed. Review these rows against basic.device: {changes:#?}"
     );
+}
+
+#[test]
+fn speaker_settings_are_atomic_and_independent_of_microphone() {
+    for model in [CAMERA_V1, CAMERA_MEDIA_V1] {
+        let mut attrs = default_attributes(model).unwrap();
+        let mic = project_state(model, &attrs, "state.microphoneSetting").unwrap();
+        let meta = project_state(model, &attrs, "data.speakerAttributes").unwrap();
+        assert_eq!(meta["supportedStates"], json!(["muteState", "volume"]));
+        assert_eq!(meta["supportedSettings"], meta["supportedStates"]);
+        assert_eq!(meta["selectableMuteStates"], json!(["mute", "unmute"]));
+        assert_eq!(meta["reportableMuteStates"], meta["selectableMuteStates"]);
+        let setting = "state.speakerSetting";
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            setting,
+            json!({"volume":33.5}).as_object().unwrap(),
+        )
+        .unwrap();
+        let result = command(
+            model,
+            &mut attrs,
+            "speakerSetting",
+            json!({"muteState":"mute"}),
+        );
+        assert_eq!(result.events.len(), 1);
+        assert_eq!(result.events[0].capability, setting);
+        assert_eq!(
+            result.events[0].payload,
+            json!({"muteState":"mute","volume":33.5})
+        );
+        command(model, &mut attrs, "speakerSetting", json!({"volume":0}));
+        assert_eq!(
+            project_state(model, &attrs, setting).unwrap()["muteState"],
+            "mute"
+        );
+        assert_eq!(
+            project_state(model, &attrs, "state.microphoneSetting").unwrap(),
+            mic
+        );
+        let before = attrs.clone();
+        for patch in [
+            json!({}),
+            json!({"muteState":"unmute","volume":101}),
+            json!({"muteState":"on"}),
+            json!({"volume":null}),
+            json!({"volume":-1}),
+        ] {
+            assert!(handle_command(
+                model,
+                &mut attrs,
+                "command.speakerSetting",
+                patch.as_object().unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
+    }
 }

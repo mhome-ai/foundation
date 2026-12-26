@@ -16,6 +16,7 @@ pub fn capabilities() -> Vec<String> {
         "command.capturePrivacy",
         "command.imageSetting",
         "command.microphoneSetting",
+        "command.speakerSetting",
         "command.ptzControl",
         "command.createPtzPreset",
         "command.replacePtzPreset",
@@ -31,6 +32,7 @@ pub fn capabilities() -> Vec<String> {
         "data.capturePrivacyAttributes",
         "data.imageSettingAttributes",
         "data.microphoneAttributes",
+        "data.speakerAttributes",
         "data.objectDetectionAttributes",
         "data.ptzAttributes",
         "data.videoViewportAttributes",
@@ -38,6 +40,7 @@ pub fn capabilities() -> Vec<String> {
         "state.capturePrivacy",
         "state.imageSetting",
         "state.microphoneSetting",
+        "state.speakerSetting",
         "state.objectDetection",
         "state.videoViewport",
     ]
@@ -46,7 +49,7 @@ pub fn capabilities() -> Vec<String> {
     .collect()
 }
 pub fn defaults() -> Map<String, Value> {
-    object_map(json!({"online":true,"videoZones":video_zones::defaults(),"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off","hdrMode":"off","rotation":0},"statusLight":{"mode":"on","brightnessLevel":"medium"},"localRecording":{"videoRecordingMode":"off","snapshotRecordingMode":"off"},"nextPreset":1,"presets":[{"id":"home","name":"Home","position":{"pan":0,"tilt":0,"zoom":1}},{"id":"door","name":"Door","position":{"pan":45,"tilt":-10,"zoom":2}}],"microphone":{"muteState":"unmute","volume":65},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
+    object_map(json!({"online":true,"videoZones":video_zones::defaults(),"privacy":{"mode":"off","liveMode":"off","recordingMode":"off","hardwareMode":"off"},"image":{"nightVisionMode":"auto","illuminationMode":"auto","mirrorMode":"off","flipMode":"off","hdrMode":"off","rotation":0},"statusLight":{"mode":"on","brightnessLevel":"medium"},"localRecording":{"videoRecordingMode":"off","snapshotRecordingMode":"off"},"nextPreset":1,"presets":[{"id":"home","name":"Home","position":{"pan":0,"tilt":0,"zoom":1}},{"id":"door","name":"Door","position":{"pan":45,"tilt":-10,"zoom":2}}],"microphone":{"muteState":"unmute","volume":65},"speaker":{"muteState":"unmute","volume":50},"viewport":{"x":0,"y":0,"width":100,"height":100},"detections":[],"audioDetection":{"occurred":true,"detectionType":"glassBreak","confidence":0.9},"ptz":{"pan":0,"tilt":0,"zoom":1}})).unwrap()
 }
 fn group(c: &str) -> Result<&'static str> {
     Ok(match c {
@@ -55,6 +58,7 @@ fn group(c: &str) -> Result<&'static str> {
         "state.localRecordingSetting" | "command.localRecordingSetting" => "localRecording",
         "state.imageSetting" | "command.imageSetting" => "image",
         "state.microphoneSetting" | "command.microphoneSetting" => "microphone",
+        "state.speakerSetting" | "command.speakerSetting" => "speaker",
         "state.videoViewport" | "command.setVideoViewport" => "viewport",
         "event.audioDetection" => "audioDetection",
         _ => bail!("Unsupported camera control"),
@@ -143,9 +147,12 @@ pub fn discovery(c: &str) -> Result<Map<String, Value>> {
             &["videoRecordingMode", "snapshotRecordingMode"],
             &["videoRecordingMode", "snapshotRecordingMode"],
         ),
-        "data.microphoneAttributes" | "state.microphoneSetting" | "command.microphoneSetting" => {
-            catalog(&["muteState", "volume"], &["muteState", "volume"])
-        }
+        "data.microphoneAttributes"
+        | "state.microphoneSetting"
+        | "command.microphoneSetting"
+        | "data.speakerAttributes"
+        | "state.speakerSetting"
+        | "command.speakerSetting" => catalog(&["muteState", "volume"], &["muteState", "volume"]),
         "data.ptzAttributes"
         | "command.ptzControl"
         | "command.replacePtzPreset"
@@ -178,7 +185,7 @@ fn valid_field(k: &str, v: &Value) -> Result<()> {
         ensure!(
             v.as_f64()
                 .is_some_and(|n| n.is_finite() && (0.0..=100.0).contains(&n)),
-            "Invalid microphone volume"
+            "Invalid audio volume"
         );
     } else {
         ensure!(
@@ -408,6 +415,7 @@ pub fn command(
                 "command.imageSetting" => "state.imageSetting",
                 "command.statusLightSetting" => "state.statusLightSetting",
                 "command.localRecordingSetting" => "state.localRecordingSetting",
+                "command.speakerSetting" => "state.speakerSetting",
                 _ => "state.microphoneSetting",
             }
         }

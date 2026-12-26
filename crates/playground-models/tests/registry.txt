@@ -91,6 +91,7 @@ command.setVideoViewport playground.camera.controls.v1 playground.camera.media.v
 command.setVideoZoneDetection playground.camera.controls.v1
 command.sirenControl playground.alarm.siren.v1
 command.sirenSetting playground.alarm.siren.v1
+command.speakerSetting playground.camera.controls.v1 playground.camera.media.v1
 command.startAudioRecording playground.camera.media.v1
 command.statusLightSetting playground.camera.controls.v1
 command.stopAudioRecording playground.camera.media.v1
@@ -179,6 +180,7 @@ data.securitySystemAttributes playground.security.system.v1
 data.securitySystemCommandAttributes playground.security.system.v1
 data.sirenAttributes playground.alarm.siren.v1
 data.smokeDetectorAttributes playground.alarm.smoke-co.v1
+data.speakerAttributes playground.camera.controls.v1 playground.camera.media.v1
 data.statusLightAttributes playground.camera.controls.v1
 data.temperatureAlarmAttributes playground.alarm.device.v1
 data.thermostatAttributes playground.thermostat.fan.v1
@@ -290,6 +292,7 @@ state.sirenSetting playground.alarm.siren.v1
 state.smokeDetector playground.alarm.smoke-co.v1
 state.smokeDetectorSetting playground.alarm.smoke-co.v1
 state.soilMoisture playground.sensor.station.v1
+state.speakerSetting playground.camera.controls.v1 playground.camera.media.v1
 state.statusLightSetting playground.camera.controls.v1
 state.tamperDetection playground.alarm.smoke-co.v1 playground.sensor.contact.v1 playground.sensor.leak.v1 playground.sensor.motion.v1
 state.temperature playground.sensor.air-monitor.v1
