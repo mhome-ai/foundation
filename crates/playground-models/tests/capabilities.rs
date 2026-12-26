@@ -307,3 +307,51 @@ fn speaker_settings_are_atomic_and_independent_of_microphone() {
         }
     }
 }
+
+#[test]
+fn litter_box_observations_are_independent_and_read_only() {
+    let model = PET_LITTER_BOX_V1;
+    let state = "state.petLitterBox";
+    let data = "data.petLitterBoxAttributes";
+    let mut attrs = default_attributes(model).unwrap();
+    assert_eq!(capabilities(model).unwrap(), [data, state]);
+    let meta = project_state(model, &attrs, data).unwrap();
+    assert_eq!(meta["supportedStates"].as_array().unwrap().len(), 5);
+    for patch in [
+        json!({"workState":"paused","petPresent":true}),
+        json!({"wasteBinState":"full","wasteBinLevel":100,"litterLevel":0}),
+    ] {
+        apply_observed_payload(model, &mut attrs, state, patch.as_object().unwrap()).unwrap();
+    }
+    let snapshot = project_state(model, &attrs, state).unwrap();
+    assert_eq!(snapshot["petPresent"], true);
+    assert_eq!(snapshot["wasteBinState"], "full");
+    for patch in [
+        json!({}),
+        json!({"petPresent":null}),
+        json!({"petPresent":0}),
+        json!({"workState":"running"}),
+        json!({"wasteBinState":"low"}),
+        json!({"litterLevel":-1}),
+        json!({"wasteBinLevel":101}),
+        json!({"command":"clean"}),
+    ] {
+        assert!(
+            apply_observed_payload(model, &mut attrs, state, patch.as_object().unwrap()).is_err()
+        );
+        assert_eq!(project_state(model, &attrs, state).unwrap(), snapshot);
+    }
+    attrs.insert(
+        "metadata".into(),
+        json!({"supportedStates":["wasteBinState"]}),
+    );
+    assert!(project_state(model, &attrs, data).is_err());
+    attrs.get_mut("metadata").unwrap()["reportableWasteBinStates"] = json!(["full"]);
+    assert_eq!(project_state(model, &attrs, data).unwrap().len(), 2);
+    assert_eq!(
+        json!(project_state(model, &attrs, state).unwrap()),
+        json!({"wasteBinState":"full"})
+    );
+    attrs.get_mut("metadata").unwrap()["reportableWasteBinStates"] = json!(["low"]);
+    assert!(project_state(model, &attrs, data).is_err());
+}

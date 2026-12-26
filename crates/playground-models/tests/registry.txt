@@ -166,6 +166,7 @@ data.motionDetectionAttributes playground.sensor.motion.v1
 data.objectDetectionAttributes playground.camera.controls.v1
 data.ovenAttributes playground.kitchen.oven.v1
 data.petFeederAttributes playground.pet.feeder.v1
+data.petLitterBoxAttributes playground.pet.litter-box.v1
 data.powerAdjustmentAttributes playground.energy.manager.v1
 data.powerAdjustmentCheck playground.energy.manager.v1
 data.powerAttributes playground.light.rgb-dimmer.v1 playground.plug.energy.v1
@@ -273,6 +274,7 @@ state.objectDetection playground.camera.controls.v1
 state.oven playground.kitchen.oven.v1
 state.ovenSetting playground.kitchen.oven.v1
 state.petFeeder playground.pet.feeder.v1
+state.petLitterBox playground.pet.litter-box.v1
 state.power playground.light.rgb-dimmer.v1 playground.plug.energy.v1
 state.powerAdjustment playground.energy.manager.v1
 state.powerOnOff playground.fan.air-purifier.v1 playground.plug.energy.v1

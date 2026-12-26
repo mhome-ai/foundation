@@ -9,7 +9,8 @@ mod energy_models;
 pub use energy_models::{ENERGY_MANAGER_V1, ENERGY_TARIFF_V1, EV_CHARGER_V1};
 mod kitchen_models;
 pub use kitchen_models::{
-    COOKTOP_V1, DISHWASHER_V1, MICROWAVE_V1, OVEN_V1, PET_FEEDER_V1, REFRIGERATOR_V1,
+    COOKTOP_V1, DISHWASHER_V1, MICROWAVE_V1, OVEN_V1, PET_FEEDER_V1, PET_LITTER_BOX_V1,
+    REFRIGERATOR_V1,
 };
 mod water_models;
 pub use water_models::{PUMP_V1, VALVE_V1, WATER_HEATER_V1, WATER_TANK_V1};
@@ -137,6 +138,7 @@ pub fn known_model_ids() -> &'static [&'static str] {
         MICROWAVE_V1,
         COOKTOP_V1,
         PET_FEEDER_V1,
+        PET_LITTER_BOX_V1,
         VALVE_V1,
         PUMP_V1,
         WATER_TANK_V1,
