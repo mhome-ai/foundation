@@ -16,7 +16,8 @@ a cloud object store or an authenticated local streaming endpoint, while `SESSIO
 Hub-authoritative renewable playback/read lease for proxy artifacts (unbounded `proxy/direct` MUST always
 use `SESSION` and never cloud HTTPS delivery).
 
-Ordinary resolve accepts optional `delivery`. Explicit HTTPS requests use
+The shared resolver contract (including Node `/artifact/resolve`) accepts optional
+`delivery`. Explicit HTTPS requests use
 `{"transport":"https","route":"local"}` or `{"transport":"https","route":"cloud"}`.
 The runtime must honor the requested route or fail. Direct proxies reject cloud HTTPS.
 
@@ -34,7 +35,9 @@ them against a default origin. Public and explicit HTTPS responses require absol
 The authenticated connection identifies the App. Each resource requires a grant
 or renewable playback lease even when several reads share a connection.
 
-The App's separate `/app/artifact/external/resolve` accepts only
+The App Facade narrows this contract. `/app/artifact/resolve` rejects an explicit
+HTTPS `cloud` route with `BAD_REQUEST`. Omitting delivery still allows ordinary
+signed reads of cloud-owned files. The separate `/app/artifact/external/resolve` accepts only
 `ExternalResolveArtifactRequest`, an object containing just the canonical stored
 `uri`. It rejects proxies and all extra fields, including `delivery`. The response
 uses the stored resolve shape with a short-lived public HTTPS `SIGNED_URL`.
@@ -101,6 +104,12 @@ and `revision`). SHA-256 always hashes the original bytes for stored artifacts. 
 dimensions participate in resource identity and deletion. The same bytes stored as `std` and `tmp`
 are independent. Metadata remains canonical base64url JSON. Versions 1 through 4 are rejected;
 callers and runtimes must cut over together, without automatic legacy data migration.
+
+Choose retention at the producer. Use `auto/tmp` for on-demand camera snapshots
+(`command.captureSnapshots`). A saved conversation keeps the URI and the tool
+outcome, without extending the lifetime of the image. Use `std` for content
+whose owner requires retention, such as a saved file. Resolving a reference
+does not change its policy.
 
 - `auto`: resource ID equals the content digest. Repeated identical content shares
   a resource within the same tenant, Space and retention namespace.

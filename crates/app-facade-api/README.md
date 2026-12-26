@@ -302,7 +302,10 @@ UI Integration metadata uses `/app/presentation/integration/get`; see
 ## Artifact delivery
 
 `/app/artifact/resolve` accepts `ResolveArtifactRequest` with a URI and optional
-delivery requirements. It follows the Space execution route. The response gives
+delivery requirements. It follows the Space execution route. Omit `delivery` for the
+default or request local HTTPS explicitly. An explicit HTTPS `cloud` route fails with
+`BAD_REQUEST` here. For public HTTPS use `/app/artifact/external/resolve` with only
+the stored URI. The response to ordinary resolve gives
 metadata and one delivery variant. Stored files can receive a signed URL with
 Host identity on the Hub or an object-store signed URL in the cloud. Inline
 proxies can return inline data. Direct playback uses a renewable session.
