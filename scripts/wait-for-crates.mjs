@@ -6,6 +6,8 @@ import {resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
+// The deadline covers the entire sparse index body, including historical versions.
+const INDEX_REQUEST_MS = 60_000;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 export function indexUrl(name) {
@@ -17,7 +19,7 @@ export function indexUrl(name) {
   return `https://index.crates.io/${prefix}/${lower}`;
 }
 
-export async function checkIndex(name, version, {fetchImpl = fetch, timeoutMs = 15000} = {}) {
+export async function checkIndex(name, version, {fetchImpl = fetch, timeoutMs = INDEX_REQUEST_MS} = {}) {
   const url = indexUrl(name);
   if (!VERSION.test(version)) throw new Error(`Invalid crate version: ${version}`);
   let text;
@@ -68,7 +70,7 @@ export async function waitForCrates(requirements, {
     for (const [key, {name, version}] of pending) {
       const remaining = deadline - now();
       if (remaining <= 0) break;
-      const result = await checkIndex(name, version, {fetchImpl, timeoutMs: Math.min(15000, remaining)});
+      const result = await checkIndex(name, version, {fetchImpl, timeoutMs: Math.min(INDEX_REQUEST_MS, remaining)});
       if (result.ready) {
         pending.delete(key);
         log(`Cargo index ready: ${name} ${version}`);

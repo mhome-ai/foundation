@@ -63,6 +63,19 @@ test('upload API success cannot release a consumer before its exact index versio
   assert.match(state.messages.at(-1), /Cargo index ready/);
 });
 
+test('large index reads have a minute per request, capped by the remaining deadline', async (t) => {
+  const limits = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    limits.push(ms);
+    return new AbortController().signal;
+  });
+  for (const budget of [600_000, 2500]) {
+    const state = fixture(async () => response([entry()]), budget);
+    await waitForCrates([requirement], state.options);
+  }
+  assert.deepEqual(limits, [60_000, 2500]);
+});
+
 test('an already available version returns immediately and duplicate requirements are queried once', async () => {
   let calls = 0;
   const state = fixture(async () => { calls += 1; return response([entry({v: 2})]); });
