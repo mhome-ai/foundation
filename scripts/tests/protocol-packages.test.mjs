@@ -146,6 +146,18 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         const reference = "schema/object-reference.v1.schema.json";
         assert.ok(packedFiles.has(reference), `${reference} missing from npm package`);
         const read = (file) => JSON.parse(fs.readFileSync(path.join(staged.stagingRoot, file), "utf8"));
+        const { schemas, fixtures } = read("protocol.json");
+        assert.equal(schemas.entityRead, "schema/entity-read.v1.schema.json");
+        assert.equal(fixtures.entityRead, "fixtures/entity-read.conformance.json");
+        for (const entry of [schemas.entityRead, fixtures.entityRead])
+          assert.ok(packedFiles.has(entry), `${entry} missing from npm package`);
+        const validate = new Ajv2020({ strict: false }).compile(read(schemas.entityRead));
+        const examples = read(fixtures.entityRead);
+        assert.ok(examples.length > 0);
+        for (const { name, list, detail } of examples)
+          for (const payload of [list, detail])
+            assert.ok(validate(payload), `${name}: ${JSON.stringify(validate.errors)}`);
+
         const graph = read(read(config.manifest).domains.homeGraph.schema);
         assert.equal(graph.$defs.expandInput.properties.parents.items.$ref, read(reference).$id);
 
