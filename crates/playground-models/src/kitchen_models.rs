@@ -239,6 +239,25 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
             "Invalid appliance metadata: {key}"
         );
     }
+    if m == PET_FEEDER_V1 {
+        let sp = actual["supportPortions"] == true;
+        let sw = actual["supportWeight"] == true;
+        let portions = actual["availablePortions"].as_array().unwrap();
+        let weights = actual["availableWeights"].as_array().unwrap();
+        ensure!(sp || sw, "Pet feeder must support portions or weight");
+        ensure!(
+            sp != portions.is_empty(),
+            "Portion choices must match supportPortions"
+        );
+        ensure!(
+            sw != weights.is_empty(),
+            "Weight choices must match supportWeight"
+        );
+        ensure!(
+            actual["canGetFeedingState"] == true || actual["canGetFoodLevel"] == true,
+            "Pet feeder must support feedingState or foodLevel"
+        );
+    }
     Ok(())
 }
 fn weight_grams(v: &Value) -> Result<f64> {
@@ -292,10 +311,14 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
     // Cabinet temperature and dishwasher cycle state are unconditional readings.
     let meta = &a["metadata"];
     if m == PET_FEEDER_V1 {
-        out.retain(|key, _| match key.as_str() {
-            "foodLevel" => meta["canGetFoodLevel"] == true,
-            "feedingState" => meta["canGetFeedingState"] == true,
-            _ => false,
+        validate_metadata(m, a)?;
+        out.retain(|key, value| {
+            !value.is_null()
+                && match key.as_str() {
+                    "foodLevel" => meta["canGetFoodLevel"] == true,
+                    "feedingState" => meta["canGetFeedingState"] == true,
+                    _ => false,
+                }
         });
     } else if cap != "state.refrigerator" {
         let fields = meta["supportedStates"]
@@ -450,8 +473,11 @@ pub fn command(
     let t = topic(m);
     let report = if m == PET_FEEDER_V1 {
         ensure!(r.len() == 1, "Select one feed quantity");
+        let tracks_activity = meta["canGetFeedingState"] == true;
+        let tracks_food = meta["canGetFoodLevel"] == true;
         ensure!(
-            a["reading"]["feedingState"] == "idle" && a["reading"]["foodLevel"] != "empty",
+            (!tracks_activity || a["reading"]["feedingState"] == "idle")
+                && (!tracks_food || a["reading"]["foodLevel"] != "empty"),
             "Feeder is not ready"
         );
         if let Some(p) = r.get("portions") {
@@ -462,7 +488,8 @@ pub fn command(
                         .ok_or_else(|| anyhow!("Missing portion catalog"))?
                         .iter()
                         .any(|v| v.as_f64() == p.as_f64())
-                    && p.as_f64().is_some_and(|n| n.fract() == 0.0),
+                    && p.as_f64()
+                        .is_some_and(|n| n.is_finite() && n > 0.0 && n.fract() == 0.0),
                 "Unsupported portion count"
             );
         } else if let Some(w) = r.get("weight") {
@@ -471,24 +498,31 @@ pub fn command(
                 meta["supportWeight"] == true
                     && meta["availableWeights"]
                         .as_array()
-                        .is_some_and(|items| items
-                            .iter()
-                            .any(|v| weight_grams(v).is_ok_and(|n| (n - grams).abs() <= 0.0001))),
+                        .is_some_and(|items| items.iter().any(|v| {
+                            weight_grams(v)
+                                .is_ok_and(|n| (n - grams).abs() <= 1e-9 * grams.max(1.0))
+                        })),
                 "Unsupported food weight"
             );
         } else {
             bail!("Specify a feed quantity")
         };
-        next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
+        if tracks_activity {
+            next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
+        }
         next.insert("lastDispense".into(), json!(r));
-        format!("state.{t}")
+        if tracks_activity {
+            Some(format!("state.{t}"))
+        } else {
+            None
+        }
     } else if m == MICROWAVE_V1
         && cap == "command.microwaveControl"
         && r.get("command").is_some_and(|v| v == "addTime")
     {
         catalog(meta, "supportedCommands", &json!("addTime"))?;
         extend_cooking(&mut next, r)?;
-        format!("state.{t}")
+        Some(format!("state.{t}"))
     } else if cap.ends_with("Setting") {
         ensure!(!r.is_empty(), "Specify appliance settings");
         ensure!(
@@ -499,7 +533,7 @@ pub fn command(
             setting(meta, &a["settings"], k, v)?;
             next.get_mut("settings").unwrap()[k] = v.clone();
         }
-        format!("state.{t}Setting")
+        Some(format!("state.{t}Setting"))
     } else {
         let action = required_string(r, "command")?;
         catalog(meta, "supportedCommands", &json!(action))?;
@@ -567,11 +601,14 @@ pub fn command(
             clear_task(next.get_mut("reading").unwrap());
         }
         next.get_mut("reading").unwrap()["state"] = json!(state);
-        format!("state.{t}")
+        Some(format!("state.{t}"))
     };
     let settings_changed = next["settings"] != a["settings"];
-    let mut out = CommandOutcome::with_event(&report, json!(state(m, &next, &report)?));
-    if settings_changed && !report.ends_with("Setting") {
+    let mut out = match &report {
+        Some(cap_name) => CommandOutcome::with_event(cap_name, json!(state(m, &next, cap_name)?)),
+        None => CommandOutcome::no_response(),
+    };
+    if settings_changed && !report.as_deref().is_some_and(|r| r.ends_with("Setting")) {
         out.events.push(CommandEvent {
             capability: format!("state.{t}Setting"),
             payload: json!(state(m, &next, &format!("state.{t}Setting"))?),
@@ -615,8 +652,19 @@ pub fn observe(
     r: &Map<String, Value>,
 ) -> Result<()> {
     let old = state(m, a, cap)?;
+    let allowed = |k: &String| {
+        if m == PET_FEEDER_V1 {
+            match k.as_str() {
+                "foodLevel" => a["metadata"]["canGetFoodLevel"] == true,
+                "feedingState" => a["metadata"]["canGetFeedingState"] == true,
+                _ => false,
+            }
+        } else {
+            old.contains_key(k)
+        }
+    };
     ensure!(
-        cap.starts_with("state.") && !r.is_empty() && r.keys().all(|k| old.contains_key(k)),
+        cap.starts_with("state.") && !r.is_empty() && r.keys().all(allowed),
         "Invalid appliance observation fields"
     );
     let mut next = a.clone();
