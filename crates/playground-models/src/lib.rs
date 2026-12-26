@@ -453,7 +453,6 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
                     "canExpand": false
                 }
             ],
-            "broadcastDuration": "7s",
             "lastAudio": null,
             "lastText": null,
             "lastVolume": null,
