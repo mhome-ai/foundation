@@ -50,6 +50,20 @@
           "minLength": 1,
           "maxLength": 80,
           "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["known", "virtual"]
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+          }
         }
       },
       "required": [
@@ -80,6 +94,43 @@
       "required": [
         "id",
         "name",
+        "expectedRevision"
+      ]
+    },
+    "ProfileUpdateInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 3,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+          }
+        }
+      },
+      "required": [
+        "id",
         "expectedRevision"
       ]
     },
@@ -150,6 +201,20 @@
           "maxLength": 80,
           "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
         },
+        "kind": {
+          "type": "string",
+          "enum": ["known", "virtual"]
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+          }
+        },
         "revision": {
           "type": "string",
           "maxLength": 19,
@@ -161,14 +226,226 @@
         },
         "hasFaces": {
           "type": "boolean"
+        },
+        "hasVoice": {
+          "type": "boolean"
         }
       },
       "required": [
         "id",
         "name",
+        "kind",
+        "aliases",
         "revision",
         "member",
-        "hasFaces"
+        "hasFaces",
+        "hasVoice"
+      ]
+    },
+    "VoiceGetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "personId"
+      ]
+    },
+    "VoiceAssetView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "assetId": {
+          "type": "string",
+          "pattern": "^v:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "audioUri": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^meowlink://artifact/v5/[^/\\s]+/[^/\\s]+/std/man/[^/\\s]+/[0-9a-f]{64}/[A-Za-z0-9_-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 3000,
+          "maximum": 30000
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10485760
+        },
+        "sourceSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "refTranscript": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "localConsentConfirmed": {
+          "type": "boolean"
+        },
+        "cloudConsentConfirmed": {
+          "type": "boolean"
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "personId",
+        "assetId",
+        "revision",
+        "audioUri",
+        "mimeType",
+        "durationMs",
+        "byteLength",
+        "sourceSha256",
+        "refTranscript",
+        "localConsentConfirmed",
+        "cloudConsentConfirmed",
+        "createdAtMs",
+        "updatedAtMs"
+      ]
+    },
+    "VoiceGetOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "voice": {
+          "oneOf": [
+            { "$ref": "#/$defs/VoiceAssetView" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": [
+        "voice"
+      ]
+    },
+    "VoiceSaveInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "audioUri": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^meowlink://artifact/v5/[^/\\s]+/[^/\\s]+/(?:std|tmp)/(?:auto|man)/[^/\\s]+/[0-9a-f]{64}/[A-Za-z0-9_-]+$"
+        },
+        "refTranscript": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\p{White_Space}](?:[\\s\\S]*[^\\p{White_Space}])?$"
+        },
+        "localConsentConfirmed": {
+          "const": true
+        },
+        "cloudConsentConfirmed": {
+          "type": "boolean"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "personId",
+        "audioUri",
+        "refTranscript",
+        "localConsentConfirmed"
+      ]
+    },
+    "VoiceConsentInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 3,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "localConsentConfirmed": {
+          "type": "boolean"
+        },
+        "cloudConsentConfirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "personId",
+        "expectedRevision"
+      ]
+    },
+    "VoiceDeleteInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "personId",
+        "expectedRevision"
+      ]
+    },
+    "VoiceDeleteOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "^h:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "personId"
       ]
     },
     "ListInput": {

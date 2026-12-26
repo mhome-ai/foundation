@@ -41,6 +41,7 @@ pub fn identify(vector: &[f32], entries: &[GalleryEntry], policy: &MatchPolicy) 
     }
     let mut ranked: Vec<_> = entries
         .iter()
+        .filter(|entry| entry.kind.is_physical())
         .filter_map(|entry| score(vector, entry).map(|s| (entry, s)))
         .collect();
     ranked.sort_by(|(a, x), (b, y)| y.total_cmp(x).then_with(|| a.cluster_id.cmp(&b.cluster_id)));
@@ -75,7 +76,11 @@ pub fn recognize(vector: &[f32], entries: &[GalleryEntry], policy: &MatchPolicy)
         Match::Identified { cluster_id, .. } => Some(cluster_id),
         _ => None,
     };
-    if cluster.is_some_and(|id| entries.iter().any(|e| &e.cluster_id == id && e.provisional)) {
+    if cluster.is_some_and(|id| {
+        entries
+            .iter()
+            .any(|e| e.kind.is_physical() && &e.cluster_id == id && e.provisional)
+    }) {
         Match::Ambiguous
     } else {
         matched
@@ -136,6 +141,46 @@ mod tests {
         assert!(!validate_vector(&[f32::NAN, 0.], 2));
         assert!(!validate_vector(&[0., 0.], 2));
         assert_eq!(cosine(&[1.], &[1., 0.]), None);
+    }
+
+    #[test]
+    fn virtual_entries_are_ignored_during_face_matching() {
+        let mut virt = entry("v-cluster", Some("v-person"));
+        virt.kind = PersonKind::Virtual;
+        assert_eq!(
+            identify(&[1., 0.], &[virt.clone()], &MatchPolicy::default()),
+            Match::Unmatched
+        );
+        // A virtual entry cannot compete with or cause ambiguity against a physical person.
+        assert_eq!(
+            identify(
+                &[1., 0.],
+                &[entry("known-cluster", Some("alice")), virt],
+                &MatchPolicy::default()
+            ),
+            Match::Identified {
+                person_id: "alice".into(),
+                cluster_id: "known-cluster".into(),
+                score: 1.0,
+            }
+        );
+
+        // A virtual provisional entry sharing a winning cluster ID cannot force Ambiguous.
+        let mut virt_provisional = entry("known-cluster", Some("v-person"));
+        virt_provisional.kind = PersonKind::Virtual;
+        virt_provisional.provisional = true;
+        assert_eq!(
+            recognize(
+                &[1., 0.],
+                &[entry("known-cluster", Some("alice")), virt_provisional],
+                &MatchPolicy::default()
+            ),
+            Match::Identified {
+                person_id: "alice".into(),
+                cluster_id: "known-cluster".into(),
+                score: 1.0,
+            }
+        );
     }
 }
 

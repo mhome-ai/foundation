@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.266.1",
+  "contractVersion": "1.267.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -155,10 +155,15 @@
         "/app/person/create",
         "/app/person/delete",
         "/app/person/rename",
+        "/app/person/update",
         "/app/person/list",
         "/app/person/me",
         "/app/person/reset",
-        "/app/person/clusters/image"
+        "/app/person/clusters/image",
+        "/app/person/voice/get",
+        "/app/person/voice/save",
+        "/app/person/voice/consent",
+        "/app/person/voice/delete"
       ],
       "managementPermission": "spaceMember",
       "owner": "spaceMode",

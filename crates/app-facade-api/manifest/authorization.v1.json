@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.266.1",
+  "contractVersion": "1.267.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -225,6 +225,11 @@
     "/app/person/me": "spaceRead",
     "/app/person/rename": "spaceWrite",
     "/app/person/reset": "spaceWrite",
+    "/app/person/update": "spaceWrite",
+    "/app/person/voice/consent": "spaceWrite",
+    "/app/person/voice/delete": "spaceWrite",
+    "/app/person/voice/get": "spaceRead",
+    "/app/person/voice/save": "spaceWrite",
     "/app/plugin/candidate/list": "spaceRead",
     "/app/plugin/catalog/list": "spaceRead",
     "/app/plugin/contribution/read": "spaceRead",
