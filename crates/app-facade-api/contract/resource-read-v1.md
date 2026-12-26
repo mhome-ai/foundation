@@ -34,7 +34,7 @@ accepts physical IDs only. This does not add Group enablement or alter lifecycle
 Device discovery keeps externally visible `capabilities` (`C_client` for clients,
 `C_agent` for Agent/MCP discovery) and separate default `visibleCapabilities` after
 schema shadow. `visibility: internal` capabilities never appear in external lists,
-cached attributes, state/history reads, or external `/app/capability/invoke*` calls;
+cached attributes, state/history reads, or external `/app/capability/invoke` calls;
 `visibility: protocol` capabilities appear in client discovery and remain callable
 by client SDKs through generic invocation, while excluded from Agent/MCP discovery,
 general UI capability lists and Automation authoring. Empty visibility is

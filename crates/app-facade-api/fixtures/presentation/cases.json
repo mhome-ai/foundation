@@ -4621,7 +4621,7 @@
   },
   {
     "name": "capability-full-keeps-types-essential-renders-home",
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "timezone": "America/New_York",
     "status": "success",
     "data": {

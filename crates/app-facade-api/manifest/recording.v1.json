@@ -9,13 +9,6 @@
       "hook": "capability"
     },
     {
-      "target": "/app/capability/invoke/json",
-      "event": "device.command",
-      "input": [],
-      "output": [],
-      "hook": "capability"
-    },
-    {
       "target": "/app/dashboard/canvas/collection/command",
       "event": "dashboard.collection.command",
       "input": [

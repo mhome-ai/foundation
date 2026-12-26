@@ -471,3 +471,12 @@ fn entity_extension_reads_and_owner_changes_have_distinct_authority() {
         5
     );
 }
+
+#[test]
+fn capability_has_one_invoke_policy_for_both_encodings() {
+    assert_eq!(
+        authorization::required("/app/capability/invoke"),
+        Some(authorization::OperationPolicy::SpaceWrite)
+    );
+    assert!(authorization::required("/app/capability/invoke/json").is_none());
+}

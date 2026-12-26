@@ -181,7 +181,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "hue.device.command.lightOnOff",
       "request": {
@@ -283,7 +283,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.openWebrtcSession",
       "request": {
@@ -300,7 +300,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraWebrtcOpen",
       "request": {
@@ -317,7 +317,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.getImageSnapshot",
       "request": {}
@@ -328,7 +328,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.prepareWebrtcSession",
       "request": {}
@@ -339,7 +339,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.addWebrtcCandidates",
       "request": {
@@ -360,7 +360,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.getWebrtcCandidates",
       "request": {
@@ -376,7 +376,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.closeWebrtcSession",
       "request": {
@@ -392,7 +392,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraWebrtcPrepare",
       "request": {
@@ -407,7 +407,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraWebrtcAddCandidates",
       "request": {
@@ -428,7 +428,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraWebrtcGetCandidates",
       "request": {
@@ -444,7 +444,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraWebrtcClose",
       "request": {
@@ -460,7 +460,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.prepareWebrtcSession",
       "request": {
@@ -476,7 +476,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.getWebrtcOffer",
       "request": {
@@ -492,7 +492,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.submitWebrtcAnswer",
       "request": {
@@ -509,7 +509,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.getWebrtcCandidates",
       "request": {
@@ -525,7 +525,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.addWebrtcCandidates",
       "request": {
@@ -542,7 +542,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.adoptWebrtcSession",
       "request": {
@@ -558,7 +558,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.app.command.endWebrtcSession",
       "request": {
@@ -574,7 +574,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.playMedia",
       "request": {
@@ -600,7 +600,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.identify",
       "request": {}
@@ -611,7 +611,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.powerOnOff",
       "request": {
@@ -986,7 +986,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setLightBrightness",
       "request": {
@@ -1014,7 +1014,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setLightColorTemperature",
       "request": {
@@ -1042,7 +1042,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setLightColor",
       "request": {
@@ -1072,7 +1072,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setThermostatTemperature",
       "request": {
@@ -1100,7 +1100,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setThermostatMode",
       "request": {
@@ -1126,7 +1126,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setThermostatMode",
       "request": {
@@ -1152,7 +1152,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setFan",
       "request": {
@@ -1178,7 +1178,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setFan",
       "request": {
@@ -1204,7 +1204,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.coverControl",
       "request": {
@@ -1236,7 +1236,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.coverControl",
       "request": {
@@ -1266,7 +1266,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.coverControl",
       "request": {
@@ -1292,7 +1292,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.doorLock",
       "request": {
@@ -1319,7 +1319,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.playMedia",
       "request": {
@@ -1344,7 +1344,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.playMedia",
       "request": {
@@ -1369,7 +1369,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.playMedia",
       "request": {
@@ -1394,7 +1394,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.playMedia",
       "request": {
@@ -1421,7 +1421,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.controlMediaPlayback",
       "request": {
@@ -1447,7 +1447,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.seekMediaPlayback",
       "request": {
@@ -1473,7 +1473,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setAudioVolume",
       "request": {
@@ -1499,7 +1499,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setAudioMute",
       "request": {
@@ -1525,7 +1525,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.broadcast",
       "request": {
@@ -1559,7 +1559,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.broadcast",
       "request": {
@@ -1585,7 +1585,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.chimeControl",
       "request": {
@@ -1611,7 +1611,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.dispensePetFood",
       "request": {
@@ -1637,7 +1637,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.dispensePetFood",
       "request": {
@@ -1663,7 +1663,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraPtz",
       "request": {
@@ -1693,7 +1693,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.cameraPtz",
       "request": {
@@ -1719,7 +1719,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setCameraSetting",
       "request": {
@@ -1748,7 +1748,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setCameraSetting",
       "request": {
@@ -1777,7 +1777,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.startAudioRecording",
       "request": {
@@ -1801,7 +1801,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.stopAudioRecording",
       "request": {
@@ -1825,7 +1825,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setCameraSetting",
       "request": {
@@ -1841,7 +1841,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.chimeControl",
       "request": {
@@ -1869,7 +1869,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.chimeSetting",
       "request": {
@@ -1897,7 +1897,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.chime",
       "request": {
@@ -1915,7 +1915,7 @@
     "expected": null
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setLightColor",
       "request": {
@@ -1945,7 +1945,7 @@
     }
   },
   {
-    "target": "/app/capability/invoke/json",
+    "target": "/app/capability/invoke",
     "input": {
       "capabilityId": "basic.device.command.setLightColor",
       "request": {

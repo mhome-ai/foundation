@@ -45,7 +45,10 @@ projections according to `interface.ui.visibility` (`full` | `protocol` | `inter
 - Agent/MCP discovery surfaces hide `protocol` in addition to `internal`
   (`C_agent = S ∩ {visibility == full}`, `V_agent = C_agent - shadow(S)`), and
   Automation definitions and Blueprint actionable controls admit `full` only.
-- External `/app/capability/invoke` and `/app/capability/invoke/json` hard-reject
+- External `/app/capability/invoke` accepts an object (JSON) or a string
+  (YAML) in `input.request`. Omitted or null requests supply no fields. Other
+  root types are invalid. The input encoding is independent of response detail
+  and caller identity. The Facade rejects
   `internal` capabilities; `protocol` is a soft discovery/authoring boundary and
   remains externally callable under normal Space authorization and session ownership.
 - External state and history reads (`/app/entity/state/get`, `/app/device/state/get`,

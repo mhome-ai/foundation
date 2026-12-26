@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.265.0",
+  "contractVersion": "1.266.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -63,7 +63,6 @@
     "/app/billing/subscription/resume": "userWrite",
     "/app/billing/summary/get": "userRead",
     "/app/capability/invoke": "spaceWrite",
-    "/app/capability/invoke/json": "spaceWrite",
     "/app/client/appearance/report": "spaceRead",
     "/app/client/page/current": "spaceRead",
     "/app/client/page/list": "spaceRead",

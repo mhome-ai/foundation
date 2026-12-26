@@ -180,7 +180,7 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
                 || nonempty(&data, "notAttempted")
         }
         "/app/room/devices/move" => nonempty(&data, "notMoved"),
-        "/app/capability/invoke" | "/app/capability/invoke/json" => nonempty(&data, "errors"),
+        "/app/capability/invoke" => nonempty(&data, "errors"),
         _ => false,
     };
     if incomplete {
