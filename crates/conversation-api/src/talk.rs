@@ -223,13 +223,31 @@ pub struct AudioStart {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AudioTranscribe {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub interruption: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
     pub owner_id: String,
     pub operation_id: String,
     pub uri: artifact_api::StoredArtifactUri,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BargeAction {
+    None,
+    Resume,
+    StopPlayback,
+    EndConversation,
+    Repeat,
+    CommitTask,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Transcript {
+    pub admitted: bool,
+    pub gate_reason: String,
+    pub barge_action: BargeAction,
     pub operation_id: String,
     pub text: String,
 }

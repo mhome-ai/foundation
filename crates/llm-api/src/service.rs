@@ -105,6 +105,17 @@ mod tests {
             .validate("tenant-1", "space-1", artifact_api::ArtifactKind::Audio)
             .is_ok());
 
+        let node = serde_json::json!({
+            "audio": {"uri": stored_uri}, "language": "zh", "model": "sensevoice:small-int8",
+            "includeSpeakerEmbedding": true
+        });
+        assert!(serde_json::from_value::<NodeAsrRequest>(node).unwrap().include_speaker_embedding);
+        assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
+            "audio": {"uri": stored_uri}, "includeSpeakerEmbedding": true
+        })).is_err());
+        let probe = SpeakerEmbedding { model: SPEAKER_MODEL.into(), vector: vec![0.123456] };
+        assert!(!format!("{probe:?}").contains("0.123456"));
+
         let proxy_uri = ProxyArtifactReference::new(
             "tenant-1",
             "space-1",
@@ -154,4 +165,52 @@ impl LlmCompleteRequest {
     pub fn validate_prompt_layout(&self) -> Result<(), crate::PromptLayoutError> {
         crate::prompt::validate_prompt_layout(&self.messages, self.static_prefix_messages)
     }
+}
+
+/// Internal Hub to local Node only. Never forward vectors through a public ASR response.
+pub const SPEAKER_EMBED_TARGET: &str = "/llm/speaker/embed";
+pub const SPEAKER_MODEL: &str = "campplus:zh-en-advanced-53cab20b";
+pub const SPEAKER_DIM: usize = 192;
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SpeakerEmbedRequest {
+    pub audio: artifact_api::StoredMediaReference,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SpeakerEmbedding {
+    pub model: String,
+    pub vector: Vec<f32>,
+}
+impl std::fmt::Debug for SpeakerEmbedding {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SpeakerEmbedding")
+            .field("model", &self.model)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NodeAsrRequest {
+    pub audio: artifact_api::StoredMediaReference,
+    pub model: String,
+    pub language: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_speaker_embedding: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeAsrResponse {
+    pub ok: bool,
+    pub model: String,
+    pub text: Option<String>,
+    pub duration_millis: Option<u64>,
+    pub reason: Option<String>,
+    pub detail: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker_embedding: Option<SpeakerEmbedding>,
 }

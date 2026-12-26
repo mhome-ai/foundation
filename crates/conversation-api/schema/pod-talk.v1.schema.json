@@ -1260,11 +1260,32 @@
           "not": {
             "pattern": "\\u0000"
           }
+        },
+        "admitted": {
+          "type": "boolean"
+        },
+        "gateReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "bargeAction": {
+          "enum": [
+            "none",
+            "resume",
+            "stop_playback",
+            "end_conversation",
+            "repeat",
+            "commit_task"
+          ]
         }
       },
       "required": [
         "operationId",
-        "text"
+        "text",
+        "admitted",
+        "gateReason",
+        "bargeAction"
       ]
     },
     "speech": {
@@ -1559,6 +1580,13 @@
           "minLength": 1,
           "maxLength": 2048,
           "pattern": "^meowlink://artifact/v5/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(?!\\.\\.?/)[A-Za-z0-9_.:-]{1,256}/(std|tmp)/(?:auto/[0-9a-f]{64}/[0-9a-f]{64}|man/[A-Za-z0-9_-]{1,128}/[0-9a-f]{64})/(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{4}|[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])$"
+        },
+        "interruption": {
+          "type": "boolean"
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 16
         }
       },
       "required": [
