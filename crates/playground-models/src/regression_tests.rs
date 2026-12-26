@@ -217,6 +217,8 @@ fn catalogs_are_metadata_and_audio_identity_is_identical_on_both_call_paths() {
             .is_empty()
     );
     let mut a = default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap();
+    let original_track = a["track"].clone();
+    let original_playback = a["playbackState"].clone();
     handle_command(
         SPEAKER_MEDIA_BROADCAST_V1,
         &mut a,
@@ -225,7 +227,9 @@ fn catalogs_are_metadata_and_audio_identity_is_identical_on_both_call_paths() {
     )
     .unwrap();
     assert_eq!(a["lastAudio"], json!({"uri":"meowlink://artifact/test"}));
-    assert_eq!(a["track"]["title"], "Audio announcement");
+    assert_eq!(a["broadcastCount"], json!(1.0));
+    assert_eq!(a["track"], original_track);
+    assert_eq!(a["playbackState"], original_playback);
     assert_eq!(
         duration_seconds(Some(
             &json!({"_type":"Duration","value":0.001,"unit":"day"})

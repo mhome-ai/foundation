@@ -2771,7 +2771,7 @@ fn speaker_broadcast(
         has_audio ^ has_text,
         "Broadcast request requires exactly one of audio or text"
     );
-    let (next_audio, next_text, title) = if has_audio {
+    let (next_audio, next_text) = if has_audio {
         let audio = request
             .get("audio")
             .and_then(Value::as_object)
@@ -2783,15 +2783,11 @@ fn speaker_broadcast(
                 && uri.len() > "meowlink://artifact/".len(),
             "Audio requires only a Space artifact uri"
         );
-        (
-            Value::Object(normalized_audio(audio)),
-            Value::Null,
-            audio_title(audio),
-        )
+        (Value::Object(normalized_audio(audio)), Value::Null)
     } else {
         let text = required_string(request, "text")?;
-        ensure!(!text.is_empty(), "Broadcast text must not be empty");
-        (Value::Null, Value::String(text.to_string()), text.to_string())
+        ensure!(!text.trim().is_empty(), "Broadcast text must not be empty");
+        (Value::Null, Value::String(text.to_string()))
     };
     if let Some(value) = request.get("volume") {
         legacy_validation::number(value, 0., 100.)?;
@@ -2823,29 +2819,7 @@ fn speaker_broadcast(
         .unwrap_or(0.0)
         + 1.0;
     attrs.insert("broadcastCount".to_string(), json!(count));
-    attrs.insert(
-        "playbackState".to_string(),
-        Value::String("playing".to_string()),
-    );
-    attrs.insert("elapsedTime".to_string(), json!(0));
-    attrs.insert(
-        "totalTime".to_string(),
-        json!(duration_seconds(attrs.get("broadcastDuration")).unwrap_or(7.0)),
-    );
-    attrs.insert(
-        "track".to_string(),
-        json!({
-            "title": title,
-            "artist": "Playground",
-            "album": "Broadcasts",
-            "mediaSource": "announcement"
-        }),
-    );
-    let payload = project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, "state.mediaPlayback")?;
-    Ok(CommandOutcome::with_event(
-        "state.mediaPlayback",
-        Value::Object(payload),
-    ))
+    Ok(CommandOutcome::no_response())
 }
 
 fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()> {
@@ -3013,10 +2987,6 @@ fn temperature(value: f64, unit: &str) -> Value {
 
 fn normalized_audio(audio: &Map<String, Value>) -> Map<String, Value> {
     Map::from_iter([("uri".into(), audio["uri"].clone())])
-}
-
-fn audio_title(_audio: &Map<String, Value>) -> String {
-    "Audio announcement".into()
 }
 
 fn duration_seconds(value: Option<&Value>) -> Option<f64> {
@@ -3835,6 +3805,21 @@ mod tests {
         assert_eq!(meta["supportedSettings"], json!(["volume", "priority"]));
         assert_eq!(meta["selectablePriorities"], json!(["low", "high"]));
 
+        // Start a media session first and ensure temporary broadcasts preserve it intact.
+        handle_command(
+            SPEAKER_MEDIA_BROADCAST_V1,
+            &mut attrs,
+            "command.playMedia",
+            &object_map(json!({ "providerMediaContentId": "playlist:dinner" })).unwrap(),
+        )
+        .unwrap();
+        attrs.insert("elapsedTime".to_string(), json!(42));
+        let active_playback = attrs["playbackState"].clone();
+        let active_elapsed = attrs["elapsedTime"].clone();
+        let active_total = attrs["totalTime"].clone();
+        let active_track = attrs["track"].clone();
+        let active_volume = attrs["volume"].clone();
+
         let outcome = handle_command(
             SPEAKER_MEDIA_BROADCAST_V1,
             &mut attrs,
@@ -3850,7 +3835,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(outcome.events.len(), 2);
+        assert!(outcome.events.is_empty());
         assert_eq!(
             attrs.get("broadcastCount").and_then(Value::as_f64),
             Some(1.0)
@@ -3866,13 +3851,11 @@ mod tests {
             Some("meowlink://artifact/audio/dinner")
         );
         assert_eq!(attrs.get("lastText"), Some(&Value::Null));
-        assert_eq!(
-            project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "state.mediaPlayback")
-                .unwrap()
-                .get("state")
-                .and_then(Value::as_str),
-            Some("playing")
-        );
+        assert_eq!(attrs["playbackState"], active_playback);
+        assert_eq!(attrs["elapsedTime"], active_elapsed);
+        assert_eq!(attrs["totalTime"], active_total);
+        assert_eq!(attrs["track"], active_track);
+        assert_eq!(attrs["volume"], active_volume);
 
         let text_outcome = handle_command(
             SPEAKER_MEDIA_BROADCAST_V1,
@@ -3885,7 +3868,7 @@ mod tests {
             .unwrap(),
         )
         .unwrap();
-        assert_eq!(text_outcome.events.len(), 2);
+        assert!(text_outcome.events.is_empty());
         assert_eq!(
             attrs.get("broadcastCount").and_then(Value::as_f64),
             Some(2.0)
@@ -3896,19 +3879,17 @@ mod tests {
             Some("Dinner is ready")
         );
         assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("low"));
-        assert_eq!(
-            attrs
-                .get("track")
-                .and_then(Value::as_object)
-                .and_then(|track| track.get("title"))
-                .and_then(Value::as_str),
-            Some("Dinner is ready")
-        );
+        assert_eq!(attrs["playbackState"], active_playback);
+        assert_eq!(attrs["elapsedTime"], active_elapsed);
+        assert_eq!(attrs["totalTime"], active_total);
+        assert_eq!(attrs["track"], active_track);
+        assert_eq!(attrs["volume"], active_volume);
 
         let before = attrs.clone();
         for invalid in [
             json!({}),
             json!({"text": ""}),
+            json!({"text": "   "}),
             json!({"audio": {"uri": "meowlink://artifact/a"}, "text": "both"}),
             json!({"text": "ok", "priority": "urgent"}),
         ] {

@@ -1743,7 +1743,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-playground-models"
-version = "1.35.0"
+version = "1.35.1"
 dependencies = [
  "anyhow",
  "mhome-artifact-api",
