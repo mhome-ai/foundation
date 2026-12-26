@@ -4103,7 +4103,10 @@
           "metadata": {
             "kind": "entity",
             "entityType": "AppClient",
-            "integration": "basic.app"
+            "integration": "basic.app",
+            "visibleCapabilities": [
+              "command.openPage"
+            ]
           },
           "entity": {
             "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4119,7 +4122,10 @@
           "metadata": {
             "kind": "entity",
             "entityType": "MessagingClient",
-            "integration": "basic.messaging"
+            "integration": "basic.messaging",
+            "visibleCapabilities": [
+              "command.sendNotification"
+            ]
           },
           "entity": {
             "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4203,7 +4209,10 @@
           "metadata": {
             "kind": "entity",
             "entityType": "AppClient",
-            "integration": "basic.app"
+            "integration": "basic.app",
+            "visibleCapabilities": [
+              "command.openPage"
+            ]
           },
           "entity": {
             "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4219,7 +4228,10 @@
           "metadata": {
             "kind": "entity",
             "entityType": "MessagingClient",
-            "integration": "basic.messaging"
+            "integration": "basic.messaging",
+            "visibleCapabilities": [
+              "command.sendNotification"
+            ]
           },
           "entity": {
             "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4310,7 +4322,10 @@
             "metadata": {
               "kind": "entity",
               "entityType": "AppClient",
-              "integration": "basic.app"
+              "integration": "basic.app",
+              "visibleCapabilities": [
+                "command.openPage"
+              ]
             },
             "entity": {
               "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4330,7 +4345,10 @@
             "metadata": {
               "kind": "entity",
               "entityType": "MessagingClient",
-              "integration": "basic.messaging"
+              "integration": "basic.messaging",
+              "visibleCapabilities": [
+                "command.sendNotification"
+              ]
             },
             "entity": {
               "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4430,7 +4448,10 @@
             "metadata": {
               "kind": "entity",
               "entityType": "AppClient",
-              "integration": "basic.app"
+              "integration": "basic.app",
+              "visibleCapabilities": [
+                "command.openPage"
+              ]
             },
             "entity": {
               "id": "ac:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -4450,7 +4471,10 @@
             "metadata": {
               "kind": "entity",
               "entityType": "MessagingClient",
-              "integration": "basic.messaging"
+              "integration": "basic.messaging",
+              "visibleCapabilities": [
+                "command.sendNotification"
+              ]
             },
             "entity": {
               "id": "mc:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",

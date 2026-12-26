@@ -47,6 +47,8 @@ display string. An unreadable required field makes the object unavailable.
 - Return declared instance `capabilities` once on the entity, filtered for
   the caller. For a Group, the independently derived capability set belongs
   to metadata. Metadata holds the default `visibleCapabilities` subset.
+  For AppClient and MessagingClient the default visible set is the entire
+  caller-filtered capability list, including an explicitly empty list.
   Omission means unknown or inapplicable. Keep known empty lists authoritative.
   Enforce execution permissions independently.
 
