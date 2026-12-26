@@ -2791,7 +2791,11 @@ fn speaker_broadcast(
     } else {
         let text = required_string(request, "text")?;
         ensure!(!text.is_empty(), "Broadcast text must not be empty");
-        (Value::Null, Value::String(text.to_string()), text.to_string())
+        (
+            Value::Null,
+            Value::String(text.to_string()),
+            text.to_string(),
+        )
     };
     if let Some(value) = request.get("volume") {
         legacy_validation::number(value, 0., 100.)?;
@@ -3829,8 +3833,12 @@ mod tests {
     #[test]
     fn broadcast_supports_audio_and_text_and_rejects_ambiguous_requests() {
         let mut attrs = default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap();
-        let meta =
-            project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "data.broadcastAttributes").unwrap();
+        let meta = project_state(
+            SPEAKER_MEDIA_BROADCAST_V1,
+            &attrs,
+            "data.broadcastAttributes",
+        )
+        .unwrap();
         assert_eq!(meta["supportedInputs"], json!(["audio", "text"]));
         assert_eq!(meta["supportedSettings"], json!(["volume", "priority"]));
         assert_eq!(meta["selectablePriorities"], json!(["low", "high"]));
@@ -3856,7 +3864,10 @@ mod tests {
             Some(1.0)
         );
         assert_eq!(attrs.get("lastVolume").and_then(Value::as_f64), Some(64.0));
-        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("high"));
+        assert_eq!(
+            attrs.get("lastPriority").and_then(Value::as_str),
+            Some("high")
+        );
         assert_eq!(
             attrs
                 .get("lastAudio")
@@ -3895,7 +3906,10 @@ mod tests {
             attrs.get("lastText").and_then(Value::as_str),
             Some("Dinner is ready")
         );
-        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("low"));
+        assert_eq!(
+            attrs.get("lastPriority").and_then(Value::as_str),
+            Some("low")
+        );
         assert_eq!(
             attrs
                 .get("track")
