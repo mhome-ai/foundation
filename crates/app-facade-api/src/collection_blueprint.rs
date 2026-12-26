@@ -53,6 +53,8 @@ pub struct Cardinality {
 pub struct CollectionInput {
     pub cardinality: Cardinality,
     pub blueprint_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_suppressed: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -162,6 +164,9 @@ impl CollectionBlueprint {
                 ));
             }
             let input = &self.inputs[&binding.role];
+            if input.include_suppressed {
+                return Err("Controlled role cannot include suppressed Blueprints".into());
+            }
             if input.cardinality.max == Some(0) {
                 return Err("Controlled role has zero capacity".into());
             }

@@ -1029,3 +1029,110 @@ fn native_command_witnesses_cover_exactly_the_control_matrix_actions() {
     assert!(!actions.is_empty());
     assert_eq!(witnesses, actions);
 }
+
+#[test]
+fn include_suppressed_defaults_false_round_trips_and_forbids_controls() {
+    let doc: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-collection.v1.schema.json"
+    ))
+    .unwrap();
+    let schema = jsonschema::validator_for(&json!({
+        "definitions": {
+            "collectionBlueprint": doc["definitions"]["collectionBlueprint"],
+            "collectionControls": doc["definitions"]["collectionControls"]
+        },
+        "$ref": "#/definitions/collectionBlueprint"
+    }))
+    .unwrap();
+
+    let default_json = json!({
+        "blueprintId": "basic.device.collection.consumables",
+        "inputs": {
+            "devices": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.consumables"]
+            }
+        }
+    });
+    let default_bp: CollectionBlueprint = serde_json::from_value(default_json.clone()).unwrap();
+    assert!(!default_bp.inputs["devices"].include_suppressed);
+    assert_eq!(serde_json::to_value(&default_bp).unwrap(), default_json);
+    assert!(schema.is_valid(&default_json));
+
+    let suppressed_json = json!({
+        "blueprintId": "basic.device.collection.consumables",
+        "inputs": {
+            "devices": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.consumables"],
+                "includeSuppressed": true
+            }
+        }
+    });
+    let suppressed_bp: CollectionBlueprint =
+        serde_json::from_value(suppressed_json.clone()).unwrap();
+    assert!(suppressed_bp.inputs["devices"].include_suppressed);
+    suppressed_bp.validate().unwrap();
+    assert_eq!(
+        serde_json::to_value(&suppressed_bp).unwrap(),
+        suppressed_json
+    );
+    assert!(schema.is_valid(&suppressed_json));
+
+    // Static combo matching still works cleanly on standalone surviving views.
+    let members = vec![view("a", "consumables"), view("b", "consumables")];
+    assert_eq!(
+        match_blueprints(std::slice::from_ref(&suppressed_bp), &members)
+            .unwrap()
+            .roles["devices"]
+            .len(),
+        2
+    );
+
+    // Non-boolean includeSuppressed is rejected by both schema and Rust deserialization.
+    for bad_value in [json!("true"), json!(1), json!(null)] {
+        let mut bad = suppressed_json.clone();
+        bad["inputs"]["devices"]["includeSuppressed"] = bad_value;
+        assert!(!schema.is_valid(&bad), "{bad}");
+        assert!(serde_json::from_value::<CollectionBlueprint>(bad).is_err());
+    }
+
+    // Controlled role cannot set includeSuppressed: true.
+    let controlled_suppressed: CollectionBlueprint = serde_json::from_value(json!({
+        "blueprintId": "basic.device.collection.power",
+        "inputs": {
+            "switches": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.powerOnOff"],
+                "includeSuppressed": true
+            }
+        },
+        "controls": [{"action": "setPower", "role": "switches"}]
+    }))
+    .unwrap();
+    assert!(controlled_suppressed.validate().is_err());
+    assert!(match_blueprints(
+        &[controlled_suppressed],
+        &[view("a", "powerOnOff"), view("b", "powerOnOff")]
+    )
+    .is_none());
+
+    // An uncontrolled role with includeSuppressed: true may coexist with a separate controlled role.
+    let mixed: CollectionBlueprint = serde_json::from_value(json!({
+        "blueprintId": "basic.device.collection.mixed",
+        "inputs": {
+            "lights": {
+                "cardinality": {"min": 1},
+                "blueprintIds": ["basic.device.light"]
+            },
+            "supplies": {
+                "cardinality": {"min": 1},
+                "blueprintIds": ["basic.device.consumables"],
+                "includeSuppressed": true
+            }
+        },
+        "controls": [{"action": "setPower", "role": "lights"}]
+    }))
+    .unwrap();
+    mixed.validate().unwrap();
+}
