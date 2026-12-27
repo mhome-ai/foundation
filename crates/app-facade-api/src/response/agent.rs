@@ -50,6 +50,7 @@ fn mappings(value: &mut Value) {
                 "useCase",
                 "displayName",
                 "description",
+                "executionUseCase",
                 "configurable",
                 "active",
                 "requirements",
@@ -85,6 +86,7 @@ fn provider(value: &mut Value) {
             "billing",
             "authKind",
             "configuration",
+            "problem",
         ],
     );
     if let Some(config) = value.get_mut("configuration") {

@@ -209,6 +209,8 @@ pub struct TtsVoiceReceipt {
 
 /// A Node must reject a missing model or unsupported voice reference.
 /// It must never replace a requested personal voice with a stock voice.
+/// A successful personal synthesis must return the voice reference actually used
+/// and an AUTO_TMP audio artifact. This also applies to previews.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsSynthesizeRequest {
@@ -230,6 +232,8 @@ pub struct TtsSynthesizeRequest {
 /// Audio is committed to the owning Core and returned as an artifact URI. The effective model,
 /// voice, format, and MIME type are returned so callers need not infer which
 /// optional request preferences a backend applied.
+/// A missing personal cache entry returns ok=false, reason=TTS_VOICE_NOT_ENROLLED,
+/// and the exact model and voiceRef. A transport error never implies eviction.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TtsSynthesizeResponse {

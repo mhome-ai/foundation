@@ -28,6 +28,8 @@ pub struct Provider {
     pub provider_metadata: Option<Value>,
     /// Space-owned local configuration, absent for platform-managed cloud providers.
     pub configuration: Option<ProviderConfiguration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<crate::FacadeProblem>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -62,7 +64,8 @@ pub struct CredentialSettings {
 #[serde(rename_all = "camelCase")]
 pub struct UseCaseReadiness {
     pub ready: bool,
-    pub model_count: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_count: Option<usize>,
     pub reason: Option<String>,
 }
 
@@ -102,6 +105,8 @@ pub struct ModelGroup {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mapping {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<crate::FacadeProblem>,
     #[serde(default)]
     pub temperature: Option<f64>,
     #[serde(default)]
@@ -188,7 +193,8 @@ pub struct ProviderList {
 #[serde(rename_all = "camelCase")]
 pub struct ProviderDetail {
     pub provider: Provider,
-    pub models: Vec<Model>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub models: Option<Vec<Model>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

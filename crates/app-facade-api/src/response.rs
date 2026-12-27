@@ -12,6 +12,31 @@ pub mod units;
 
 /// Outcomes are assigned by target contracts, never by scanning arbitrary data.
 pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
+    let resources = match target {
+        "/app/agent/llm/summary" | "/app/agent/llm/provider/list" => {
+            data["providers"].as_array().map(Vec::as_slice)
+        }
+        "/app/agent/llm/provider/get" => Some(std::slice::from_ref(&data["provider"])),
+        "/app/agent/llm/mapping/list" => data["effectiveMappings"].as_array().map(Vec::as_slice),
+        "/app/agent/llm/tts/voice/list" => data["items"].as_array().map(Vec::as_slice),
+        _ => None,
+    };
+    if let Some(rows) = resources {
+        let mut warnings = Vec::new();
+        for problem in rows.iter().filter_map(|row| row.get("problem")) {
+            match serde_json::from_value::<crate::FacadeProblem>(problem.clone()) {
+                Ok(warning) => warnings.push(warning),
+                Err(_) => {
+                    return FacadeResponse::error("INVALID_RESPONSE", "Invalid catalog problem")
+                }
+            }
+        }
+        if !warnings.is_empty() {
+            return warnings
+                .into_iter()
+                .fold(FacadeResponse::partial(data), FacadeResponse::with_warning);
+        }
+    }
     if target == crate::home_graph::EXPAND {
         return crate::home_graph::outcome(data);
     }
@@ -862,5 +887,40 @@ mod tests {
         );
         let decoded: FacadeResponse = serde_json::from_value(value).unwrap();
         assert!(decoded.is_error());
+    }
+}
+
+#[cfg(test)]
+mod model_catalog_tests {
+    use super::*;
+    #[test]
+    fn resource_failures_are_scoped_and_readiness_is_not_a_read_error() {
+        let problem = json!({"code":"VOICE_UNAVAILABLE","message":"Cannot read voice","details":{"personId":"unreadable"}});
+        for (suffix, data) in [
+            (
+                "tts/voice/list",
+                json!({"items":[{"personId":"ok"},{"personId":"unreadable","problem":problem}]}),
+            ),
+            ("provider/get", json!({"provider":{"problem":problem}})),
+            ("provider/list", json!({"providers":[{"problem":problem}]})),
+            (
+                "mapping/list",
+                json!({"effectiveMappings":[{"problem":problem}]}),
+            ),
+        ] {
+            let value =
+                serde_json::to_value(outcome(&format!("/app/agent/llm/{suffix}"), data.clone()))
+                    .unwrap();
+            assert_eq!(value["status"], "partial");
+            assert_eq!(value["warnings"][0], problem);
+            assert_eq!(value["data"], data);
+        }
+        assert!(matches!(
+            outcome(
+                "/app/agent/llm/summary",
+                json!({"providers":[{"ready":false}]})
+            ),
+            FacadeResponse::Success { .. }
+        ));
     }
 }

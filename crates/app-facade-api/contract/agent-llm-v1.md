@@ -62,3 +62,15 @@ decoded length until EOF. The opaque URI expires with the operation or after
 50 seconds, whichever is sooner. No retries, other sessions or general
 artifact access are permitted. Preparation must consume the full recording
 and acknowledge the same model and voice identity. Purge is idempotent.
+
+A personal default applies to all authorized Space speech callers, including
+devices and automations. The existing consent, mapping and voice revision are
+checked for every synthesis. Personal audio output is temporary. Loss of the
+node cache requires a new explicit enrollment. Never transfer samples on a read
+or retry a failed synthesis with a different voice.
+
+Independent catalog read failures keep the affected provider, mapping or
+person with an ID-scoped problem and return partial with warnings. Missing
+catalogs omit model groups and counts. Known configuration failures are
+reported through readiness. A revision of -1 denotes invalid stored version
+metadata and cannot be used to save. Zero denotes an absent mapping only.

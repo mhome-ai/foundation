@@ -143,32 +143,6 @@ impl GenerationParameters {
         }
         Ok(())
     }
-
-    /// Stored preferences are wishes, not a contract. Retired `none` means thinking off;
-    /// any other illegal value is dropped so a request can still run.
-    #[must_use]
-    pub fn normalize_stored(mut self) -> Self {
-        if self.reasoning_effort.as_deref() == Some("none") {
-            self.reasoning_effort = None;
-            if self.thinking.is_none() {
-                self.thinking = Some(false);
-            }
-        }
-        if self
-            .reasoning_effort
-            .as_deref()
-            .is_some_and(|effort| effort_rank(effort).is_none())
-        {
-            self.reasoning_effort = None;
-        }
-        if self
-            .temperature
-            .is_some_and(|value| !value.is_finite() || value < 0.0)
-        {
-            self.temperature = None;
-        }
-        self
-    }
 }
 
 /// Confirmed per-model parameter support from catalog `metadata.generationSupport`.
@@ -352,7 +326,7 @@ pub fn resolve(
     backend: &BackendCapability,
 ) -> Result<EffectiveGeneration, &'static str> {
     support.validate()?;
-    let desired = desired.clone().normalize_stored();
+    desired.validate()?;
 
     let thinking_on = support.thinking_on(desired.thinking);
     let thinking = (backend.thinking_switch && support.thinking_supported()).then_some(thinking_on);
@@ -1037,39 +1011,27 @@ mod tests {
     }
 
     #[test]
-    fn retired_and_illegal_preferences_are_dropped_instead_of_failing_the_request() {
-        let support = switchable();
-        let from_none = resolve(
-            &GenerationParameters {
+    fn invalid_preferences_never_turn_into_a_different_request() {
+        for desired in [
+            GenerationParameters {
                 reasoning_effort: Some("none".into()),
                 ..Default::default()
             },
-            &support,
-            &FULL,
-        )
-        .unwrap();
-        assert_eq!(from_none.thinking, Some(false));
-        assert_eq!(from_none.reasoning_effort, None);
-        let garbage = resolve(
-            &GenerationParameters {
-                reasoning_effort: Some("not-a-ladder".into()),
-                temperature: Some(f64::NAN),
-                thinking: Some(true),
+            GenerationParameters {
+                reasoning_effort: Some("unknown".into()),
                 ..Default::default()
             },
-            &support,
-            &FULL,
-        )
-        .unwrap();
-        assert_eq!(garbage.thinking, Some(true));
-        assert_eq!(garbage.reasoning_effort, None);
-        assert_eq!(garbage.temperature, None);
-        assert!(GenerationParameters {
-            reasoning_effort: Some("none".into()),
-            ..Default::default()
+            GenerationParameters {
+                temperature: Some(-0.1),
+                ..Default::default()
+            },
+            GenerationParameters {
+                temperature: Some(f64::NAN),
+                ..Default::default()
+            },
+        ] {
+            assert!(resolve(&desired, &switchable(), &FULL).is_err());
         }
-        .validate()
-        .is_err());
     }
 
     #[test]
