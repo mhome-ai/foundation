@@ -198,7 +198,6 @@ pub fn is_acknowledgement(target: &str) -> bool {
             | "/app/agent/identity/save"
             | "/app/agent/memory/save"
             | "/app/system/feedback/submit"
-            | "/app/agent/mode/save"
             | "/app/agent/llm/mapping/save"
             | "/app/agent/llm/provider/credential/save"
             | "/app/agent/llm/provider/credential/delete"

@@ -1,36 +1,17 @@
-//! Public LLM settings. Catalog facts, saved configuration and active mode are distinct.
+//! Public LLM settings. Execution and billing belong to each selected provider.
 //! Credentials and runtime transport configuration never belong to these DTOs.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum LlmMode {
-    Cloud,
-    Local,
-}
-impl LlmMode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Cloud => "cloud",
-            Self::Local => "local",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ListProvidersInput {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub llm_mode: Option<LlmMode>,
-}
+pub struct ListProvidersInput {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GetProviderInput {
     pub provider: String,
-    pub llm_mode: LlmMode,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,7 +23,8 @@ pub struct Provider {
     pub model_source: String,
     pub auth_kind: String,
     pub use_cases: Vec<String>,
-    pub allowed_agent_modes: HashMap<String, Vec<String>>,
+    pub channel: String,
+    pub billing: String,
     pub provider_metadata: Option<Value>,
     /// Space-owned local configuration, absent for platform-managed cloud providers.
     pub configuration: Option<ProviderConfiguration>,
@@ -119,15 +101,6 @@ pub struct ModelGroup {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DefaultProvider {
-    pub use_case: String,
-    pub llm_mode: LlmMode,
-    pub provider: String,
-    pub updated_at_ms: i64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Mapping {
     #[serde(default)]
     pub temperature: Option<f64>,
@@ -142,8 +115,11 @@ pub struct Mapping {
     pub model: Option<String>,
     #[serde(default)]
     pub source: String,
-    #[serde(default)]
-    pub configured_model: String,
+    pub revision: i64,
+    pub ready: bool,
+    pub reason: Option<String>,
+    pub channel: Option<String>,
+    pub billing: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
@@ -195,19 +171,15 @@ fn default_true() -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
-    pub llm_mode: LlmMode,
     pub providers: Vec<Provider>,
     pub provider_models: Vec<ModelGroup>,
     pub effective_mappings: Vec<Mapping>,
-    pub default_providers: Vec<DefaultProvider>,
     pub llm_use_cases: Vec<UseCase>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderList {
-    /// Mode whose configuration was requested; reading it does not activate it.
-    pub llm_mode: LlmMode,
     pub providers: Vec<Provider>,
     pub provider_models: Vec<ModelGroup>,
 }
@@ -215,7 +187,6 @@ pub struct ProviderList {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderDetail {
-    pub llm_mode: LlmMode,
     pub provider: Provider,
     pub models: Vec<Model>,
 }
@@ -223,8 +194,6 @@ pub struct ProviderDetail {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MappingList {
-    pub llm_mode: LlmMode,
     pub effective_mappings: Vec<Mapping>,
-    pub default_providers: Vec<DefaultProvider>,
     pub llm_use_cases: Vec<UseCase>,
 }

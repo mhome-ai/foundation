@@ -69,3 +69,65 @@ fn provider_detail_preserves_full_and_projects_safe_essential_configuration() {
     assert!(data["provider"]["configuration"].get("metadata").is_none());
     assert!(data["provider"]["configuration"].get("nodeType").is_none());
 }
+
+#[test]
+fn strict_model_and_voice_writes_require_an_explicit_choice() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/agent-llm.v1.schema.json")).unwrap();
+    let valid = |name: &str, value: Value| {
+        let entry = json!({"$defs":schema["$defs"], "$ref":format!("#/$defs/{name}")});
+        jsonschema::validator_for(&entry).unwrap().is_valid(&value)
+    };
+    let mut input =
+        json!({"useCase":"asr","provider":"local_llm_node","model":"m","expectedRevision":0});
+    assert!(valid("SaveMappingInput", input.clone()));
+    input["model"] = json!("auto");
+    assert!(!valid("SaveMappingInput", input));
+    assert!(!valid(
+        "SaveMappingInput",
+        json!({"useCase":"suggestion","inheritChat":true})
+    ));
+    let mut voice = json!({"expectedDefaultRevision":0,"expectedMappingRevision":2});
+    assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
+    voice["personId"] = Value::Null;
+    assert!(valid("VoiceDefaultSaveInput", voice.clone()));
+    voice["personId"] = json!("p");
+    assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
+    voice["expectedVoiceRevision"] = json!("1");
+    assert!(valid("VoiceDefaultSaveInput", voice));
+    assert!(serde_json::from_value::<ListProvidersInput>(json!({"llmMode":"local"})).is_err());
+}
+
+#[test]
+fn all_model_targets_are_declared_and_voice_is_hub_only() {
+    let auth: Value =
+        serde_json::from_str(include_str!("../manifest/authorization.v1.json")).unwrap();
+    let routing: Value = serde_json::from_str(include_str!("../manifest/routing.v1.json")).unwrap();
+    let manifest: Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    let targets = auth["operations"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|k| k.starts_with("/app/agent/llm/"))
+        .collect::<Vec<_>>();
+    assert_eq!(targets.len(), 16);
+    for k in targets {
+        assert!(manifest.to_string().contains(k));
+        if k.contains("/tts/voice/") {
+            assert!(routing["rules"]["hubTargets"]
+                .as_array()
+                .unwrap()
+                .contains(&json!(k)));
+            assert_eq!(
+                auth["operations"][k],
+                if k.ends_with("/list") {
+                    "spaceRead"
+                } else {
+                    "spaceWrite"
+                }
+            );
+        }
+    }
+    assert!(!auth.to_string().contains("/app/agent/mode/"));
+}

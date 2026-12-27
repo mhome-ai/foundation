@@ -15,11 +15,9 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
             retain(
                 &mut result,
                 &[
-                    "llmMode",
                     "providers",
                     "providerModels",
                     "effectiveMappings",
-                    "defaultProviders",
                     "llmUseCases",
                 ],
             );
@@ -36,15 +34,7 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
             each(&mut result, "models", model);
         }
         "/app/agent/llm/mapping/list" => {
-            retain(
-                &mut result,
-                &[
-                    "llmMode",
-                    "effectiveMappings",
-                    "defaultProviders",
-                    "llmUseCases",
-                ],
-            );
+            retain(&mut result, &["effectiveMappings", "llmUseCases"]);
             mappings(&mut result);
         }
         _ => return None,
@@ -53,11 +43,6 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
 }
 
 fn mappings(value: &mut Value) {
-    // Keep configuredModel, effective model, source and every generation override.
-    // They explain fallbacks and let callers avoid accidentally replacing settings.
-    each(value, "defaultProviders", |provider| {
-        retain(provider, &["useCase", "llmMode", "provider"])
-    });
     each(value, "llmUseCases", |use_case| {
         retain(
             use_case,
@@ -96,7 +81,8 @@ fn provider(value: &mut Value) {
             "displayName",
             "runtime",
             "useCases",
-            "allowedAgentModes",
+            "channel",
+            "billing",
             "authKind",
             "configuration",
         ],

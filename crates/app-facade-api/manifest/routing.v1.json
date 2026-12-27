@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.270.0",
+  "contractVersion": "1.271.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -101,6 +101,10 @@
       "/app/messaging/"
     ],
     "hubTargets": [
+      "/app/agent/llm/tts/voice/list",
+      "/app/agent/llm/tts/voice/enroll",
+      "/app/agent/llm/tts/voice/default/save",
+      "/app/agent/llm/tts/voice/preview",
       "/app/artifact/read/cancel",
       "/app/artifact/read/prepare",
       "/app/artifact/session/renew",

@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-conversation-api"
-version = "10.1.0"
+version = "10.1.1"
 dependencies = [
  "async-trait",
  "base64",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.114.0"
+version = "1.115.0"
 dependencies = [
  "base64",
  "http",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.10.5"
+version = "2.10.6"
 dependencies = [
  "anyhow",
  "base64",
@@ -822,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-llm-api"
-version = "6.0.5"
+version = "6.1.0"
 dependencies = [
  "mhome-artifact-api",
  "serde",

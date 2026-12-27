@@ -47,8 +47,7 @@ presentation concern. The same operation and caller context have the same DTO
 across these surfaces. Internal bridge/storage DTOs may use different names;
 conversion belongs at the Facade implementation boundary.
 
-Agent Profile get/save use `content` for the complete document. LLM mode get/save
-use `llmMode`; summary and default-provider metadata use that same field.
+Agent Profile get/save use `content` for the complete document. Every use case has its own explicit model selection.
 `control.responseDetail` selects response detail. Each LLM use case has one current model. The existing
 `/app/agent/llm/summary` operation owns the combined LLM read used by UI and CLI.
 See the Agent cases in the shared [presentation fixtures](fixtures/presentation/cases.json).

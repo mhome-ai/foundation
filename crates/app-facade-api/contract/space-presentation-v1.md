@@ -5,7 +5,7 @@ UI reads, not Agent tools. List/get execute in the cloud and require user identi
 the Location reader follows Space mode.
 
 - `/app/presentation/space/list` accepts `{}` and returns `{spaces}`. Each item
-  has `spaceId`, `name`, `mode`, `llmMode`, `betaMode`,
+  has `spaceId`, `name`, `mode`, `betaMode`,
   `lifecycleState`, `connectionMode`, and `currentUserRole`. Nullable metadata
   remains nullable. It reads enrolled memberships and Space metadata, then live
   connection state. It never expands members, Locations, preferences or profiles.
@@ -80,14 +80,14 @@ The retired `/app/space/location/list` has no compatibility alias. The UI uses
 
 Client handling of presentation replies unwraps successful Full Facade responses
 before updating cloud-authoritative membership/connection caches. Presentation
-wire DTOs (`spaceId`, `llmMode`) are explicitly projected into native state;
+wire DTOs (`spaceId`) are explicitly projected into native state;
 login and Hub authorization retain their independently owned wire DTOs.
 
 Legacy `/scope/list`, `/scope/get`, `/scope/preference/get`, `/scope/agent/get`,
 and `/scope/location/list` readers are retired, without fallback aliases. Native
 UI membership refresh uses `/app/presentation/space/list`. CLI `space list` forwards
 `/app/space/list` and its canonical `{spaces}` DTO with `spaceId`, `name`, `mode`,
-`llmMode` and `lifecycleState`. It never expands per-Space context or adds local
+and `lifecycleState`. It never expands per-Space context or adds local
 active-Space state and Hub routes. Read selected details, members and preferences
 through their own Facades. CLI selection uses `/app/client/space/focus`; it returns
 `{focusedSpaceId}` and leaves membership validation/persistence to the receiving

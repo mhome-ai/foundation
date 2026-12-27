@@ -2,21 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.mhome.ai/app-facade/agent-llm.v1.schema.json",
   "$defs": {
-    "LlmMode": {
-      "type": "string",
-      "enum": [
-        "cloud",
-        "local"
-      ]
-    },
     "ListProvidersInput": {
       "type": "object",
       "additionalProperties": false,
-      "properties": {
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        }
-      },
+      "properties": {},
       "required": []
     },
     "GetProviderInput": {
@@ -26,14 +15,10 @@
         "provider": {
           "type": "string",
           "pattern": "\\S"
-        },
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
         }
       },
       "required": [
-        "provider",
-        "llmMode"
+        "provider"
       ]
     },
     "Provider": {
@@ -61,15 +46,6 @@
             "type": "string"
           }
         },
-        "allowedAgentModes": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
         "providerMetadata": {
           "anyOf": [
             {},
@@ -87,6 +63,21 @@
               "type": "null"
             }
           ]
+        },
+        "channel": {
+          "enum": [
+            "platform",
+            "byok",
+            "node",
+            "system"
+          ]
+        },
+        "billing": {
+          "enum": [
+            "credits",
+            "provider",
+            "none"
+          ]
         }
       },
       "required": [
@@ -96,7 +87,8 @@
         "modelSource",
         "authKind",
         "useCases",
-        "allowedAgentModes"
+        "channel",
+        "billing"
       ]
     },
     "ProviderConfiguration": {
@@ -402,30 +394,6 @@
         "models"
       ]
     },
-    "DefaultProvider": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "useCase": {
-          "type": "string"
-        },
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        },
-        "provider": {
-          "type": "string"
-        },
-        "updatedAtMs": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "useCase",
-        "llmMode",
-        "provider",
-        "updatedAtMs"
-      ]
-    },
     "Mapping": {
       "type": "object",
       "additionalProperties": false,
@@ -496,14 +464,58 @@
         "source": {
           "type": "string"
         },
-        "configuredModel": {
-          "type": "string"
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "enum": [
+                "platform",
+                "byok",
+                "node",
+                "system"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "billing": {
+          "anyOf": [
+            {
+              "enum": [
+                "credits",
+                "provider",
+                "none"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "useCase",
         "source",
-        "configuredModel"
+        "revision",
+        "ready"
       ]
     },
     "ModelRequirements": {
@@ -638,9 +650,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        },
         "providers": {
           "type": "array",
           "items": {
@@ -659,12 +668,6 @@
             "$ref": "#/$defs/Mapping"
           }
         },
-        "defaultProviders": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/DefaultProvider"
-          }
-        },
         "llmUseCases": {
           "type": "array",
           "items": {
@@ -673,11 +676,9 @@
         }
       },
       "required": [
-        "llmMode",
         "providers",
         "providerModels",
         "effectiveMappings",
-        "defaultProviders",
         "llmUseCases"
       ]
     },
@@ -685,9 +686,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        },
         "providers": {
           "type": "array",
           "items": {
@@ -702,7 +700,6 @@
         }
       },
       "required": [
-        "llmMode",
         "providers",
         "providerModels"
       ]
@@ -711,9 +708,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        },
         "provider": {
           "$ref": "#/$defs/Provider"
         },
@@ -725,7 +719,6 @@
         }
       },
       "required": [
-        "llmMode",
         "provider",
         "models"
       ]
@@ -734,19 +727,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "llmMode": {
-          "$ref": "#/$defs/LlmMode"
-        },
         "effectiveMappings": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Mapping"
-          }
-        },
-        "defaultProviders": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/DefaultProvider"
           }
         },
         "llmUseCases": {
@@ -757,9 +741,7 @@
         }
       },
       "required": [
-        "llmMode",
         "effectiveMappings",
-        "defaultProviders",
         "llmUseCases"
       ]
     },
@@ -794,6 +776,192 @@
         "thinking",
         "fastMode"
       ]
+    },
+    "SaveMappingInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "useCase": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "\\S",
+          "not": {
+            "const": "auto"
+          }
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoningEffort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thinking": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fastMode": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "useCase",
+        "provider",
+        "model",
+        "expectedRevision"
+      ]
+    },
+    "VoiceListInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "required": []
+    },
+    "VoiceEnrollInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "expectedVoiceRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "expectedMappingRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "personId",
+        "expectedVoiceRevision",
+        "expectedMappingRevision",
+        "requestId"
+      ]
+    },
+    "VoicePreviewInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "expectedVoiceRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "expectedMappingRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "personId",
+        "expectedVoiceRevision",
+        "expectedMappingRevision",
+        "text"
+      ]
+    },
+    "VoiceDefaultSaveInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedVoiceRevision": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "expectedMappingRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expectedDefaultRevision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "personId",
+        "expectedMappingRevision",
+        "expectedDefaultRevision"
+      ],
+      "if": {
+        "properties": {
+          "personId": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "expectedVoiceRevision"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "expectedVoiceRevision"
+          ]
+        }
+      }
     }
   }
 }

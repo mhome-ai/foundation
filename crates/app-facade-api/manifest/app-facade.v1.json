@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.270.0",
+  "contractVersion": "1.271.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -310,12 +310,24 @@
     "agentLlm": {
       "schema": "schema/agent-llm.v1.schema.json",
       "requestTargets": [
-        "/app/agent/llm/summary",
-        "/app/agent/llm/provider/list",
-        "/app/agent/llm/provider/get",
         "/app/agent/llm/mapping/list",
-        "/app/agent/llm/mapping/save"
-      ]
+        "/app/agent/llm/mapping/save",
+        "/app/agent/llm/provider/auth/cancel",
+        "/app/agent/llm/provider/auth/complete",
+        "/app/agent/llm/provider/auth/start",
+        "/app/agent/llm/provider/auth/status",
+        "/app/agent/llm/provider/credential/delete",
+        "/app/agent/llm/provider/credential/save",
+        "/app/agent/llm/provider/get",
+        "/app/agent/llm/provider/list",
+        "/app/agent/llm/summary",
+        "/app/agent/llm/tts/voice/default/save",
+        "/app/agent/llm/tts/voice/enroll",
+        "/app/agent/llm/tts/voice/list",
+        "/app/agent/llm/tts/voice/preview",
+        "/app/agent/llm/usage"
+      ],
+      "contract": "contract/agent-llm-v1.md"
     },
     "clientScreenshot": {
       "schema": "schema/client-screenshot.v1.schema.json",

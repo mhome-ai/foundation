@@ -1156,8 +1156,7 @@
           "spaceId": "space-demo",
           "name": "Home",
           "mode": "local",
-          "lifecycleState": "ACTIVE",
-          "llmMode": "cloud"
+          "lifecycleState": "ACTIVE"
         }
       ]
     },
@@ -1168,8 +1167,7 @@
           "spaceId": "space-demo",
           "name": "Home",
           "mode": "local",
-          "lifecycleState": "ACTIVE",
-          "llmMode": "cloud"
+          "lifecycleState": "ACTIVE"
         }
       ]
     }
@@ -1182,8 +1180,7 @@
         "spaceId": "space-demo",
         "name": "Home",
         "mode": "local",
-        "lifecycleState": "ACTIVE",
-        "llmMode": "cloud"
+        "lifecycleState": "ACTIVE"
       },
       "locations": [
         {
@@ -1205,8 +1202,7 @@
         "spaceId": "space-demo",
         "name": "Home",
         "mode": "local",
-        "lifecycleState": "ACTIVE",
-        "llmMode": "cloud"
+        "lifecycleState": "ACTIVE"
       },
       "locations": [
         {
@@ -2156,7 +2152,6 @@
     "name": "agent-llm-summary",
     "target": "/app/agent/llm/summary",
     "data": {
-      "llmMode": "local",
       "effectiveMappings": [
         {
           "temperature": null,
@@ -2166,16 +2161,11 @@
           "useCase": "chat",
           "provider": "local_example",
           "model": "demo-chat",
-          "source": "override",
-          "configuredModel": "demo-chat"
-        }
-      ],
-      "defaultProviders": [
-        {
-          "useCase": "chat",
-          "llmMode": "local",
-          "provider": "local_example",
-          "updatedAtMs": 123
+          "source": "user",
+          "channel": "byok",
+          "billing": "provider",
+          "revision": 1,
+          "ready": true
         }
       ],
       "llmUseCases": [
@@ -2253,11 +2243,6 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          },
           "authKind": "api_key",
           "providerMetadata": null,
           "defaultMappingsByUseCase": {},
@@ -2286,31 +2271,28 @@
                 "reason": null
               }
             }
-          }
+          },
+          "channel": "byok",
+          "billing": "provider"
         }
       ]
     },
     "status": "success",
     "essential": {
-      "llmMode": "local",
       "effectiveMappings": [
         {
           "useCase": "chat",
           "provider": "local_example",
           "model": "demo-chat",
-          "source": "override",
-          "configuredModel": "demo-chat",
+          "source": "user",
           "fastMode": null,
           "thinking": null,
           "reasoningEffort": null,
-          "temperature": null
-        }
-      ],
-      "defaultProviders": [
-        {
-          "useCase": "chat",
-          "llmMode": "local",
-          "provider": "local_example"
+          "temperature": null,
+          "channel": "byok",
+          "billing": "provider",
+          "revision": 1,
+          "ready": true
         }
       ],
       "llmUseCases": [
@@ -2374,11 +2356,6 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          },
           "authKind": "api_key",
           "configuration": {
             "requiresCredential": true,
@@ -2395,7 +2372,9 @@
                 "reason": null
               }
             }
-          }
+          },
+          "channel": "byok",
+          "billing": "provider"
         }
       ]
     }
@@ -2446,11 +2425,6 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          },
           "authKind": "api_key",
           "providerMetadata": null,
           "defaultMappingsByUseCase": {},
@@ -2459,7 +2433,9 @@
           "defaultTtsMapping": null,
           "defaultAsrMapping": null,
           "defaultDecisionMapping": null,
-          "configuration": null
+          "configuration": null,
+          "channel": "byok",
+          "billing": "provider"
         }
       ]
     },
@@ -2501,12 +2477,9 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          },
-          "authKind": "api_key"
+          "authKind": "api_key",
+          "channel": "byok",
+          "billing": "provider"
         }
       ]
     }
@@ -2527,12 +2500,9 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          },
-          "configuration": null
+          "configuration": null,
+          "channel": "byok",
+          "billing": "provider"
         }
       ],
       "providerModels": [
@@ -2586,11 +2556,8 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "auto"
-            ]
-          }
+          "channel": "byok",
+          "billing": "provider"
         }
       ],
       "providerModels": [
@@ -2642,11 +2609,13 @@
           "useCase": "chat",
           "provider": "local_example",
           "model": "demo-chat",
-          "source": "override",
-          "configuredModel": "demo-chat"
+          "source": "user",
+          "channel": "byok",
+          "billing": "provider",
+          "revision": 1,
+          "ready": true
         }
       ],
-      "defaultProviders": [],
       "llmUseCases": [
         {
           "useCase": "chat",
@@ -2680,15 +2649,17 @@
           "useCase": "chat",
           "provider": "local_example",
           "model": "demo-chat",
-          "source": "override",
-          "configuredModel": "demo-chat",
+          "source": "user",
           "fastMode": null,
           "thinking": null,
           "reasoningEffort": null,
-          "temperature": null
+          "temperature": null,
+          "channel": "byok",
+          "billing": "provider",
+          "revision": 1,
+          "ready": true
         }
       ],
-      "defaultProviders": [],
       "llmUseCases": [
         {
           "useCase": "chat",
@@ -2891,17 +2862,6 @@
     }
   },
   {
-    "name": "agent-llm-mode",
-    "target": "/app/agent/mode/get",
-    "data": {
-      "llmMode": "local"
-    },
-    "status": "success",
-    "essential": {
-      "llmMode": "local"
-    }
-  },
-  {
     "name": "room-list-complete-membership",
     "target": "/app/room/list",
     "data": {
@@ -3071,31 +3031,6 @@
   {
     "name": "/app/agent/memory/save acknowledgement None",
     "target": "/app/agent/memory/save",
-    "data": {},
-    "status": "error",
-    "code": "INVALID_RESPONSE"
-  },
-  {
-    "name": "/app/agent/mode/save acknowledgement True",
-    "target": "/app/agent/mode/save",
-    "data": {
-      "success": true
-    },
-    "status": "success",
-    "acknowledgement": true
-  },
-  {
-    "name": "/app/agent/mode/save acknowledgement False",
-    "target": "/app/agent/mode/save",
-    "data": {
-      "success": false
-    },
-    "status": "error",
-    "code": "OPERATION_FAILED"
-  },
-  {
-    "name": "/app/agent/mode/save acknowledgement None",
-    "target": "/app/agent/mode/save",
     "data": {},
     "status": "error",
     "code": "INVALID_RESPONSE"

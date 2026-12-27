@@ -100,6 +100,13 @@ mod tests {
             "audio": { "uri": stored_uri }
         }))
         .unwrap();
+        assert!(!req.local_only);
+        for key in ["mode", "provider", "model"] {
+            assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
+                "audio": {"uri":stored_uri}, (key): "x"
+            }))
+            .is_err());
+        }
         assert!(req
             .audio
             .validate("tenant-1", "space-1", artifact_api::ArtifactKind::Audio)
@@ -144,6 +151,9 @@ mod tests {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AsrRequest {
+    /// Require temporary audio and the configured local node. Never choose another route.
+    #[serde(default)]
+    pub local_only: bool,
     pub audio: artifact_api::StoredMediaReference,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,

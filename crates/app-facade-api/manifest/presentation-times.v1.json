@@ -210,7 +210,6 @@
   "/app/agent/llm/summary": {
     "ms": [
       "providers.*.configuration.expiresAtMs",
-      "defaultProviders.*.updatedAtMs",
       "llmUseCases.*.updatedAtMs",
       "llmUseCases.*.lastSeenAtMs"
     ]
@@ -227,7 +226,6 @@
   },
   "/app/agent/llm/mapping/list": {
     "ms": [
-      "defaultProviders.*.updatedAtMs",
       "llmUseCases.*.updatedAtMs",
       "llmUseCases.*.lastSeenAtMs"
     ]

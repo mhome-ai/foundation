@@ -1248,7 +1248,6 @@ pub struct SpaceInfo {
     pub execution_env: Option<String>,
     pub mode: Option<String>,
     pub connection_mode: Option<String>,
-    pub agent_mode: Option<String>,
     pub default_active: bool,
     #[serde(default)]
     pub is_test: bool,
@@ -1264,7 +1263,6 @@ impl Default for SpaceInfo {
             execution_env: None,
             mode: None,
             connection_mode: None,
-            agent_mode: None,
             default_active: false,
             is_test: false,
         }

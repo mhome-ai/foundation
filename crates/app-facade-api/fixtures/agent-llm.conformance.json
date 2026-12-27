@@ -5,22 +5,14 @@
       "value": {}
     },
     {
-      "type": "ListProvidersInput",
-      "value": {
-        "llmMode": "local"
-      }
-    },
-    {
       "type": "GetProviderInput",
       "value": {
-        "llmMode": "local",
         "provider": "local_example"
       }
     },
     {
       "type": "ProviderList",
       "value": {
-        "llmMode": "cloud",
         "providers": [
           {
             "provider": "cloud_example",
@@ -31,13 +23,10 @@
             "useCases": [
               "chat"
             ],
-            "allowedAgentModes": {
-              "chat": [
-                "cloud"
-              ]
-            },
             "providerMetadata": null,
-            "configuration": null
+            "configuration": null,
+            "channel": "platform",
+            "billing": "credits"
           }
         ],
         "providerModels": [
@@ -78,7 +67,6 @@
     {
       "type": "ProviderList",
       "value": {
-        "llmMode": "local",
         "providers": [
           {
             "provider": "local_example",
@@ -89,11 +77,6 @@
             "useCases": [
               "chat"
             ],
-            "allowedAgentModes": {
-              "chat": [
-                "local"
-              ]
-            },
             "providerMetadata": null,
             "configuration": {
               "requiresCredential": true,
@@ -120,7 +103,9 @@
                   "reason": "Retry discovery"
                 }
               }
-            }
+            },
+            "channel": "byok",
+            "billing": "provider"
           }
         ],
         "providerModels": [
@@ -134,7 +119,6 @@
     {
       "type": "Summary",
       "value": {
-        "llmMode": "cloud",
         "providers": [
           {
             "provider": "cloud_example",
@@ -145,13 +129,10 @@
             "useCases": [
               "chat"
             ],
-            "allowedAgentModes": {
-              "chat": [
-                "cloud"
-              ]
-            },
             "providerMetadata": null,
-            "configuration": null
+            "configuration": null,
+            "channel": "platform",
+            "billing": "credits"
           }
         ],
         "providerModels": [
@@ -196,16 +177,11 @@
             "useCase": "chat",
             "provider": "cloud_example",
             "model": "chat-example",
-            "source": "default",
-            "configuredModel": "chat-example"
-          }
-        ],
-        "defaultProviders": [
-          {
-            "useCase": "chat",
-            "llmMode": "cloud",
-            "provider": "cloud_example",
-            "updatedAtMs": 0
+            "source": "user",
+            "channel": "platform",
+            "billing": "credits",
+            "revision": 1,
+            "ready": true
           }
         ],
         "llmUseCases": [
@@ -238,7 +214,6 @@
     {
       "type": "ProviderDetail",
       "value": {
-        "llmMode": "local",
         "provider": {
           "provider": "local_example",
           "displayName": "Example",
@@ -248,11 +223,6 @@
           "useCases": [
             "chat"
           ],
-          "allowedAgentModes": {
-            "chat": [
-              "local"
-            ]
-          },
           "providerMetadata": null,
           "configuration": {
             "requiresCredential": true,
@@ -279,7 +249,9 @@
                 "reason": "Retry discovery"
               }
             }
-          }
+          },
+          "channel": "byok",
+          "billing": "provider"
         },
         "models": []
       }
@@ -295,7 +267,8 @@
     {
       "type": "GetProviderInput",
       "value": {
-        "provider": "local_example"
+        "provider": "local_example",
+        "llmMode": "local"
       }
     },
     {
