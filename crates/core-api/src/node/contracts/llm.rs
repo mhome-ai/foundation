@@ -144,6 +144,7 @@ pub struct ModelImportChunkResponse {
 }
 
 pub const TTS_VOICE_PREPARE_TARGET: &str = "/llm/tts/voice/prepare";
+pub const TTS_VOICE_SAMPLE_READ_TARGET: &str = "/llm/tts/voice/sample/read";
 pub const TTS_VOICE_PURGE_TARGET: &str = "/llm/tts/voice/purge";
 
 /// Non-transferable identity within the authenticated Space, selected Node and model.
@@ -171,6 +172,22 @@ pub struct TtsVoicePrepareRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsVoiceAudioGrant {
     pub uri: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoiceSampleReadRequest {
+    pub uri: String,
+    pub offset: u64,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoiceSampleReadResponse {
+    pub data_base64: String,
+    pub offset: u64,
+    pub total_bytes: u64,
+    pub eof: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -277,6 +294,16 @@ mod tests {
         assert!(ModelImportState::Cancelled.is_terminal());
         assert!(ModelImportState::Error.is_terminal());
         assert!(!ModelImportState::Uploading.is_terminal());
+    }
+
+    #[test]
+    fn sample_read_requires_an_explicit_offset_and_no_caller_supplied_identity() {
+        let mut payload = serde_json::json!({"uri":"opaque"});
+        assert!(serde_json::from_value::<TtsVoiceSampleReadRequest>(payload.clone()).is_err());
+        payload["offset"] = 0.into();
+        assert!(serde_json::from_value::<TtsVoiceSampleReadRequest>(payload.clone()).is_ok());
+        payload["personId"] = "another".into();
+        assert!(serde_json::from_value::<TtsVoiceSampleReadRequest>(payload).is_err());
     }
 
     #[test]

@@ -124,5 +124,21 @@ mod tests {
             manifest["llm"]["ttsSynthesizeTarget"],
             contracts::llm::TTS_SYNTHESIZE_TARGET
         );
+        for (key, target) in [
+            (
+                "ttsVoicePrepareTarget",
+                contracts::llm::TTS_VOICE_PREPARE_TARGET,
+            ),
+            (
+                "ttsVoicePurgeTarget",
+                contracts::llm::TTS_VOICE_PURGE_TARGET,
+            ),
+            (
+                "ttsVoiceSampleReadTarget",
+                contracts::llm::TTS_VOICE_SAMPLE_READ_TARGET,
+            ),
+        ] {
+            assert_eq!(manifest["llm"][key], target);
+        }
     }
 }

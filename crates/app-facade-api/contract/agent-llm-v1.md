@@ -53,3 +53,12 @@ revision and accepts an explicit null person to clear. Preview is temporary.
 Selecting a person requires their current decimal-string voice revision and
 consent. Every mutation checks the selected TTS mapping revision. An
 unavailable or revoked personal voice must fail closed.
+
+Only a model advertising personal voice support can receive a preparation
+request. The selected Node reads the recording in order on the authenticated
+connection via `/llm/tts/voice/sample/read`, starting at offset zero. Each
+response contains at most 64 KiB before base64 encoding. Advance by the
+decoded length until EOF. The opaque URI expires with the operation or after
+50 seconds, whichever is sooner. No retries, other sessions or general
+artifact access are permitted. Preparation must consume the full recording
+and acknowledge the same model and voice identity. Purge is idempotent.
