@@ -143,14 +143,57 @@ pub struct ModelImportChunkResponse {
     pub detail: Option<String>,
 }
 
-/// Provider-neutral speech synthesis request sent directly to an LLM Node.
-///
-/// `instructions`, `voice`, and `format` are optional preferences. A backend
-/// may ignore a preference it cannot implement; `text` is the only semantic
-/// input every TTS backend must support. `mode` deliberately does not cross
-/// this boundary because it is a MeowCore routing concern.
+pub const TTS_VOICE_PREPARE_TARGET: &str = "/llm/tts/voice/prepare";
+pub const TTS_VOICE_PURGE_TARGET: &str = "/llm/tts/voice/purge";
+
+/// Non-transferable identity within the authenticated Space, selected Node and model.
+/// A new recording or consent decision invalidates every older revision.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoiceRef {
+    pub person_id: String,
+    pub voice_revision: String,
+    pub asset_sha256: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoicePrepareRequest {
+    pub model: String,
+    pub voice_ref: TtsVoiceRef,
+    pub request_id: String,
+    /// A read grant restricted to this enrollment, never a reusable Person URI.
+    pub audio: TtsVoiceAudioGrant,
+    pub transcript: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoiceAudioGrant {
+    pub uri: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoicePurgeRequest {
+    pub model: String,
+    pub voice_ref: TtsVoiceRef,
+}
+
+/// Successful preparation and purge must acknowledge the exact target.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TtsVoiceReceipt {
+    pub ok: bool,
+    pub model: String,
+    pub voice_ref: TtsVoiceRef,
+    pub reason: Option<String>,
+}
+
+/// A Node must reject a missing model or unsupported voice reference.
+/// It must never replace a requested personal voice with a stock voice.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsSynthesizeRequest {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -159,6 +202,8 @@ pub struct TtsSynthesizeRequest {
     pub instructions: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_ref: Option<TtsVoiceRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
 }
@@ -178,6 +223,8 @@ pub struct TtsSynthesizeResponse {
     pub mime_type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_ref: Option<TtsVoiceRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -233,12 +280,31 @@ mod tests {
     }
 
     #[test]
+    fn voice_identity_is_versioned_and_required_for_personal_receipts() {
+        let mut raw = serde_json::json!({"ok":true,"model":"speech","voiceRef":{
+            "personId":"p","voiceRevision":"5","assetSha256":"a".repeat(64)
+        }});
+        let ack: TtsVoiceReceipt = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(ack.voice_ref.voice_revision, "5");
+        raw["voiceRef"]
+            .as_object_mut()
+            .unwrap()
+            .remove("voiceRevision");
+        assert!(serde_json::from_value::<TtsVoiceReceipt>(raw).is_err());
+        assert!(serde_json::from_value::<TtsSynthesizeRequest>(
+            serde_json::json!({"text":"x","mode":"auto"})
+        )
+        .is_err());
+    }
+
+    #[test]
     fn tts_contract_keeps_routing_mode_out_and_instructions_optional() {
         let request = TtsSynthesizeRequest {
             text: "Hello".to_string(),
             model: Some("kokoro:v1.0-en".to_string()),
             instructions: Some("Speak warmly".to_string()),
             voice: None,
+            voice_ref: None,
             format: Some("wav".to_string()),
         };
         let value = serde_json::to_value(&request).expect("serialize TTS request");
