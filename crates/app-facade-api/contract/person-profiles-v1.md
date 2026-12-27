@@ -72,6 +72,14 @@ even when `voice` becomes null. It is independent of the profile revision.
 An outdated write fails with `PERSON_REVISION_CONFLICT`. Read the new state and
 confirm the action again. Never automatically replay an old consent decision.
 
+If a row is unreadable but its owner, managed reference and current revision
+can be independently verified, the read fails with details containing
+`reason: PERSON_VOICE_DAMAGED`, `personId` and `revision`. Use these details only
+to offer an explicit, revision-checked removal. Never treat a failed read as
+a free slot. When ownership cannot be verified, no recovery revision is given.
+Hub maintenance can rebuild derived WAV metadata from the same verified
+artifact. It advances the revision and never invents consent or a transcript.
+
 Voice assets are strictly Hub-local biometric reference materials managed through
 `/app/person/voice/{get,save,consent,delete}`. Every voice endpoint requires a direct
 authenticated personal user (`ClientPrincipal::User`); Space-bound client tokens, Agent
