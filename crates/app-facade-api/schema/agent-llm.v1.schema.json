@@ -78,6 +78,9 @@
             "provider",
             "none"
           ]
+        },
+        "problem": {
+          "$ref": "#/$defs/CatalogProblem"
         }
       },
       "required": [
@@ -262,8 +265,7 @@
         }
       },
       "required": [
-        "ready",
-        "modelCount"
+        "ready"
       ]
     },
     "Model": {
@@ -343,6 +345,14 @@
               "type": "null"
             }
           ]
+        },
+        "selectableUseCases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -355,7 +365,8 @@
         "supportsVision",
         "inputModalities",
         "outputModalities",
-        "generationControls"
+        "generationControls",
+        "selectableUseCases"
       ]
     },
     "ModelDefaults": {
@@ -509,6 +520,9 @@
               "type": "null"
             }
           ]
+        },
+        "problem": {
+          "$ref": "#/$defs/CatalogProblem"
         }
       },
       "required": [
@@ -673,6 +687,9 @@
           "items": {
             "$ref": "#/$defs/UseCase"
           }
+        },
+        "catalogProblem": {
+          "$ref": "#/$defs/CatalogProblem"
         }
       },
       "required": [
@@ -697,6 +714,9 @@
           "items": {
             "$ref": "#/$defs/ModelGroup"
           }
+        },
+        "catalogProblem": {
+          "$ref": "#/$defs/CatalogProblem"
         }
       },
       "required": [
@@ -719,8 +739,23 @@
         }
       },
       "required": [
-        "provider",
-        "models"
+        "provider"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "models"
+          ]
+        },
+        {
+          "properties": {
+            "provider": {
+              "required": [
+                "problem"
+              ]
+            }
+          }
+        }
       ]
     },
     "MappingList": {
@@ -873,13 +908,18 @@
         "requestId": {
           "type": "string",
           "pattern": "\\S"
+        },
+        "expectedBindingRevision": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
       "required": [
         "personId",
         "expectedVoiceRevision",
         "expectedMappingRevision",
-        "requestId"
+        "requestId",
+        "expectedBindingRevision"
       ]
     },
     "VoicePreviewInput": {
@@ -962,6 +1002,22 @@
           ]
         }
       }
+    },
+    "CatalogProblem": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "required": [
+        "code",
+        "message"
+      ]
     }
   }
 }

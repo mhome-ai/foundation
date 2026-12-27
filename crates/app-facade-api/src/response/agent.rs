@@ -15,6 +15,7 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
             retain(
                 &mut result,
                 &[
+                    "catalogProblem",
                     "providers",
                     "providerModels",
                     "effectiveMappings",
@@ -117,6 +118,7 @@ fn model(value: &mut Value) {
             "available",
             "deprecated",
             "successor",
+            "selectableUseCases",
             "supportsTools",
             "supportsVision",
             "contextWindowTokens",

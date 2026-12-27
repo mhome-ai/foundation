@@ -78,6 +78,8 @@ pub struct Model {
     pub available: bool,
     pub deprecated: bool,
     pub successor: Option<String>,
+    /// Active, selectable Space purposes, independent of credential presence.
+    pub selectable_use_cases: Vec<String>,
     pub supports_tools: bool,
     pub supports_vision: bool,
     /// Missing catalog information stays unknown, never manufactured as zero.
@@ -176,6 +178,8 @@ fn default_true() -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_problem: Option<crate::FacadeProblem>,
     pub providers: Vec<Provider>,
     pub provider_models: Vec<ModelGroup>,
     pub effective_mappings: Vec<Mapping>,
@@ -185,6 +189,8 @@ pub struct Summary {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderList {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_problem: Option<crate::FacadeProblem>,
     pub providers: Vec<Provider>,
     pub provider_models: Vec<ModelGroup>,
 }

@@ -23,6 +23,18 @@ provider or none. The same fields on each selection describe its cost and
 execution. Unknown values may be null. The selected provider and model stay
 visible when unavailable, with `ready: false` and a reason.
 
+Every model includes `selectableUseCases` with the actual purpose IDs, including
+Suggestion separately from Chat. The Space owner computes eligibility from the
+adapter, model, language and credential profile. Credential presence and current
+readiness are separate. Request-specific capabilities (such as tools for Pod
+submission) are checked by the caller's admission path.
+
+Hub owns Node and system catalog entries. Mapping reads evaluate selected targets
+only. An unavailable remote catalog does not suppress local choices. Summary
+and provider list expose `catalogProblem` and a partial warning for a failed
+cloud source. Affected selections keep their identity, revision and known billing
+and report a scoped problem. Authorization and shared storage failures propagate.
+
 Local configuration exposes credential presence and readiness separately.
 Never return secrets. Provider metadata, generation controls and model
 capabilities describe the catalog, independent of credential ownership.
@@ -48,7 +60,12 @@ and offer the user a handoff to credentials settings.
 `tts/voice/list`, `tts/voice/enroll`, `tts/voice/default/save` and
 `tts/voice/preview` require a personal user and a Hub. List reads the current
 TTS target, feature availability and enrollment status without transferring
-audio. Enroll requires an explicit request ID. Save checks the default
+audio. List identifies the current capable binding with `nodeId` and an opaque `bindingRevision`. Enroll requires
+an explicit request ID and the same `expectedBindingRevision`. A changed binding requires
+a fresh read. A capable model must supply a nonempty opaque
+`personalVoiceCacheRevision` in its internal metadata. It changes on cache loss
+or reset and must never be reused for a new cache. Stale receipts cannot
+authorize synthesis or replace explicit enrollment. Save checks the default
 revision and accepts an explicit null person to clear. Preview is temporary.
 Selecting a person requires their current decimal-string voice revision and
 consent. Every mutation checks the selected TTS mapping revision. An

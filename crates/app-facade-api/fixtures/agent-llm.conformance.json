@@ -40,6 +40,10 @@
                 "available": true,
                 "deprecated": false,
                 "successor": null,
+                "selectableUseCases": [
+                  "chat",
+                  "suggestion"
+                ],
                 "supportsTools": true,
                 "supportsVision": false,
                 "contextWindowTokens": 128000,
@@ -146,6 +150,10 @@
                 "available": true,
                 "deprecated": false,
                 "successor": null,
+                "selectableUseCases": [
+                  "chat",
+                  "suggestion"
+                ],
                 "supportsTools": true,
                 "supportsVision": false,
                 "contextWindowTokens": 128000,

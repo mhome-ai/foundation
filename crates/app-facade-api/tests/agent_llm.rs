@@ -87,6 +87,16 @@ fn strict_model_and_voice_writes_require_an_explicit_choice() {
         "SaveMappingInput",
         json!({"useCase":"suggestion","inheritChat":true})
     ));
+    assert!(valid(
+        "UseCaseReadiness",
+        json!({"ready":false,"reason":"catalog_unavailable"})
+    ));
+    let mut enroll = json!({"personId":"p","expectedMappingRevision":1,"expectedVoiceRevision":"1","requestId":"r"});
+    assert!(!valid("VoiceEnrollInput", enroll.clone()));
+    enroll["expectedBindingRevision"] = json!("  ");
+    assert!(!valid("VoiceEnrollInput", enroll.clone()));
+    enroll["expectedBindingRevision"] = json!("node-a");
+    assert!(valid("VoiceEnrollInput", enroll));
     let mut voice = json!({"expectedDefaultRevision":0,"expectedMappingRevision":2});
     assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
     voice["personId"] = Value::Null;
@@ -130,4 +140,31 @@ fn all_model_targets_are_declared_and_voice_is_hub_only() {
         }
     }
     assert!(!auth.to_string().contains("/app/agent/mode/"));
+}
+
+#[test]
+fn cloud_catalog_outage_preserves_local_models_and_eligibility() {
+    let corpus: Value =
+        serde_json::from_str(include_str!("../fixtures/agent-llm.conformance.json")).unwrap();
+    let mut data = corpus["valid"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| {
+            c["type"] == "ProviderList" && c["value"]["providerModels"][0]["models"][0].is_object()
+        })
+        .unwrap()["value"]
+        .clone();
+    let target = "/app/agent/llm/provider/list";
+    data["catalogProblem"] = json!({"code":"MODEL_CATALOG_UNAVAILABLE","message":"Catalog unavailable","details":{"source":"cloud"}});
+    let result =
+        serde_json::to_value(app_facade_api::response::outcome(target, data.clone())).unwrap();
+    assert_eq!(result["status"], "partial");
+    assert_eq!(result["warnings"][0], data["catalogProblem"]);
+    let projected = app_facade_api::response::essential(target, &data);
+    assert_eq!(
+        projected["providerModels"][0]["models"][0]["selectableUseCases"],
+        json!(["chat", "suggestion"])
+    );
+    assert_eq!(projected["catalogProblem"], data["catalogProblem"]);
 }

@@ -23,7 +23,17 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
     };
     if let Some(rows) = resources {
         let mut warnings = Vec::new();
-        for problem in rows.iter().filter_map(|row| row.get("problem")) {
+        let source_problem = matches!(
+            target,
+            "/app/agent/llm/summary" | "/app/agent/llm/provider/list"
+        )
+        .then(|| data.get("catalogProblem"))
+        .flatten();
+        for problem in rows
+            .iter()
+            .filter_map(|row| row.get("problem"))
+            .chain(source_problem)
+        {
             match serde_json::from_value::<crate::FacadeProblem>(problem.clone()) {
                 Ok(warning) => warnings.push(warning),
                 Err(_) => {
