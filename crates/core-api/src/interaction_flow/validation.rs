@@ -53,6 +53,20 @@ impl InteractionFlowDefinition {
 
         // Only data dependencies must be acyclic. Navigation may revisit a step.
         let order = dependency_order(&producers)?;
+        // A saved submit output is a leaf. Only resolvers run while rendering.
+        let dependent_resolvers = |roots: HashSet<&str>| {
+            let mut result = HashSet::new();
+            for &name in &order {
+                if let Some(resolver) = self.resolvers.get(name) {
+                    if dependencies(&resolver.handler)
+                        .any(|dep| roots.contains(dep) || result.contains(dep))
+                    {
+                        result.insert(name);
+                    }
+                }
+            }
+            result
+        };
         let mut projection = Projection {
             inputs,
             producers,
@@ -70,37 +84,36 @@ impl InteractionFlowDefinition {
                 if let Some(output) = &action.save_as {
                     // A stored output is a leaf at hydration time. Never hydrate
                     // this step through a resolver which requires its own result.
+                    projection.forbidden = dependent_resolvers(HashSet::from([output.as_str()]));
                     projection.forbidden.insert(output);
-                    for name in &order {
-                        if let Some(resolver) = self.resolvers.get(*name) {
-                            if dependencies(&resolver.handler)
-                                .any(|dep| projection.forbidden.contains(dep))
-                            {
-                                projection.forbidden.insert(name);
-                            }
-                        }
-                    }
                 }
             }
             if let FlowStepContent::Form { form, .. } = &step.content {
-                // Sensitive inputs are excluded from step resolution dependencies
-                // so partial secrets are never auto-dispatched while typing.
-                // Split credential collection and dependent resolution into two steps.
-                let mut sensitive_deps: HashSet<&str> = form
+                let sensitive: HashSet<_> = form
                     .fields
                     .iter()
                     .filter(|field| field.is_sensitive())
                     .map(|field| field.var.as_str())
                     .collect();
-                if !sensitive_deps.is_empty() {
-                    for name in &order {
-                        if let Some(resolver) = self.resolvers.get(*name) {
-                            if dependencies(&resolver.handler)
-                                .any(|dep| sensitive_deps.contains(dep))
-                            {
-                                sensitive_deps.insert(name);
-                                projection.forbidden_sensitive.insert(name);
-                            }
+                if !sensitive.is_empty() {
+                    projection.forbidden_sensitive = dependent_resolvers(sensitive);
+                }
+                // Later steps can inherit a selection from a previous form.
+                if step.id == self.start_step_id {
+                    for field in &form.fields {
+                        if field.required
+                            && field.control == FlowFieldControl::Select
+                            && field.default_value.is_none()
+                            && field.default_value_ref.is_none()
+                            && field.options_ref.as_ref().is_some_and(|source| {
+                                dependent_resolvers(HashSet::from([field.var.as_str()]))
+                                    .contains(source.root.as_str())
+                            })
+                        {
+                            return Err(FlowValidationError::new(format!(
+                                "required select depends on its own value before any choice is available: {}",
+                                field.var
+                            )));
                         }
                     }
                 }

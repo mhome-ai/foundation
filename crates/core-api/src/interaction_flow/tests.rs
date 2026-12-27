@@ -598,7 +598,8 @@ fn same_step_resolvers_cannot_depend_on_sensitive_inputs_directly_or_transitivel
     for (control, sensitive) in [("password", false), ("text", true)] {
         let mut base = definition();
         base["steps"]["credentials"]["content"]["form"]["fields"][1]["control"] = json!(control);
-        base["steps"]["credentials"]["content"]["form"]["fields"][1]["sensitive"] = json!(sensitive);
+        base["steps"]["credentials"]["content"]["form"]["fields"][1]["sensitive"] =
+            json!(sensitive);
         base["resolvers"]["$direct"] = resolver("$direct", "$password");
         base["resolvers"]["$chained"] = resolver("$chained", "$direct");
 
@@ -672,5 +673,43 @@ fn same_step_resolvers_cannot_depend_on_sensitive_inputs_directly_or_transitivel
         submit_uses_resolver["steps"]["credentials"]["transition"]["action"]["handler"]["args"] =
             json!([reference("$host"), reference("$chained")]);
         check_wire(&submit_uses_resolver, true);
+    }
+}
+
+#[test]
+fn first_required_select_cannot_require_its_own_unseeded_value_for_options() {
+    let mut def = definition();
+    def["resolvers"]["$countries"] = resolver("$countries", "$country");
+    def["resolvers"]["$filtered"] = resolver("$filtered", "$countries");
+    let add = |def: &mut Value, mut field: Value| {
+        field["var"] = json!("$country");
+        field["valueType"] = json!("string");
+        def["steps"]["credentials"]["content"]["form"]["fields"]
+            .as_array_mut()
+            .unwrap()
+            .push(field);
+    };
+    for root in ["$countries", "$filtered"] {
+        let field = json!({"control":"select","required":true,"optionsRef":{"root":root}});
+        let mut blocked = def.clone();
+        add(&mut blocked, field.clone());
+        assert!(validate(&blocked)
+            .unwrap_err()
+            .to_string()
+            .contains("depends on its own value"));
+        for change in [
+            json!({"required":false}),
+            json!({"control":"text"}),
+            json!({"defaultValue":"us"}),
+        ] {
+            let mut allowed = def.clone();
+            let mut seeded = field.clone();
+            seeded
+                .as_object_mut()
+                .unwrap()
+                .extend(change.as_object().unwrap().clone());
+            add(&mut allowed, seeded);
+            validate(&allowed).unwrap();
+        }
     }
 }

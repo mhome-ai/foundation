@@ -2,6 +2,15 @@
 //!
 //! This is deliberately a current-step projection. It contains no complete
 //! definition graph, handler operations, variable references, or Node routes.
+//!
+//! After dispatch, a failed Submit reports
+//! `error.details.flowCommand = { commandId, outcome }` on the full Facade result,
+//! including for Custom Connect. Only a matching `rejected` receipt lets the
+//! next explicit user attempt use a new command ID. An `unknown` outcome, a
+//! missing reply or an invalid receipt requires replay of the original request.
+//! A cancelled command can replay its receipt while it is retained. The error
+//! `FLOW_SESSION_EXPIRED` means there is no live session to continue. It does
+//! not establish whether a remote action or durable submission completed.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
