@@ -140,6 +140,8 @@ pub struct VoiceAssetView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VoiceGetOutput {
+    /// Independent of the profile revision. Zero until the first save.
+    pub revision: String,
     #[serde(deserialize_with = "deserialize_required_nullable")]
     pub voice: Option<VoiceAssetView>,
 }
@@ -157,12 +159,7 @@ pub struct VoiceSaveInput {
         deserialize_with = "deserialize_some_non_null"
     )]
     pub cloud_consent_confirmed: Option<bool>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_some_non_null"
-    )]
-    pub expected_revision: Option<String>,
+    pub expected_revision: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

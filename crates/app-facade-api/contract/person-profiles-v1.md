@@ -13,8 +13,8 @@ clusters, local voice assets, and the Person entity have distinct views.
 | `/app/person/rename` | SpaceMode | ProfileRenameInput | ProfileWriteOutput. Require the current revision. A real change advances it once and refreshes all associated face groups. |
 | `/app/person/update` | SpaceMode | ProfileUpdateInput | ProfileWriteOutput. Require the current revision and at least one mutable field (`name` and/or `aliases`). `kind` is immutable after creation. |
 | `/app/person/delete` | Cloud | ProfileDeleteInput | ProfileDeleteOutput with the deleted ID. Cloud coordinates admission checks and forwards to the active Hub for local Spaces. Requires the current revision and an unbound formal profile without face groups (`PERSON_HAS_FACES`) or a voice asset (`PERSON_HAS_VOICE`). External references are neither checked nor rewritten. |
-| `/app/person/voice/get` | Hub (personal user only) | VoiceGetInput | VoiceGetOutput containing the Person's current local voice asset (`VoiceAssetView`) or `null`. |
-| `/app/person/voice/save` | Hub (personal user only) | VoiceSaveInput | VoiceAssetView. Accepts a canonical Artifact v5 stored `AUDIO` `audioUri` in the same Space (no inline base64), strictly verifies decodable uncompressed PCM / IEEE-float WAV (`audio/wav`, 3–30 s, <= 10 MiB), stores a dedicated durable internal-only `MAN_STD` Artifact, and advances the monotonic voice revision. |
+| `/app/person/voice/get` | Hub (personal user only) | VoiceGetInput | VoiceGetOutput with the current voice state `revision` and the local asset in `voice` (`VoiceAssetView` or `null`). |
+| `/app/person/voice/save` | Hub (personal user only) | VoiceSaveInput | VoiceAssetView. Requires the last observed voice state `expectedRevision`, including on first save and re-creation. Accepts a canonical Artifact v5 stored `AUDIO` `audioUri` in the same Space (no inline base64), strictly verifies decodable uncompressed PCM / IEEE-float WAV (`audio/wav`, 3–30 s, <= 10 MiB), stores a dedicated durable internal-only `MAN_STD` Artifact, and advances the monotonic voice revision. |
 | `/app/person/voice/consent` | Hub (personal user only) | VoiceConsentInput | VoiceAssetView. Updates explicit local/cloud synthesis consent flags against `expectedRevision`. |
 | `/app/person/voice/delete` | Hub (personal user only) | VoiceDeleteInput | VoiceDeleteOutput. Deletes the Person's voice asset against `expectedRevision` and removes the underlying managed Artifact; voice revisions stay monotonic across deletion. |
 
@@ -65,6 +65,12 @@ group when another page exists. Shared enumeration failures fail the request.
 An unavailable item provides no evidence for assignment or deletion.
 
 ## Local voice assets
+
+Read the voice state before saving. Its decimal string `revision` is initially
+`"0"`, equals the current asset revision when present, and advances on deletion
+even when `voice` becomes null. It is independent of the profile revision.
+An outdated write fails with `PERSON_REVISION_CONFLICT`. Read the new state and
+confirm the action again. Never automatically replay an old consent decision.
 
 Voice assets are strictly Hub-local biometric reference materials managed through
 `/app/person/voice/{get,save,consent,delete}`. Every voice endpoint requires a direct

@@ -338,6 +338,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "revision": {
+          "type": "string",
+          "maxLength": 19,
+          "description": "Non-negative voice state revision, initially zero, at most 9223372036854775807.",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
         "voice": {
           "oneOf": [
             { "$ref": "#/$defs/VoiceAssetView" },
@@ -346,6 +352,7 @@
         }
       },
       "required": [
+        "revision",
         "voice"
       ]
     },
@@ -377,12 +384,13 @@
         "expectedRevision": {
           "type": "string",
           "maxLength": 19,
-          "description": "Positive signed 64-bit decimal, at most 9223372036854775807.",
-          "pattern": "^[1-9][0-9]*$"
+          "description": "Non-negative voice state revision, initially zero, at most 9223372036854775807.",
+          "pattern": "^(0|[1-9][0-9]*)$"
         }
       },
       "required": [
         "personId",
+        "expectedRevision",
         "audioUri",
         "refTranscript",
         "localConsentConfirmed"

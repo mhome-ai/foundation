@@ -289,6 +289,7 @@ fn voice_asset_schemas_require_artifact_v5_and_explicit_consent() {
     let valid_save = json!({
         "personId": person_id,
         "audioUri": tmp_uri,
+        "expectedRevision": "0",
         "refTranscript": "今天天气真好，欢迎回到家里。",
         "localConsentConfirmed": true,
         "cloudConsentConfirmed": false
@@ -301,7 +302,17 @@ fn voice_asset_schemas_require_artifact_v5_and_explicit_consent() {
         "audioUri fixture must satisfy StoredArtifactReference::parse"
     );
 
-    // Reject explicit null on optional fields in both schema and Rust DTO.
+    assert_eq!(parsed_save.expected_revision, "0");
+    let mut missing = valid_save.clone();
+    missing.as_object_mut().unwrap().remove("expectedRevision");
+    assert!(!save.is_valid(&missing));
+    assert!(serde_json::from_value::<VoiceSaveInput>(missing).is_err());
+    for invalid in ["", "01", "-1", "+1"] {
+        let mut bad = valid_save.clone();
+        bad["expectedRevision"] = json!(invalid);
+        assert!(!save.is_valid(&bad));
+    }
+    // Reject explicit null in both schema and Rust DTO.
     for null_field in ["cloudConsentConfirmed", "expectedRevision"] {
         let mut with_null = valid_save.clone();
         with_null[null_field] = json!(null);
@@ -315,24 +326,28 @@ fn voice_asset_schemas_require_artifact_v5_and_explicit_consent() {
     // Reject inline audioBase64, proxy URIs, unconfirmed local consent, and empty transcripts.
     assert!(!save.is_valid(&json!({
         "personId": person_id,
+        "expectedRevision": "0",
         "audioBase64": "AAAA",
         "refTranscript": "hello",
         "localConsentConfirmed": true
     })));
     assert!(!save.is_valid(&json!({
         "personId": person_id,
+        "expectedRevision": "0",
         "audioUri": proxy_uri,
         "refTranscript": "hello",
         "localConsentConfirmed": true
     })));
     assert!(!save.is_valid(&json!({
         "personId": person_id,
+        "expectedRevision": "0",
         "audioUri": tmp_uri,
         "refTranscript": "hello",
         "localConsentConfirmed": false
     })));
     assert!(!save.is_valid(&json!({
         "personId": person_id,
+        "expectedRevision": "0",
         "audioUri": tmp_uri,
         "refTranscript": "  padded  ",
         "localConsentConfirmed": true
@@ -359,15 +374,18 @@ fn voice_asset_schemas_require_artifact_v5_and_explicit_consent() {
     assert!(artifact_api::StoredArtifactReference::parse(&parsed_view.audio_uri).is_ok());
 
     let get_out = check("VoiceGetOutput");
-    assert!(get_out.is_valid(&json!({"voice": view})));
-    assert!(get_out.is_valid(&json!({"voice": null})));
-    assert!(!get_out.is_valid(&json!({})));
-    let parsed_get: VoiceGetOutput = serde_json::from_value(json!({"voice": null})).unwrap();
-    assert!(parsed_get.voice.is_none());
-    assert!(
-        serde_json::from_value::<VoiceGetOutput>(json!({})).is_err(),
-        "VoiceGetOutput must reject missing voice field"
-    );
+    assert!(get_out.is_valid(&json!({"voice": view, "revision":"1"})));
+    for revision in ["0", "2"] {
+        let empty = json!({"voice": null, "revision": revision});
+        assert!(get_out.is_valid(&empty));
+        let parsed: VoiceGetOutput = serde_json::from_value(empty).unwrap();
+        assert!(parsed.voice.is_none());
+        assert_eq!(parsed.revision, revision);
+    }
+    for invalid in [json!({}), json!({"voice": null}), json!({"revision":"0"})] {
+        assert!(!get_out.is_valid(&invalid));
+        assert!(serde_json::from_value::<VoiceGetOutput>(invalid).is_err());
+    }
 
     let consent = check("VoiceConsentInput");
     let valid_consent = json!({
