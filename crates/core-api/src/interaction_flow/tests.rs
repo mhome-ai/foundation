@@ -598,7 +598,8 @@ fn same_step_resolvers_cannot_depend_on_sensitive_inputs_directly_or_transitivel
     for (control, sensitive) in [("password", false), ("text", true)] {
         let mut base = definition();
         base["steps"]["credentials"]["content"]["form"]["fields"][1]["control"] = json!(control);
-        base["steps"]["credentials"]["content"]["form"]["fields"][1]["sensitive"] = json!(sensitive);
+        base["steps"]["credentials"]["content"]["form"]["fields"][1]["sensitive"] =
+            json!(sensitive);
         base["resolvers"]["$direct"] = resolver("$direct", "$password");
         base["resolvers"]["$chained"] = resolver("$chained", "$direct");
 
