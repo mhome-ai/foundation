@@ -7,6 +7,7 @@ pub enum Match {
         cluster_id: String,
         score: f32,
     },
+    Invalid,
     Unmatched,
     Ambiguous,
 }
@@ -28,22 +29,24 @@ pub fn cosine(a: &[f32], b: &[f32]) -> Option<f32> {
 }
 pub fn score(vector: &[f32], entry: &GalleryEntry) -> Option<f32> {
     let centroid = cosine(vector, &entry.centroid)?;
-    let exemplar = entry
-        .exemplars
-        .iter()
-        .filter_map(|e| cosine(vector, e))
-        .max_by(f32::total_cmp);
+    let exemplar = entry.exemplars.iter().try_fold(None::<f32>, |best, e| {
+        let similarity = cosine(vector, e)?;
+        Some(Some(best.map_or(similarity, |v| v.max(similarity))))
+    })?;
     Some(exemplar.map_or(centroid, |e| centroid * 0.6 + e * 0.4))
 }
 pub fn identify(vector: &[f32], entries: &[GalleryEntry], policy: &MatchPolicy) -> Match {
-    if policy.id != person_api::MATCH_POLICY {
-        return Match::Unmatched;
+    if policy.validate().is_err() || !validate_vector(vector, vector.len()) {
+        return Match::Invalid;
     }
-    let mut ranked: Vec<_> = entries
+    let Some(mut ranked) = entries
         .iter()
         .filter(|entry| entry.kind.is_physical())
-        .filter_map(|entry| score(vector, entry).map(|s| (entry, s)))
-        .collect();
+        .map(|entry| score(vector, entry).map(|s| (entry, s)))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Match::Invalid;
+    };
     ranked.sort_by(|(a, x), (b, y)| y.total_cmp(x).then_with(|| a.cluster_id.cmp(&b.cluster_id)));
     let Some((best, value)) = ranked.iter().find(|(entry, value)| {
         *value
@@ -134,6 +137,23 @@ mod tests {
                 &MatchPolicy::default()
             ),
             Match::Ambiguous
+        );
+    }
+    #[test]
+    fn incomplete_gallery_is_not_a_negative_match() {
+        let mut bad = entry("bad", Some("p"));
+        bad.exemplars.push(vec![0., 0.]);
+        assert_eq!(
+            recognize(
+                &[1., 0.],
+                &[entry("good", Some("q")), bad],
+                &MatchPolicy::default()
+            ),
+            Match::Invalid
+        );
+        assert_eq!(
+            identify(&[1.], &[entry("bad", Some("p"))], &MatchPolicy::default()),
+            Match::Invalid
         );
     }
     #[test]

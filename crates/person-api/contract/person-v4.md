@@ -6,7 +6,8 @@ review workflow, separate sample submission, or observation replay.
 
 An observation expires after five minutes. Core returns its current recognition decision
 and a transient retained/skipped learning result. No decision receipts, rejected evidence,
-or request history are persisted. Retained samples alone carry their source ID for deduplication.
+or request history are persisted. Retained samples alone carry their source ID for deduplication
+within the producing node and Space across models. Vectors only match within one model.
 Capture timestamps and source device IDs are not retained in the library or archive.
 
 Core reads a consistent snapshot, releases the database transaction, and computes matching
@@ -29,31 +30,38 @@ Assigning a group anchors the reviewed sample. A stranger has a temporary
 `h:<uuid>` identity and a reserved four-digit hexadecimal short code. A member
 creates a formal profile before moving a group to it. Assignment preserves the
 group ID and changes its owner, never the identity of the destination profile.
-Formal names are unique ignoring case. Identity comparisons always use IDs.
-A formal profile may own multiple groups or none.
+Formal names are unique using Unicode 16 default full case folding. Use the same
+comparison for alias uniqueness, promotion and search. A profile has up to 16
+trimmed aliases distinct from its name, each 1–80 Unicode scalars. Identity comparisons always use IDs.
+Among formal profiles only known people can own groups. Virtual profiles cannot own faces or bind to members.
+Formal profile kind is immutable.
 
 Unknown People and all their bounded evidence expire together after thirty days
 without reliable identification, initially counted from creation. A one-minute grace
 covers coalesced last-seen writes, so retention is never shortened. Old photos may
 remain while the Person is active. Uncertain/provisional matches do not refresh the
 clock. Deleting the final group removes only an unreferenced stranger.
-Reset preserves formal profiles and membership bindings.
+Reset preserves formal profiles, membership bindings and local voice assets.
 
 Both known and confidently matched unknown people return `identified` with the
 canonical Person ID. `stranger` means no matching identity; `uncertain` includes
 ambiguous/provisional matches. Creating a Person during learning cannot rewrite the
-same batch's pre-learning decision. Base Person values have `id == uid`, `displayName`
-and `kind`; matching evidence stays private to Core.
+same batch's pre-learning decision. Base Person values have `id`, `name`, `kind`
+and optional `aliases` and `features` (`face` or `voice`). The catalog lists formal profiles. Local resolution
+also supports retained strangers; matching evidence stays private to Core.
 
 Explicit encrypted backup contains only the current library, including naming anchors.
 Transfers are temporary, scoped to the member and Space, and closed or expired. The archive
 format is v3 and includes last-seen clocks and reserved short codes. Restore preserves
-those clocks; older archive versions are rejected before replacing any data. Person data is never registered with general cloud data synchronization.
+those clocks; older archive versions are rejected before replacing any data.
+Face evidence and voice audio stay on the Hub. Formal profiles participate in Space
+directory synchronization. A restore requires each known destination profile to
+still exist as a known person. Voice assets are excluded from face backups.
 
 ## Assigning one face group
 
 The Hub checks the gallery epoch, group revision, representative sample and
-target profile revision in one write transaction. The target must be a formal
+target profile revision in one write transaction. The target must be a known
 profile in this Space. An unchanged assignment is a validated no-op. A change
 keeps the group ID and all its samples. Protect the displayed sample when
 promoting an unknown group, or preserve its existing anchor on correction.
@@ -70,10 +78,10 @@ encrypted archive format.
 
 Only an authenticated Camera Node may call `/person/list` in its bound Space.
 Send `ListInput` and receive `Page<String>` with canonical IDs in ascending
-order, including retained strangers. Continue with the returned `nextCursor`
+order, including known people and retained strangers, excluding virtual profiles. Continue with the returned `nextCursor`
 until null. The directory never includes profile data. Check the authority and
 epoch again before accepting the complete set. Explicit Watch subjects still
-require formal profiles. The App profile list is a separate contract.
+require known profiles. The App profile list is a separate contract.
 
 ## Camera Watch reference images
 

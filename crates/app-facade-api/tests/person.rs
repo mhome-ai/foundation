@@ -183,6 +183,11 @@ fn profiles_exclude_account_and_evidence_fields_and_require_canonical_revisions(
     assert!(create.is_valid(&create_virtual));
     let parsed_create: ProfileCreateInput = serde_json::from_value(create_virtual).unwrap();
     assert_eq!(parsed_create.kind, Some(FormalPersonKind::Virtual));
+    for kind in [json!({"virtual":null}), json!({"known":null})] {
+        let malformed = json!({"name":"Bad","kind":kind});
+        assert!(!create.is_valid(&malformed));
+        assert!(serde_json::from_value::<ProfileCreateInput>(malformed).is_err());
+    }
     assert!(!create.is_valid(&json!({"name":"Bad","kind":"unknown"})));
     assert!(!create.is_valid(&json!({"name":"Bad","kind":null})));
     assert!(
