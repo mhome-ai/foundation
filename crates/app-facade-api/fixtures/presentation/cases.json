@@ -2227,7 +2227,10 @@
                 ],
                 "reasoningEffortDefault": "high",
                 "fastMode": true
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2311,7 +2314,8 @@
               "text"
             ],
             "preferredFeatures": []
-          }
+          },
+          "executionUseCase": "chat"
         }
       ],
       "providerModels": [
@@ -2343,7 +2347,10 @@
                 ],
                 "reasoningEffortDefault": "high",
                 "fastMode": true
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2409,7 +2416,10 @@
                 "temperature": false,
                 "thinking": false,
                 "fastMode": false
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2464,7 +2474,10 @@
                 "temperature": false,
                 "thinking": false,
                 "fastMode": false
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2539,7 +2552,10 @@
                 ],
                 "reasoningEffortDefault": "high",
                 "fastMode": true
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2589,7 +2605,10 @@
                 ],
                 "reasoningEffortDefault": "high",
                 "fastMode": true
-              }
+              },
+              "selectableUseCases": [
+                "chat"
+              ]
             }
           ]
         }
@@ -2676,7 +2695,8 @@
               "text"
             ],
             "preferredFeatures": []
-          }
+          },
+          "executionUseCase": "chat"
         }
       ]
     }
