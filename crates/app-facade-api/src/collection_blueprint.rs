@@ -164,9 +164,6 @@ impl CollectionBlueprint {
                 ));
             }
             let input = &self.inputs[&binding.role];
-            if input.include_suppressed {
-                return Err("Controlled role cannot include suppressed Blueprints".into());
-            }
             if input.cardinality.max == Some(0) {
                 return Err("Controlled role has zero capacity".into());
             }

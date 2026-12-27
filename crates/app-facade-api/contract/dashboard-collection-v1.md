@@ -192,8 +192,8 @@ other roots. Update takes collectionId and optional title/scope/excludeEntityIds
 empty title clears it. Delete removes only the layout item, never Card rows.
 
 Membership is resolved on live reads from ordinary logical devices, using their
-surviving display Blueprint views in the authoritative owner catalog. An
-uncontrolled role may opt into `includeSuppressed: true` (default `false`) to
+surviving display Blueprint views in the authoritative owner catalog. A
+role may opt into `includeSuppressed: true` (default `false`) to
 also admit eligible display Blueprints that were suppressed by a higher-coverage
 display Blueprint on the same entity, still evaluated strictly against
 `visibleCapabilities` and display group rules. Only eligible role patterns enter
@@ -213,7 +213,9 @@ and an unavailable problem when applicable. Synthetic Card IDs are
 entity meta and Twin source. They are not top-level canvas.cards or persisted.
 Each recommendation and available device contains `entityId`, `name` and a
 nonempty `matches` array of `{role, blueprintId}` pairs, unique by Blueprint ID
-and sorted by ascending rank then Blueprint ID. Available devices also include
+and sorted by ascending rank then Blueprint ID. Optional `roomName` and
+`primaryBlueprintId` identify the device room and first surviving display view
+before role filtering. They confer no command authority. Available devices also include
 `excluded`. Each included entity produces one Card with just those views in order.
 The first determines `primaryViewId`. Every match binds its exact `{cardId, viewId}`
 in the corresponding role. Dynamic commands select one bound view per entity in
@@ -281,8 +283,8 @@ has one role. An entity may participate in several roles through different views
 Combined role capacity must allow two members. Static Combo uses primary views
 only and rejects competing full assignments of two or more Cards. Collections cannot nest.
 Optional `controls: [{action: setPower, role: lamps}]` binds each platform action
-at most once to an existing input. An absent list grants no actions. Roles with
-`includeSuppressed: true` cannot be bound by `controls`. Static Combos always
+at most once to an existing input. An absent list grants no actions. Dynamic controls may bind roles with
+`includeSuppressed: true` under the same control matrix. Static Combos always
 evaluate persisted Card primary views only and never match suppressed views.
 Roles below are examples from the official catalog. Both static and dynamic
 dispatch consult the current definition, never the role name alone.

@@ -815,6 +815,20 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
         "matches": [{"role": "lights", "blueprintId": "basic.device.light"}]
     }))
     .is_err());
+    let mut wire = json!({
+        "entityId": "e", "name": "Outlet",
+        "matches": [{"role":"devices","blueprintId":"basic.device.powerOnOff"}]
+    });
+    for context in [
+        json!({}),
+        json!({"roomName":"Study","primaryBlueprintId":"basic.device.energy"}),
+    ] {
+        wire.as_object_mut()
+            .unwrap()
+            .extend(context.as_object().unwrap().clone());
+        let device: CollectionDevice = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(device).unwrap(), wire);
+    }
     let accepts = |role: &str, blueprint_id: &str| {
         serde_json::from_value::<CollectionDevice>(json!({
             "entityId":"e", "name":"Device", "matches":[
@@ -1031,7 +1045,7 @@ fn native_command_witnesses_cover_exactly_the_control_matrix_actions() {
 }
 
 #[test]
-fn include_suppressed_defaults_false_round_trips_and_forbids_controls() {
+fn include_suppressed_defaults_false_and_respects_the_control_matrix() {
     let doc: serde_json::Value = serde_json::from_str(include_str!(
         "../schema/dashboard-collection.v1.schema.json"
     ))
@@ -1097,7 +1111,6 @@ fn include_suppressed_defaults_false_round_trips_and_forbids_controls() {
         assert!(serde_json::from_value::<CollectionBlueprint>(bad).is_err());
     }
 
-    // Controlled role cannot set includeSuppressed: true.
     let controlled_suppressed: CollectionBlueprint = serde_json::from_value(json!({
         "blueprintId": "basic.device.collection.power",
         "inputs": {
@@ -1110,12 +1123,22 @@ fn include_suppressed_defaults_false_round_trips_and_forbids_controls() {
         "controls": [{"action": "setPower", "role": "switches"}]
     }))
     .unwrap();
-    assert!(controlled_suppressed.validate().is_err());
+    controlled_suppressed.validate().unwrap();
+    let mut forbidden = serde_json::to_value(&controlled_suppressed).unwrap();
+    for action in ["lockAll", "setBrightness"] {
+        forbidden["controls"][0]["action"] = json!(action);
+        assert!(
+            serde_json::from_value::<CollectionBlueprint>(forbidden.clone())
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+    }
     assert!(match_blueprints(
         &[controlled_suppressed],
         &[view("a", "powerOnOff"), view("b", "powerOnOff")]
     )
-    .is_none());
+    .is_some());
 
     // An uncontrolled role with includeSuppressed: true may coexist with a separate controlled role.
     let mixed: CollectionBlueprint = serde_json::from_value(json!({
