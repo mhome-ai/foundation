@@ -3798,8 +3798,12 @@ mod tests {
     #[test]
     fn broadcast_supports_audio_and_text_and_rejects_ambiguous_requests() {
         let mut attrs = default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap();
-        let meta =
-            project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "data.broadcastAttributes").unwrap();
+        let meta = project_state(
+            SPEAKER_MEDIA_BROADCAST_V1,
+            &attrs,
+            "data.broadcastAttributes",
+        )
+        .unwrap();
         assert_eq!(meta["supportedInputs"], json!(["audio", "text"]));
         assert_eq!(meta["supportedSettings"], json!(["volume", "priority"]));
         assert_eq!(meta["selectablePriorities"], json!(["low", "high"]));
@@ -3840,7 +3844,10 @@ mod tests {
             Some(1.0)
         );
         assert_eq!(attrs.get("lastVolume").and_then(Value::as_f64), Some(64.0));
-        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("high"));
+        assert_eq!(
+            attrs.get("lastPriority").and_then(Value::as_str),
+            Some("high")
+        );
         assert_eq!(
             attrs
                 .get("lastAudio")
@@ -3877,7 +3884,10 @@ mod tests {
             attrs.get("lastText").and_then(Value::as_str),
             Some("Dinner is ready")
         );
-        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("low"));
+        assert_eq!(
+            attrs.get("lastPriority").and_then(Value::as_str),
+            Some("low")
+        );
         assert_eq!(attrs["playbackState"], active_playback);
         assert_eq!(attrs["elapsedTime"], active_elapsed);
         assert_eq!(attrs["totalTime"], active_total);
