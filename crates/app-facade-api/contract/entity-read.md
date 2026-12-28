@@ -79,7 +79,9 @@ a connection or a Space ID in the binding.
 
 The four `basic.panel` operations use `/app/capability/invoke` in direct mode.
 Create returns `{panel,revision,href}`. Get takes `{panel}` and also returns
-`name`, `html`, `kit` and `reads`. Update and delete take the exact reference
+`name`, `html` and `reads`. The host supplies optional CSS classes without a
+request or response switch. The 1.5 MiB UTF-8 source ceiling and the encoded
+message budget both apply. Update and delete take the exact reference
 and expectedRevision. Every change needs a requestId. Update replaces the
 document and returns the same reference and link with a new revision. Delete
 returns no business result. The shared catalog has no document fields.
