@@ -1,6 +1,6 @@
 //! Outcomes of explicitly independent resource reads; never applied to writes.
 use crate::{FacadeProblem, FacadeResponse};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {
@@ -187,7 +187,7 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
 
 #[test]
 fn capability_detail_keeps_receipts_and_document_problems_in_both_projections() {
-    use crate::{ResponseDetail, response};
+    use crate::{response, ResponseDetail};
     let path = "/app/integration/capability/detail/get";
     let id = "example.device.state.light";
     let missing =

@@ -267,7 +267,11 @@ fn override_notice_time_is_localized_only_on_declared_model_paths() {
     ] {
         let row = json!({"overrideNotice":{"switchedAtMs":123},"revision":123});
         let mut data = json!({"switchedAtMs":123});
-        data[key] = if key == "selection" { row } else { json!([row]) };
+        data[key] = if key == "selection" {
+            row
+        } else {
+            json!([row])
+        };
         app_facade_api::response::time::localize(target, &mut data, "Asia/Shanghai");
         let localized = if key == "selection" {
             &data[key]
