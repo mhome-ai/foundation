@@ -1,6 +1,6 @@
 //! Outcomes of explicitly independent resource reads; never applied to writes.
 use crate::{FacadeProblem, FacadeResponse};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {
@@ -24,6 +24,7 @@ pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
         | "/app/entity/detail/get"
         | "/app/presentation/entity/meta/get"
         | "/app/integration/detail/batch"
+        | "/app/integration/capability/detail/get"
         | "/app/widget/detail/get"
         | "/app/widget/value/get"
         | "/app/presentation/widget/list"
@@ -182,4 +183,46 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
         }
     }
     warnings
+}
+
+#[test]
+fn capability_detail_keeps_receipts_and_document_problems_in_both_projections() {
+    use crate::{ResponseDetail, response};
+    let path = "/app/integration/capability/detail/get";
+    let id = "example.device.state.light";
+    let missing =
+        json!({"requestedId": "example.device.state.other", "found":false, "reason":"not_found"});
+    let problem = json!({"code":"CAPABILITY_DOCUMENTATION_UNAVAILABLE","message":"Guide unavailable","details":{"requestedId":id}});
+    let found = json!({"requestedId":id,"found":true,"problem":problem});
+    let unavailable = json!({"requestedId":id,"found":false,"reason":"unavailable",
+        "problem":{"code":"RESOURCE_UNAVAILABLE","message":"Owner unavailable","details":{"requestedId":id}}});
+    for (status, data) in [
+        ("success", json!({"capabilities":[],"items":[missing]})),
+        (
+            "partial",
+            json!({"capabilities":[{"capabilityId":id}],"items":[found,missing]}),
+        ),
+        ("error", json!({"capabilities":[],"items":[unavailable]})),
+    ] {
+        let outcome = response::outcome(path, data.clone());
+        for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+            let wire = json!(response::render(path, outcome.clone(), detail).unwrap());
+            assert_eq!(wire["status"], status);
+            if status == "partial" {
+                assert_eq!(wire["warnings"], json!([problem]));
+            }
+            let body = if detail == ResponseDetail::Essential {
+                serde_yaml::from_str::<Value>(wire["data"].as_str().unwrap()).unwrap()
+            } else if status == "error" {
+                wire
+            } else {
+                wire["data"].clone()
+            };
+            if status == "error" {
+                assert_eq!(body["error"]["details"]["items"], data["items"]);
+            } else {
+                assert_eq!(body, data);
+            }
+        }
+    }
 }

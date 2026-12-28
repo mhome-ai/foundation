@@ -37,6 +37,21 @@ values. UI renders healthy results and local errors; tools retain the canonical
 result. No client read/rebuild fallback, automatic absence inference or hidden
 retry is introduced. Required evidence for a dependent mutation remains required.
 
+## Capability definitions
+
+`/app/integration/capability/detail/get` returns visible definitions in
+`capabilities` and one `items` receipt per distinct capability ID in first-request
+order. Each receipt contains `requestedId`, `found`, and optional `reason` and
+`problem`. Definitions remain keyed by `capabilityId`. Missing and hidden IDs both
+return `not_found`. An unresolved visibility owner yields `unavailable` without
+disclosing a definition. Mandatory shared reads and authority errors fail the request.
+
+When documentation is requested, a missing exact guide retains the definition
+and adds a `CAPABILITY_DOCUMENTATION_UNAVAILABLE` problem with
+`details.requestedId`. Omit `yamlContent` and `examples` for that ID. Reading
+metadata alone never requires a guide. Clients preserve the Facade outcome
+and use the receipts directly.
+
 ## Device online status
 
 `/app/presentation/device/online/list` keeps the compact `devices` response for a
