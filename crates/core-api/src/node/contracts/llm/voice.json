@@ -1,6 +1,7 @@
 {
   "cacheMiss": "VOICE_CACHE_MISS",
   "missingDefault": "TTS_DEFAULT_VOICE_NOT_CONFIGURED",
+  "temporaryTarget": "/llm/tts/temporary",
   "prepareTarget": "/llm/tts/voice/prepare",
   "purgeTarget": "/llm/tts/voice/purge",
   "prepare": {

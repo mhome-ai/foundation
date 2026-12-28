@@ -2,6 +2,8 @@
 // Consumers mirror this module until the published core-api includes it.
 use serde::{Deserialize, Serialize};
 
+/// Separate target so older Nodes reject temporary synthesis before writing standard audio.
+pub const TTS_TEMPORARY_TARGET: &str = "/llm/tts/temporary";
 pub const TTS_VOICE_PREPARE_TARGET: &str = "/llm/tts/voice/prepare";
 pub const TTS_VOICE_PURGE_TARGET: &str = "/llm/tts/voice/purge";
 
@@ -200,6 +202,7 @@ mod golden {
                 value
             }};
         }
+        assert_eq!(fixture["temporaryTarget"], TTS_TEMPORARY_TARGET);
         assert_eq!(fixture["prepareTarget"], TTS_VOICE_PREPARE_TARGET);
         assert_eq!(fixture["purgeTarget"], TTS_VOICE_PURGE_TARGET);
         assert_eq!(fixture["cacheMiss"], VOICE_CACHE_MISS);
