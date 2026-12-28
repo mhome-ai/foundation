@@ -26,11 +26,25 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
         let source_problem = matches!(target, "/app/model/summary" | "/app/model/source/list")
             .then(|| data.get("catalogProblem"))
             .flatten();
+        let selections = (target == "/app/model/summary")
+            .then(|| data["selections"].as_array())
+            .flatten()
+            .into_iter()
+            .flatten();
+        let mut seen = Vec::new();
         for problem in rows
             .iter()
             .filter_map(|row| row.get("problem"))
             .chain(source_problem)
+            .chain(selections.filter_map(|row| row.get("problem")))
         {
+            // A selection may repeat its source's problem, or have its own (e.g. TTS).
+            if target == "/app/model/summary" {
+                if seen.contains(&problem) {
+                    continue;
+                }
+                seen.push(problem);
+            }
             match serde_json::from_value::<crate::FacadeProblem>(problem.clone()) {
                 Ok(warning) => warnings.push(warning),
                 Err(_) => {

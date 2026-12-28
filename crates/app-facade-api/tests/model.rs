@@ -234,3 +234,51 @@ fn retirement_notices_are_read_only_and_not_source_changes() {
     rule["reason"] = json!("network_failure");
     assert!(serde_json::from_value::<RetirementOverride>(rule).is_err());
 }
+
+#[test]
+fn summary_includes_selection_problems_once_and_keeps_healthy_sources() {
+    let target = "/app/model/summary";
+    let voice = json!({"code":"TTS_VOICE_UNAVAILABLE","message":"Voice status unavailable",
+        "details":{"sourceId":"hub-engine","useCase":"tts"}});
+    let source = json!({"code":"MODEL_CATALOG_UNAVAILABLE","message":"Catalog unavailable",
+        "details":{"sourceId":"router-key"}});
+    let mut data = json!({"sources":[{"sourceId":"hub-engine"}],
+        "selections":[{"useCase":"tts","problem":voice}]});
+    let outcome = |value: &Value| {
+        serde_json::to_value(app_facade_api::response::outcome(target, value.clone())).unwrap()
+    };
+    let result = outcome(&data);
+    assert_eq!(result["status"], "partial");
+    assert_eq!(result["warnings"], json!([voice]));
+    assert_eq!(result["data"], data);
+    data["sources"][0]["problem"] = source.clone();
+    data["selections"][0]["problem"] = source.clone();
+    assert_eq!(outcome(&data)["warnings"], json!([source]));
+    data["selections"][0]["problem"] = json!({"message":"missing code"});
+    assert_eq!(outcome(&data)["status"], "error");
+}
+
+#[test]
+fn override_notice_time_is_localized_only_on_declared_model_paths() {
+    for (target, key) in [
+        ("/app/model/summary", "selections"),
+        ("/app/model/selection/list", "selections"),
+        ("/app/model/selection/save", "selection"),
+    ] {
+        let row = json!({"overrideNotice":{"switchedAtMs":123},"revision":123});
+        let mut data = json!({"switchedAtMs":123});
+        data[key] = if key == "selection" { row } else { json!([row]) };
+        app_facade_api::response::time::localize(target, &mut data, "Asia/Shanghai");
+        let localized = if key == "selection" {
+            &data[key]
+        } else {
+            &data[key][0]
+        };
+        assert_eq!(
+            localized["overrideNotice"]["switchedAtMs"],
+            "1970-01-01 08:00:00.123 +08:00 (Asia/Shanghai)"
+        );
+        assert_eq!(localized["revision"], 123);
+        assert_eq!(data["switchedAtMs"], 123);
+    }
+}

@@ -209,6 +209,7 @@
   },
   "/app/model/summary": {
     "ms": [
+      "selections.*.overrideNotice.switchedAtMs",
       "sources.*.configuration.expiresAtMs",
       "useCases.*.updatedAtMs",
       "useCases.*.lastSeenAtMs"
@@ -226,8 +227,14 @@
   },
   "/app/model/selection/list": {
     "ms": [
+      "selections.*.overrideNotice.switchedAtMs",
       "useCases.*.updatedAtMs",
       "useCases.*.lastSeenAtMs"
+    ]
+  },
+  "/app/model/selection/save": {
+    "ms": [
+      "selection.overrideNotice.switchedAtMs"
     ]
   },
   "/app/model/source/auth/start": {
