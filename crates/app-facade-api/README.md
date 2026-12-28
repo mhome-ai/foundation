@@ -387,6 +387,15 @@ Enabling database TTL alone does not expire rows that have no `expireAt` attribu
 
 ## Plugin operation continuation
 
+On `/app/plugin/operation/submit`, only an error with the reserved business
+code `PLUGIN_SUBMIT_REJECTED` and `error.details.pluginSubmission` containing
+the matching `invocationId` and `outcome: "rejected"` permits input correction.
+The handler must establish that no input was accepted and no external write
+could have occurred. A transport error or `notFound` lookup is insufficient.
+An unconfirmed operation may be left open for later inspection without sending
+cancellation or success. Keep the business identity stable across corrections.
+Never retain private form input to resume a query.
+
 `/app/plugin/operation/status` returns `status` (`notFound`, `accepted`, or
 `completed`), the completed `result` when present, and a `receipt` containing only
 `invocationId`, `nodeId`, `nodeType`, `sourceManifestSha256`, `bindingRevision`,

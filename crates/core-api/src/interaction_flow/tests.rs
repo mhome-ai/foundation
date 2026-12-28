@@ -677,39 +677,106 @@ fn same_step_resolvers_cannot_depend_on_sensitive_inputs_directly_or_transitivel
 }
 
 #[test]
-fn first_required_select_cannot_require_its_own_unseeded_value_for_options() {
-    let mut def = definition();
-    def["resolvers"]["$countries"] = resolver("$countries", "$country");
-    def["resolvers"]["$filtered"] = resolver("$filtered", "$countries");
-    let add = |def: &mut Value, mut field: Value| {
-        field["var"] = json!("$country");
-        field["valueType"] = json!("string");
-        def["steps"]["credentials"]["content"]["form"]["fields"]
-            .as_array_mut()
+fn option_dependencies_are_acyclic_on_every_form_even_with_a_seed() {
+    // An earlier step may have supplied a value. This must not license a cycle.
+    let mut flow = json!({
+        "protocolVersion":1, "flowId":"lookup", "startStepId":"initial",
+        "steps":{
+            "initial":{"id":"initial","content":{"type":"form","presentation":{},"form":{"fields":[
+                {"var":"$country","valueType":"string","control":"text","required":true}
+            ]}},"transition":{"type":"step","stepId":"pick"}},
+            "pick":{"id":"pick","content":{"type":"form","presentation":{},"form":{"fields":[]}},"transition":{"type":"finish"}}
+        },
+        "resolvers":{
+            "$countries":resolver("$countries","$country"),
+            "$filtered":resolver("$filtered","$countries"),
+            "$cities":resolver("$cities","$city"),
+            "$byCopy":resolver("$byCopy","$copy")
+        }
+    });
+    let select = json!({"var":"$country","control":"select","valueType":"string","required":true,"optionsRef":{"root":"$countries"}});
+    let city = json!({"var":"$city","control":"select","valueType":"string","required":false,"optionsRef":{"root":"$filtered"}});
+    let copy = json!({"var":"$copy","control":"text","valueType":"string","readOnly":true,"required":true,"defaultValueRef":{"root":"$country"}});
+    let mut check = |changes: Value, blocked: bool| {
+        let mut country = select.clone();
+        country
+            .as_object_mut()
             .unwrap()
-            .push(field);
+            .extend(changes.as_object().unwrap().clone());
+        flow["steps"]["pick"]["content"]["form"]["fields"] = json!([country, city, copy]);
+        if blocked {
+            assert!(validate(&flow)
+                .unwrap_err()
+                .to_string()
+                .contains("select option dependency cycle"));
+        } else {
+            check_wire(&flow, true);
+        }
     };
-    for root in ["$countries", "$filtered"] {
-        let field = json!({"control":"select","required":true,"optionsRef":{"root":root}});
-        let mut blocked = def.clone();
-        add(&mut blocked, field.clone());
-        assert!(validate(&blocked)
-            .unwrap_err()
-            .to_string()
-            .contains("depends on its own value"));
-        for change in [
-            json!({"required":false}),
-            json!({"control":"text"}),
-            json!({"defaultValue":"us"}),
-        ] {
-            let mut allowed = def.clone();
-            let mut seeded = field.clone();
-            seeded
-                .as_object_mut()
-                .unwrap()
-                .extend(change.as_object().unwrap().clone());
-            add(&mut allowed, seeded);
-            validate(&allowed).unwrap();
+    check(json!({}), true);
+    check(json!({"required":false}), true);
+    check(json!({"defaultValue":"us"}), true);
+    check(json!({"optionsRef":{"root":"$filtered"}}), true);
+    check(json!({"optionsRef":{"root":"$cities"}}), true);
+    check(
+        json!({"optionsRef":{"root":"$cities"},"defaultValue":"us"}),
+        true,
+    );
+    check(json!({"optionsRef":{"root":"$byCopy"}}), true);
+    check(json!({"control":"text"}), false);
+    // Also cover an unseeded start and a default from an independent input.
+    flow["startStepId"] = json!("pick");
+    flow["steps"].as_object_mut().unwrap().remove("initial");
+    let fields = &mut flow["steps"]["pick"]["content"]["form"]["fields"];
+    fields[0] = select;
+    fields[2] = json!({"var":"$copy","control":"text","valueType":"string","required":false});
+    assert!(validate(&flow)
+        .unwrap_err()
+        .to_string()
+        .contains("select option dependency cycle"));
+    flow["steps"]["pick"]["content"]["form"]["fields"][0]["defaultValueRef"] =
+        json!({"root":"$copy"});
+    assert!(validate(&flow)
+        .unwrap_err()
+        .to_string()
+        .contains("select option dependency cycle"));
+    flow["steps"]["pick"]["content"]["form"]["fields"][0]["optionsRef"] = json!({"root":"$byCopy"});
+    check_wire(&flow, true);
+}
+
+#[test]
+fn definition_subject_counts_unicode_scalars_without_changing_other_identifiers() {
+    let mut flow = fixture();
+    for (value, valid) in [
+        (json!("a".repeat(150)), true),
+        (json!("🐾".repeat(256)), true),
+        (json!("喵".repeat(257)), false),
+        (json!(""), false),
+        (Value::Null, false),
+    ] {
+        flow["definitionRequest"]["subjectId"] = value;
+        let parsed =
+            serde_json::from_value::<FlowDefinitionRequest>(flow["definitionRequest"].clone());
+        assert_eq!(schema().is_valid(&flow), valid);
+        assert_eq!(parsed.is_ok(), valid);
+        if valid {
+            assert_eq!(
+                serde_json::to_value(parsed.unwrap()).unwrap(),
+                flow["definitionRequest"]
+            );
         }
     }
+    flow["definitionRequest"]
+        .as_object_mut()
+        .unwrap()
+        .remove("subjectId");
+    assert!(schema().is_valid(&flow));
+    assert!(
+        serde_json::from_value::<FlowDefinitionRequest>(flow["definitionRequest"].clone())
+            .unwrap()
+            .subject_id
+            .is_none()
+    );
+    flow["definitionRequest"]["flowId"] = json!("a".repeat(129));
+    assert!(!schema().is_valid(&flow));
 }

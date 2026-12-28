@@ -15,6 +15,23 @@ mod validation;
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const NODE_PROTOCOL_SCHEMA: &str =
     include_str!("../schema/interaction-flow-node.v1.schema.json");
+pub const MAX_SUBJECT_ID_CHARS: usize = 256;
+
+/// Shared by the App source and the Node definition request. Omission is
+/// handled by serde(default). A supplied value must be a non-empty string.
+pub fn deserialize_subject_id<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let id = String::deserialize(deserializer)?;
+    if id.is_empty() || id.chars().count() > MAX_SUBJECT_ID_CHARS {
+        return Err(serde::de::Error::custom(
+            "subjectId must have 1 to 256 characters",
+        ));
+    }
+    Ok(Some(id))
+}
+
 pub const MAX_STEPS: usize = 64;
 pub const MAX_RESOLVERS: usize = 128;
 pub const MAX_FIELDS_PER_STEP: usize = 64;
@@ -419,7 +436,11 @@ impl InteractionFlowStep {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FlowDefinitionRequest {
     pub flow_id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "deserialize_subject_id",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub subject_id: Option<String>,
 }
 

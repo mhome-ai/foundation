@@ -66,11 +66,26 @@ Consumers of an action output read the saved result. Missing results cannot
 trigger the action. An outcome of `stay` keeps the current step. An irreversible
 step or finish target cuts Back navigation when the transition succeeds.
 
+A Submit executor can report `FLOW_SUBMIT_REJECTED` only if no external change
+could have occurred, including an explicit refusal. A successful handler may
+also declare a safe retry through a Stay outcome. Missing execution evidence,
+transport loss, invalid replies and `FLOW_SUBMIT_UNKNOWN` cannot establish
+rejection. Preserve the original command, never dispatch it again to check
+progress, and do not switch commands for an unresolved action.
+
 Producer outputs are private by default. Declare exact dot paths in `public`
 for scalar displays, defaults, authorization URLs and review summaries.
 Use `ephemeralMedia` separately for short-lived image data. Core must check
 the materialized type and expose only the selected projection. Option sources
 are projected to label/value pairs. A summary never executes handlers.
+
+On each form, a select's option source must not depend on that select through
+resolver inputs, field defaults or another select's option source. Optional
+fields, initial defaults and values from earlier steps do not exempt a cycle.
+Text suggestions allow manual entry and do not constrain a field's options.
+
+The optional `subjectId` in a definition request contains 1 to 256 Unicode
+scalar values. This limit is independent of the Flow identifier limit.
 
 The Node owns the source session returned with a definition. Core closes that
 session through the fixed close route after completion, cancellation, expiry,

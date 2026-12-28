@@ -463,7 +463,7 @@
       "required": ["flowId"],
       "properties": {
         "flowId": { "$ref": "#/$defs/identifier" },
-        "subjectId": { "$ref": "#/$defs/nonEmpty" }
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 256 }
       }
     },
     "definitionResponse": {

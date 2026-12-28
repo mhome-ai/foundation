@@ -49,7 +49,11 @@ pub enum InteractionFlowSource {
         node_type: String,
         node_id: String,
         flow_id: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "core_api::interaction_flow::deserialize_subject_id",
+            skip_serializing_if = "Option::is_none"
+        )]
         subject_id: Option<String>,
     },
 }
@@ -333,6 +337,37 @@ mod tests {
             "../fixtures/interaction-flow.conformance.json"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn subject_limits_are_identical_on_start_and_submission_sources() {
+        let mut flow = fixture();
+        let schema: Value = serde_json::from_str(PROTOCOL_SCHEMA).unwrap();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        for (value, valid) in [
+            (json!("a".repeat(150)), true),
+            (json!("🐾".repeat(256)), true),
+            (json!("喵".repeat(257)), false),
+            (json!(""), false),
+            (Value::Null, false),
+        ] {
+            flow["startRequest"]["source"]["subjectId"] = value.clone();
+            flow["submissionRequest"]["source"]["subjectId"] = value;
+            assert_eq!(validator.is_valid(&flow), valid);
+            let start =
+                serde_json::from_value::<InteractionFlowStartRequest>(flow["startRequest"].clone());
+            let submission = serde_json::from_value::<InteractionFlowSubmissionRequest>(
+                flow["submissionRequest"].clone(),
+            );
+            assert_eq!(start.is_ok(), valid);
+            assert_eq!(submission.is_ok(), valid);
+            if valid {
+                assert_eq!(
+                    serde_json::to_value(start.unwrap()).unwrap(),
+                    flow["startRequest"]
+                );
+            }
+        }
     }
 
     #[test]

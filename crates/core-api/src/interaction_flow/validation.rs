@@ -98,27 +98,51 @@ impl InteractionFlowDefinition {
                 if !sensitive.is_empty() {
                     projection.forbidden_sensitive = dependent_resolvers(sensitive);
                 }
-                // Later steps can inherit a selection from a previous form.
-                if step.id == self.start_step_id {
-                    for field in &form.fields {
-                        if field.required
-                            && field.control == FlowFieldControl::Select
-                            && field.default_value.is_none()
-                            && field.default_value_ref.is_none()
-                            && field.options_ref.as_ref().is_some_and(|source| {
-                                dependent_resolvers(HashSet::from([field.var.as_str()]))
-                                    .contains(source.root.as_str())
-                            })
-                        {
-                            return Err(FlowValidationError::new(format!(
-                                "required select depends on its own value before any choice is available: {}",
-                                field.var
-                            )));
+                self.validate_option_dependencies(form)?;
+            }
+            projection.step(step)?;
+        }
+        Ok(())
+    }
+
+    /// A select must load its options before its own choice is valid.
+    /// Only the current form participates. A stored action result is a leaf.
+    fn validate_option_dependencies(&self, form: &FlowForm) -> Result<(), FlowValidationError> {
+        let fields: HashMap<_, _> = form.fields.iter().map(|f| (f.var.as_str(), f)).collect();
+        for field in form
+            .fields
+            .iter()
+            .filter(|f| f.control == FlowFieldControl::Select)
+        {
+            let Some(source) = &field.options_ref else {
+                continue;
+            };
+            let mut seen = HashSet::new();
+            let mut pending = vec![source.root.as_str()];
+            while let Some(name) = pending.pop() {
+                if name == field.var.as_str() {
+                    return Err(FlowValidationError::new(format!(
+                        "interaction-flow select option dependency cycle: {}",
+                        field.var
+                    )));
+                }
+                if !seen.insert(name) {
+                    continue;
+                }
+                if let Some(resolver) = self.resolvers.get(name) {
+                    pending.extend(dependencies(&resolver.handler));
+                } else if let Some(input) = fields.get(name) {
+                    if let Some(default) = &input.default_value_ref {
+                        pending.push(default.root.as_str());
+                    }
+                    // Text suggestions do not constrain what the user may type.
+                    if input.control == FlowFieldControl::Select {
+                        if let Some(options) = &input.options_ref {
+                            pending.push(options.root.as_str());
                         }
                     }
                 }
             }
-            projection.step(step)?;
         }
         Ok(())
     }
@@ -155,7 +179,8 @@ impl InteractionFlowDefinition {
                             || other.is_sensitive() != field.is_sensitive()
                         {
                             return Err(FlowValidationError::new(format!(
-                                "interaction-flow input changes type, cardinality or sensitivity: {}", field.var
+                                "interaction-flow input changes type, cardinality or sensitivity: {}",
+                                field.var
                             )));
                         }
                     }
