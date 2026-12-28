@@ -167,6 +167,8 @@
         "/app/person/update",
         "/app/person/voice/consent",
         "/app/person/voice/delete",
+        "/app/person/voice/gate/get",
+        "/app/person/voice/gate/set",
         "/app/person/voice/get",
         "/app/person/voice/save",
         "/app/person/voice/transcribe"
