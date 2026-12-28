@@ -125,6 +125,10 @@ mod tests {
             contracts::llm::TTS_SYNTHESIZE_TARGET
         );
         assert_eq!(
+            manifest["llm"]["ttsTemporaryTarget"],
+            contracts::llm::TTS_TEMPORARY_TARGET
+        );
+        assert_eq!(
             manifest["llm"]["ttsVoicePrepareTarget"],
             contracts::llm::TTS_VOICE_PREPARE_TARGET
         );
