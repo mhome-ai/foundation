@@ -173,3 +173,16 @@ fn subscription_commands_are_user_writes_in_cloud_with_shared_results() {
     let checkout: Checkout = serde_json::from_value(f["checkout"].clone()).unwrap();
     assert_eq!(serde_json::to_value(checkout).unwrap(), f["checkout"]);
 }
+
+#[test]
+fn platform_debits_are_in_the_space_billing_inventory() {
+    let target = "/app/billing/space/credit/usage";
+    let manifest: Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    let targets = manifest["domains"]["billing"]["requestTargets"]
+        .as_array()
+        .unwrap();
+    assert_eq!(targets.iter().filter(|value| **value == target).count(), 1);
+    assert_eq!(required(target), Some(OperationPolicy::SpaceRead));
+    assert_eq!(required(CREDIT_USAGE), Some(OperationPolicy::UserRead));
+}

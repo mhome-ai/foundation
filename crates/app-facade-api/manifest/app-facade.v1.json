@@ -463,6 +463,7 @@
         "/app/billing/summary/get",
         "/app/billing/payment/list",
         "/app/billing/credit/usage",
+        "/app/billing/space/credit/usage",
         "/app/billing/subscription/checkout/create",
         "/app/billing/subscription/cancel",
         "/app/billing/subscription/resume",
