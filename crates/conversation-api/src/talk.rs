@@ -238,6 +238,12 @@ pub struct AudioStart {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AudioTranscribe {
+    /// Stable for a single wake conversation, fresh for each manual capture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    /// Last accepted segment of this still-unsubmitted utterance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_operation_id: Option<String>,
     pub owner_id: String,
     pub operation_id: String,
     pub uri: artifact_api::StoredArtifactUri,

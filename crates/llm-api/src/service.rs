@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod speaker;
+pub use speaker::*;
+
 pub const COMPLETE_TARGET: &str = "/llm/complete";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -56,6 +59,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn node_speaker_windows_are_optional_and_never_inferred_from_a_legacy_probe() {
+        let mut node = serde_json::json!({"ok": true, "model": "asr", "text": "hello"});
+        let plain: NodeAsrResponse = serde_json::from_value(node.clone()).unwrap();
+        assert!(plain.speaker_embeddings.is_empty());
+        assert!(serde_json::to_value(plain)
+            .unwrap()
+            .get("speakerEmbeddings")
+            .is_none());
+
+        let sample = serde_json::json!({"model": SPEAKER_MODEL, "vector": [1.0]});
+        node["speakerEmbedding"] = sample.clone();
+        let old: NodeAsrResponse = serde_json::from_value(node.clone()).unwrap();
+        assert!(old.speaker_embeddings.is_empty());
+        node["speakerEmbeddings"] = serde_json::json!([sample, sample]);
+        let current: NodeAsrResponse = serde_json::from_value(node).unwrap();
+        assert_eq!(current.speaker_embeddings.len(), 2);
+    }
+
+    #[test]
     fn completion_selects_a_use_case_without_accepting_a_model_tier() {
         let body = serde_json::json!({"messages": [], "useCase": "chat"});
         let request: LlmCompleteRequest = serde_json::from_value(body.clone()).unwrap();
@@ -104,6 +126,25 @@ mod tests {
             .audio
             .validate("tenant-1", "space-1", artifact_api::ArtifactKind::Audio)
             .is_ok());
+
+        let node = serde_json::json!({
+            "audio": {"uri": stored_uri}, "language": "zh", "model": "sensevoice:small-int8",
+            "includeSpeakerEmbedding": true
+        });
+        assert!(
+            serde_json::from_value::<NodeAsrRequest>(node)
+                .unwrap()
+                .include_speaker_embedding
+        );
+        assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
+            "audio": {"uri": stored_uri}, "includeSpeakerEmbedding": true
+        }))
+        .is_err());
+        let probe = SpeakerEmbedding {
+            model: SPEAKER_MODEL.into(),
+            vector: vec![0.123456],
+        };
+        assert!(!format!("{probe:?}").contains("0.123456"));
 
         let proxy_uri = ProxyArtifactReference::new(
             "tenant-1",

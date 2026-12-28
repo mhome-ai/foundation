@@ -3,6 +3,9 @@
   "direction": "response",
   "body": {
     "operationId": "operation",
-    "text": "关灯"
+    "text": "关灯",
+    "admitted": true,
+    "gateReason": "enrolled_member",
+    "bargeAction": "commit_task"
   }
 }

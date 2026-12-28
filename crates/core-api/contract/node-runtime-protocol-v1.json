@@ -32,6 +32,9 @@
     "runtimeTargetPrefix": "/llm/app/",
     "completeTarget": "/llm/complete",
     "ttsSynthesizeTarget": "/llm/tts",
+    "ttsTemporaryTarget": "/llm/tts/temporary",
+    "ttsVoicePrepareTarget": "/llm/tts/voice/prepare",
+    "ttsVoicePurgeTarget": "/llm/tts/voice/purge",
     "modelImportUploadPathPrefix": "/llm/model/import/upload"
   },
   "audioBridge": {

@@ -35,7 +35,11 @@
       "replyTarget": "/{nodeType}/agent/reply"
     },
     "llm": {
-      "completeTarget": "/llm/complete"
+      "completeTarget": "/llm/complete",
+      "ttsSynthesizeTarget": "/llm/tts",
+      "ttsTemporaryTarget": "/llm/tts/temporary",
+      "ttsVoicePrepareTarget": "/llm/tts/voice/prepare",
+      "ttsVoicePurgeTarget": "/llm/tts/voice/purge"
     },
     "node": {
       "contributionsReadTarget": "/node/contributions/read",

@@ -1655,6 +1655,18 @@
           "maxLength": 256,
           "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
         },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "previousOperationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
         "operationId": {
           "type": "string",
           "minLength": 1,

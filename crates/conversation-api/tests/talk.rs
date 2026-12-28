@@ -355,3 +355,39 @@ fn pod_talk_delivery_steering_and_barge_fields_keep_schema_and_rust_parity() {
             .is_none()
     );
 }
+
+#[test]
+fn transcript_segments_preserve_legacy_requests_and_reject_invalid_ids() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/pod-talk.v1.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let mut request: Value = serde_json::from_str(include_str!(
+        "../fixtures/talk/audio-transcribe.request.json"
+    ))
+    .unwrap();
+    let decoded: AudioTranscribe = serde_json::from_value(request["body"].clone()).unwrap();
+    assert_eq!(decoded.session_id.as_deref(), Some("wake-session"));
+    assert_eq!(
+        decoded.previous_operation_id.as_deref(),
+        Some("previous-operation")
+    );
+    assert_eq!(serde_json::to_value(decoded).unwrap(), request["body"]);
+    for key in ["sessionId", "previousOperationId"] {
+        for invalid in [
+            serde_json::json!(""),
+            serde_json::json!("bad\nid"),
+            serde_json::json!("x".repeat(ID_BYTES + 1)),
+            Value::Null,
+        ] {
+            let mut broken = request.clone();
+            broken["body"][key] = invalid;
+            assert!(!validator.is_valid(&broken), "{key}");
+        }
+    }
+    for key in ["sessionId", "previousOperationId", "interruption", "locale"] {
+        request["body"].as_object_mut().unwrap().remove(key);
+    }
+    assert!(validator.is_valid(&request));
+    let legacy: AudioTranscribe = serde_json::from_value(request["body"].clone()).unwrap();
+    assert_eq!(serde_json::to_value(legacy).unwrap(), request["body"]);
+}

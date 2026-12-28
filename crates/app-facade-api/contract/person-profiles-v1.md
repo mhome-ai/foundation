@@ -81,7 +81,14 @@ Hub maintenance can rebuild derived WAV metadata from the same verified
 artifact. It advances the revision and never invents consent or a transcript.
 
 Voice assets are strictly Hub-local biometric reference materials managed through
-`/app/person/voice/{get,save,consent,delete}`. Every voice endpoint requires a direct
+`/app/person/voice/{get,save,consent,delete,transcribe}`. The Space-level
+`/app/person/voice/gate/get` returns `enabled` and the nonnegative integer
+`revision` even without recordings. To change the gate, send `enabled` and
+`expectedRevision` to `/app/person/voice/gate/set`. On conflict, read it again
+before asking for another decision. Speaker identification requires separate
+voiceprint consent. The Space switch cannot grant it.
+
+Every voice endpoint requires SpaceWrite and a direct
 authenticated personal user (`ClientPrincipal::User`); Space-bound client tokens, Agent
 delegation, MCP tools, and service ingress are rejected, and voice endpoints are never
 projected into household recordings. Managed voice Artifacts stay pinned to Hub internal storage, are protected from generic

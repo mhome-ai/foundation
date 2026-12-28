@@ -151,19 +151,27 @@
         "/app/person/batch-get",
         "/app/person/clusters/assign",
         "/app/person/clusters/delete",
+        "/app/person/clusters/link",
         "/app/person/clusters/list",
         "/app/person/create",
         "/app/person/delete",
+        "/app/person/directory/create",
+        "/app/person/directory/get",
+        "/app/person/directory/list",
+        "/app/person/face/unlink",
         "/app/person/rename",
         "/app/person/update",
         "/app/person/list",
         "/app/person/me",
         "/app/person/reset",
         "/app/person/clusters/image",
+        "/app/person/voice/consent",
+        "/app/person/voice/delete",
+        "/app/person/voice/gate/get",
+        "/app/person/voice/gate/set",
         "/app/person/voice/get",
         "/app/person/voice/save",
-        "/app/person/voice/consent",
-        "/app/person/voice/delete"
+        "/app/person/voice/transcribe"
       ],
       "managementPermission": "spaceMember",
       "owner": "spaceMode",
@@ -314,7 +322,12 @@
         "/app/agent/llm/provider/list",
         "/app/agent/llm/provider/get",
         "/app/agent/llm/mapping/list",
-        "/app/agent/llm/mapping/save"
+        "/app/agent/llm/mapping/save",
+        "/app/agent/llm/tts/voice/status",
+        "/app/agent/llm/tts/voice/default",
+        "/app/agent/llm/tts/voice/enroll",
+        "/app/agent/llm/tts/voice/preview",
+        "/app/agent/llm/tts/voice/cache/purge"
       ]
     },
     "clientScreenshot": {

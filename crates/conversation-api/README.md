@@ -237,7 +237,12 @@ to resolve that root run (falling back to the submitted request when released as
 a standalone turn). `/pod/talk/audio/transcribe` accepts optional `interruption`
 and `locale`, permits an empty transcript string, and may return bounded
 admission, barge-in action (`bargeAction`), continuation hint (`turnHint`), and
-session language metadata.
+session language metadata. The optional `sessionId` identifies one wake
+conversation or one manual capture. When buffering several segments, send the
+previous accepted segment's operation ID as `previousOperationId` and submit
+the complete transcript using the last operation ID. These identifiers
+correlate segments. The server decides admission and validates the text and
+confirmation target before executing a turn.
 
 `execution::tool_result_text` renders canonical tool outcomes for model and text interfaces.
 Callers supply the known `ResponseDetail`; the renderer preserves Full JSON and exposes

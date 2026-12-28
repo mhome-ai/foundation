@@ -26,14 +26,7 @@ fn camera_references_and_internal_counters_are_not_app_operations() {
     let targets = manifest["domains"]["person"]["requestTargets"]
         .as_array()
         .unwrap();
-    for removed in [
-        "/app/person/status",
-        "/app/person/summary-images/batch-get",
-        "/app/person/directory/list",
-        "/app/person/directory/get",
-        "/app/person/directory/create",
-        "/app/person/voice/transcribe",
-    ] {
+    for removed in ["/app/person/status", "/app/person/summary-images/batch-get"] {
         assert!(!targets.iter().any(|v| v == removed));
         assert!(app_facade_api::authorization::required(removed).is_none());
     }
@@ -84,7 +77,13 @@ fn formal_person_routes_and_permissions_are_independent_of_recognition() {
         ("clusters/list", Hub, SpaceRead, false),
         ("backup/export", Hub, SpaceWrite, false),
         ("reset", Hub, SpaceWrite, false),
-        ("voice/get", Hub, SpaceRead, true),
+        ("directory/list", Hub, SpaceRead, false),
+        ("directory/get", Hub, SpaceRead, false),
+        ("directory/create", Hub, SpaceWrite, false),
+        ("voice/get", Hub, SpaceWrite, true),
+        ("voice/transcribe", Hub, SpaceWrite, true),
+        ("voice/gate/get", Hub, SpaceWrite, true),
+        ("voice/gate/set", Hub, SpaceWrite, true),
         ("voice/save", Hub, SpaceWrite, true),
         ("voice/consent", Hub, SpaceWrite, true),
         ("voice/delete", Hub, SpaceWrite, true),

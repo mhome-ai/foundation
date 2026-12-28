@@ -17,6 +17,8 @@ pub const MODEL_IMPORT_OFFSET_HEADER: &str = "x-upload-offset";
 pub const MODEL_IMPORT_CHUNK_SHA256_HEADER: &str = "x-chunk-sha256";
 pub const MODEL_DELETE: &str = "model/delete";
 pub const TTS_SYNTHESIZE_TARGET: &str = "/llm/tts";
+mod voice;
+pub use voice::*;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -143,26 +145,6 @@ pub struct ModelImportChunkResponse {
     pub detail: Option<String>,
 }
 
-/// Provider-neutral speech synthesis request sent directly to an LLM Node.
-///
-/// `instructions`, `voice`, and `format` are optional preferences. A backend
-/// may ignore a preference it cannot implement; `text` is the only semantic
-/// input every TTS backend must support. `mode` deliberately does not cross
-/// this boundary because it is a MeowCore routing concern.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct TtsSynthesizeRequest {
-    pub text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instructions: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub voice: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub format: Option<String>,
-}
-
 /// Speech synthesis response returned directly by an LLM Node.
 ///
 /// Audio is committed to the owning Core and returned as an artifact URI. The effective model,
@@ -240,16 +222,20 @@ mod tests {
             instructions: Some("Speak warmly".to_string()),
             voice: None,
             format: Some("wav".to_string()),
+            clone_source: None,
         };
         let value = serde_json::to_value(&request).expect("serialize TTS request");
         assert_eq!(value["instructions"], "Speak warmly");
         assert!(value.get("mode").is_none());
+        assert!(value.get("cloneSource").is_none());
 
         let minimal: TtsSynthesizeRequest =
             serde_json::from_value(serde_json::json!({"text": "Hello"}))
                 .expect("deserialize minimal TTS request");
         assert_eq!(minimal.text, "Hello");
         assert!(minimal.instructions.is_none());
+        assert!(minimal.clone_source.is_none());
+        assert!(minimal.validate_clone_source().is_ok());
 
         let stored_uri: artifact_api::StoredArtifactUri =
             artifact_api::StoredArtifactReference::new(
@@ -298,5 +284,149 @@ mod tests {
                 .is_err()
             );
         }
+    }
+
+    #[test]
+    fn voice_cache_contracts_enforce_path_safe_ids_and_artifact_sources() {
+        for valid in ["voice_01", "family.mom-v2", &"a".repeat(128)] {
+            assert_eq!(validate_voice_id(valid), Ok(valid));
+        }
+        for invalid in [
+            "",
+            ".hidden",
+            "-flag",
+            "../escape",
+            "dir/voice",
+            "dir\\voice",
+            "voice with space",
+            &"a".repeat(129),
+        ] {
+            assert!(validate_voice_id(invalid).is_err(), "accepted {invalid:?}");
+        }
+
+        let source = TtsVoiceEnrollmentSource {
+            audio_uri: artifact_api::StoredArtifactReference::new(
+                "tenant",
+                "space",
+                "a1".repeat(32),
+                artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap(),
+            )
+            .unwrap()
+            .uri()
+            .unwrap(),
+            transcript: "当前客厅温度二十三点五摄氏度。".to_string(),
+            source_sha256: Some("a1".repeat(32)),
+        };
+        let prepare = TtsVoicePrepareRequest {
+            voice_id: "family.mom".to_string(),
+            model: Some("qwen3-tts:0.6b-base-8bit".to_string()),
+            source: source.clone(),
+        };
+        prepare.validate().expect("valid prepare request");
+        let wire = serde_json::to_value(&prepare).unwrap();
+        assert_eq!(wire["voiceId"], "family.mom");
+        assert_eq!(
+            serde_json::from_value::<TtsVoicePrepareRequest>(wire.clone()).unwrap(),
+            prepare
+        );
+        let mut forged = wire;
+        forged["spaceId"] = serde_json::json!("other-space");
+        assert!(serde_json::from_value::<TtsVoicePrepareRequest>(forged).is_err());
+
+        for bad_uri in [
+            "",
+            "/tmp/ref.wav",
+            "https://example.com/ref.wav",
+            "meow-artifact://bad uri",
+        ] {
+            let mut bad = source.clone();
+            bad.audio_uri = bad_uri.to_string();
+            assert!(bad.validate().is_err(), "accepted uri {bad_uri:?}");
+        }
+
+        let mut synth = TtsSynthesizeRequest {
+            text: "好的，已关闭。".to_string(),
+            model: Some("qwen3-tts:0.6b-base-8bit".to_string()),
+            voice: None,
+            clone_source: Some(source),
+            ..Default::default()
+        };
+        assert!(synth.validate_clone_source().is_err());
+        synth.voice = Some("family.mom".to_string());
+        synth
+            .validate_clone_source()
+            .expect("valid lazy clone source");
+
+        assert!(TtsVoicePurgeRequest::default().validate().is_err());
+        TtsVoicePurgeRequest {
+            voice_id: Some("family.mom".to_string()),
+            retain_voice_ids: None,
+        }
+        .validate()
+        .expect("single voice purge");
+        TtsVoicePurgeRequest {
+            voice_id: None,
+            retain_voice_ids: Some(vec!["family.mom".to_string(), "family.dad".to_string()]),
+        }
+        .validate()
+        .expect("reconcile retain set");
+    }
+
+    #[test]
+    fn voice_wire_fixtures_match_strict_prepare_purge_and_clone_source_schemas() {
+        // Enrollment source must use flat `audioUri`, not nested `audio.uri`.
+        let nested_audio = serde_json::json!({
+            "audio": { "uri": artifact_api::StoredArtifactReference::new("tenant", "space", "a1".repeat(32), artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap()).unwrap().uri().unwrap() },
+            "transcript": "你好"
+        });
+        assert!(serde_json::from_value::<TtsVoiceEnrollmentSource>(nested_audio).is_err());
+
+        let flat_source = serde_json::json!({
+            "audioUri": artifact_api::StoredArtifactReference::new("tenant", "space", "a1".repeat(32), artifact_api::ArtifactMetadata::audio("audio/wav", 32044, Some(1000)).unwrap()).unwrap().uri().unwrap(),
+            "transcript": "你好",
+            "sourceSha256": "a1".repeat(32)
+        });
+        let parsed_source: TtsVoiceEnrollmentSource =
+            serde_json::from_value(flat_source.clone()).expect("flat audioUri source");
+        assert_eq!(serde_json::to_value(&parsed_source).unwrap(), flat_source);
+
+        // Prepare response wire fixture: strict field names prevent Core/Node drift.
+        let prepare_resp_wire = serde_json::json!({
+            "ok": true,
+            "voiceId": "family.mom",
+            "model": "qwen3-tts:0.6b-base-8bit",
+            "cacheKey": "sha256:abc",
+            "cacheBytes": 4096,
+            "trimmedDurationMs": 7200
+        });
+        let prepare_resp: TtsVoicePrepareResponse =
+            serde_json::from_value(prepare_resp_wire.clone()).expect("prepare response fixture");
+        assert_eq!(
+            serde_json::to_value(&prepare_resp).unwrap(),
+            prepare_resp_wire
+        );
+        let drifted_prepare = serde_json::json!({
+            "ok": true,
+            "voiceId": "family.mom",
+            "model": "qwen3-tts:0.6b-base-8bit",
+            "sanitizedDurationMs": 7200,
+            "cacheHit": true
+        });
+        assert!(serde_json::from_value::<TtsVoicePrepareResponse>(drifted_prepare).is_err());
+
+        // Purge response wire fixture: strict `purgedVoiceIds` list.
+        let purge_resp_wire = serde_json::json!({
+            "ok": true,
+            "purgedVoiceIds": ["family.mom"]
+        });
+        let purge_resp: TtsVoicePurgeResponse =
+            serde_json::from_value(purge_resp_wire.clone()).expect("purge response fixture");
+        assert_eq!(serde_json::to_value(&purge_resp).unwrap(), purge_resp_wire);
+        let drifted_purge = serde_json::json!({
+            "ok": true,
+            "purgedVoices": 1,
+            "purgedFiles": 2
+        });
+        assert!(serde_json::from_value::<TtsVoicePurgeResponse>(drifted_purge).is_err());
     }
 }

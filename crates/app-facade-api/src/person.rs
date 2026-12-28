@@ -15,7 +15,19 @@ pub const VOICE_SAVE: &str = "/app/person/voice/save";
 pub const VOICE_CONSENT: &str = "/app/person/voice/consent";
 pub const VOICE_DELETE: &str = "/app/person/voice/delete";
 
-pub const VOICE_TARGETS: &[&str] = &[VOICE_GET, VOICE_SAVE, VOICE_CONSENT, VOICE_DELETE];
+pub const VOICE_TRANSCRIBE: &str = "/app/person/voice/transcribe";
+pub const VOICE_GATE_GET: &str = "/app/person/voice/gate/get";
+pub const VOICE_GATE_SET: &str = "/app/person/voice/gate/set";
+
+pub const VOICE_TARGETS: &[&str] = &[
+    VOICE_GET,
+    VOICE_SAVE,
+    VOICE_CONSENT,
+    VOICE_DELETE,
+    VOICE_TRANSCRIBE,
+    VOICE_GATE_GET,
+    VOICE_GATE_SET,
+];
 
 /// Voice asset endpoints require an authenticated personal `ClientPrincipal::User`
 /// (rejecting Space-bound client tokens, Agent/MCP delegation, and service ingress).
