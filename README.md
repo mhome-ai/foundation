@@ -34,6 +34,21 @@ and its conformance fixtures remain here. The SDK, builder and native runtime li
 in the separate [Script repository](https://github.com/mhome-ai/script), consuming
 an exact published `mhome-script-api` version. Foundation never depends on Script.
 
+### Script SDK compatibility for JavaScript v1
+
+This policy supersedes the same-major restriction in the packaged
+[0.3.3 compatibility notes](crates/script-api/contract/javascript-v1.md#sdk-versions-and-compatibility).
+Updated consumers accept stable SDK 1.x and 2.x artifacts in both directions.
+Validate the exact artifact and contract versions, ownership, format, bytes
+and hashes even on cache hits. Never relabel historical artifacts. Installed
+hosts still determine which operations and arguments are available.
+
+Within those two majors a managed build must use an SDK at least as new as
+the source minimum, comparing all three numeric components. A 2.x builder
+can compile compatible 1.x source and records its actual 2.x SDK. Keep
+manifest, lockfile and installed dependency versions consistent. Upgrade
+consumers before distributing 2.x builds to hosts that still require 1.x.
+
 ## Development
 
 The repository toolchain and CI use Rust 1.95.0.
