@@ -98,7 +98,7 @@ pub fn discovery(model: &str, attrs: &Map<String, Value>, cap: &str) -> Result<M
     {
         return Ok(if model == TV_V1 {
             object_map(
-                json!({"supportedStates":["elapsedTime","totalTime","seekable","playbackSpeed","seekableFrom","seekableTo"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack","startOver","fastForward","rewind","skipForward","skipBackward"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+                json!({"supportedStates":["elapsedTime","totalTime","seekable","playbackSpeed","seekableFrom","seekableTo"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack","startOver","fastForward","rewind","skipForward","skipBackward"],"supportedSources":["providerMediaContentId","mediaContent"],"supportedArtifactKinds":["audio"]}),
             )?
         } else {
             Map::new()
@@ -304,6 +304,7 @@ pub fn command(
     if model == TV_V1 && matches!(cap, "command.playMedia" | "command.controlMediaPlayback") {
         let mut next = attrs.clone();
         if cap == "command.playMedia" {
+            ensure!(!req.contains_key("url"), "TV does not support URL playback");
             speaker_play_media(&mut next, req)?;
             next.remove("speed");
         } else {

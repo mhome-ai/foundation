@@ -373,7 +373,11 @@ impl ResolveArtifactResponse {
                         url,
                         expires_at_unix_ms,
                     } => {
-                        validate_signed_url(url, *expires_at_unix_ms)?;
+                        validate_signed_url(
+                            url,
+                            *expires_at_unix_ms,
+                            self.host_identity.is_some(),
+                        )?;
                     }
                     ArtifactDelivery::Session { .. } => {
                         return Err(invalid(
@@ -446,7 +450,7 @@ impl ResolveArtifactResponse {
                                 "direct proxy artifacts cannot use SIGNED_URL delivery",
                             ));
                         }
-                        validate_signed_url(url, *expires_at_unix_ms)?;
+                        validate_signed_url(url, *expires_at_unix_ms, false)?;
                     }
                 }
             }
@@ -567,8 +571,23 @@ fn validate_inline_proxy_data_url(
 fn validate_signed_url(
     url: &str,
     expires_at_unix_ms: u64,
+    pinned: bool,
 ) -> Result<(), ResolveArtifactResponseError> {
-    if !(url.starts_with("https://") || url.starts_with("http://"))
+    let private_path = pinned
+        && url
+            .strip_prefix("/artifact/v1/content/")
+            .is_some_and(|grant| {
+                grant.len() <= 8192
+                    && grant.split_once('.').is_some_and(|(payload, signature)| {
+                        [payload, signature].iter().all(|part| {
+                            !part.is_empty()
+                                && part
+                                    .bytes()
+                                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                        })
+                    })
+            });
+    if !(private_path || url.starts_with("https://") || url.starts_with("http://"))
         || expires_at_unix_ms == 0
         || expires_at_unix_ms > MAX_SAFE_INTEGER
     {

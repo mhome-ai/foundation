@@ -7,6 +7,7 @@ pub const OVEN_V1: &str = "playground.kitchen.oven.v1";
 pub const MICROWAVE_V1: &str = "playground.kitchen.microwave.v1";
 pub const COOKTOP_V1: &str = "playground.kitchen.cooktop.v1";
 pub const PET_FEEDER_V1: &str = "playground.pet.feeder.v1";
+pub const PET_LITTER_BOX_V1: &str = "playground.pet.litter-box.v1";
 pub fn supported(m: &str) -> bool {
     [
         DISHWASHER_V1,
@@ -15,6 +16,7 @@ pub fn supported(m: &str) -> bool {
         MICROWAVE_V1,
         COOKTOP_V1,
         PET_FEEDER_V1,
+        PET_LITTER_BOX_V1,
     ]
     .contains(&m)
 }
@@ -25,6 +27,7 @@ fn topic(m: &str) -> &str {
         OVEN_V1 => "oven",
         MICROWAVE_V1 => "microwave",
         COOKTOP_V1 => "cooktop",
+        PET_LITTER_BOX_V1 => "petLitterBox",
         _ => "petFeeder",
     }
 }
@@ -36,7 +39,7 @@ pub fn capabilities(m: &str) -> Vec<String> {
     let mut out = vec![format!("data.{t}Attributes"), format!("state.{t}")];
     if m == PET_FEEDER_V1 {
         out.push("command.dispensePetFood".into());
-    } else {
+    } else if m != PET_LITTER_BOX_V1 {
         out.extend([format!("state.{t}Setting"), format!("command.{t}Setting")]);
         if m != REFRIGERATOR_V1 {
             out.push(format!("command.{t}Control"));
@@ -65,6 +68,15 @@ pub fn defaults(m: &str) -> Map<String, Value> {
             json!({"temperature":temperature(4.0,"C")}),
             json!({"mode":"auto","targetTemperature":temperature(4.0,"C"),"temperatureLevel":"normal","rapidCooling":"disabled","rapidFreezing":"disabled"}),
             json!({"supportedStates":["mode","targetTemperature","temperatureLevel","rapidCooling","rapidFreezing"],"supportedSettings":["mode","targetTemperature","temperatureLevel","rapidCooling","rapidFreezing"],"reportableModes":["auto","eco","holiday"],"selectableModes":["auto","eco"],"reportableTemperatureLevels":["low","normal","high"],"selectableTemperatureLevels":["low","normal","high"],"reportableRapidCoolingStates":["enabled","disabled"],"selectableRapidCoolingStates":["enabled","disabled"],"reportableRapidFreezingStates":["enabled","disabled"],"selectableRapidFreezingStates":["enabled","disabled"],"minTargetTemperature":temperature(0.0,"C"),"maxTargetTemperature":temperature(10.0,"C")}),
+        ),
+        PET_LITTER_BOX_V1 => (
+            json!({"workState":"idle","petPresent":false,"wasteBinState":"normal","wasteBinLevel":20,"litterLevel":80}),
+            json!({}),
+            json!({
+                "supportedStates":["workState","petPresent","wasteBinState","wasteBinLevel","litterLevel"],
+                "reportableWorkStates":["idle","cleaning","paused","emptying","leveling","maintenance","fault"],
+                "reportableWasteBinStates":["normal","full","missing"]
+            }),
         ),
         PET_FEEDER_V1 => (
             json!({"feedingState":"idle","foodLevel":"normal"}),
@@ -147,6 +159,34 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
     let actual = object_attr(a, "metadata")?;
     let expected = defaults(m);
     let expected = expected["metadata"].as_object().unwrap();
+    if m == PET_LITTER_BOX_V1 {
+        let fields = actual
+            .get("supportedStates")
+            .and_then(Value::as_array)
+            .ok_or_else(|| anyhow!("Missing litter box observations"))?;
+        for (field, catalog) in [
+            ("workState", "reportableWorkStates"),
+            ("wasteBinState", "reportableWasteBinStates"),
+        ] {
+            ensure!(
+                !fields.iter().any(|v| v == field) || actual.contains_key(catalog),
+                "Missing {catalog}"
+            );
+        }
+        for (key, value) in &actual {
+            let allowed = expected
+                .get(key)
+                .and_then(Value::as_array)
+                .ok_or_else(|| anyhow!("Unknown litter box catalog: {key}"))?;
+            ensure!(
+                value.as_array().is_some_and(
+                    |items| !items.is_empty() && items.iter().all(|v| allowed.contains(v))
+                ),
+                "Invalid litter box catalog: {key}"
+            );
+        }
+        return Ok(());
+    }
     ensure!(
         actual.keys().eq(expected.keys()),
         "Incomplete or unknown appliance metadata"
@@ -199,6 +239,39 @@ pub fn validate_metadata(m: &str, a: &Map<String, Value>) -> Result<()> {
             "Invalid appliance metadata: {key}"
         );
     }
+    if m == PET_FEEDER_V1 {
+        let sp = actual["supportPortions"] == true;
+        let sw = actual["supportWeight"] == true;
+        let portions = actual["availablePortions"].as_array().unwrap();
+        let weights = actual["availableWeights"].as_array().unwrap();
+        ensure!(sp || sw, "Pet feeder must support portions or weight");
+        ensure!(
+            sp != portions.is_empty(),
+            "Portion choices must match supportPortions"
+        );
+        ensure!(
+            sw != weights.is_empty(),
+            "Weight choices must match supportWeight"
+        );
+        for (i, p) in portions.iter().enumerate() {
+            ensure!(
+                !portions[..i].iter().any(|prev| prev.as_f64() == p.as_f64()),
+                "Duplicate portion choice"
+            );
+        }
+        for (i, w) in weights.iter().enumerate() {
+            ensure!(
+                !weights[..i]
+                    .iter()
+                    .any(|prev| weights_match(prev, w).unwrap_or(false)),
+                "Duplicate weight choice"
+            );
+        }
+        ensure!(
+            actual["canGetFeedingState"] == true || actual["canGetFoodLevel"] == true,
+            "Pet feeder must support feedingState or foodLevel"
+        );
+    }
     Ok(())
 }
 fn weight_grams(v: &Value) -> Result<f64> {
@@ -213,6 +286,15 @@ fn weight_grams(v: &Value) -> Result<f64> {
     };
     ensure!(n.is_finite() && n > 0., "Invalid food weight");
     Ok(n)
+}
+fn weights_match(a: &Value, b: &Value) -> Result<bool> {
+    let ga = weight_grams(a)?;
+    let gb = weight_grams(b)?;
+    if a["unit"] == b["unit"] {
+        Ok(a["value"].as_f64() == b["value"].as_f64())
+    } else {
+        Ok((ga - gb).abs() <= 1e-12 * ga.max(gb).max(1.0))
+    }
 }
 pub fn discovery(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, Value>> {
     ensure!(
@@ -252,10 +334,14 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
     // Cabinet temperature and dishwasher cycle state are unconditional readings.
     let meta = &a["metadata"];
     if m == PET_FEEDER_V1 {
-        out.retain(|key, _| match key.as_str() {
-            "foodLevel" => meta["canGetFoodLevel"] == true,
-            "feedingState" => meta["canGetFeedingState"] == true,
-            _ => false,
+        validate_metadata(m, a)?;
+        out.retain(|key, value| {
+            !value.is_null()
+                && match key.as_str() {
+                    "foodLevel" => meta["canGetFoodLevel"] == true,
+                    "feedingState" => meta["canGetFeedingState"] == true,
+                    _ => false,
+                }
         });
     } else if cap != "state.refrigerator" {
         let fields = meta["supportedStates"]
@@ -268,6 +354,12 @@ pub fn state(m: &str, a: &Map<String, Value>, cap: &str) -> Result<Map<String, V
             ) && key == "state")
                 || fields.iter().any(|field| field == key.as_str())
         });
+    }
+    if m == PET_LITTER_BOX_V1 {
+        ensure!(
+            out.values().all(|v| !v.is_null()),
+            "Missing litter box reading"
+        );
     }
     ensure!(!out.is_empty(), "No supported appliance readings");
     validate_feedback(&a["metadata"], &out)?;
@@ -404,8 +496,11 @@ pub fn command(
     let t = topic(m);
     let report = if m == PET_FEEDER_V1 {
         ensure!(r.len() == 1, "Select one feed quantity");
+        let tracks_activity = meta["canGetFeedingState"] == true;
+        let tracks_food = meta["canGetFoodLevel"] == true;
         ensure!(
-            a["reading"]["feedingState"] == "idle" && a["reading"]["foodLevel"] != "empty",
+            (!tracks_activity || a["reading"]["feedingState"] == "idle")
+                && (!tracks_food || a["reading"]["foodLevel"] != "empty"),
             "Feeder is not ready"
         );
         if let Some(p) = r.get("portions") {
@@ -416,33 +511,40 @@ pub fn command(
                         .ok_or_else(|| anyhow!("Missing portion catalog"))?
                         .iter()
                         .any(|v| v.as_f64() == p.as_f64())
-                    && p.as_f64().is_some_and(|n| n.fract() == 0.0),
+                    && p.as_f64()
+                        .is_some_and(|n| n.is_finite() && n > 0.0 && n.fract() == 0.0),
                 "Unsupported portion count"
             );
         } else if let Some(w) = r.get("weight") {
-            let grams = weight_grams(w)?;
+            let _ = weight_grams(w)?;
             ensure!(
                 meta["supportWeight"] == true
                     && meta["availableWeights"]
                         .as_array()
                         .is_some_and(|items| items
                             .iter()
-                            .any(|v| weight_grams(v).is_ok_and(|n| (n - grams).abs() <= 0.0001))),
+                            .any(|v| weights_match(v, w).unwrap_or(false))),
                 "Unsupported food weight"
             );
         } else {
             bail!("Specify a feed quantity")
         };
-        next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
+        if tracks_activity {
+            next.get_mut("reading").unwrap()["feedingState"] = json!("dispensing");
+        }
         next.insert("lastDispense".into(), json!(r));
-        format!("state.{t}")
+        if tracks_activity {
+            Some(format!("state.{t}"))
+        } else {
+            None
+        }
     } else if m == MICROWAVE_V1
         && cap == "command.microwaveControl"
         && r.get("command").is_some_and(|v| v == "addTime")
     {
         catalog(meta, "supportedCommands", &json!("addTime"))?;
         extend_cooking(&mut next, r)?;
-        format!("state.{t}")
+        Some(format!("state.{t}"))
     } else if cap.ends_with("Setting") {
         ensure!(!r.is_empty(), "Specify appliance settings");
         ensure!(
@@ -453,7 +555,7 @@ pub fn command(
             setting(meta, &a["settings"], k, v)?;
             next.get_mut("settings").unwrap()[k] = v.clone();
         }
-        format!("state.{t}Setting")
+        Some(format!("state.{t}Setting"))
     } else {
         let action = required_string(r, "command")?;
         catalog(meta, "supportedCommands", &json!(action))?;
@@ -521,11 +623,14 @@ pub fn command(
             clear_task(next.get_mut("reading").unwrap());
         }
         next.get_mut("reading").unwrap()["state"] = json!(state);
-        format!("state.{t}")
+        Some(format!("state.{t}"))
     };
     let settings_changed = next["settings"] != a["settings"];
-    let mut out = CommandOutcome::with_event(&report, json!(state(m, &next, &report)?));
-    if settings_changed && !report.ends_with("Setting") {
+    let mut out = match &report {
+        Some(cap_name) => CommandOutcome::with_event(cap_name, json!(state(m, &next, cap_name)?)),
+        None => CommandOutcome::no_response(),
+    };
+    if settings_changed && !report.as_deref().is_some_and(|r| r.ends_with("Setting")) {
         out.events.push(CommandEvent {
             capability: format!("state.{t}Setting"),
             payload: json!(state(m, &next, &format!("state.{t}Setting"))?),
@@ -569,8 +674,19 @@ pub fn observe(
     r: &Map<String, Value>,
 ) -> Result<()> {
     let old = state(m, a, cap)?;
+    let allowed = |k: &String| {
+        if m == PET_FEEDER_V1 {
+            match k.as_str() {
+                "foodLevel" => a["metadata"]["canGetFoodLevel"] == true,
+                "feedingState" => a["metadata"]["canGetFeedingState"] == true,
+                _ => false,
+            }
+        } else {
+            old.contains_key(k)
+        }
+    };
     ensure!(
-        cap.starts_with("state.") && !r.is_empty() && r.keys().all(|k| old.contains_key(k)),
+        cap.starts_with("state.") && !r.is_empty() && r.keys().all(allowed),
         "Invalid appliance observation fields"
     );
     let mut next = a.clone();
@@ -621,10 +737,13 @@ fn validate_feedback(meta: &Value, r: &Map<String, Value>) -> Result<()> {
                         && duration_seconds(Some(v)).is_some_and(|n| n.is_finite() && n >= 0.0),
                     "Invalid time observation"
                 ),
-                "progress" => ensure!(
+                "workState" => catalog(meta, "reportableWorkStates", v)?,
+                "wasteBinState" => catalog(meta, "reportableWasteBinStates", v)?,
+                "petPresent" => ensure!(v.is_boolean(), "Invalid occupancy"),
+                "progress" | "wasteBinLevel" | "litterLevel" => ensure!(
                     v.as_f64()
                         .is_some_and(|n| n.is_finite() && (0.0..=100.0).contains(&n)),
-                    "Invalid progress"
+                    "Invalid percentage"
                 ),
                 "state" => catalog(meta, "operatingStates", v)?,
                 "phase" => catalog(meta, "phaseStates", v)?,

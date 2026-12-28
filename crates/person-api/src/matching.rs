@@ -26,6 +26,10 @@ pub struct GalleryEntry {
     pub provisional: bool,
     pub cluster_id: String,
     pub person_id: String,
+    #[serde(
+        serialize_with = "crate::model::serialize_physical_kind",
+        deserialize_with = "crate::model::deserialize_physical_kind"
+    )]
     pub kind: crate::PersonKind,
     pub centroid: Vec<f32>,
     pub exemplars: Vec<Vec<f32>>,

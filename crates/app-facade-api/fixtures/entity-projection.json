@@ -1,0 +1,200 @@
+{
+  "model": {
+    "integrationId": "demo.host",
+    "dataTypes": {
+      "demo.host.Printer": {
+        "kind": "twin",
+        "fields": {
+          "id": {
+            "type": "String",
+            "origin": "interface"
+          },
+          "name": {
+            "type": "String",
+            "origin": "interface"
+          },
+          "uid": {
+            "type": "String",
+            "origin": "interface"
+          },
+          "capabilities": {
+            "type": "String",
+            "origin": "interface",
+            "repeated": true
+          },
+          "tray": {
+            "type": "Tray",
+            "origin": "interface"
+          },
+          "token": {
+            "type": "String",
+            "origin": "implementation"
+          }
+        }
+      },
+      "Tray": {
+        "kind": "value",
+        "fields": {
+          "empty": {
+            "type": "Bool",
+            "origin": "interface"
+          },
+          "private": {
+            "type": "String",
+            "origin": "implementation"
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "state.status": {
+        "displayName": "Status"
+      },
+      "state.soft": {
+        "displayName": "Soft",
+        "visibility": "protocol"
+      },
+      "state.private": {
+        "displayName": "Private",
+        "visibility": "internal"
+      }
+    }
+  },
+  "type": "demo.host.Printer",
+  "cases": [
+    {
+      "uid": "t:office",
+      "connectId": "office",
+      "display": "Desk",
+      "raw": {
+        "id": "p1",
+        "name": "Printer",
+        "uid": "ignored",
+        "capabilities": [
+          "state.private",
+          "state.soft",
+          "state.status"
+        ],
+        "tray": {
+          "empty": false,
+          "private": "x"
+        },
+        "token": "y"
+      },
+      "user": {
+        "metadata": {
+          "kind": "twin",
+          "entityType": "demo.host.Printer",
+          "integration": "demo.host",
+          "connectId": "office",
+          "active": true,
+          "issue": false,
+          "tags": [],
+          "availabilityStatus": "normal",
+          "visibleCapabilities": [
+            "state.soft",
+            "state.status"
+          ]
+        },
+        "entity": {
+          "uid": "t:office",
+          "id": "p1",
+          "name": "Desk",
+          "capabilities": [
+            "state.soft",
+            "state.status"
+          ],
+          "tray": {
+            "empty": false
+          }
+        }
+      },
+      "agent": {
+        "metadata": {
+          "kind": "twin",
+          "entityType": "demo.host.Printer",
+          "integration": "demo.host",
+          "connectId": "office",
+          "active": true,
+          "issue": false,
+          "tags": [],
+          "availabilityStatus": "normal",
+          "visibleCapabilities": [
+            "state.status"
+          ]
+        },
+        "entity": {
+          "uid": "t:office",
+          "id": "p1",
+          "name": "Desk",
+          "capabilities": [
+            "state.status"
+          ],
+          "tray": {
+            "empty": false
+          }
+        }
+      }
+    },
+    {
+      "uid": "t:home",
+      "connectId": "home",
+      "display": null,
+      "raw": {
+        "id": "p1",
+        "name": "Printer",
+        "uid": "ignored",
+        "capabilities": [],
+        "tray": {
+          "empty": false,
+          "private": "x"
+        },
+        "token": "y"
+      },
+      "user": {
+        "metadata": {
+          "kind": "twin",
+          "entityType": "demo.host.Printer",
+          "integration": "demo.host",
+          "connectId": "home",
+          "active": true,
+          "issue": false,
+          "tags": [],
+          "availabilityStatus": "normal",
+          "visibleCapabilities": []
+        },
+        "entity": {
+          "uid": "t:home",
+          "id": "p1",
+          "name": "Printer",
+          "capabilities": [],
+          "tray": {
+            "empty": false
+          }
+        }
+      },
+      "agent": {
+        "metadata": {
+          "kind": "twin",
+          "entityType": "demo.host.Printer",
+          "integration": "demo.host",
+          "connectId": "home",
+          "active": true,
+          "issue": false,
+          "tags": [],
+          "availabilityStatus": "normal",
+          "visibleCapabilities": []
+        },
+        "entity": {
+          "uid": "t:home",
+          "id": "p1",
+          "name": "Printer",
+          "capabilities": [],
+          "tray": {
+            "empty": false
+          }
+        }
+      }
+    }
+  ]
+}

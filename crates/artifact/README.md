@@ -16,14 +16,31 @@ a cloud object store or an authenticated local streaming endpoint, while `SESSIO
 Hub-authoritative renewable playback/read lease for proxy artifacts (unbounded `proxy/direct` MUST always
 use `SESSION` and never cloud HTTPS delivery).
 
-Resolve accepts optional `delivery`:
-- `{"transport":"https","route":"local"|"cloud"}`: explicit HTTPS delivery on the selected route
-  (never downgrades or switches routes). `proxy/direct` rejects `cloud` HTTPS fail-closed.
-- `{"transport":"native","route":"auto"|"local"|"p2p"}` requests a private read.
-  The authenticated App connection supplies the caller identity. The caller cannot select
-  a client ID or key in the body. Auto prefers LAN then direct P2P. A route restriction never
-  permits switching to cloud delivery. The Host channel negotiates once across reads.
-  Each resource still needs its own grant or renewable playback lease.
+The shared resolver contract (including Node `/artifact/resolve`) accepts optional
+`delivery`. Explicit HTTPS requests use
+`{"transport":"https","route":"local"}` or `{"transport":"https","route":"cloud"}`.
+The runtime must honor the requested route or fail. Direct proxies reject cloud HTTPS.
+
+The shared schema reserves `transport: "native"` with routes `auto`, `local` and `p2p`.
+Current Hub and cloud runtimes reject explicit native delivery with `UNSUPPORTED`.
+For private reads, the native App omits `delivery` for both stored references
+and direct playback. The native file gateway uses
+LAN HTTPS when both the endpoint and a local connection are available, or negotiates direct P2P.
+A registered App may receive a Host-bound URL reference without a LAN origin.
+For stored reads this is exactly `/artifact/v1/content/<signed-grant>` with
+`hostIdentity`. Prepared reads use `/artifact/v1/proxy/<read-id>`. Sessions
+omit `localUrl` and use `/artifact/v1/proxy/<sessionId>`. Only the pinned
+private channel can resolve these paths. Never pass them to a browser or resolve
+them against a default origin. Public and explicit HTTPS responses require absolute URLs. It never retries through cloud delivery.
+The authenticated connection identifies the App. Each resource requires a grant
+or renewable playback lease even when several reads share a connection.
+
+The App Facade narrows this contract. `/app/artifact/resolve` rejects an explicit
+HTTPS `cloud` route with `BAD_REQUEST`. Omitting delivery still allows ordinary
+signed reads of cloud-owned files. The separate `/app/artifact/external/resolve` accepts only
+`ExternalResolveArtifactRequest`, an object containing just the canonical stored
+`uri`. It rejects proxies and all extra fields, including `delivery`. The response
+uses the stored resolve shape with a short-lived public HTTPS `SIGNED_URL`.
 
 Omitting `delivery` preserves default stored-artifact delivery behavior. Local delivery reuses the
 Host's self-signed HTTPS endpoint and does not establish trust in external receivers. Cloud
@@ -88,6 +105,12 @@ dimensions participate in resource identity and deletion. The same bytes stored 
 are independent. Metadata remains canonical base64url JSON. Versions 1 through 4 are rejected;
 callers and runtimes must cut over together, without automatic legacy data migration.
 
+Choose retention at the producer. Use `auto/tmp` for on-demand camera snapshots
+(`command.captureSnapshots`). A saved conversation keeps the URI and the tool
+outcome, without extending the lifetime of the image. Use `std` for content
+whose owner requires retention, such as a saved file. Resolving a reference
+does not change its policy.
+
 - `auto`: resource ID equals the content digest. Repeated identical content shares
   a resource within the same tenant, Space and retention namespace.
 - `man`: callers supply and retain `creationId`; the service never generates it.
@@ -99,7 +122,10 @@ callers and runtimes must cut over together, without automatic legacy data migra
   Reads, metadata queries and repeated ingestion do not maintain expiry timestamps.
 - `tmp`: local MeowCore uses memory only, with one-hour idle retention and loss on
   process restart. Content reads and repeated ingestion renew it; metadata and
-  resolve do not. No disk spill or aggregate memory quota is applied. Cloud uses
+  resolve do not. Each local StorageRuntime shares a 64 MiB budget across stream
+  reservations and retained temporary content. Open readers keep the bytes charged
+  even after deletion or expiry. Exhaustion returns TEMPORARY_UNAVAILABLE without
+  spilling to disk. Cloud uses
   shared object storage with one-hour access lifetime from server Last-Modified;
   re-upload renews it, reads do not. Both reject expired content immediately and
   report `expiresAtUnixMs`. Existing per-upload limits apply. Cloud physical

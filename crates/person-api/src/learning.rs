@@ -12,9 +12,21 @@ pub struct SampleEvidence {
 /// Transient admission result; no receipt or rejected evidence is persisted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(try_from = "String")]
 pub enum LearningOutcome {
     Retained,
     Skipped,
+}
+
+impl TryFrom<String> for LearningOutcome {
+    type Error = &'static str;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        match value.as_str() {
+            "retained" => Ok(Self::Retained),
+            "skipped" => Ok(Self::Skipped),
+            _ => Err("invalid LearningOutcome"),
+        }
+    }
 }
 
 /// Core classifies against the pre-learning gallery, then applies its learning policy.

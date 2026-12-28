@@ -122,6 +122,21 @@ for (const name of [
   });
 }
 
+for (const [name, key] of [["core", "interactionFlowNode"], ["appFacade", "interactionFlow"]]) {
+  test(key + " validates the published flow and rejects obsolete wire fields", () => {
+    const config = PROTOCOL_PACKAGES[name];
+    const validate = compiler().compile(readJson(path.join(root, config.crateDir, config.schemas[key])));
+    const flow = readJson(path.join(root, config.crateDir, config.fixtures[key]));
+    const content = name === "core" ? flow.definitionResponse.definition.steps.credentials.content : flow.view.content;
+    assert.equal(validate(flow), true, JSON.stringify(validate.errors));
+    content.presentation.renderer = "typedForm";
+    assert.equal(validate(flow), false);
+    delete content.presentation.renderer;
+    delete content.form.fields[0].required;
+    assert.equal(validate(flow), false);
+  });
+}
+
 test("password fields reject defaults and read-only values", () => {
   const config = PROTOCOL_PACKAGES.core;
   const schema = readJson(
@@ -130,7 +145,7 @@ test("password fields reject defaults and read-only values", () => {
   const ajv = compiler();
   ajv.addSchema(schema);
   const validate = ajv.compile({ $ref: `${schema.$id}#/$defs/field` });
-  const field = { var: "$password", valueType: "string", control: "password" };
+  const field = { var: "$password", valueType: "string", control: "password", required: true };
   assert.equal(validate(field), true);
   assert.equal(validate({ ...field, readOnly: false }), true);
   assert.equal(validate({ ...field, defaultValue: "secret" }), false);

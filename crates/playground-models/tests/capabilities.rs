@@ -20,7 +20,7 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         "setVideoZoneDetection" => json!({"zone":"zone-1","enabledState":"disabled"}),
         "capturePrivacy" => json!({"mode":"on"}),
         "imageSetting" => json!({"flipMode":"on"}),
-        "microphoneSetting" => json!({"muteState":"mute"}),
+        "microphoneSetting" | "speakerSetting" => json!({"muteState":"mute"}),
         "ptzControl" => json!({"preset":"door"}),
         "createPtzPreset" => json!({"name":"Office"}),
         "replacePtzPreset" | "removePtzPreset" => json!({"preset":"door"}),
@@ -138,10 +138,7 @@ fn sample(m: &str, a: &mut Fields, name: &str) -> Value {
         "setFan" => json!({"speed":50}),
         "setAudioVolume" => json!({"volume":22}),
         "setAudioMute" => json!({"command":"mute"}),
-        "playStream" => {
-            json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true})
-        }
-        "broadcastAudio" => json!({"audio":{"uri":"meowlink://artifact/a"},"volume":60}),
+        "broadcast" => json!({"audio":{"uri":"meowlink://artifact/a"},"volume":60}),
         _ => panic!("Add a successful Playground command case for {m}/{name}"),
     }
 }
@@ -250,4 +247,185 @@ fn every_advertised_model_operation_is_exercised() {
         changes.is_empty(),
         "Model coverage changed. Review these rows against basic.device: {changes:#?}"
     );
+}
+
+#[test]
+fn speaker_settings_are_atomic_and_independent_of_microphone() {
+    for model in [CAMERA_V1, CAMERA_MEDIA_V1] {
+        let mut attrs = default_attributes(model).unwrap();
+        let mic = project_state(model, &attrs, "state.microphoneSetting").unwrap();
+        let meta = project_state(model, &attrs, "data.speakerAttributes").unwrap();
+        assert_eq!(meta["supportedStates"], json!(["muteState", "volume"]));
+        assert_eq!(meta["supportedSettings"], meta["supportedStates"]);
+        assert_eq!(meta["selectableMuteStates"], json!(["mute", "unmute"]));
+        assert_eq!(meta["reportableMuteStates"], meta["selectableMuteStates"]);
+        let setting = "state.speakerSetting";
+        apply_observed_payload(
+            model,
+            &mut attrs,
+            setting,
+            json!({"volume":33.5}).as_object().unwrap(),
+        )
+        .unwrap();
+        let result = command(
+            model,
+            &mut attrs,
+            "speakerSetting",
+            json!({"muteState":"mute"}),
+        );
+        assert_eq!(result.events.len(), 1);
+        assert_eq!(result.events[0].capability, setting);
+        assert_eq!(
+            result.events[0].payload,
+            json!({"muteState":"mute","volume":33.5})
+        );
+        command(model, &mut attrs, "speakerSetting", json!({"volume":0}));
+        assert_eq!(
+            project_state(model, &attrs, setting).unwrap()["muteState"],
+            "mute"
+        );
+        assert_eq!(
+            project_state(model, &attrs, "state.microphoneSetting").unwrap(),
+            mic
+        );
+        let before = attrs.clone();
+        for patch in [
+            json!({}),
+            json!({"muteState":"unmute","volume":101}),
+            json!({"muteState":"on"}),
+            json!({"volume":null}),
+            json!({"volume":-1}),
+        ] {
+            assert!(handle_command(
+                model,
+                &mut attrs,
+                "command.speakerSetting",
+                patch.as_object().unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
+        for patch in [
+            json!({}),
+            json!({"bogus":"on"}),
+            json!({"muteState":"unmute","volume":101}),
+            json!({"muteState":"on"}),
+            json!({"muteState":null,"volume":null}),
+            json!({"volume":-1}),
+        ] {
+            assert!(
+                apply_observed_payload(model, &mut attrs, setting, patch.as_object().unwrap())
+                    .is_err()
+            );
+            assert_eq!(attrs, before);
+        }
+        for cap in ["command.setVideoViewport", "command.speakerSetting"] {
+            assert!(project_state(model, &attrs, cap).is_err());
+            assert!(apply_observed_payload(
+                model,
+                &mut attrs,
+                cap,
+                json!({"volume":10}).as_object().unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
+        let mixed_null = json!({"muteState":null,"volume":42});
+        let mixed_result =
+            apply_observed_payload(model, &mut attrs, setting, mixed_null.as_object().unwrap());
+        if model == CAMERA_V1 {
+            mixed_result.unwrap();
+            assert_eq!(
+                json!(project_state(model, &attrs, setting).unwrap()),
+                mixed_null
+            );
+        } else {
+            assert!(mixed_result.is_err());
+            assert_eq!(attrs, before);
+        }
+    }
+    for invalid in [
+        json!({"speaker":{}}),
+        json!({"speaker":{"bogus":"on"}}),
+        json!({"speaker":{"muteState":null}}),
+        json!({"speaker":{"muteState":null,"volume":null}}),
+        json!({"speaker":{"volume":101}}),
+    ] {
+        assert!(normalize_instance(DeviceInstance {
+            id: "cam-invalid".into(),
+            display_name: "Camera".into(),
+            model_id: CAMERA_V1.into(),
+            attributes: invalid.as_object().unwrap().clone(),
+        })
+        .is_err());
+    }
+    let mut partial = normalize_instance(DeviceInstance {
+        id: "cam-partial".into(),
+        display_name: "Camera".into(),
+        model_id: CAMERA_V1.into(),
+        attributes: json!({"speaker":{"muteState":"mute"}})
+            .as_object()
+            .unwrap()
+            .clone(),
+    })
+    .unwrap();
+    apply_observed_payload(
+        CAMERA_V1,
+        &mut partial.attributes,
+        "state.speakerSetting",
+        json!({"volume":42.5}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        json!(project_state(CAMERA_V1, &partial.attributes, "state.speakerSetting").unwrap()),
+        json!({"muteState":"mute","volume":42.5})
+    );
+}
+
+#[test]
+fn litter_box_observations_are_independent_and_read_only() {
+    let model = PET_LITTER_BOX_V1;
+    let state = "state.petLitterBox";
+    let data = "data.petLitterBoxAttributes";
+    let mut attrs = default_attributes(model).unwrap();
+    assert_eq!(capabilities(model).unwrap(), [data, state]);
+    let meta = project_state(model, &attrs, data).unwrap();
+    assert_eq!(meta["supportedStates"].as_array().unwrap().len(), 5);
+    for patch in [
+        json!({"workState":"paused","petPresent":true}),
+        json!({"wasteBinState":"full","wasteBinLevel":100,"litterLevel":0}),
+    ] {
+        apply_observed_payload(model, &mut attrs, state, patch.as_object().unwrap()).unwrap();
+    }
+    let snapshot = project_state(model, &attrs, state).unwrap();
+    assert_eq!(snapshot["petPresent"], true);
+    assert_eq!(snapshot["wasteBinState"], "full");
+    for patch in [
+        json!({}),
+        json!({"petPresent":null}),
+        json!({"petPresent":0}),
+        json!({"workState":"running"}),
+        json!({"wasteBinState":"low"}),
+        json!({"litterLevel":-1}),
+        json!({"wasteBinLevel":101}),
+        json!({"command":"clean"}),
+    ] {
+        assert!(
+            apply_observed_payload(model, &mut attrs, state, patch.as_object().unwrap()).is_err()
+        );
+        assert_eq!(project_state(model, &attrs, state).unwrap(), snapshot);
+    }
+    attrs.insert(
+        "metadata".into(),
+        json!({"supportedStates":["wasteBinState"]}),
+    );
+    assert!(project_state(model, &attrs, data).is_err());
+    attrs.get_mut("metadata").unwrap()["reportableWasteBinStates"] = json!(["full"]);
+    assert_eq!(project_state(model, &attrs, data).unwrap().len(), 2);
+    assert_eq!(
+        json!(project_state(model, &attrs, state).unwrap()),
+        json!({"wasteBinState":"full"})
+    );
+    attrs.get_mut("metadata").unwrap()["reportableWasteBinStates"] = json!(["low"]);
+    assert!(project_state(model, &attrs, data).is_err());
 }

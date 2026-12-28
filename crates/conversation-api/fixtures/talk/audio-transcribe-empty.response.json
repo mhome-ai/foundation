@@ -1,0 +1,13 @@
+{
+  "target": "/pod/talk/audio/transcribe",
+  "direction": "response",
+  "body": {
+    "operationId": "operation-empty",
+    "text": "",
+    "admitted": false,
+    "gateReason": "empty_transcript",
+    "bargeAction": "resume",
+    "turnHint": "ready",
+    "language": "en"
+  }
+}

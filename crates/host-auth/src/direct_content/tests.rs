@@ -690,6 +690,10 @@ async fn native_registration_checks_the_authenticated_binding_before_signaling()
         "https://home/artifact/v1/upload/id",
         "https://home/storage/v1/id",
         "https://home/artifact/v1/content/a?q=1",
+        "//example.org/artifact/v1/content/a.b",
+        "/artifact/v1/content/a.b?q=1",
+        "/artifact/v1/proxy/../other",
+        "/artifact/v1/upload/x",
     ] {
         let mut invalid = item();
         invalid.url = url.into();
@@ -776,29 +780,34 @@ async fn cold_native_open_uses_authenticated_control_then_only_the_private_strea
         method: None,
         headers: [("Authorization".into(), format!("Bearer {lease}"))].into(),
     };
+    let mut path_only = file("original");
+    path_only.url = "/artifact/v1/proxy/private_ticket".into();
+    assert!(path_only.is_content_read());
+    let mut local = file("original");
+    local.url.clone_from(&path_only.url);
+    assert!(files.register(&owner, local).await.is_err());
     let urls = files
-        .register_remote_with_config(&owner, "home", vec![file("original")], exchange, &cfg)
+        .register_remote_with_config(&owner, "home", vec![path_only], exchange, &cfg)
         .await
         .unwrap();
-    files
-        .renew(&owner, &urls[0], file("renewed"))
+    let absolute = files
+        .register_remote_with_config(&owner, "home", vec![file("renewed")], exchange, &cfg)
         .await
         .unwrap();
+    let mut renewed = file("renewed");
+    renewed.url = "/artifact/v1/proxy/private_ticket".into();
+    files.renew(&owner, &urls[0], renewed).await.unwrap();
     let http = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(8))
         .build()
         .unwrap();
-    assert_eq!(
-        http.get(&urls[0])
-            .send()
-            .await
-            .unwrap()
-            .text()
-            .await
-            .unwrap(),
-        "content"
-    );
+    for ticket in [&urls[0], &absolute[0]] {
+        assert_eq!(
+            http.get(ticket).send().await.unwrap().text().await.unwrap(),
+            "content"
+        );
+    }
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     owner.retire();
     shutdown.cancel();

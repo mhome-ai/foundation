@@ -37,6 +37,22 @@ values. UI renders healthy results and local errors; tools retain the canonical
 result. No client read/rebuild fallback, automatic absence inference or hidden
 retry is introduced. Required evidence for a dependent mutation remains required.
 
+## Device online status
+
+`/app/presentation/device/online/list` keeps the compact `devices` response for a
+complete read, including an empty selection. When an individual online projection
+fails, retain every healthy observation in `devices`. Add `items` in normalized
+request order, one receipt per distinct ID. Here `requestedId` identifies the
+device and `found` refers only to its online projection. A present observation
+(including a real `unknown`) is found. A missing or unsupported projection is
+`found: false, reason: not_found` and says nothing about device existence.
+An unreadable projection is `found: false, reason: unavailable` with an
+`AVAILABILITY_UNAVAILABLE` problem carrying `details.requestedId`.
+
+Apply the selected-read outcomes above, including warnings on partial results,
+per-ID receipts in `error.details.items` when all reads fail, and request errors
+without per-ID receipts on authorization or shared storage failures.
+
 ## Recent device activity
 
 `/app/device/activity/recent/list` validates Space read access and the entire

@@ -9,13 +9,6 @@
       "hook": "capability"
     },
     {
-      "target": "/app/capability/invoke/json",
-      "event": "device.command",
-      "input": [],
-      "output": [],
-      "hook": "capability"
-    },
-    {
       "target": "/app/dashboard/canvas/collection/command",
       "event": "dashboard.collection.command",
       "input": [
@@ -345,9 +338,7 @@
       "command"
     ],
     "playMedia": [
-      "device",
-      "providerMediaContentId",
-      "mediaContent"
+      "device"
     ],
     "controlMediaPlayback": [
       "device",
@@ -365,9 +356,10 @@
       "device",
       "command"
     ],
-    "broadcastAudio": [
+    "broadcast": [
       "device",
       "audio",
+      "text",
       "volume",
       "priority"
     ],
@@ -406,7 +398,7 @@
     ]
   },
   "deviceCapabilities": {
-    "audioBridge.device.command.broadcastAudio": "broadcastAudio",
+    "audioBridge.device.command.broadcast": "broadcast",
     "audioBridge.device.command.controlMediaPlayback": "controlMediaPlayback",
     "audioBridge.device.command.playMedia": "playMedia",
     "audioBridge.device.command.seekMediaPlayback": "seekMediaPlayback",
@@ -414,7 +406,7 @@
     "audioBridge.device.command.setAudioVolume": "setAudioVolume",
     "audioBridge.device.command.startAudioRecording": "startAudioRecording",
     "audioBridge.device.command.stopAudioRecording": "stopAudioRecording",
-    "basic.device.command.broadcastAudio": "broadcastAudio",
+    "basic.device.command.broadcast": "broadcast",
     "basic.device.command.cameraPtz": "cameraPtz",
     "basic.device.command.chimeControl": "chimeControl",
     "basic.device.command.chimeSetting": "chimeSetting",
@@ -440,12 +432,12 @@
     "camera.device.command.cameraPtz": "cameraPtz",
     "camera.device.command.powerOnOff": "powerOnOff",
     "camera.device.command.setCameraSetting": "setCameraSetting",
-    "googleCast.device.command.broadcastAudio": "broadcastAudio",
+    "googleCast.device.command.broadcast": "broadcast",
     "googleCast.device.command.controlMediaPlayback": "controlMediaPlayback",
     "googleCast.device.command.playMedia": "playMedia",
     "googleCast.device.command.setAudioMute": "setAudioMute",
     "googleCast.device.command.setAudioVolume": "setAudioVolume",
-    "homeAssistant.device.command.broadcastAudio": "broadcastAudio",
+    "homeAssistant.device.command.broadcast": "broadcast",
     "homeAssistant.device.command.controlMediaPlayback": "controlMediaPlayback",
     "homeAssistant.device.command.coverControl": "coverControl",
     "homeAssistant.device.command.doorLock": "doorLock",
@@ -499,7 +491,7 @@
     "shelly.device.command.setLightBrightness": "setLightBrightness",
     "shelly.device.command.setLightColor": "setLightColor",
     "shelly.device.command.setLightColorTemperature": "setLightColorTemperature",
-    "smartThings.device.command.broadcastAudio": "broadcastAudio",
+    "smartThings.device.command.broadcast": "broadcast",
     "smartThings.device.command.chimeControl": "chimeControl",
     "smartThings.device.command.controlMediaPlayback": "controlMediaPlayback",
     "smartThings.device.command.coverControl": "coverControl",
@@ -515,7 +507,7 @@
     "smartThings.device.command.setFan": "setFan",
     "smartThings.device.command.setThermostatMode": "setThermostatMode",
     "smartThings.device.command.setThermostatTemperature": "setThermostatTemperature",
-    "sonos.device.command.broadcastAudio": "broadcastAudio",
+    "sonos.device.command.broadcast": "broadcast",
     "sonos.device.command.controlMediaPlayback": "controlMediaPlayback",
     "sonos.device.command.playMedia": "playMedia",
     "sonos.device.command.setAudioMute": "setAudioMute",
@@ -529,7 +521,7 @@
     "switchBot.device.command.setLightColorTemperature": "setLightColorTemperature",
     "switchBot.device.command.setFan": "setFan",
     "switchBot.device.command.setThermostatMode": "setThermostatMode",
-    "playground.device.command.broadcastAudio": "broadcastAudio",
+    "playground.device.command.broadcast": "broadcast",
     "playground.device.command.chimeControl": "chimeControl",
     "playground.device.command.chimeSetting": "chimeSetting",
     "playground.device.command.controlMediaPlayback": "controlMediaPlayback",
@@ -552,6 +544,9 @@
     "smartLife.device.command.setLightColor": "setLightColor",
     "smartLife.device.command.setLightColorTemperature": "setLightColorTemperature",
     "smartLife.device.command.setFan": "setFan",
+    "unifiProtect.device.command.broadcast": "broadcast",
+    "wave.device.command.broadcast": "broadcast",
+    "xiaomi.device.command.broadcast": "broadcast",
     "xiaomi.device.command.lightOnOff": "lightOnOff",
     "xiaomi.device.command.powerOnOff": "powerOnOff",
     "xiaomi.device.command.setLightBrightness": "setLightBrightness",

@@ -41,7 +41,11 @@ They have no native Agent, external CLI Skill, MCP or CLI entrypoint. Shared
   supported Devices return `state: "unknown"` with `reason: "not_observed"` and omit
   `observedAtSec`, `changedAtSec`, `updatedAtSec`, and `revision`; stale observations resolve to
   their configured stale state (`unknown` or `offline`) with `reason: "stale"`. An empty
-  selection returns no rows. It never probes a device or reads physical `TwinLatest`. The shared
+  selection returns no rows. It never probes a device or reads physical `TwinLatest`.
+  A failed per-device read omits only that observation and adds ordered `items` as
+  defined by [independent reads](resource-read-failures-v1.md#device-online-status).
+  Never substitute `unknown`, an offline observation or a cached state for a read error.
+  The shared
   `/app/device/state/get` and `/app/entity/state/get` APIs project the same canonical
   `state.online` observation into `latest`.
 

@@ -146,6 +146,31 @@ for (const [name, config] of Object.entries(PROTOCOL_PACKAGES)) {
         const reference = "schema/object-reference.v1.schema.json";
         assert.ok(packedFiles.has(reference), `${reference} missing from npm package`);
         const read = (file) => JSON.parse(fs.readFileSync(path.join(staged.stagingRoot, file), "utf8"));
+        const { schemas, fixtures } = read("protocol.json");
+        assert.equal(schemas.entityRead, "schema/entity-read.v1.schema.json");
+        assert.equal(fixtures.entityRead, "fixtures/entity-read.conformance.json");
+        assert.equal(fixtures.entityProjection, "fixtures/entity-projection.json");
+        for (const entry of [schemas.entityRead, fixtures.entityRead, fixtures.entityProjection])
+          assert.ok(packedFiles.has(entry), `${entry} missing from npm package`);
+        const validate = new Ajv2020({ strict: true }).compile(read(schemas.entityRead));
+        for (const row of read(fixtures.entityProjection).cases)
+          for (const pair of [row.user, row.agent])
+            assert.ok(validate({ entities: [pair] }), JSON.stringify(validate.errors));
+        const examples = read(fixtures.entityRead);
+        assert.ok(examples.length > 0);
+        for (const { name, list, detail } of examples)
+          for (const payload of [list, detail])
+            assert.ok(validate(payload), `${name}: ${JSON.stringify(validate.errors)}`);
+
+        const found = { requestedId: "a", found: true };
+        const unavailable = { requestedId: "a", found: false, reason: "unavailable" };
+        assert.equal(validate({ items: [found] }), false);
+        assert.equal(validate({ items: [unavailable] }), false);
+        const entity = { id: "a", uid: "t:a", name: "A" };
+        const metadata = { kind: "twin", entityType: "demo.item.Item" };
+        assert.equal(validate({ entities: [{ metadata, entity }] }), false);
+        assert.equal(validate({ entities: [{ metadata: { ...metadata, integration: "demo.item" }, entity }] }), true);
+
         const graph = read(read(config.manifest).domains.homeGraph.schema);
         assert.equal(graph.$defs.expandInput.properties.parents.items.$ref, read(reference).$id);
 

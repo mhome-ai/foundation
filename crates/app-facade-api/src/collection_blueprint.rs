@@ -53,6 +53,8 @@ pub struct Cardinality {
 pub struct CollectionInput {
     pub cardinality: Cardinality,
     pub blueprint_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_suppressed: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

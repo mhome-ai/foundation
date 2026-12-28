@@ -28,16 +28,9 @@ digest and runtime SDK version are checked before activation. Limits: 16 MiB
 manifest, 100 scripts, 4 MiB per script, 1 MiB serialized apply input. Script bodies
 do not share the manifest's 16 MiB budget.
 
-Composite Preview does not accept provider configuration.
-Optional standard-Provider `configuration` is a separate JSON object, limited to 64 KiB/1000 keys.
-Omission preserves Hub values; explicit null removes a key. Values are checked
-against the candidate's declarations, and removed declarations are projected out.
-Configuration is absent from source hashes, publication objects, compiler callbacks
-and status responses. It is stored by Space/Integration only on the Hub and committed
-with the source/models. Published configuration sync cannot replace it. Runtime-only
-cloud evaluation can read the exact active Preview configuration through the
-authenticated `/dispatch/integration/preview/env/read` callback (`integrationId`,
-`snapshot` -> `values`); a changed source rejects the read. Cloud JS remains deferred.
+Preview does not accept provider configuration or shared cloud credentials.
+Preview candidates declaring server-managed provider credentials are rejected
+during preparation. Cloud JS remains deferred.
 
 Temporary transfers reuse the private transport bucket, not a release bucket.
 References contain a random 32-hex `id`, `expiresAt` in Unix milliseconds,
@@ -50,7 +43,7 @@ Objects are transient; no upload-session database or Preview operation journal i
 The ordinary 60-second request deadline covers Hub downloads, Lion preparation,
 activation and request-awaited projection. Child calls inherit remaining time;
 resource HTTP has an additional 30-second cap. Build/capture is a prior local step.
-Preparation failure leaves active source and configuration unchanged. Immutable
+Preparation failure leaves the active source unchanged. Immutable
 candidate resources may remain unreferenced. Activation commits locally before
 projection; a subsequent failure reports `details.activated: true` and can be retried
 with the same content. Timeout may prevent that response, so query status if needed.

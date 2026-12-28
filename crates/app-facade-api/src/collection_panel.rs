@@ -315,6 +315,11 @@ pub struct CollectionDevice {
     #[serde(deserialize_with = "non_empty_entity_id")]
     pub entity_id: String,
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room_name: Option<String>,
+    /// First surviving display view before collection role filtering.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub primary_blueprint_id: Option<String>,
     /// Eligible display views in catalog (rank, blueprint ID) order.
     #[serde(deserialize_with = "device_matches")]
     pub matches: Vec<CollectionDeviceMatch>,

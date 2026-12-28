@@ -142,7 +142,6 @@
             "integration_membership_changed",
             "integration_connection_changed",
             "integration_catalog_changed",
-            "provider_environment_invalidated",
             "bridge_route_invalidated",
             "user_navigation_changed",
             "widget_inventory_changed",
@@ -269,8 +268,7 @@
             "properties": {
               "event_type": {
                 "enum": [
-                  "integration_catalog_changed",
-                  "provider_environment_invalidated"
+                  "integration_catalog_changed"
                 ]
               }
             },
@@ -340,7 +338,6 @@
                   "agent_memory_changed",
                   "integration_membership_changed",
                   "integration_connection_changed",
-                  "provider_environment_invalidated",
                   "bridge_route_invalidated",
                   "widget_inventory_changed",
                   "canvas_layout_changed",
@@ -370,7 +367,6 @@
             "properties": {
               "event_type": {
                 "enum": [
-                  "provider_environment_invalidated",
                   "bridge_route_invalidated"
                 ]
               }

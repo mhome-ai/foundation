@@ -259,7 +259,7 @@ mod tests {
                 };
                 input["request"] = request.clone();
                 assert_eq!(
-                    project("/app/capability/invoke/json", &input, &outcome).unwrap_or(Value::Null),
+                    project("/app/capability/invoke", &input, &outcome).unwrap_or(Value::Null),
                     expected,
                     "{id} JSON"
                 );
@@ -317,10 +317,10 @@ mod tests {
     fn yaml_and_json_commands_match_and_queries_skip() {
         let result = crate::FacadeResponse::acknowledged();
         let a=project("/app/capability/invoke",&json!({"capabilityId":"basic.device.command.powerOnOff","request":"device: lamp\ncommand: 'off'"}),&result).unwrap();
-        let b=project("/app/capability/invoke/json",&json!({"capabilityId":"basic.device.command.powerOnOff","request":{"device":"lamp","command":"off"}}),&result).unwrap();
+        let b=project("/app/capability/invoke",&json!({"capabilityId":"basic.device.command.powerOnOff","request":{"device":"lamp","command":"off"}}),&result).unwrap();
         assert_eq!(a, b);
         assert!(project(
-            "/app/capability/invoke/json",
+            "/app/capability/invoke",
             &json!({"capabilityId":"basic.device.command.getImageSnapshot","request":{}}),
             &result
         )

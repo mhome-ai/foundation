@@ -1,5 +1,6 @@
 /target
 /tests/android-keystore/target/
+/tests/content-relay/target/
 /node_modules
 /packages/*/node_modules
 /packages/*/dist

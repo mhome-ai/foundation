@@ -1,0 +1,13 @@
+{
+  "target": "/pod/talk/audio/transcribe",
+  "direction": "response",
+  "body": {
+    "operationId": "operation-barge",
+    "text": "Turn on the",
+    "admitted": true,
+    "gateReason": "gate_disabled",
+    "bargeAction": "commit_task",
+    "turnHint": "continue",
+    "language": "en"
+  }
+}

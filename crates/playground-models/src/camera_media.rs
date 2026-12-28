@@ -30,8 +30,11 @@ pub fn capabilities() -> Vec<String> {
             "state.imageSetting",
             "data.imageSettingAttributes",
             "command.microphoneSetting",
+            "command.speakerSetting",
             "state.microphoneSetting",
+            "state.speakerSetting",
             "data.microphoneAttributes",
+            "data.speakerAttributes",
             "command.setVideoViewport",
             "state.videoViewport",
             "data.videoViewportAttributes",
@@ -44,6 +47,7 @@ pub fn defaults() -> Map<String, Value> {
         "privacy":{"mode":"off","liveMode":"off","recordingMode":"off"},
         "image":{"mirrorMode":"off","flipMode":"off"},
         "microphone":{"muteState":"unmute","volume":100},
+        "speaker":{"muteState":"unmute","volume":50},
         "viewport":{"x":0,"y":0,"width":100,"height":100}}))
     .unwrap()
 }
@@ -96,6 +100,7 @@ pub fn state(a: &Map<String, Value>, c: &str) -> Result<Map<String, Value>> {
         "state.capturePrivacy" => "privacy",
         "state.imageSetting" => "image",
         "state.microphoneSetting" => "microphone",
+        "state.speakerSetting" => "speaker",
         _ => "viewport",
     };
     ensure!(
@@ -135,6 +140,7 @@ pub fn command(
         "state.capturePrivacy",
         "state.imageSetting",
         "state.microphoneSetting",
+        "state.speakerSetting",
         "state.videoViewport",
     ] {
         state(&next, s)?;
@@ -162,7 +168,7 @@ mod tests {
             attributes: Map::new(),
         })
         .unwrap();
-        assert_eq!(capabilities().len(), 24);
+        assert_eq!(capabilities().len(), 27);
         assert!(project_capability_data(CAMERA_MEDIA_V1, &d.attributes)
             .unwrap()
             .get("state.audioRecording")

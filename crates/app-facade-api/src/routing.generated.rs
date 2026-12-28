@@ -50,6 +50,7 @@ const SPACE_MODE_TARGETS: &[&str] = &[
     "/app/person/list",
     "/app/person/me",
     "/app/person/rename",
+    "/app/person/update",
     "/app/artifact/resolve",
     "/app/space/context/get",
     "/app/artifact/put",

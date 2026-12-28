@@ -815,6 +815,20 @@ fn device_matches_require_unique_entity_views_and_canonical_roles() {
         "matches": [{"role": "lights", "blueprintId": "basic.device.light"}]
     }))
     .is_err());
+    let mut wire = json!({
+        "entityId": "e", "name": "Outlet",
+        "matches": [{"role":"devices","blueprintId":"basic.device.powerOnOff"}]
+    });
+    for context in [
+        json!({}),
+        json!({"roomName":"Study","primaryBlueprintId":"basic.device.energy"}),
+    ] {
+        wire.as_object_mut()
+            .unwrap()
+            .extend(context.as_object().unwrap().clone());
+        let device: CollectionDevice = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(device).unwrap(), wire);
+    }
     let accepts = |role: &str, blueprint_id: &str| {
         serde_json::from_value::<CollectionDevice>(json!({
             "entityId":"e", "name":"Device", "matches":[
@@ -1028,4 +1042,120 @@ fn native_command_witnesses_cover_exactly_the_control_matrix_actions() {
         .collect::<BTreeSet<_>>();
     assert!(!actions.is_empty());
     assert_eq!(witnesses, actions);
+}
+
+#[test]
+fn include_suppressed_defaults_false_and_respects_the_control_matrix() {
+    let doc: serde_json::Value = serde_json::from_str(include_str!(
+        "../schema/dashboard-collection.v1.schema.json"
+    ))
+    .unwrap();
+    let schema = jsonschema::validator_for(&json!({
+        "definitions": {
+            "collectionBlueprint": doc["definitions"]["collectionBlueprint"],
+            "collectionControls": doc["definitions"]["collectionControls"]
+        },
+        "$ref": "#/definitions/collectionBlueprint"
+    }))
+    .unwrap();
+
+    let default_json = json!({
+        "blueprintId": "basic.device.collection.consumables",
+        "inputs": {
+            "devices": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.consumables"]
+            }
+        }
+    });
+    let default_bp: CollectionBlueprint = serde_json::from_value(default_json.clone()).unwrap();
+    assert!(!default_bp.inputs["devices"].include_suppressed);
+    assert_eq!(serde_json::to_value(&default_bp).unwrap(), default_json);
+    assert!(schema.is_valid(&default_json));
+
+    let suppressed_json = json!({
+        "blueprintId": "basic.device.collection.consumables",
+        "inputs": {
+            "devices": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.consumables"],
+                "includeSuppressed": true
+            }
+        }
+    });
+    let suppressed_bp: CollectionBlueprint =
+        serde_json::from_value(suppressed_json.clone()).unwrap();
+    assert!(suppressed_bp.inputs["devices"].include_suppressed);
+    suppressed_bp.validate().unwrap();
+    assert_eq!(
+        serde_json::to_value(&suppressed_bp).unwrap(),
+        suppressed_json
+    );
+    assert!(schema.is_valid(&suppressed_json));
+
+    // Static combo matching still works cleanly on standalone surviving views.
+    let members = vec![view("a", "consumables"), view("b", "consumables")];
+    assert_eq!(
+        match_blueprints(std::slice::from_ref(&suppressed_bp), &members)
+            .unwrap()
+            .roles["devices"]
+            .len(),
+        2
+    );
+
+    // Non-boolean includeSuppressed is rejected by both schema and Rust deserialization.
+    for bad_value in [json!("true"), json!(1), json!(null)] {
+        let mut bad = suppressed_json.clone();
+        bad["inputs"]["devices"]["includeSuppressed"] = bad_value;
+        assert!(!schema.is_valid(&bad), "{bad}");
+        assert!(serde_json::from_value::<CollectionBlueprint>(bad).is_err());
+    }
+
+    let controlled_suppressed: CollectionBlueprint = serde_json::from_value(json!({
+        "blueprintId": "basic.device.collection.power",
+        "inputs": {
+            "switches": {
+                "cardinality": {"min": 2},
+                "blueprintIds": ["basic.device.powerOnOff"],
+                "includeSuppressed": true
+            }
+        },
+        "controls": [{"action": "setPower", "role": "switches"}]
+    }))
+    .unwrap();
+    controlled_suppressed.validate().unwrap();
+    let mut forbidden = serde_json::to_value(&controlled_suppressed).unwrap();
+    for action in ["lockAll", "setBrightness"] {
+        forbidden["controls"][0]["action"] = json!(action);
+        assert!(
+            serde_json::from_value::<CollectionBlueprint>(forbidden.clone())
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+    }
+    assert!(match_blueprints(
+        &[controlled_suppressed],
+        &[view("a", "powerOnOff"), view("b", "powerOnOff")]
+    )
+    .is_some());
+
+    // An uncontrolled role with includeSuppressed: true may coexist with a separate controlled role.
+    let mixed: CollectionBlueprint = serde_json::from_value(json!({
+        "blueprintId": "basic.device.collection.mixed",
+        "inputs": {
+            "lights": {
+                "cardinality": {"min": 1},
+                "blueprintIds": ["basic.device.light"]
+            },
+            "supplies": {
+                "cardinality": {"min": 1},
+                "blueprintIds": ["basic.device.consumables"],
+                "includeSuppressed": true
+            }
+        },
+        "controls": [{"action": "setPower", "role": "lights"}]
+    }))
+    .unwrap();
+    mixed.validate().unwrap();
 }

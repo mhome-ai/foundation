@@ -1,0 +1,11 @@
+{
+  "target": "/pod/talk/audio/transcribe",
+  "direction": "request",
+  "body": {
+    "ownerId": "core:one",
+    "operationId": "operation-barge",
+    "uri": "meowlink://artifact/v5/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW0iLCJzIjozMjAwMH0",
+    "interruption": true,
+    "locale": "en"
+  }
+}

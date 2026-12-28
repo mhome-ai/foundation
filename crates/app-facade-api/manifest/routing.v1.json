@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.257.0",
+  "contractVersion": "1.270.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -57,6 +57,7 @@
       "/app/person/list",
       "/app/person/me",
       "/app/person/rename",
+      "/app/person/update",
       "/app/artifact/resolve",
       "/app/space/context/get",
       "/app/artifact/put",

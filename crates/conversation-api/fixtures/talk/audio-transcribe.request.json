@@ -3,6 +3,8 @@
   "direction": "request",
   "body": {
     "ownerId": "core:one",
+    "sessionId": "wake-session",
+    "previousOperationId": "previous-operation",
     "operationId": "operation",
     "uri": "meowlink://artifact/v5/tenant/space/tmp/man/operation/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/eyJrIjoiZiIsIm0iOiJhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW0iLCJzIjozMjAwMH0",
     "interruption": true,

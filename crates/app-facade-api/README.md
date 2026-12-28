@@ -187,13 +187,20 @@ verify that the schema is available through the published descriptor.
 commands. Handler operations, the complete step graph, and Node routing
 identity remain internal to MeowCore.
 
-Core owns defaults, resolver results, and read-only values. Clients may write
-only editable inputs. Password plaintext is accepted as input but is never
-projected back; `hasValue` lets a client render back navigation without
-recovering the secret. Each current-step resolver projection reports whether
-its complete referenced value is available and which visible inputs can make
-it stale, so clients can resolve it reactively without learning handlers or
-the hidden graph.
+Plugin flows and Integration Custom Connect share `InteractionFlowView`.
+Render the structured presentation, form fields and optional submit label
+directly. The body is plain Markdown. Treat ephemeral media as session data.
+`notice` carries a safe step message. Show the materialized `confirmSummary`
+when ready and offer Back only when Core supplies `backStepId`.
+
+Core owns defaults, resolver results and read-only values. Clients may write
+only editable inputs. Sensitive fields, including passwords, use `hasValue`
+without returning plaintext. Match `optionSourceId` to a resolution's `var`.
+A ready source with `options: []` is a successful empty scan. Unresolved
+sources await hydration. Failed sources may supply a safe structured problem.
+Only refreshable sources permit explicit renewal. Text suggestions allow manual
+entry even if discovery fails. Selects require a valid option when populated.
+Clients track requests in flight locally.
 
 Final completion can return `completed: false` with `submission.status: accepted`:
 the business owner has saved the input but installation has not finished. Clients
@@ -301,9 +308,19 @@ UI Integration metadata uses `/app/presentation/integration/get`; see
 
 ## Artifact delivery
 
-`/app/artifact/resolve` follows the Space execution route and can return a Host-local
-URL with its TLS identity. For private reads a registered native App uses
-the live LAN route first. Off LAN, `/app/hub/content/get` returns the Hub
+`/app/artifact/resolve` accepts `ResolveArtifactRequest` with a URI and optional
+delivery requirements. It follows the Space execution route. Omit `delivery` for the
+default or request local HTTPS explicitly. An explicit HTTPS `cloud` route fails with
+`BAD_REQUEST` here. For public HTTPS use `/app/artifact/external/resolve` with only
+the stored URI. The response to ordinary resolve gives
+metadata and one delivery variant. Stored files can receive a signed URL with
+Host identity on the Hub or an object-store signed URL in the cloud. Inline
+proxies can return inline data. Direct playback uses a renewable session.
+Explicit native delivery is reserved and currently returns `UNSUPPORTED`.
+For private reads a registered native App uses
+the live LAN route when a local HTTPS endpoint is present. A Hub without
+a LAN endpoint can issue a signed content path, a prepared read path, or a
+session without `localUrl`. These are private-channel grants only. For P2P, `/app/hub/content/get` returns the Hub
 binding and `/app/hub/content/connect` exchanges one connection offer and
 answer. Both operations require Space read access and an authenticated App
 installation. The Hub owns execution, including when the control call arrives
@@ -311,10 +328,13 @@ through the cloud. The same routing applies to read preparation, cancellation,
 playback renewal and close. No file grant belongs in the signaling payload.
 A failed direct read is never replayed through another route.
 
-`/app/artifact/external/resolve` is an explicit cloud-only
-read using the same `ResolveArtifactRequest` and `ResolveArtifactResponse` contract.
-It returns a short-lived signed HTTPS URL through an externally reachable cloud
-origin. Its deadline is capped by the artifact's expiry at issuance. Issuing a URL
+`/app/artifact/external/resolve` takes `ExternalResolveArtifactRequest`.
+Its Facade input is exactly `{"uri":"<canonical stored Artifact URI>"}`.
+Proxy references and additional fields, including `delivery` even for HTTPS
+cloud delivery, fail with `BAD_REQUEST`. The target already selects public
+delivery. It returns `ResolveArtifactResponse` with a short-lived HTTPS
+`SIGNED_URL` through an externally reachable cloud origin. Its deadline is capped by
+the artifact's expiry at issuance. Issuing a URL
 does not renew retention; reading local temporary content retains the owner's
 normal idle-renewal behavior without extending an already issued URL's deadline.
 Cloud-owned content uses an object-store signed URL; local content is read from its

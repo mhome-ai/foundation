@@ -13,8 +13,8 @@ follow the Space execution authority on both local Core and cloud.
 | --- | --- | --- |
 | `/app/device/detail/get` | `{ids}` | Existing ordered `items` with `device` definitions, capabilities, group membership, physical Twin enablement or Group application state, source metadata; no online or state fields |
 | `/app/device/state/get` | `{ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`basic.device.state.online`) when supported |
-| `/app/entity/list` | `{entityType}` | Complete static directory metadata of the exact general Entity type; same-type Groups included; no list modes |
-| `/app/entity/detail/get` | `{entityType, ids}` | Selected metadata identical to list rows, under ordered `items[].entity` |
+| `/app/entity/list` | `{entityType, includeGroups?, integrationId?, connectId?}` | Public `{metadata, entity}` rows and per-ID failures. See [Entity reads](entity-read.md) |
+| `/app/entity/detail/get` | `{entityType, ids}` | Selected public pairs identical to list rows, under ordered `items[].resource` |
 | `/app/entity/state/get` | `{entityType, ids}` | Ordered `items` with `resource: {entityId, latest}`; `latest` includes live managed availability observation (`<domain>.<entity>.state.online`) when supported; no source refresh; see [Entity contract](entity-v1.md) |
 | `/app/widget/list` | `{type?, excludeSources?}` | Summaries: id, displayName, description, type, tag, optional pendingDeletion; Data adds dataType/repeated. No list mode or full-definition catalog |
 | `/app/widget/detail/get` | `{ids}` | Existing ordered `items` with `widget` configuration; no value, next or nextTimestamp |
@@ -34,7 +34,7 @@ accepts physical IDs only. This does not add Group enablement or alter lifecycle
 Device discovery keeps externally visible `capabilities` (`C_client` for clients,
 `C_agent` for Agent/MCP discovery) and separate default `visibleCapabilities` after
 schema shadow. `visibility: internal` capabilities never appear in external lists,
-cached attributes, state/history reads, or external `/app/capability/invoke*` calls;
+cached attributes, state/history reads, or external `/app/capability/invoke` calls;
 `visibility: protocol` capabilities appear in client discovery and remain callable
 by client SDKs through generic invocation, while excluded from Agent/MCP discovery,
 general UI capability lists and Automation authoring. Empty visibility is

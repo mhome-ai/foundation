@@ -16,8 +16,37 @@
           "content": {
             "type": "form",
             "presentation": {
-              "renderer": "typedForm",
-              "title": "Connect camera provider"
+              "title": "Connect camera provider",
+              "body": "Enter your camera details.",
+              "media": [
+                {
+                  "type": "asset",
+                  "src": "asset:connect/pair.png",
+                  "alt": "Camera pairing button"
+                },
+                {
+                  "type": "ephemeral",
+                  "kind": "image",
+                  "alt": "Camera preview",
+                  "valueRef": {
+                    "root": "$preview",
+                    "path": [
+                      "image"
+                    ]
+                  }
+                }
+              ],
+              "displays": [
+                {
+                  "label": "Camera",
+                  "valueRef": {
+                    "root": "$identity",
+                    "path": [
+                      "name"
+                    ]
+                  }
+                }
+              ]
             },
             "form": {
               "fields": [
@@ -28,7 +57,16 @@
                   "required": true,
                   "repeat": false,
                   "label": "Host",
-                  "readOnly": false
+                  "readOnly": false,
+                  "help": "Use a discovered address or enter one manually.",
+                  "optionsRef": {
+                    "root": "$discovery",
+                    "path": [
+                      "cameras"
+                    ]
+                  },
+                  "emptyText": "No cameras found.",
+                  "errorText": "Discovery failed. Enter an address."
                 },
                 {
                   "var": "$password",
@@ -40,15 +78,172 @@
                   "readOnly": false
                 }
               ]
-            },
-            "renderRefs": []
+            }
           },
           "transition": {
-            "type": "finish"
+            "type": "submit",
+            "action": {
+              "handler": {
+                "operation": "provider.begin",
+                "args": [
+                  {
+                    "type": "ref",
+                    "valueRef": {
+                      "root": "$host"
+                    }
+                  },
+                  {
+                    "type": "ref",
+                    "valueRef": {
+                      "root": "$password"
+                    }
+                  }
+                ]
+              },
+              "saveAs": "$challenge",
+              "public": [
+                "camera.address"
+              ],
+              "ephemeralMedia": [
+                "qr"
+              ],
+              "routing": {
+                "type": "then",
+                "target": {
+                  "type": "step",
+                  "stepId": "pair"
+                }
+              },
+              "label": "Continue"
+            }
+          }
+        },
+        "pair": {
+          "id": "pair",
+          "content": {
+            "type": "form",
+            "presentation": {
+              "title": "Confirm camera",
+              "body": "Scan the code and select **Pair**.",
+              "media": [
+                {
+                  "type": "asset",
+                  "src": "asset:connect/pair.png",
+                  "alt": "Camera pairing button"
+                },
+                {
+                  "type": "ephemeral",
+                  "kind": "qr",
+                  "alt": "Pairing code",
+                  "valueRef": {
+                    "root": "$challenge",
+                    "path": [
+                      "qr"
+                    ]
+                  }
+                }
+              ],
+              "displays": [
+                {
+                  "label": "Host",
+                  "valueRef": {
+                    "root": "$challenge",
+                    "path": [
+                      "camera",
+                      "address"
+                    ]
+                  }
+                }
+              ]
+            },
+            "form": {
+              "fields": []
+            }
+          },
+          "transition": {
+            "type": "submit",
+            "action": {
+              "label": "Pair",
+              "handler": {
+                "operation": "provider.pair",
+                "args": [
+                  {
+                    "type": "ref",
+                    "valueRef": {
+                      "root": "$challenge"
+                    }
+                  }
+                ]
+              },
+              "saveAs": "$pairing",
+              "public": [
+                "name"
+              ],
+              "routing": {
+                "type": "outcomes",
+                "outcomes": {
+                  "pending": {
+                    "type": "stay"
+                  },
+                  "restart": {
+                    "type": "step",
+                    "stepId": "credentials"
+                  },
+                  "paired": {
+                    "type": "finish",
+                    "irreversible": true
+                  }
+                }
+              }
+            }
           }
         }
       },
-      "resolvers": {},
+      "resolvers": {
+        "$discovery": {
+          "outputVar": "$discovery",
+          "handler": {
+            "operation": "provider.discover",
+            "args": []
+          },
+          "refreshable": true
+        },
+        "$preview": {
+          "outputVar": "$preview",
+          "handler": {
+            "operation": "provider.preview",
+            "args": [
+              {
+                "type": "ref",
+                "valueRef": {
+                  "root": "$host"
+                }
+              }
+            ]
+          },
+          "ephemeralMedia": [
+            "image"
+          ]
+        },
+        "$identity": {
+          "outputVar": "$identity",
+          "handler": {
+            "operation": "provider.identity",
+            "args": [
+              {
+                "type": "ref",
+                "valueRef": {
+                  "root": "$host"
+                }
+              }
+            ]
+          },
+          "public": [
+            "name"
+          ],
+          "refreshable": true
+        }
+      },
       "lifecycle": {
         "complete": {
           "operation": "provider.save",
@@ -56,13 +251,23 @@
             {
               "type": "ref",
               "valueRef": {
-                "root": "$host"
+                "root": "$pairing"
               }
-            },
+            }
+          ]
+        }
+      },
+      "confirm": {
+        "summary": {
+          "title": "Save camera",
+          "items": [
             {
-              "type": "ref",
+              "label": "Camera",
               "valueRef": {
-                "root": "$password"
+                "root": "$pairing",
+                "path": [
+                  "name"
+                ]
               }
             }
           ]
@@ -76,9 +281,7 @@
     "definitionRevision": "sha256:demo",
     "operation": "provider.discover",
     "operationId": "operation-1",
-    "args": [
-      "192.0.2.1"
-    ]
+    "args": []
   },
   "executeResponse": {
     "data": {
@@ -104,8 +307,10 @@
     "definitionRevision": "sha256:demo",
     "operation": "provider.save",
     "args": [
-      "192.0.2.1",
-      "fictional-secret"
+      {
+        "name": "Camera 1",
+        "credentialId": "example-id"
+      }
     ]
   },
   "submissionRequest": {

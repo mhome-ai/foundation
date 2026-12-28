@@ -52,4 +52,4 @@ a content identity, not a publication signature or operation grant.
 Each business result is limited to 512 KiB so the ordinary envelopes remain below
 the Client's 2 MiB WebSocket message budget. Over-limit queries fail explicitly;
 request fewer capabilities. Export does not install a package, activate a source,
-change provider configuration, or return runtime credentials/household data.
+change server-managed integration credentials, or return runtime credentials/household data.

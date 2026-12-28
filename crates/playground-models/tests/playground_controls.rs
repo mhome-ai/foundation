@@ -274,7 +274,7 @@ fn valve_targets_use_saved_opening_without_changing_measured_position() {
 fn streams_replace_track_metadata_and_validate_before_mutation() {
     let m = SPEAKER_MEDIA_BROADCAST_V1;
     let mut a = default_attributes(m).unwrap();
-    let c = "command.playStream";
+    let c = "command.playMedia";
     let url = "https://example.test/stream";
     let events = write(
         m,
@@ -290,8 +290,13 @@ fn streams_replace_track_metadata_and_validate_before_mutation() {
     );
     for bad in [
         json!({"url":"file:///tmp/test","mediaKind":"audio"}),
+        json!({"url":"https://user@example.test/track","mediaKind":"audio"}),
+        json!({"url":"https://host.test/artifact/v1/proxy/session","mediaKind":"audio"}),
+        json!({"url":"http://127.0.0.1/track","mediaKind":"audio"}),
         json!({"url":url}),
         json!({"url":url,"mediaKind":"unknown"}),
+        json!({"url":url,"mediaKind":"audio","providerMediaContentId":"playlist:dinner"}),
+        json!({"url":url,"mediaKind":"audio","mediaContent":{"uri":"meowlink://artifact/a"}}),
         json!({"url":url,"mediaKind":"audio","duration":-1}),
     ] {
         reject(m, &mut a, c, bad);
@@ -467,7 +472,7 @@ fn stream_reports_can_change_shape_without_accepting_invalid_metadata() {
     write(
         m,
         &mut a,
-        "command.playStream",
+        "command.playMedia",
         json!({"url":"https://example.test/live","mediaKind":"audio","isLive":true}),
     );
     let cap = "state.mediaTrack";
@@ -1360,6 +1365,125 @@ fn appliance_projection_and_observations_obey_readable_fields() {
         assert!(apply_observed_payload(m, &mut a, cap, unsupported.as_object().unwrap()).is_err());
         assert_eq!(old, a);
     }
+}
+
+#[test]
+fn pet_feeder_enforces_joint_contracts_exact_weights_and_activity_free_dispensing() {
+    // B7: when activity feedback is disabled, repeated dispenses work without wedging.
+    let mut a = default_attributes(PET_FEEDER_V1).unwrap();
+    a.get_mut("metadata").unwrap()["canGetFeedingState"] = json!(false);
+    assert_eq!(
+        read(PET_FEEDER_V1, &a, "state.petFeeder"),
+        json!({"foodLevel": "normal"})
+    );
+    let first = write(
+        PET_FEEDER_V1,
+        &mut a,
+        "command.dispensePetFood",
+        json!({"portions": 2}),
+    );
+    assert!(first.events.is_empty());
+    let second = write(
+        PET_FEEDER_V1,
+        &mut a,
+        "command.dispensePetFood",
+        json!({"weight": {"_type": "Weight", "value": 0.02, "unit": "kg"}}),
+    );
+    assert!(second.events.is_empty());
+    // Exact same-unit weight matching rejects even tiny fractional near-misses.
+    for near_miss in [20.00005, 20.00000001] {
+        assert!(handle_command(
+            PET_FEEDER_V1,
+            &mut a,
+            "command.dispensePetFood",
+            json!({"weight": {"_type": "Weight", "value": near_miss, "unit": "g"}})
+                .as_object()
+                .unwrap()
+        )
+        .is_err());
+    }
+    // Empty food level still blocks dispensing.
+    apply_observed_payload(
+        PET_FEEDER_V1,
+        &mut a,
+        "state.petFeeder",
+        json!({"foodLevel": "empty"}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert!(handle_command(
+        PET_FEEDER_V1,
+        &mut a,
+        "command.dispensePetFood",
+        json!({"portions": 1}).as_object().unwrap()
+    )
+    .is_err());
+
+    // B8: reject inconsistent metadata combinations and all-null observations.
+    let base_meta = default_attributes(PET_FEEDER_V1).unwrap()["metadata"].clone();
+    for patch in [
+        json!({"supportPortions": false, "availablePortions": [], "supportWeight": false, "availableWeights": []}),
+        json!({"supportPortions": true, "availablePortions": []}),
+        json!({"supportPortions": false, "availablePortions": [1]}),
+        json!({"supportWeight": true, "availableWeights": []}),
+        json!({"supportWeight": false, "availableWeights": [{"_type": "Weight", "value": 20, "unit": "g"}]}),
+        json!({"availablePortions": [1, 1, 2]}),
+        json!({"availableWeights": [
+            {"_type": "Weight", "value": 20, "unit": "g"},
+            {"_type": "Weight", "value": 20, "unit": "g"}
+        ]}),
+        json!({"availableWeights": [
+            {"_type": "Weight", "value": 20, "unit": "g"},
+            {"_type": "Weight", "value": 0.02, "unit": "kg"}
+        ]}),
+        json!({"canGetFeedingState": false, "canGetFoodLevel": false}),
+    ] {
+        let mut meta = base_meta.clone();
+        for (k, v) in patch.as_object().unwrap() {
+            meta[k] = v.clone();
+        }
+        let mut attrs = default_attributes(PET_FEEDER_V1).unwrap();
+        attrs.insert("metadata".into(), meta);
+        assert!(
+            project_state(PET_FEEDER_V1, &attrs, "state.petFeeder").is_err(),
+            "{patch}"
+        );
+        assert!(
+            project_state(PET_FEEDER_V1, &attrs, "data.petFeederAttributes").is_err(),
+            "{patch}"
+        );
+    }
+
+    // All-null observation is rejected; single null reading is omitted and recoverable via observe.
+    let mut partial = default_attributes(PET_FEEDER_V1).unwrap();
+    apply_observed_payload(
+        PET_FEEDER_V1,
+        &mut partial,
+        "state.petFeeder",
+        json!({"feedingState": null}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        read(PET_FEEDER_V1, &partial, "state.petFeeder"),
+        json!({"foodLevel": "normal"})
+    );
+    assert!(apply_observed_payload(
+        PET_FEEDER_V1,
+        &mut partial,
+        "state.petFeeder",
+        json!({"foodLevel": null}).as_object().unwrap()
+    )
+    .is_err());
+    apply_observed_payload(
+        PET_FEEDER_V1,
+        &mut partial,
+        "state.petFeeder",
+        json!({"feedingState": "idle"}).as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        read(PET_FEEDER_V1, &partial, "state.petFeeder"),
+        json!({"feedingState": "idle", "foodLevel": "normal"})
+    );
 }
 
 #[test]

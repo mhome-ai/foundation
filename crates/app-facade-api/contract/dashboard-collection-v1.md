@@ -192,8 +192,13 @@ other roots. Update takes collectionId and optional title/scope/excludeEntityIds
 empty title clears it. Delete removes only the layout item, never Card rows.
 
 Membership is resolved on live reads from ordinary logical devices, using their
-surviving display Blueprint views in the authoritative owner catalog. Only eligible role patterns enter the panel;
-unrelated devices do not prevent recommendations. Exclusions are entity IDs.
+surviving display Blueprint views in the authoritative owner catalog. A
+role may opt into `includeSuppressed: true` (default `false`) to
+also admit eligible display Blueprints that were suppressed by a higher-coverage
+display Blueprint on the same entity, still evaluated strictly against
+`visibleCapabilities` and display group rules. Only eligible role patterns enter
+the panel; unrelated devices do not prevent recommendations. Exclusions are
+entity IDs.
 Readiness requires at least two distinct included entities globally. Each role counts
 distinct included entities across its bound views for both bounds. No eligible
 view may be dropped to satisfy a maximum. In particular, finite maxima do not silently discard arbitrary devices. Recommendations
@@ -208,7 +213,9 @@ and an unavailable problem when applicable. Synthetic Card IDs are
 entity meta and Twin source. They are not top-level canvas.cards or persisted.
 Each recommendation and available device contains `entityId`, `name` and a
 nonempty `matches` array of `{role, blueprintId}` pairs, unique by Blueprint ID
-and sorted by ascending rank then Blueprint ID. Available devices also include
+and sorted by ascending rank then Blueprint ID. Optional `roomName` and
+`primaryBlueprintId` identify the device room and first surviving display view
+before role filtering. They confer no command authority. Available devices also include
 `excluded`. Each included entity produces one Card with just those views in order.
 The first determines `primaryViewId`. Every match binds its exact `{cardId, viewId}`
 in the corresponding role. Dynamic commands select one bound view per entity in
@@ -276,9 +283,11 @@ has one role. An entity may participate in several roles through different views
 Combined role capacity must allow two members. Static Combo uses primary views
 only and rejects competing full assignments of two or more Cards. Collections cannot nest.
 Optional `controls: [{action: setPower, role: lamps}]` binds each platform action
-at most once to an existing input. An absent list grants no actions. Roles below
-are examples from the official catalog. Both static and dynamic dispatch consult
-the current definition, never the role name alone.
+at most once to an existing input. An absent list grants no actions. Dynamic controls may bind roles with
+`includeSuppressed: true` under the same control matrix. Static Combos always
+evaluate persisted Card primary views only and never match suppressed views.
+Roles below are examples from the official catalog. Both static and dynamic
+dispatch consult the current definition, never the role name alone.
 
 The [control matrix](collection-controls.v1.json) is authoritative for each
 action and pattern. Payloads remain defined in the Dashboard schema. A controlled
@@ -291,11 +300,14 @@ The [conformance corpus](../fixtures/dashboard/collection-conformance.json)
 specifies admission, precedence, optional-role and authoring examples.
 
 For an active PROD ID, publish a new ID for role removal/rename, input removal,
-tighter cardinalities, a new required role, action addition/retargeting or adding
-inputs to a controlled role. UI changes, relaxed bounds, new read-only alternatives
-and new optional uncontrolled roles are compatible. An added or expanded
-read-only role must have no upper bound so existing scenes remain eligible.
-Bindings omit empty optional roles. Compare all nonempty roles exactly. Unpublished STG drafts can evolve.
+disabling `includeSuppressed`, tighter cardinalities, a new required role,
+action addition/retargeting, or adding inputs or enabling `includeSuppressed` on
+a controlled or bounded role. UI changes, relaxed bounds, new read-only
+alternatives, enabling `includeSuppressed` on an unbounded read-only role, and
+new optional uncontrolled roles are compatible. An added or expanded read-only
+role must have no upper bound so existing scenes remain eligible. Bindings omit
+empty optional roles. Compare all nonempty roles exactly. Unpublished STG drafts
+can evolve.
 
 ## Safe domain controls
 

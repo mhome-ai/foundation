@@ -535,7 +535,11 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
         assert!(!authorization::allows_service(target), "{target}");
         assert_eq!(
             route_policy_for_target(target).unwrap().execution,
-            ExecutionSelector::Hub,
+            if target == app_facade_api::person::UPDATE {
+                ExecutionSelector::SpaceMode
+            } else {
+                ExecutionSelector::Hub
+            },
             "{target}"
         );
         assert!(
@@ -593,4 +597,13 @@ fn person_directory_voice_and_tts_voice_targets_have_exact_policies_routing_and_
             "Retired or undeclared target must be denied: {retired}"
         );
     }
+}
+
+#[test]
+fn capability_has_one_invoke_policy_for_both_encodings() {
+    assert_eq!(
+        authorization::required("/app/capability/invoke"),
+        Some(authorization::OperationPolicy::SpaceWrite)
+    );
+    assert!(authorization::required("/app/capability/invoke/json").is_none());
 }

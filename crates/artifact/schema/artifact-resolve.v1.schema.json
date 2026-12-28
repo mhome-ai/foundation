@@ -329,6 +329,9 @@
             },
             {
               "$ref": "#/$defs/signedUrlDelivery"
+            },
+            {
+              "$ref": "#/$defs/privatePathDelivery"
             }
           ]
         },
@@ -383,6 +386,25 @@
               "required": [
                 "expiresAtUnixMs"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "delivery": {
+                "$ref": "#/$defs/privatePathDelivery"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hostIdentity"
+            ],
+            "properties": {
+              "hostIdentity": {
+                "$ref": "#/$defs/hostTlsIdentity"
+              }
             }
           }
         }
@@ -588,6 +610,30 @@
         "height": [
           "width"
         ]
+      }
+    },
+    "privatePathDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "url",
+        "expiresAtUnixMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "SIGNED_URL"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 8213,
+          "pattern": "^/artifact/v1/content/[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$"
+        },
+        "expiresAtUnixMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       }
     }
   }

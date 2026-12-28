@@ -80,48 +80,188 @@
         "commandId": { "$ref": "#/$defs/nonEmpty" }
       }
     },
+    "variable": {"type": "string", "pattern": "^\\$[A-Za-z_][A-Za-z0-9_]{0,126}$", "not": {"enum": ["$env", "$context"]}},
+    "media": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "src", "alt"],
+          "properties": {
+            "type": {"const": "asset"},
+            "src": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "\\S",
+              "anyOf": [
+                {
+                  "pattern": "^asset:([a-zA-Z0-9_.-]+/)*[a-zA-Z0-9_.-]+\\.(png|svg)$",
+                  "not": {"pattern": "\\.\\.|(^asset:|/)\\./"}
+                },
+                {"pattern": "^https://([A-Za-z0-9_.-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]+)?([/?#][^\\s\\\\]*)?$"}
+              ]
+            },
+            "alt": {"type": "string", "maxLength": 1024, "pattern": "\\S"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "kind", "alt", "sourceVar", "available"],
+          "properties": {
+            "type": {"const": "ephemeral"},
+            "kind": {"enum": ["image", "qr"]},
+            "alt": {"type": "string", "maxLength": 1024, "pattern": "\\S"},
+            "sourceVar": {"$ref": "#/$defs/variable"},
+            "available": {"type": "boolean"},
+            "dataUrl": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "available"],
+      "properties": {
+        "label": {"type": "string", "maxLength": 1024, "pattern": "\\S"},
+        "value": {"anyOf": [{"type": "string"}, {"type": "boolean"}, {"type": "number"}]},
+        "sourceVar": {"$ref": "#/$defs/variable"},
+        "available": {"type": "boolean"}
+      }
+    },
     "presentation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["renderer"],
       "properties": {
-        "renderer": { "const": "typedForm" },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "content": { "type": "string" }
+        "title": {"type": "string", "maxLength": 1024},
+        "body": {"type": "string", "maxLength": 65536, "not": {"pattern": "<(?!https?://)[A-Za-z_/$>]|\\{\\{\\s*\\$"}},
+        "media": {"type": "array", "items": {"$ref": "#/$defs/media"}, "maxItems": 8},
+        "displays": {"type": "array", "items": {"$ref": "#/$defs/display"}, "maxItems": 16}
+      }
+    },
+    "confirmSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "title": {"type": "string", "maxLength": 1024},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": {
+              "label": {"type": "string", "maxLength": 1024, "pattern": "\\S"},
+              "value": {"anyOf": [{"type": "string"}, {"type": "boolean"}, {"type": "number"}]}
+            }
+          },
+          "maxItems": 16
+        }
       }
     },
     "field": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["var", "valueType", "control", "required", "repeat", "readOnly", "hasValue"],
+      "required": ["var", "valueType", "control", "required", "repeat", "readOnly", "sensitive", "hasValue"],
       "properties": {
-        "var": { "$ref": "#/$defs/nonEmpty" },
-        "valueType": { "enum": ["string", "boolean"] },
-        "control": { "enum": ["text", "password", "longText", "select", "boolean"] },
-        "required": { "type": "boolean" },
-        "repeat": { "type": "boolean" },
-        "label": { "type": "string" },
-        "options": { "type": "array" },
-        "optionUnavailableText": { "type": "string" },
-        "readOnly": { "type": "boolean" },
-        "hasValue": { "type": "boolean" },
-        "minRows": { "type": "integer", "minimum": 1 }
-      }
+        "var": {"$ref": "#/$defs/variable"},
+        "valueType": {"enum": ["string", "boolean"]},
+        "control": {"enum": ["text", "password", "longText", "select", "boolean"]},
+        "required": {"type": "boolean"},
+        "repeat": {"type": "boolean"},
+        "label": {"type": "string", "maxLength": 1024},
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": {"label": {"type": "string"}, "value": {"type": "string"}}
+          },
+          "maxItems": 1024
+        },
+        "readOnly": {"type": "boolean"},
+        "hasValue": {"type": "boolean"},
+        "minRows": {"type": "integer", "minimum": 1, "maximum": 100},
+        "help": {"type": "string", "maxLength": 4096},
+        "optionSourceId": {"$ref": "#/$defs/variable"},
+        "emptyText": {"type": "string", "maxLength": 4096},
+        "errorText": {"type": "string", "maxLength": 4096},
+        "sensitive": {"type": "boolean"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"control": {"enum": ["boolean"]}}, "required": ["control"]},
+          "then": {"properties": {"valueType": {"const": "boolean"}}},
+          "else": {"properties": {"valueType": {"const": "string"}}}
+        },
+        {
+          "if": {"properties": {"repeat": {"const": true}}, "required": ["repeat"]},
+          "then": {"properties": {"control": {"enum": ["text", "password", "longText"]}}, "required": ["control"]}
+        },
+        {
+          "if": {"properties": {"minRows": {}}, "required": ["minRows"]},
+          "then": {"properties": {"control": {"enum": ["longText"]}}, "required": ["control"]}
+        },
+        {
+          "if": {
+            "anyOf": [
+              {"properties": {"options": {}}, "required": ["options"]},
+              {"properties": {"optionSourceId": {}}, "required": ["optionSourceId"]}
+            ]
+          },
+          "then": {"properties": {"control": {"enum": ["text", "select"]}}, "required": ["control"]}
+        },
+        {
+          "if": {
+            "anyOf": [
+              {"properties": {"control": {"enum": ["select"]}}, "required": ["control"]},
+              {"properties": {"emptyText": {}}, "required": ["emptyText"]},
+              {"properties": {"errorText": {}}, "required": ["errorText"]}
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {"properties": {"options": {}}, "required": ["options"]},
+              {"properties": {"optionSourceId": {}}, "required": ["optionSourceId"]}
+            ]
+          }
+        },
+        {
+          "if": {"properties": {"control": {"enum": ["password"]}}, "required": ["control"]},
+          "then": {"properties": {"sensitive": {"const": true}}, "required": ["sensitive"]}
+        },
+        {
+          "if": {"properties": {"sensitive": {"const": true}}, "required": ["sensitive"]},
+          "then": {"not": {"properties": {"readOnly": {"const": true}}, "required": ["readOnly"]}}
+        }
+      ]
+    },
+    "resolutionProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "recoverable": {"type": "boolean"}}
     },
     "resolution": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["var", "available", "dependsOn"],
+      "required": ["var", "state", "refreshable", "dependsOn"],
       "properties": {
-        "var": { "$ref": "#/$defs/nonEmpty" },
-        "available": { "type": "boolean" },
-        "dependsOn": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/nonEmpty" },
-          "uniqueItems": true
+        "var": {"$ref": "#/$defs/variable"},
+        "state": {"enum": ["unresolved", "ready", "failed"]},
+        "refreshable": {"type": "boolean"},
+        "dependsOn": {"type": "array", "items": {"$ref": "#/$defs/variable"}, "uniqueItems": true},
+        "error": {"$ref": "#/$defs/resolutionProblem"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"error": {}}, "required": ["error"]},
+          "then": {"properties": {"state": {"const": "failed"}}, "required": ["state"]}
         }
-      }
+      ]
     },
     "content": {
       "oneOf": [
@@ -130,14 +270,15 @@
           "additionalProperties": false,
           "required": ["type", "presentation", "form"],
           "properties": {
-            "type": { "const": "form" },
-            "presentation": { "$ref": "#/$defs/presentation" },
+            "type": {"const": "form"},
+            "presentation": {"$ref": "#/$defs/presentation"},
             "form": {
               "type": "object",
               "additionalProperties": false,
               "required": ["fields"],
-              "properties": { "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } } }
-            }
+              "properties": {"fields": {"type": "array", "items": {"$ref": "#/$defs/field"}, "maxItems": 64}}
+            },
+            "submitLabel": {"type": "string", "maxLength": 128, "pattern": "\\S"}
           }
         },
         {
@@ -145,12 +286,18 @@
           "additionalProperties": false,
           "required": ["type", "presentation", "authorizationUrl", "completionMode"],
           "properties": {
-            "type": { "const": "externalAuth" },
-            "presentation": { "$ref": "#/$defs/presentation" },
-            "authorizationUrl": { "type": "string", "format": "uri" },
-            "completionMode": { "enum": ["callback", "poll"] },
-            "pollAfterMs": { "type": "integer", "minimum": 250, "maximum": 60000 }
-          }
+            "type": {"const": "externalAuth"},
+            "presentation": {"$ref": "#/$defs/presentation"},
+            "authorizationUrl": {"type": "string", "format": "uri"},
+            "completionMode": {"enum": ["callback", "poll"]},
+            "pollAfterMs": {"type": "integer", "minimum": 250, "maximum": 60000}
+          },
+          "allOf": [
+            {
+              "if": {"properties": {"completionMode": {"const": "poll"}}, "required": ["completionMode"]},
+              "then": {"properties": {"pollAfterMs": {}}, "required": ["pollAfterMs"]}
+            }
+          ]
         }
       ]
     },
@@ -159,14 +306,16 @@
       "additionalProperties": false,
       "required": ["sessionId", "revision", "stepId", "content", "resolutions", "readyToComplete"],
       "properties": {
-        "sessionId": { "$ref": "#/$defs/nonEmpty" },
-        "revision": { "type": "integer", "minimum": 0 },
-        "stepId": { "$ref": "#/$defs/nonEmpty" },
-        "content": { "$ref": "#/$defs/content" },
-        "values": { "type": "object" },
-        "resolutions": { "type": "array", "items": { "$ref": "#/$defs/resolution" } },
-        "backStepId": { "$ref": "#/$defs/nonEmpty" },
-        "readyToComplete": { "type": "boolean" }
+        "sessionId": {"$ref": "#/$defs/nonEmpty"},
+        "revision": {"type": "integer", "minimum": 0},
+        "stepId": {"$ref": "#/$defs/nonEmpty"},
+        "content": {"$ref": "#/$defs/content"},
+        "values": {"type": "object"},
+        "resolutions": {"type": "array", "items": {"$ref": "#/$defs/resolution"}},
+        "backStepId": {"$ref": "#/$defs/nonEmpty"},
+        "readyToComplete": {"type": "boolean"},
+        "confirmSummary": {"$ref": "#/$defs/confirmSummary"},
+        "notice": {"type": "string"}
       }
     },
     "completeResponse": {

@@ -9,7 +9,7 @@
         "blueprintId",
         "inputs"
       ],
-      "description": "Normalized Collection Blueprint. Roles must have disjoint Blueprint IDs and total capacity for at least two members. PROD requires a new ID for removed or renamed roles, removed patterns, tighter bounds, newly required roles, action additions or retargeting, and controlled-role expansion.",
+      "description": "Normalized Collection Blueprint. Roles must have disjoint Blueprint IDs and total capacity for at least two members. Dynamic Collection roles may set includeSuppressed to match suppressed display Blueprints under the same control matrix. PROD requires a new ID for removed or renamed roles, removed patterns, disabled includeSuppressed, tighter bounds, newly required roles, action additions or retargeting, and controlled-role or bounded-role expansion.",
       "properties": {
         "blueprintId": {
           "type": "string",
@@ -60,6 +60,10 @@
                       "pattern": "[.]collection([.]|$)"
                     }
                   }
+                },
+                "includeSuppressed": {
+                  "type": "boolean",
+                  "default": false
                 }
               }
             }
@@ -1681,6 +1685,14 @@
         "name": {
           "type": "string"
         },
+        "roomName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "primaryBlueprintId": {
+          "type": "string",
+          "readOnly": true
+        },
         "matches": {
           "type": "array",
           "description": "Eligible display views in catalog (rank, blueprint ID) order. Each item must reference a distinct blueprintId (enforced by runtime deserializers and validators).",
@@ -1708,6 +1720,14 @@
         },
         "name": {
           "type": "string"
+        },
+        "roomName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "primaryBlueprintId": {
+          "type": "string",
+          "readOnly": true
         },
         "matches": {
           "type": "array",

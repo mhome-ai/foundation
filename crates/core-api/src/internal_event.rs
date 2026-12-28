@@ -61,7 +61,6 @@ pub enum InternalEventType {
     IntegrationMembershipChanged,
     IntegrationConnectionChanged,
     IntegrationCatalogChanged,
-    ProviderEnvironmentInvalidated,
     BridgeRouteInvalidated,
     UserNavigationChanged,
     WidgetInventoryChanged,
@@ -180,10 +179,7 @@ impl InternalEvent {
         let tenant = matches!(self.authority, EventAuthority::Tenant { .. });
         let expected_account =
             matches!(self.event_type, UserProfileChanged | UserNavigationChanged);
-        let expected_tenant = matches!(
-            self.event_type,
-            IntegrationCatalogChanged | ProviderEnvironmentInvalidated
-        );
+        let expected_tenant = matches!(self.event_type, IntegrationCatalogChanged);
         if account != expected_account || tenant != expected_tenant {
             return Err(EventContractError(
                 "event type does not match its authority",
@@ -202,10 +198,8 @@ impl InternalEvent {
         if !private_capable && !matches!(self.visibility, EventVisibility::Shared {}) {
             return Err(EventContractError("event requires shared visibility"));
         }
-        if matches!(
-            self.event_type,
-            ProviderEnvironmentInvalidated | BridgeRouteInvalidated
-        ) && self.change != ChangeKind::Invalidated
+        if matches!(self.event_type, BridgeRouteInvalidated)
+            && self.change != ChangeKind::Invalidated
         {
             return Err(EventContractError(
                 "invalidation event cannot assert a committed value",

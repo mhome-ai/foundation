@@ -16,7 +16,9 @@
       "$host": "192.0.2.1"
     },
     "vars": [
-      "$cameras"
+      "$discovery",
+      "$preview",
+      "$identity"
     ],
     "force": false
   },
@@ -25,13 +27,14 @@
     "commandId": "command-2",
     "expectedRevision": 2,
     "input": {
-      "$camera": "camera-1"
+      "$host": "192.0.2.1",
+      "$password": "fictional-secret"
     }
   },
   "completeRequest": {
     "sessionId": "session-1",
     "commandId": "command-3",
-    "expectedRevision": 3
+    "expectedRevision": 4
   },
   "cancelRequest": {
     "sessionId": "session-1",
@@ -39,16 +42,54 @@
   },
   "view": {
     "sessionId": "session-1",
-    "revision": 1,
+    "revision": 2,
     "stepId": "credentials",
     "content": {
       "type": "form",
       "presentation": {
-        "renderer": "typedForm",
-        "title": "Connect camera provider"
+        "title": "Connect camera provider",
+        "body": "Enter your camera details.",
+        "media": [
+          {
+            "type": "asset",
+            "src": "asset:connect/pair.png",
+            "alt": "Camera pairing button"
+          },
+          {
+            "type": "ephemeral",
+            "kind": "image",
+            "sourceVar": "$preview",
+            "alt": "Camera preview",
+            "available": true,
+            "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+          }
+        ],
+        "displays": [
+          {
+            "label": "Camera",
+            "sourceVar": "$identity",
+            "available": false
+          }
+        ]
       },
       "form": {
         "fields": [
+          {
+            "var": "$host",
+            "valueType": "string",
+            "control": "text",
+            "required": true,
+            "repeat": false,
+            "label": "Host",
+            "readOnly": false,
+            "help": "Use a discovered address or enter one manually.",
+            "emptyText": "No cameras found.",
+            "errorText": "Discovery failed. Enter an address.",
+            "optionSourceId": "$discovery",
+            "options": [],
+            "sensitive": false,
+            "hasValue": true
+          },
           {
             "var": "$password",
             "valueType": "string",
@@ -57,14 +98,47 @@
             "repeat": false,
             "label": "Password",
             "readOnly": false,
-            "hasValue": false
+            "sensitive": true,
+            "hasValue": true
           }
         ]
-      }
+      },
+      "submitLabel": "Continue"
     },
-    "values": {},
-    "resolutions": [],
-    "readyToComplete": false
+    "values": {
+      "$host": "192.0.2.1"
+    },
+    "resolutions": [
+      {
+        "var": "$discovery",
+        "state": "ready",
+        "refreshable": true,
+        "dependsOn": []
+      },
+      {
+        "var": "$preview",
+        "state": "ready",
+        "refreshable": false,
+        "dependsOn": [
+          "$host"
+        ]
+      },
+      {
+        "var": "$identity",
+        "state": "failed",
+        "refreshable": true,
+        "dependsOn": [
+          "$host"
+        ],
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "Name unavailable.",
+          "recoverable": true
+        }
+      }
+    ],
+    "readyToComplete": false,
+    "notice": "Check the address before pairing."
   },
   "completeResponse": {
     "completed": true,

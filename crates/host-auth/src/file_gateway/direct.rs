@@ -170,6 +170,15 @@ impl FileGrant {
     }
 
     fn content_read_path(&self) -> Result<String> {
+        // Origin-relative grants are usable only on a pinned private channel.
+        // Never resolve them against the WebView or DNS.
+        if self.url.starts_with('/') {
+            ensure!(
+                self.method.is_none() && !self.storage_prefix && allowed_path(&self.url),
+                "Invalid private read path"
+            );
+            return Ok(self.url.clone());
+        }
         let url = reqwest::Url::parse(&self.url)?;
         ensure!(
             self.method.is_none()

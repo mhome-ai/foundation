@@ -109,7 +109,7 @@ impl PrepareArtifactUploadResponse {
         if !(self.url.starts_with("http://") || self.url.starts_with("https://")) {
             return Err(invalid("artifact upload URL must use HTTP or HTTPS"));
         }
-        if self.expires_at_unix_ms == 0 {
+        if !(1..=crate::MAX_SAFE_INTEGER).contains(&self.expires_at_unix_ms) {
             return Err(invalid("artifact upload expiration is invalid"));
         }
         Ok(())

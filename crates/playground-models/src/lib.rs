@@ -9,7 +9,8 @@ mod energy_models;
 pub use energy_models::{ENERGY_MANAGER_V1, ENERGY_TARIFF_V1, EV_CHARGER_V1};
 mod kitchen_models;
 pub use kitchen_models::{
-    COOKTOP_V1, DISHWASHER_V1, MICROWAVE_V1, OVEN_V1, PET_FEEDER_V1, REFRIGERATOR_V1,
+    COOKTOP_V1, DISHWASHER_V1, MICROWAVE_V1, OVEN_V1, PET_FEEDER_V1, PET_LITTER_BOX_V1,
+    REFRIGERATOR_V1,
 };
 mod water_models;
 pub use water_models::{PUMP_V1, VALVE_V1, WATER_HEATER_V1, WATER_TANK_V1};
@@ -137,6 +138,7 @@ pub fn known_model_ids() -> &'static [&'static str] {
         MICROWAVE_V1,
         COOKTOP_V1,
         PET_FEEDER_V1,
+        PET_LITTER_BOX_V1,
         VALVE_V1,
         PUMP_V1,
         WATER_TANK_V1,
@@ -451,12 +453,10 @@ pub fn default_attributes(model_id: &str) -> Result<Map<String, Value>> {
                     "canExpand": false
                 }
             ],
-            "supportedAudioInputs": ["uri"],
-            "supportedMimeTypes": ["audio/mpeg", "audio/wav", "audio/mp4"],
-            "broadcastDuration": "7s",
-            "restorePreviousPlayback": true,
             "lastAudio": null,
+            "lastText": null,
             "lastVolume": null,
+            "lastPriority": null,
             "broadcastCount": 0
         })),
         BUTTON_SCENE_V1 => object_map(json!({
@@ -718,6 +718,7 @@ const ATTRIBUTE_CAPABILITIES: &[(&str, &[&str])] = &[
         "data.mediaAttributes",
         &["command.playMedia", "command.controlMediaPlayback"],
     ),
+    ("data.broadcastAttributes", &["command.broadcast"]),
 ];
 
 fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
@@ -896,9 +897,8 @@ fn model_capabilities(model_id: &str) -> Result<Vec<String>> {
             "command.setAudioVolume",
             "command.setAudioMute",
             "command.playMedia",
-            "command.playStream",
             "command.controlMediaPlayback",
-            "command.broadcastAudio",
+            "command.broadcast",
         ][..],
         BUTTON_SCENE_V1 => &["state.battery", "event.buttonPress"][..],
         _ => return Err(anyhow!("unknown playground modelId: {}", model_id)),
@@ -1357,7 +1357,7 @@ pub fn project_discovery(
 
     match capability {
         "data.mediaAttributes" => object_map(
-            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent","url"],"supportedArtifactKinds":["audio"],"supportedMediaKinds":["audio","video","image"]}),
         ),
         "state.battery" | "data.batteryAttributes" => battery_discovery(model_id),
         "state.smokeDetector"
@@ -1391,7 +1391,7 @@ pub fn project_discovery(
         }
 
         "state.mediaPlayback" | "command.playMedia" | "command.controlMediaPlayback" => object_map(
-            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent"]}),
+            json!({"supportedStates":["elapsedTime","totalTime"],"supportedCommands":["play","pause","stop","nextTrack","previousTrack"],"supportedSources":["providerMediaContentId","mediaContent","url"],"supportedArtifactKinds":["audio"],"supportedMediaKinds":["audio","video","image"]}),
         ),
         "state.lightColor" | "command.setLightColor" | "data.lightColorAttributes" => {
             Ok(object_map(light_color::attributes(false, None))?)
@@ -1502,11 +1502,10 @@ pub fn project_discovery(
         "event.buttonPress" => Ok(object_map(json!({
             "supportedPressTypes": value_attr(attrs, "supportedPressTypes")?
         }))?),
-        "command.broadcastAudio" => Ok(object_map(json!({
-            "supportedAudioInputs": attrs.get("supportedAudioInputs").cloned().unwrap_or_else(|| Value::Array(Vec::new())),
-            "supportedMimeTypes": attrs.get("supportedMimeTypes").cloned().unwrap_or_else(|| Value::Array(Vec::new())),
-            "defaultDuration": attrs.get("broadcastDuration").cloned().unwrap_or(Value::Null),
-            "restorePreviousPlayback": attrs.get("restorePreviousPlayback").cloned().unwrap_or(Value::Bool(false))
+        "data.broadcastAttributes" | "command.broadcast" => Ok(object_map(json!({
+            "supportedInputs": ["audio", "text"],
+            "supportedSettings": ["volume", "priority"],
+            "selectablePriorities": ["low", "high"]
         }))?),
         _ => Ok(Map::new()),
     }
@@ -2031,7 +2030,6 @@ fn handle_command_inner(
             settings::patch_configuration(attrs, "state.doorLockSetting", request)?;
             projected_event(attrs, "state.doorLockSetting")
         }
-        "command.playStream" => speaker_play_stream(attrs, request),
         "command.lightSetting" => {
             patch_light_setting(attrs, request)?;
             projected_event(attrs, "state.lightSetting")
@@ -2063,7 +2061,7 @@ fn handle_command_inner(
         "command.setAudioMute" => speaker_set_audio_mute(attrs, request),
         "command.playMedia" => speaker_play_media(attrs, request),
         "command.controlMediaPlayback" => speaker_control_media_playback(attrs, request),
-        "command.broadcastAudio" => speaker_broadcast_audio(attrs, request),
+        "command.broadcast" => speaker_broadcast(attrs, request),
         _ => Err(anyhow!(
             "unsupported playground command capability {} for model {}",
             capability,
@@ -2609,14 +2607,27 @@ fn speaker_set_audio_mute(
     ))
 }
 
-fn speaker_play_stream(
-    a: &mut Map<String, Value>,
-    r: &Map<String, Value>,
-) -> Result<CommandOutcome> {
+fn speaker_play_url(a: &mut Map<String, Value>, r: &Map<String, Value>) -> Result<CommandOutcome> {
+    ensure!(
+        !r.contains_key("mediaContent") && !r.contains_key("providerMediaContentId"),
+        "Select exactly one media source"
+    );
     let url = url::Url::parse(&required_string(r, "url")?)?;
     ensure!(
-        matches!(url.scheme(), "http" | "https") && url.host_str().is_some(),
-        "Expected HTTP(S) media"
+        matches!(url.scheme(), "http" | "https")
+            && url.host_str().is_some_and(|host| {
+                let host = host.trim_end_matches('.');
+                host != "localhost"
+                    && !host.ends_with(".localhost")
+                    && !host
+                        .trim_matches(['[', ']'])
+                        .parse::<std::net::IpAddr>()
+                        .is_ok_and(|ip| ip.is_loopback() || ip.is_unspecified())
+            })
+            && url.username().is_empty()
+            && url.password().is_none()
+            && !url.path().starts_with("/artifact/v1/proxy/"),
+        "Expected a direct HTTP(S) media URL"
     );
     legacy_validation::choice(&value_attr(r, "mediaKind")?, &["audio", "video", "image"])?;
     for key in [
@@ -2668,6 +2679,9 @@ fn speaker_play_media(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
+    if request.contains_key("url") {
+        return speaker_play_url(attrs, request);
+    }
     ensure!(
         request
             .keys()
@@ -2678,7 +2692,7 @@ fn speaker_play_media(
         request.contains_key("providerMediaContentId") != request.contains_key("mediaContent"),
         "Select exactly one media source"
     );
-    let media_content_id = if request.contains_key("providerMediaContentId") {
+    let title = if request.contains_key("providerMediaContentId") {
         let id = required_string(request, "providerMediaContentId")?;
         ensure!(
             attrs
@@ -2691,16 +2705,11 @@ fn speaker_play_media(
         );
         id
     } else {
-        let audio = request
-            .get("mediaContent")
-            .and_then(Value::as_object)
-            .ok_or_else(|| anyhow!("mediaContent must be an Audio value"))?;
-        let uri = required_string(audio, "uri")?;
-        ensure!(
-            uri.starts_with("meowlink://artifact/"),
-            "mediaContent requires a Space artifact"
-        );
-        uri
+        let audio: artifact_api::StoredMediaReference =
+            serde_json::from_value(request["mediaContent"].clone())?;
+        audio.reference(artifact_api::ArtifactKind::Audio)?;
+        // Simulated playback never projects a private reference into the track title.
+        "Playground Audio".to_string()
     };
     attrs.insert(
         "playbackState".to_string(),
@@ -2711,7 +2720,7 @@ fn speaker_play_media(
     attrs.insert(
         "track".to_string(),
         json!({
-            "title": media_content_id,
+            "title": title,
             "artist": "Playground",
             "album": "Bench Media",
             "mediaSource": "local"
@@ -2751,21 +2760,34 @@ fn speaker_control_media_playback(
     ))
 }
 
-fn speaker_broadcast_audio(
+fn speaker_broadcast(
     attrs: &mut Map<String, Value>,
     request: &Map<String, Value>,
 ) -> Result<CommandOutcome> {
-    let audio = request
-        .get("audio")
-        .and_then(Value::as_object)
-        .ok_or_else(|| anyhow!("Missing audio object in broadcastAudio request"))?;
-    let uri = required_string(audio, "uri")?;
+    let has_audio = request.contains_key("audio");
+    let has_text = request.contains_key("text");
     ensure!(
-        audio.len() == 1
-            && uri.starts_with("meowlink://artifact/")
-            && uri.len() > "meowlink://artifact/".len(),
-        "Audio requires only a Space artifact uri"
+        has_audio ^ has_text,
+        "Broadcast request requires exactly one of audio or text"
     );
+    let (next_audio, next_text) = if has_audio {
+        let audio = request
+            .get("audio")
+            .and_then(Value::as_object)
+            .ok_or_else(|| anyhow!("audio must be an object in broadcast request"))?;
+        let uri = required_string(audio, "uri")?;
+        ensure!(
+            audio.len() == 1
+                && uri.starts_with("meowlink://artifact/")
+                && uri.len() > "meowlink://artifact/".len(),
+            "Audio requires only a Space artifact uri"
+        );
+        (Value::Object(normalized_audio(audio)), Value::Null)
+    } else {
+        let text = required_string(request, "text")?;
+        ensure!(!text.trim().is_empty(), "Broadcast text must not be empty");
+        (Value::Null, Value::String(text.to_string()))
+    };
     if let Some(value) = request.get("volume") {
         legacy_validation::number(value, 0., 100.)?;
     }
@@ -2776,13 +2798,19 @@ fn speaker_broadcast_audio(
         );
     }
     let volume = request.get("volume").and_then(Value::as_f64);
-    attrs.insert(
-        "lastAudio".to_string(),
-        Value::Object(normalized_audio(audio)),
-    );
+    let priority = request
+        .get("priority")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    attrs.insert("lastAudio".to_string(), next_audio);
+    attrs.insert("lastText".to_string(), next_text);
     attrs.insert(
         "lastVolume".to_string(),
         volume.map(Value::from).unwrap_or(Value::Null),
+    );
+    attrs.insert(
+        "lastPriority".to_string(),
+        priority.map(Value::String).unwrap_or(Value::Null),
     );
     let count = attrs
         .get("broadcastCount")
@@ -2790,29 +2818,7 @@ fn speaker_broadcast_audio(
         .unwrap_or(0.0)
         + 1.0;
     attrs.insert("broadcastCount".to_string(), json!(count));
-    attrs.insert(
-        "playbackState".to_string(),
-        Value::String("playing".to_string()),
-    );
-    attrs.insert("elapsedTime".to_string(), json!(0));
-    attrs.insert(
-        "totalTime".to_string(),
-        json!(duration_seconds(attrs.get("broadcastDuration")).unwrap_or(7.0)),
-    );
-    attrs.insert(
-        "track".to_string(),
-        json!({
-            "title": audio_title(audio),
-            "artist": "Playground",
-            "album": "Broadcasts",
-            "mediaSource": "announcement"
-        }),
-    );
-    let payload = project_state(SPEAKER_MEDIA_BROADCAST_V1, attrs, "state.mediaPlayback")?;
-    Ok(CommandOutcome::with_event(
-        "state.mediaPlayback",
-        Value::Object(payload),
-    ))
+    Ok(CommandOutcome::no_response())
 }
 
 fn validate_attributes(model_id: &str, attrs: &Map<String, Value>) -> Result<()> {
@@ -2980,10 +2986,6 @@ fn temperature(value: f64, unit: &str) -> Value {
 
 fn normalized_audio(audio: &Map<String, Value>) -> Map<String, Value> {
     Map::from_iter([("uri".into(), audio["uri"].clone())])
-}
-
-fn audio_title(_audio: &Map<String, Value>) -> String {
-    "Audio announcement".into()
 }
 
 fn duration_seconds(value: Option<&Value>) -> Option<f64> {
@@ -3794,28 +3796,51 @@ mod tests {
     }
 
     #[test]
-    fn broadcast_audio_uses_audio_request_and_updates_verifiable_attributes() {
+    fn broadcast_supports_audio_and_text_and_rejects_ambiguous_requests() {
         let mut attrs = default_attributes(SPEAKER_MEDIA_BROADCAST_V1).unwrap();
+        let meta =
+            project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "data.broadcastAttributes").unwrap();
+        assert_eq!(meta["supportedInputs"], json!(["audio", "text"]));
+        assert_eq!(meta["supportedSettings"], json!(["volume", "priority"]));
+        assert_eq!(meta["selectablePriorities"], json!(["low", "high"]));
+
+        // Start a media session first and ensure temporary broadcasts preserve it intact.
+        handle_command(
+            SPEAKER_MEDIA_BROADCAST_V1,
+            &mut attrs,
+            "command.playMedia",
+            &object_map(json!({ "providerMediaContentId": "playlist:dinner" })).unwrap(),
+        )
+        .unwrap();
+        attrs.insert("elapsedTime".to_string(), json!(42));
+        let active_playback = attrs["playbackState"].clone();
+        let active_elapsed = attrs["elapsedTime"].clone();
+        let active_total = attrs["totalTime"].clone();
+        let active_track = attrs["track"].clone();
+        let active_volume = attrs["volume"].clone();
+
         let outcome = handle_command(
             SPEAKER_MEDIA_BROADCAST_V1,
             &mut attrs,
-            "command.broadcastAudio",
+            "command.broadcast",
             &object_map(json!({
                 "audio": {
                     "uri": "meowlink://artifact/audio/dinner"
                 },
-                "volume": 64
+                "volume": 64,
+                "priority": "high"
             }))
             .unwrap(),
         )
         .unwrap();
 
-        assert_eq!(outcome.events.len(), 2);
+        assert!(outcome.events.is_empty());
         assert_eq!(
             attrs.get("broadcastCount").and_then(Value::as_f64),
             Some(1.0)
         );
         assert_eq!(attrs.get("lastVolume").and_then(Value::as_f64), Some(64.0));
+        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("high"));
         assert_eq!(
             attrs
                 .get("lastAudio")
@@ -3824,13 +3849,58 @@ mod tests {
                 .and_then(Value::as_str),
             Some("meowlink://artifact/audio/dinner")
         );
+        assert_eq!(attrs.get("lastText"), Some(&Value::Null));
+        assert_eq!(attrs["playbackState"], active_playback);
+        assert_eq!(attrs["elapsedTime"], active_elapsed);
+        assert_eq!(attrs["totalTime"], active_total);
+        assert_eq!(attrs["track"], active_track);
+        assert_eq!(attrs["volume"], active_volume);
+
+        let text_outcome = handle_command(
+            SPEAKER_MEDIA_BROADCAST_V1,
+            &mut attrs,
+            "command.broadcast",
+            &object_map(json!({
+                "text": "Dinner is ready",
+                "priority": "low"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(text_outcome.events.is_empty());
         assert_eq!(
-            project_state(SPEAKER_MEDIA_BROADCAST_V1, &attrs, "state.mediaPlayback")
-                .unwrap()
-                .get("state")
-                .and_then(Value::as_str),
-            Some("playing")
+            attrs.get("broadcastCount").and_then(Value::as_f64),
+            Some(2.0)
         );
+        assert_eq!(attrs.get("lastAudio"), Some(&Value::Null));
+        assert_eq!(
+            attrs.get("lastText").and_then(Value::as_str),
+            Some("Dinner is ready")
+        );
+        assert_eq!(attrs.get("lastPriority").and_then(Value::as_str), Some("low"));
+        assert_eq!(attrs["playbackState"], active_playback);
+        assert_eq!(attrs["elapsedTime"], active_elapsed);
+        assert_eq!(attrs["totalTime"], active_total);
+        assert_eq!(attrs["track"], active_track);
+        assert_eq!(attrs["volume"], active_volume);
+
+        let before = attrs.clone();
+        for invalid in [
+            json!({}),
+            json!({"text": ""}),
+            json!({"text": "   "}),
+            json!({"audio": {"uri": "meowlink://artifact/a"}, "text": "both"}),
+            json!({"text": "ok", "priority": "urgent"}),
+        ] {
+            assert!(handle_command(
+                SPEAKER_MEDIA_BROADCAST_V1,
+                &mut attrs,
+                "command.broadcast",
+                &object_map(invalid).unwrap()
+            )
+            .is_err());
+            assert_eq!(attrs, before);
+        }
     }
 
     #[test]

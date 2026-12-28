@@ -73,16 +73,14 @@ and lifecycle consumers, not this read protocol.
 Preview compilation uses the exact candidate plus explicitly acquired dependency
 materials. Its result must retain every source identity; numeric versions and
 staging/prod channel names do not identify Preview bytes. Channels choose release
-heads/configuration, and promotion does not change the immutable release identity.
+heads, and promotion does not change the immutable release identity.
 The complete material set for one compilation is bounded to 16 MiB of encoded
 material. Translation contents contribute to the material hash and byte bounds.
 
-Provider configuration is not compiler material. Preview provider vars are supplied
-explicitly to the owning Hub through a separate configuration operation, remain
-Space-scoped, and are never part of this source callback or a publication artifact.
-Omitted configuration on repeated Preview preserves existing values; explicit
-updates/deletions are validated against the candidate schema. That configuration
-consumer, compiled-result transport and runtime activation are subsequent work.
+Preview packages never carry shared provider credentials or local provider
+configuration. Server-managed provider credentials belong strictly to eligible
+official cloud-executed releases and never travel through Hub source callbacks or
+preparation snapshots.
 
 ## Runtime preparation
 
@@ -90,10 +88,10 @@ consumer, compiled-result transport and runtime activation are subsequent work.
 IDs, and known model content hashes. Lion acquires latest published dependencies,
 keeps Preview overrides, and prepares one exact graph without saving the selection.
 The response includes the candidate selection, manifest, complete model identities,
-changed models, published provider configuration and affected derived plans/guides.
+changed models and affected derived plans/guides.
 A source or publication head changing during preparation fails the response.
 Core stores immutable resources first, then commits selection and matching runtime
-models/provider data under one local transaction. A stale selection revision rolls
+models under one local transaction. A stale selection revision rolls
 back that transaction. Projection refresh remains the existing retryable operation.
 
 Runtime `PlanSource` contains required `packageId` and exactly one positive `version` or lowercase SHA-256
@@ -111,8 +109,7 @@ connection reads its first runtime model. Catalog browsing does not acquire pack
 Catalog guide reads may supply `integrationIds` to `/bridge/schema/manifest`;
 Lion returns the prospective package/dependency selection without activating it.
 An empty list reads the current Space selection. Installed guide reads continue to
-use committed local sources, including while offline. Public Preview commands and
-configuration activation use the Preview apply contract. The runtime manifest
+use committed local sources, including while offline. Public Preview commands use the Preview apply contract. The runtime manifest
 projects standard Integration models; the source snapshot separately enumerates
 all selected packages. Composite versions are not stored as a companion version
 on their target Integration.

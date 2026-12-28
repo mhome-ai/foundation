@@ -23,7 +23,15 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
     let validator = jsonschema::validator_for(&delete_schema).unwrap();
     assert!(validator.is_valid(&old));
     assert!(serde_json::from_value::<ArtifactUriRequest>(old.clone()).is_ok());
-    assert!(serde_json::from_value::<ExternalResolveArtifactRequest>(old).is_ok());
+    let external: ExternalResolveArtifactRequest = serde_json::from_value(old.clone()).unwrap();
+    assert_eq!(serde_json::to_value(external).unwrap(), old);
+    for extra in [
+        json!({"uri": uri, "delivery": null}),
+        json!({"uri": uri, "delivery": {"transport": "native", "route": "p2p"}}),
+        json!({"uri": uri, "route": "cloud"}),
+    ] {
+        assert!(serde_json::from_value::<ExternalResolveArtifactRequest>(extra).is_err());
+    }
 
     for (route, expected) in [
         ("local", ArtifactDeliveryRoute::Local),
@@ -36,7 +44,8 @@ fn delivery_is_resolve_only_and_omission_preserves_the_old_request() {
         assert_eq!(options, ArtifactDeliveryOptions::Https { route: expected });
         assert_eq!(serde_json::to_value(parsed).unwrap(), input);
         assert!(!validator.is_valid(&input));
-        assert!(serde_json::from_value::<DeleteArtifactRequest>(input).is_err());
+        assert!(serde_json::from_value::<DeleteArtifactRequest>(input.clone()).is_err());
+        assert!(serde_json::from_value::<ExternalResolveArtifactRequest>(input).is_err());
     }
 
     let proxy_uri = fixture["valid"]
