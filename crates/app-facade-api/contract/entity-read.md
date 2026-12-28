@@ -56,3 +56,31 @@ External reference resolution keeps its own ordered reference receipts and
 uses the same public field and name selection for the same object. Preserve
 full internal execution inputs. Neither state nor history requires reading
 the full public object.
+
+## Panel
+
+Use entityType `basic.panel.Panel` in the current Space. The general list and
+selected detail read only the shared identity and name. No Groups or Connections
+own Panels. The only matching integrationId is `basic.panel`. A list row looks
+like this example.
+
+```json
+{"metadata":{"kind":"entity","entityType":"basic.panel.Panel","integration":"basic.panel"},"entity":{"id":"34b1abc052ee4b94b6798f73fe855dc9","name":"Front door"}}
+```
+
+Resolve the following closed reference through `/app/reference/resolve` for
+the same public entity. Only the nominal type, its fixed Integration source,
+the exact ID and an empty context are valid. Do not include the name, a user,
+a connection or a Space ID in the binding.
+
+```json
+{"_type":"EntityRef","type":"basic.panel.Panel","id":"34b1abc052ee4b94b6798f73fe855dc9","source":{"integrationId":"basic.panel"},"context":{}}
+```
+
+The four `basic.panel` operations use `/app/capability/invoke` in direct mode.
+Create returns `{panel,revision,href}`. Get takes `{panel}` and also returns
+`name`, `html`, `kit` and `reads`. Update and delete take the exact reference
+and expectedRevision. Every change needs a requestId. Update replaces the
+document and returns the same reference and link with a new revision. Delete
+returns no business result. The shared catalog has no document fields.
+External messaging surfaces cannot access this catalog or its documents.
