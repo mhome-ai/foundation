@@ -239,6 +239,8 @@
     "/app/person/update": "spaceWrite",
     "/app/person/voice/consent": "spaceWrite",
     "/app/person/voice/delete": "spaceWrite",
+    "/app/person/voice/gate/get": "spaceWrite",
+    "/app/person/voice/gate/set": "spaceWrite",
     "/app/person/voice/get": "spaceWrite",
     "/app/person/voice/save": "spaceWrite",
     "/app/person/voice/transcribe": "spaceWrite",
