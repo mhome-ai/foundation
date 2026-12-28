@@ -1,0 +1,151 @@
+[
+  {
+    "sourceId": "meowlink",
+    "providerId": "openrouter",
+    "channel": "platform",
+    "authKind": "managed",
+    "catalogId": "router",
+    "protocols": {
+      "complete": "openrouter_chat",
+      "decide": "openrouter_decisions",
+      "transcribe": "openrouter_asr",
+      "synthesize": "openrouter_tts"
+    }
+  },
+  {
+    "sourceId": "router-key",
+    "providerId": "openrouter",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "router",
+    "protocols": {
+      "complete": "openrouter_chat",
+      "decide": "openrouter_decisions",
+      "transcribe": "openrouter_asr",
+      "synthesize": "openrouter_tts"
+    }
+  },
+  {
+    "sourceId": "openai-key",
+    "providerId": "openai",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "openai-api",
+    "protocols": {
+      "complete": "responses",
+      "decide": "openai_decisions"
+    }
+  },
+  {
+    "sourceId": "codex-login",
+    "providerId": "openai",
+    "channel": "byok",
+    "authKind": "oauth",
+    "catalogId": "codex",
+    "protocols": {
+      "complete": "codex"
+    }
+  },
+  {
+    "sourceId": "anthropic-key",
+    "providerId": "anthropic",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "anthropic",
+    "protocols": {
+      "complete": "anthropic_messages"
+    }
+  },
+  {
+    "sourceId": "kimi-key",
+    "providerId": "kimi",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "kimi",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "glm-key",
+    "providerId": "glm",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "glm",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "minimax-key",
+    "providerId": "minimax",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "minimax",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "stepfun-key",
+    "providerId": "stepfun",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "stepfun",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "deepseek-key",
+    "providerId": "deepseek",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "deepseek",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "gemini-key",
+    "providerId": "gemini",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "gemini",
+    "protocols": {
+      "complete": "openai_compatible"
+    }
+  },
+  {
+    "sourceId": "xai-key",
+    "providerId": "xai",
+    "channel": "byok",
+    "authKind": "apiKey",
+    "catalogId": "xai",
+    "protocols": {
+      "complete": "responses"
+    }
+  },
+  {
+    "sourceId": "hub-engine",
+    "providerId": "llm-plugin",
+    "channel": "node",
+    "authKind": "binding",
+    "catalogId": "bound-node",
+    "protocols": {
+      "complete": "node_chat",
+      "transcribe": "node_asr",
+      "synthesize": "node_tts"
+    }
+  },
+  {
+    "sourceId": "os-speech",
+    "providerId": "os",
+    "channel": "system",
+    "authKind": "none",
+    "catalogId": "os",
+    "protocols": {
+      "synthesize": "system_tts"
+    }
+  }
+]

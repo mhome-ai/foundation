@@ -10,32 +10,32 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
         "/app/agent/session/get" | "/app/agent/session/save" => {
             retain(&mut result, &["idleTimeoutMinutes", "source"]);
         }
-        "/app/agent/llm/summary" | "/app/agent/llm/provider/list" => {
+        "/app/model/summary" | "/app/model/source/list" => {
             // Keep the actionable model catalog and controls; catalog metadata stays in Full.
             retain(
                 &mut result,
                 &[
                     "catalogProblem",
-                    "providers",
-                    "providerModels",
-                    "effectiveMappings",
-                    "llmUseCases",
+                    "sources",
+                    "sourceModels",
+                    "selections",
+                    "useCases",
                 ],
             );
-            each(&mut result, "providers", provider);
-            each(&mut result, "providerModels", |group| {
+            each(&mut result, "sources", provider);
+            each(&mut result, "sourceModels", |group| {
                 each(group, "models", model)
             });
             mappings(&mut result);
         }
-        "/app/agent/llm/provider/get" => {
-            if let Some(value) = result.get_mut("provider") {
+        "/app/model/source/get" => {
+            if let Some(value) = result.get_mut("source") {
                 provider(value);
             }
             each(&mut result, "models", model);
         }
-        "/app/agent/llm/mapping/list" => {
-            retain(&mut result, &["effectiveMappings", "llmUseCases"]);
+        "/app/model/selection/list" => {
+            retain(&mut result, &["selections", "useCases"]);
             mappings(&mut result);
         }
         _ => return None,
@@ -44,14 +44,14 @@ pub(super) fn project(target: &str, data: &Value) -> Option<Value> {
 }
 
 fn mappings(value: &mut Value) {
-    each(value, "llmUseCases", |use_case| {
+    each(value, "useCases", |use_case| {
         retain(
             use_case,
             &[
                 "useCase",
                 "displayName",
                 "description",
-                "executionUseCase",
+                "operation",
                 "configurable",
                 "active",
                 "requirements",
@@ -79,7 +79,10 @@ fn provider(value: &mut Value) {
     retain(
         value,
         &[
-            "provider",
+            "sourceId",
+            "providerId",
+            "protocols",
+            "catalogId",
             "displayName",
             "runtime",
             "useCases",
@@ -94,6 +97,7 @@ fn provider(value: &mut Value) {
         retain(
             config,
             &[
+                "revision",
                 "requiresCredential",
                 "hasCredential",
                 "ready",
@@ -112,7 +116,7 @@ fn model(value: &mut Value) {
     retain(
         value,
         &[
-            "id",
+            "modelId",
             "displayName",
             "modelType",
             "available",

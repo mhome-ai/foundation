@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.core.v1",
-  "contractVersion": "1.115.1",
+  "contractVersion": "1.116.0",
   "protocols": {
     "spacePreferenceReport": {
       "target": "/space/preference/reportUpdate",
@@ -35,7 +35,9 @@
       "replyTarget": "/{nodeType}/agent/reply"
     },
     "llm": {
-      "completeTarget": "/llm/complete"
+      "capabilitiesTarget": "/model/capabilities",
+      "decideTarget": "/model/decide",
+      "completeTarget": "/model/complete"
     },
     "node": {
       "contributionsReadTarget": "/node/contributions/read",

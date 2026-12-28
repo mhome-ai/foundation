@@ -2,7 +2,9 @@
 
 Canonical Rust model contract: messages, ordered content parts, model tool schemas, completion
 requests/responses, finish reasons, usage and private opaque continuation. `service` defines the
-`/llm/complete` invocation wrapper; node installation/management contracts remain in Core API.
+Node targets `/model/complete`, `/model/decide` and `/model/capabilities`. The Node completion
+request always uses the Space's chat selection. The Hub owns routing. Node installation
+and management contracts remain in Core API.
 
 A continuation records a versioned format, an opaque compatibility key and a losslessly serialized
 provider payload. Its Debug implementation redacts the payload. Adapters own codecs and key

@@ -2149,33 +2149,29 @@
     }
   },
   {
-    "name": "agent-llm-summary",
-    "target": "/app/agent/llm/summary",
+    "name": "model-summary",
+    "target": "/app/model/summary",
     "data": {
-      "effectiveMappings": [
+      "selections": [
         {
-          "temperature": null,
-          "reasoningEffort": null,
-          "thinking": null,
-          "fastMode": null,
           "useCase": "chat",
-          "provider": "local_example",
-          "model": "demo-chat",
-          "source": "user",
           "channel": "byok",
           "billing": "provider",
           "revision": 1,
-          "ready": true
+          "sourceId": "local_example",
+          "modelId": "demo-chat",
+          "operation": "complete",
+          "status": "ready"
         }
       ],
-      "llmUseCases": [
+      "useCases": [
         {
           "useCase": "chat",
           "displayName": "对话",
           "description": null,
           "ownerType": "system",
           "ownerId": "agent",
-          "executionUseCase": "chat",
+          "operation": "complete",
           "configurable": true,
           "active": true,
           "updatedAtMs": 1793059200000,
@@ -2193,12 +2189,10 @@
           }
         }
       ],
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "local_example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2230,14 +2224,15 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "local_example"
         }
       ],
-      "providers": [
+      "sources": [
         {
-          "provider": "local_example",
           "displayName": "示例 Provider",
           "runtime": "local",
           "modelSource": "catalog",
@@ -2246,7 +2241,7 @@
           "useCases": [
             "chat"
           ],
-          "authKind": "api_key",
+          "authKind": "apiKey",
           "providerMetadata": null,
           "defaultMappingsByUseCase": {},
           "defaultChatMappings": [],
@@ -2262,7 +2257,6 @@
             "statusLabel": "Ready",
             "accountId": null,
             "expiresAtMs": null,
-            "metadata": null,
             "reason": null,
             "supportedUseCases": [
               "chat"
@@ -2273,32 +2267,36 @@
                 "modelCount": 1,
                 "reason": null
               }
-            }
+            },
+            "revision": 1,
+            "profile": null
           },
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "local_example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ]
     },
     "status": "success",
     "essential": {
-      "effectiveMappings": [
+      "selections": [
         {
           "useCase": "chat",
-          "provider": "local_example",
-          "model": "demo-chat",
-          "source": "user",
-          "fastMode": null,
-          "thinking": null,
-          "reasoningEffort": null,
-          "temperature": null,
           "channel": "byok",
           "billing": "provider",
           "revision": 1,
-          "ready": true
+          "sourceId": "local_example",
+          "modelId": "demo-chat",
+          "operation": "complete",
+          "status": "ready"
         }
       ],
-      "llmUseCases": [
+      "useCases": [
         {
           "useCase": "chat",
           "displayName": "对话",
@@ -2315,15 +2313,13 @@
             ],
             "preferredFeatures": []
           },
-          "executionUseCase": "chat"
+          "operation": "complete"
         }
       ],
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "local_example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2350,20 +2346,21 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "local_example"
         }
       ],
-      "providers": [
+      "sources": [
         {
-          "provider": "local_example",
           "displayName": "示例 Provider",
           "runtime": "local",
           "useCases": [
             "chat"
           ],
-          "authKind": "api_key",
+          "authKind": "apiKey",
           "configuration": {
             "requiresCredential": true,
             "hasCredential": true,
@@ -2378,24 +2375,29 @@
                 "modelCount": 1,
                 "reason": null
               }
-            }
+            },
+            "revision": 1
           },
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "local_example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ]
     }
   },
   {
     "name": "agent-provider-unavailable",
-    "target": "/app/agent/llm/provider/list",
+    "target": "/app/model/source/list",
     "data": {
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "local_example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2419,14 +2421,15 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "local_example"
         }
       ],
-      "providers": [
+      "sources": [
         {
-          "provider": "local_example",
           "displayName": "示例 Provider",
           "runtime": "local",
           "modelSource": "catalog",
@@ -2435,7 +2438,7 @@
           "useCases": [
             "chat"
           ],
-          "authKind": "api_key",
+          "authKind": "apiKey",
           "providerMetadata": null,
           "defaultMappingsByUseCase": {},
           "defaultChatMappings": [],
@@ -2445,18 +2448,22 @@
           "defaultDecisionMapping": null,
           "configuration": null,
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "local_example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ]
     },
     "status": "success",
     "essential": {
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "local_example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2477,37 +2484,43 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "local_example"
         }
       ],
-      "providers": [
+      "sources": [
         {
-          "provider": "local_example",
           "displayName": "示例 Provider",
           "runtime": "local",
           "useCases": [
             "chat"
           ],
-          "authKind": "api_key",
+          "authKind": "apiKey",
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "local_example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ]
     }
   },
   {
     "name": "agent-provider-cloud",
-    "target": "/app/agent/llm/provider/list",
+    "target": "/app/model/source/list",
     "data": {
-      "providers": [
+      "sources": [
         {
-          "provider": "cloud-example",
           "displayName": "Cloud Example",
           "runtime": "cloud",
           "modelSource": "cloud_bridge",
-          "authKind": "none",
+          "authKind": "apiKey",
           "catalogProvider": "example",
           "executionProvider": "example",
           "useCases": [
@@ -2515,15 +2528,19 @@
           ],
           "configuration": null,
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "cloud-example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ],
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "cloud-example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2555,33 +2572,38 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "cloud-example"
         }
       ]
     },
     "status": "success",
     "essential": {
-      "providers": [
+      "sources": [
         {
-          "provider": "cloud-example",
           "displayName": "Cloud Example",
           "runtime": "cloud",
-          "authKind": "none",
+          "authKind": "apiKey",
           "useCases": [
             "chat"
           ],
           "channel": "byok",
-          "billing": "provider"
+          "billing": "provider",
+          "sourceId": "cloud-example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
         }
       ],
-      "providerModels": [
+      "sourceModels": [
         {
-          "provider": "cloud-example",
           "models": [
             {
-              "id": "demo-chat",
               "displayName": "示例对话模型",
               "modelType": "chat",
               "available": true,
@@ -2608,41 +2630,39 @@
               },
               "selectableUseCases": [
                 "chat"
-              ]
+              ],
+              "modelId": "demo-chat"
             }
-          ]
+          ],
+          "sourceId": "cloud-example"
         }
       ]
     }
   },
   {
     "name": "agent-mappings",
-    "target": "/app/agent/llm/mapping/list",
+    "target": "/app/model/selection/list",
     "data": {
-      "effectiveMappings": [
+      "selections": [
         {
-          "temperature": null,
-          "reasoningEffort": null,
-          "thinking": null,
-          "fastMode": null,
           "useCase": "chat",
-          "provider": "local_example",
-          "model": "demo-chat",
-          "source": "user",
           "channel": "byok",
           "billing": "provider",
           "revision": 1,
-          "ready": true
+          "sourceId": "local_example",
+          "modelId": "demo-chat",
+          "operation": "complete",
+          "status": "ready"
         }
       ],
-      "llmUseCases": [
+      "useCases": [
         {
           "useCase": "chat",
           "displayName": "对话",
           "description": null,
           "ownerType": "system",
           "ownerId": "agent",
-          "executionUseCase": "chat",
+          "operation": "complete",
           "configurable": true,
           "active": true,
           "updatedAtMs": 1793059200000,
@@ -2663,23 +2683,19 @@
     },
     "status": "success",
     "essential": {
-      "effectiveMappings": [
+      "selections": [
         {
           "useCase": "chat",
-          "provider": "local_example",
-          "model": "demo-chat",
-          "source": "user",
-          "fastMode": null,
-          "thinking": null,
-          "reasoningEffort": null,
-          "temperature": null,
           "channel": "byok",
           "billing": "provider",
           "revision": 1,
-          "ready": true
+          "sourceId": "local_example",
+          "modelId": "demo-chat",
+          "operation": "complete",
+          "status": "ready"
         }
       ],
-      "llmUseCases": [
+      "useCases": [
         {
           "useCase": "chat",
           "displayName": "对话",
@@ -2696,7 +2712,7 @@
             ],
             "preferredFeatures": []
           },
-          "executionUseCase": "chat"
+          "operation": "complete"
         }
       ]
     }
@@ -2758,8 +2774,8 @@
     }
   },
   {
-    "name": "agent-llm-usage",
-    "target": "/app/agent/llm/usage",
+    "name": "model-usage",
+    "target": "/app/model/usage",
     "data": {
       "audience": "space",
       "timezone": "UTC",
@@ -2768,12 +2784,12 @@
       "rows": [
         {
           "date": "2026-10-27",
-          "provider": "local_example",
-          "model": "demo-chat",
           "modelType": "chat",
           "inputTokens": 1200,
           "outputTokens": 300,
-          "costMicros": 2400
+          "costMicros": 2400,
+          "sourceId": "local_example",
+          "modelId": "demo-chat"
         }
       ]
     },
@@ -2786,19 +2802,19 @@
       "rows": [
         {
           "date": "2026-10-27",
-          "provider": "local_example",
-          "model": "demo-chat",
           "modelType": "chat",
           "inputTokens": 1200,
           "outputTokens": 300,
-          "costMicros": 2400
+          "costMicros": 2400,
+          "sourceId": "local_example",
+          "modelId": "demo-chat"
         }
       ]
     }
   },
   {
-    "name": "agent-llm-usage-unavailable",
-    "target": "/app/agent/llm/usage",
+    "name": "model-usage-unavailable",
+    "target": "/app/model/usage",
     "data": {
       "available": false
     },
@@ -2809,7 +2825,7 @@
   },
   {
     "name": "agent-credit-usage",
-    "target": "/app/agent/credit/usage",
+    "target": "/app/billing/space/credit/usage",
     "data": {
       "audience": "space",
       "timezone": "UTC",
@@ -2852,12 +2868,30 @@
   },
   {
     "name": "agent-mapping-save",
-    "target": "/app/agent/llm/mapping/save",
+    "target": "/app/model/selection/save",
     "data": {
-      "success": true
+      "selection": {
+        "useCase": "chat",
+        "sourceId": "meowlink",
+        "modelId": "deepseek/deepseek-v4.1-flash",
+        "revision": 8,
+        "preferences": {
+          "reasoningEffort": "low"
+        }
+      }
     },
     "status": "success",
-    "acknowledgement": true
+    "essential": {
+      "selection": {
+        "useCase": "chat",
+        "sourceId": "meowlink",
+        "modelId": "deepseek/deepseek-v4.1-flash",
+        "revision": 8,
+        "preferences": {
+          "reasoningEffort": "low"
+        }
+      }
+    }
   },
   {
     "name": "agent-identity-multiline",
@@ -3056,79 +3090,57 @@
     "code": "INVALID_RESPONSE"
   },
   {
-    "name": "/app/agent/llm/mapping/save acknowledgement True",
-    "target": "/app/agent/llm/mapping/save",
+    "name": "/app/model/selection/save acknowledgement True",
+    "target": "/app/model/selection/save",
     "data": {
-      "success": true
+      "selection": {
+        "useCase": "chat",
+        "sourceId": "meowlink",
+        "modelId": "deepseek/deepseek-v4.1-flash",
+        "revision": 8,
+        "preferences": {
+          "reasoningEffort": "low"
+        }
+      }
     },
     "status": "success",
-    "acknowledgement": true
+    "essential": {
+      "selection": {
+        "useCase": "chat",
+        "sourceId": "meowlink",
+        "modelId": "deepseek/deepseek-v4.1-flash",
+        "revision": 8,
+        "preferences": {
+          "reasoningEffort": "low"
+        }
+      }
+    }
   },
   {
-    "name": "/app/agent/llm/mapping/save acknowledgement False",
-    "target": "/app/agent/llm/mapping/save",
+    "name": "/app/model/source/credential/save acknowledgement True",
+    "target": "/app/model/source/credential/save",
     "data": {
-      "success": false
-    },
-    "status": "error",
-    "code": "OPERATION_FAILED"
-  },
-  {
-    "name": "/app/agent/llm/mapping/save acknowledgement None",
-    "target": "/app/agent/llm/mapping/save",
-    "data": {},
-    "status": "error",
-    "code": "INVALID_RESPONSE"
-  },
-  {
-    "name": "/app/agent/llm/provider/credential/save acknowledgement True",
-    "target": "/app/agent/llm/provider/credential/save",
-    "data": {
-      "success": true
+      "revision": 4,
+      "configured": true
     },
     "status": "success",
-    "acknowledgement": true
+    "essential": {
+      "revision": 4,
+      "configured": true
+    }
   },
   {
-    "name": "/app/agent/llm/provider/credential/save acknowledgement False",
-    "target": "/app/agent/llm/provider/credential/save",
+    "name": "/app/model/source/credential/delete acknowledgement True",
+    "target": "/app/model/source/credential/delete",
     "data": {
-      "success": false
-    },
-    "status": "error",
-    "code": "OPERATION_FAILED"
-  },
-  {
-    "name": "/app/agent/llm/provider/credential/save acknowledgement None",
-    "target": "/app/agent/llm/provider/credential/save",
-    "data": {},
-    "status": "error",
-    "code": "INVALID_RESPONSE"
-  },
-  {
-    "name": "/app/agent/llm/provider/credential/delete acknowledgement True",
-    "target": "/app/agent/llm/provider/credential/delete",
-    "data": {
-      "success": true
+      "revision": 4,
+      "configured": false
     },
     "status": "success",
-    "acknowledgement": true
-  },
-  {
-    "name": "/app/agent/llm/provider/credential/delete acknowledgement False",
-    "target": "/app/agent/llm/provider/credential/delete",
-    "data": {
-      "success": false
-    },
-    "status": "error",
-    "code": "OPERATION_FAILED"
-  },
-  {
-    "name": "/app/agent/llm/provider/credential/delete acknowledgement None",
-    "target": "/app/agent/llm/provider/credential/delete",
-    "data": {},
-    "status": "error",
-    "code": "INVALID_RESPONSE"
+    "essential": {
+      "revision": 4,
+      "configured": false
+    }
   },
   {
     "name": "/app/widget/delete acknowledgement True",
@@ -3699,7 +3711,7 @@
   },
   {
     "name": "agent-provider-auth-start",
-    "target": "/app/agent/llm/provider/auth/start",
+    "target": "/app/model/source/auth/start",
     "data": {
       "success": true,
       "sessionId": "auth-example",
@@ -3717,7 +3729,7 @@
   },
   {
     "name": "agent-provider-auth-complete",
-    "target": "/app/agent/llm/provider/auth/complete",
+    "target": "/app/model/source/auth/complete",
     "data": {
       "success": true,
       "sessionId": "auth-example",
@@ -3735,7 +3747,7 @@
   },
   {
     "name": "agent-provider-auth-status",
-    "target": "/app/agent/llm/provider/auth/status",
+    "target": "/app/model/source/auth/status",
     "data": {
       "success": true,
       "sessionId": "auth-example",
@@ -3753,7 +3765,7 @@
   },
   {
     "name": "agent-provider-auth-cancel",
-    "target": "/app/agent/llm/provider/auth/cancel",
+    "target": "/app/model/source/auth/cancel",
     "data": {
       "success": true
     },
@@ -3762,7 +3774,7 @@
   },
   {
     "name": "agent-provider-auth-cancel-failed",
-    "target": "/app/agent/llm/provider/auth/cancel",
+    "target": "/app/model/source/auth/cancel",
     "data": {
       "success": false
     },
@@ -3771,7 +3783,7 @@
   },
   {
     "name": "agent-provider-auth-request-failed",
-    "target": "/app/agent/llm/provider/auth/complete",
+    "target": "/app/model/source/auth/complete",
     "data": {
       "success": false
     },
@@ -3780,7 +3792,7 @@
   },
   {
     "name": "agent-provider-auth-request-malformed",
-    "target": "/app/agent/llm/provider/auth/status",
+    "target": "/app/model/source/auth/status",
     "data": {
       "status": "persisted"
     },

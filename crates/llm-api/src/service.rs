@@ -1,7 +1,42 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const COMPLETE_TARGET: &str = "/llm/complete";
+pub const COMPLETE_TARGET: &str = "/model/complete";
+pub const CAPABILITIES_TARGET: &str = "/model/capabilities";
+pub const DECIDE_TARGET: &str = "/model/decide";
+
+/// The authenticated Node may request work only on the current chat selection.
+/// Keep routing fields out of the wire, including null and legacy values.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NodeCompleteRequest {
+    #[serde(default)]
+    pub constraints: crate::ModelConstraints,
+    pub messages: Vec<crate::Message>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub static_prefix_messages: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<Vec<crate::ToolDefinition>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_format: Option<Value>,
+    #[serde(default)]
+    pub options: LlmGenerationOptions,
+}
+
+impl From<NodeCompleteRequest> for LlmCompleteRequest {
+    fn from(node: NodeCompleteRequest) -> Self {
+        Self {
+            use_case: Some("chat".into()),
+            constraints: node.constraints,
+            messages: node.messages,
+            tools: node.tools,
+            static_prefix_messages: node.static_prefix_messages,
+            provider: None,
+            response_format: node.response_format,
+            options: node.options,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -66,6 +101,26 @@ mod tests {
             let mut old = body.clone();
             old[removed] = "auto".into();
             assert!(serde_json::from_value::<LlmCompleteRequest>(old).is_err());
+        }
+    }
+
+    #[test]
+    fn node_chat_never_accepts_a_route_or_another_use_case() {
+        let body = serde_json::json!({"messages": [], "options": {"maxTokens": 15}});
+        let request: NodeCompleteRequest = serde_json::from_value(body.clone()).unwrap();
+        let wire = serde_json::to_value(&request).unwrap();
+        let internal: LlmCompleteRequest = request.into();
+        assert_eq!(internal.use_case.as_deref(), Some("chat"));
+        assert_eq!(internal.options.max_tokens, Some(15));
+        for field in [
+            "mode", "useCase", "model", "modelId", "provider", "sourceId",
+        ] {
+            assert!(wire.get(field).is_none());
+            for value in [Value::Null, Value::from("suggestion")] {
+                let mut invalid = body.clone();
+                invalid[field] = value;
+                assert!(serde_json::from_value::<NodeCompleteRequest>(invalid).is_err());
+            }
         }
     }
 

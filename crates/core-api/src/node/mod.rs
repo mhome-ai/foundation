@@ -125,6 +125,16 @@ mod tests {
             contracts::llm::TTS_SYNTHESIZE_TARGET
         );
         for (key, target) in [
+            ("capabilitiesTarget", llm_api::service::CAPABILITIES_TARGET),
+            ("decideTarget", llm_api::service::DECIDE_TARGET),
+            (
+                "ttsVoiceConfirmTarget",
+                contracts::llm::TTS_VOICE_CONFIRM_TARGET,
+            ),
+            (
+                "ttsVoiceStatusTarget",
+                contracts::llm::TTS_VOICE_STATUS_TARGET,
+            ),
             (
                 "ttsVoicePrepareTarget",
                 contracts::llm::TTS_VOICE_PREPARE_TARGET,

@@ -145,7 +145,64 @@ pub struct ModelImportChunkResponse {
 
 pub const TTS_VOICE_PREPARE_TARGET: &str = "/llm/tts/voice/prepare";
 pub const TTS_VOICE_SAMPLE_READ_TARGET: &str = "/llm/tts/voice/sample/read";
+pub const TTS_VOICE_CONFIRM_TARGET: &str = "/llm/tts/voice/confirm";
+pub const TTS_VOICE_STATUS_TARGET: &str = "/llm/tts/voice/status";
 pub const TTS_VOICE_PURGE_TARGET: &str = "/llm/tts/voice/purge";
+
+/// Engine calls evolve independently of the Node management envelope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EngineVersion {
+    #[default]
+    V2,
+}
+
+pub type TtsVersion = EngineVersion;
+
+/// Required on both sides of model listing, chat and transcription.
+/// Speech uses the same strict version on its receipt-bearing request and response.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EngineEnvelope<T> {
+    pub version: EngineVersion,
+    pub payload: T,
+}
+
+impl<T> EngineEnvelope<T> {
+    pub fn new(payload: T) -> Self {
+        Self {
+            version: EngineVersion::V2,
+            payload,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TtsRetention {
+    Temporary,
+    #[default]
+    Standard,
+}
+
+impl TtsRetention {
+    #[must_use]
+    pub fn policy(self) -> artifact_api::ArtifactPolicy {
+        match self {
+            Self::Temporary => artifact_api::ArtifactPolicy::AUTO_TMP,
+            Self::Standard => artifact_api::ArtifactPolicy::AUTO_STD,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TtsVoiceState {
+    Prepared,
+    Ready,
+    Absent,
+    Unsupported,
+}
 
 /// Non-transferable identity within the authenticated Space, selected Node and model.
 /// A new recording or consent decision invalidates every older revision.
@@ -160,6 +217,12 @@ pub struct TtsVoiceRef {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsVoicePrepareRequest {
+    pub version: TtsVersion,
+    pub enrollment_id: String,
+    pub selection_revision: i64,
+    pub binding_revision: String,
+    pub cache_revision: String,
+    pub expires_at_ms: i64,
     pub model: String,
     pub voice_ref: TtsVoiceRef,
     pub request_id: String,
@@ -192,15 +255,31 @@ pub struct TtsVoiceSampleReadResponse {
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct TtsVoicePurgeRequest {
+pub struct TtsVoiceControlRequest {
+    pub version: TtsVersion,
+    pub enrollment_id: String,
+    pub selection_revision: i64,
+    pub binding_revision: String,
+    pub cache_revision: String,
     pub model: String,
     pub voice_ref: TtsVoiceRef,
 }
 
-/// Successful preparation and purge must acknowledge the exact target.
+pub type TtsVoiceConfirmRequest = TtsVoiceControlRequest;
+pub type TtsVoiceStatusRequest = TtsVoiceControlRequest;
+pub type TtsVoicePurgeRequest = TtsVoiceControlRequest;
+
+/// Preparation, confirmation, status and purge must acknowledge the exact target.
+/// Only a confirmed Ready receipt may authorize a personal synthesis.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsVoiceReceipt {
+    pub version: TtsVersion,
+    pub enrollment_id: String,
+    pub selection_revision: i64,
+    pub binding_revision: String,
+    pub cache_revision: String,
+    pub state: TtsVoiceState,
     pub ok: bool,
     pub model: String,
     pub voice_ref: TtsVoiceRef,
@@ -214,6 +293,16 @@ pub struct TtsVoiceReceipt {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsSynthesizeRequest {
+    pub version: TtsVersion,
+    pub retention: TtsRetention,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enrollment_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_revision: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding_revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_revision: Option<String>,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
@@ -227,6 +316,40 @@ pub struct TtsSynthesizeRequest {
     pub format: Option<String>,
 }
 
+impl TtsSynthesizeRequest {
+    #[must_use]
+    pub fn valid_target(&self) -> bool {
+        fn present(value: Option<&str>) -> bool {
+            value.is_some_and(|v| !v.is_empty() && v.trim() == v)
+        }
+        if !present(self.model.as_deref()) {
+            return false;
+        }
+        if let Some(reference) = &self.voice_ref {
+            self.retention == TtsRetention::Temporary
+                && self.voice.is_none()
+                && present(Some(&reference.person_id))
+                && present(Some(&reference.voice_revision))
+                && reference.asset_sha256.len() == 64
+                && reference
+                    .asset_sha256
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit())
+                && present(self.enrollment_id.as_deref())
+                && self
+                    .selection_revision
+                    .is_some_and(|v| (1..=9_007_199_254_740_991).contains(&v))
+                && present(self.binding_revision.as_deref())
+                && present(self.cache_revision.as_deref())
+        } else {
+            self.enrollment_id.is_none()
+                && self.selection_revision.is_none()
+                && self.binding_revision.is_none()
+                && self.cache_revision.is_none()
+        }
+    }
+}
+
 /// Speech synthesis response returned directly by an LLM Node.
 ///
 /// Audio is committed to the owning Core and returned as an artifact URI. The effective model,
@@ -235,8 +358,18 @@ pub struct TtsSynthesizeRequest {
 /// A missing personal cache entry returns ok=false, reason=TTS_VOICE_NOT_ENROLLED,
 /// and the exact model and voiceRef. A transport error never implies eviction.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TtsSynthesizeResponse {
+    pub version: TtsVersion,
+    pub retention: TtsRetention,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enrollment_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_revision: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding_revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_revision: Option<String>,
     pub ok: bool,
     pub model: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -257,6 +390,22 @@ pub struct TtsSynthesizeResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_inference_cannot_silently_use_an_earlier_engine_contract() {
+        type ListRequest = EngineEnvelope<EmptyRequest>;
+        let request = serde_json::to_value(ListRequest::new(EmptyRequest {})).unwrap();
+        assert_eq!(request, serde_json::json!({"version":"v2","payload":{}}));
+        assert!(serde_json::from_value::<ListRequest>(request).is_ok());
+        for bad in [
+            serde_json::json!({}),
+            serde_json::json!({"version":"v1","payload":{}}),
+            serde_json::json!({"version":"v2","payload":{"provider":"legacy"}}),
+            serde_json::json!({"version":"v2","payload":{},"modelId":"x"}),
+        ] {
+            assert!(serde_json::from_value::<ListRequest>(bad).is_err());
+        }
+    }
 
     #[test]
     fn installation_requires_an_idempotency_key_and_rejects_execution_overrides() {
@@ -312,11 +461,25 @@ mod tests {
 
     #[test]
     fn voice_identity_is_versioned_and_required_for_personal_receipts() {
-        let mut raw = serde_json::json!({"ok":true,"model":"speech","voiceRef":{
+        let mut raw = serde_json::json!({"version":"v2", "enrollmentId":"e", "selectionRevision":2,
+            "bindingRevision":"b", "cacheRevision":"c", "state":"ready",
+            "ok":true,"model":"speech","voiceRef":{
             "personId":"p","voiceRevision":"5","assetSha256":"a".repeat(64)
         }});
         let ack: TtsVoiceReceipt = serde_json::from_value(raw.clone()).unwrap();
         assert_eq!(ack.voice_ref.voice_revision, "5");
+        for field in [
+            "version",
+            "enrollmentId",
+            "selectionRevision",
+            "cacheRevision",
+            "bindingRevision",
+            "state",
+        ] {
+            let mut missing = raw.clone();
+            missing.as_object_mut().unwrap().remove(field);
+            assert!(serde_json::from_value::<TtsVoiceReceipt>(missing).is_err());
+        }
         raw["voiceRef"]
             .as_object_mut()
             .unwrap()
@@ -332,6 +495,12 @@ mod tests {
     fn tts_contract_keeps_routing_mode_out_and_instructions_optional() {
         let request = TtsSynthesizeRequest {
             text: "Hello".to_string(),
+            version: TtsVersion::V2,
+            retention: TtsRetention::Temporary,
+            enrollment_id: None,
+            selection_revision: None,
+            binding_revision: None,
+            cache_revision: None,
             model: Some("kokoro:v1.0-en".to_string()),
             instructions: Some("Speak warmly".to_string()),
             voice: None,
@@ -342,11 +511,19 @@ mod tests {
         assert_eq!(value["instructions"], "Speak warmly");
         assert!(value.get("mode").is_none());
 
-        let minimal: TtsSynthesizeRequest =
-            serde_json::from_value(serde_json::json!({"text": "Hello"}))
-                .expect("deserialize minimal TTS request");
-        assert_eq!(minimal.text, "Hello");
-        assert!(minimal.instructions.is_none());
+        assert_eq!(value["version"], "v2");
+        assert_eq!(value["retention"], "temporary");
+        assert!(request.valid_target());
+        for field in ["version", "retention"] {
+            let mut missing = value.clone();
+            missing.as_object_mut().unwrap().remove(field);
+            assert!(serde_json::from_value::<TtsSynthesizeRequest>(missing).is_err());
+        }
+        for (field, invalid) in [("version", "v1"), ("retention", "manual")] {
+            let mut bad = value.clone();
+            bad[field] = invalid.into();
+            assert!(serde_json::from_value::<TtsSynthesizeRequest>(bad).is_err());
+        }
 
         let stored_uri: artifact_api::StoredArtifactUri =
             artifact_api::StoredArtifactReference::new(
@@ -361,7 +538,7 @@ mod tests {
             .parse()
             .unwrap();
         let response: TtsSynthesizeResponse = serde_json::from_value(serde_json::json!({
-            "ok": true,
+            "ok": true, "version":"v2", "retention":"standard",
             "model": "kokoro:v1.0-en",
             "uri": stored_uri.as_str(),
             "mimeType": "audio/wav"
@@ -387,7 +564,7 @@ mod tests {
         for rejected in [proxy_uri, v3_uri] {
             assert!(
                 serde_json::from_value::<TtsSynthesizeResponse>(serde_json::json!({
-                    "ok": true,
+                    "ok": true, "version":"v2", "retention":"standard",
                     "model": "kokoro:v1.0-en",
                     "uri": rejected,
                     "mimeType": "audio/wav"

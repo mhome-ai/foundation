@@ -207,41 +207,41 @@
       "hosts.*.info.lastAttemptAtMs"
     ]
   },
-  "/app/agent/llm/summary": {
+  "/app/model/summary": {
     "ms": [
-      "providers.*.configuration.expiresAtMs",
-      "llmUseCases.*.updatedAtMs",
-      "llmUseCases.*.lastSeenAtMs"
+      "sources.*.configuration.expiresAtMs",
+      "useCases.*.updatedAtMs",
+      "useCases.*.lastSeenAtMs"
     ]
   },
-  "/app/agent/llm/provider/list": {
+  "/app/model/source/list": {
     "ms": [
-      "providers.*.configuration.expiresAtMs"
+      "sources.*.configuration.expiresAtMs"
     ]
   },
-  "/app/agent/llm/provider/get": {
+  "/app/model/source/get": {
     "ms": [
-      "provider.configuration.expiresAtMs"
+      "source.configuration.expiresAtMs"
     ]
   },
-  "/app/agent/llm/mapping/list": {
+  "/app/model/selection/list": {
     "ms": [
-      "llmUseCases.*.updatedAtMs",
-      "llmUseCases.*.lastSeenAtMs"
+      "useCases.*.updatedAtMs",
+      "useCases.*.lastSeenAtMs"
     ]
   },
-  "/app/agent/llm/provider/auth/start": {
+  "/app/model/source/auth/start": {
     "ms": [
       "expiresAtMs"
     ]
   },
-  "/app/agent/llm/provider/auth/complete": {
+  "/app/model/source/auth/complete": {
     "ms": [
       "expiresAtMs",
       "nextPollAfterMs"
     ]
   },
-  "/app/agent/llm/provider/auth/status": {
+  "/app/model/source/auth/status": {
     "ms": [
       "expiresAtMs",
       "nextPollAfterMs"

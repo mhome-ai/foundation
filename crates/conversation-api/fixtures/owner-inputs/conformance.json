@@ -61,7 +61,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -153,7 +153,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -325,7 +325,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -476,7 +476,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -575,7 +575,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -681,7 +681,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -837,7 +837,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -930,7 +930,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -1030,7 +1030,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -1480,7 +1480,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -1588,7 +1588,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -1703,7 +1703,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -1883,7 +1883,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2114,7 +2114,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2213,7 +2213,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2350,7 +2350,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2443,7 +2443,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2574,7 +2574,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -2856,7 +2856,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -3002,7 +3002,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -3104,7 +3104,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -3270,7 +3270,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -3400,7 +3400,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"
@@ -3492,7 +3492,7 @@
               "revision": "1700000000000",
               "route": {
                 "backend": "openrouter",
-                "profile": "cloud_openrouter",
+                "profile": "meowlink",
                 "model": "openai/gpt-5.4-mini",
                 "provider_preferences": [
                   "OpenAI"

@@ -1,4 +1,4 @@
-//! Public LLM settings. Execution and billing belong to each selected provider.
+//! Space model settings. Execution and billing belong to each selected provider.
 //! Credentials and runtime transport configuration never belong to these DTOs.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -6,18 +6,21 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ListProvidersInput {}
+pub struct ListSourcesInput {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GetProviderInput {
-    pub provider: String,
+pub struct GetSourceInput {
+    pub source_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Provider {
-    pub provider: String,
+pub struct Source {
+    pub provider_id: String,
+    pub catalog_id: String,
+    pub protocols: std::collections::BTreeMap<String, String>,
+    pub source_id: String,
     pub display_name: String,
     pub runtime: String,
     pub model_source: String,
@@ -27,14 +30,14 @@ pub struct Provider {
     pub billing: String,
     pub provider_metadata: Option<Value>,
     /// Space-owned local configuration, absent for platform-managed cloud providers.
-    pub configuration: Option<ProviderConfiguration>,
+    pub configuration: Option<SourceConfiguration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<crate::FacadeProblem>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ProviderConfiguration {
+pub struct SourceConfiguration {
     pub requires_credential: bool,
     /// Stored credentials exist; this is not a successful login/network check.
     pub has_credential: bool,
@@ -47,7 +50,8 @@ pub struct ProviderConfiguration {
     pub node_online: Option<bool>,
     pub account_id: Option<String>,
     pub expires_at_ms: Option<i64>,
-    pub metadata: Option<CredentialSettings>,
+    pub revision: i64,
+    pub profile: Option<CredentialSettings>,
     pub supported_use_cases: Vec<String>,
     pub readiness_by_use_case: HashMap<String, UseCaseReadiness>,
 }
@@ -72,7 +76,7 @@ pub struct UseCaseReadiness {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Model {
-    pub id: String,
+    pub model_id: String,
     pub display_name: String,
     pub model_type: String,
     pub available: bool,
@@ -100,30 +104,25 @@ pub struct ModelDefaults {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelGroup {
-    pub provider: String,
+    pub source_id: String,
     pub models: Vec<Model>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Mapping {
+pub struct Selection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<crate::FacadeProblem>,
-    #[serde(default)]
-    pub temperature: Option<f64>,
-    #[serde(default)]
-    pub reasoning_effort: Option<String>,
-    #[serde(default)]
-    pub thinking: Option<bool>,
-    #[serde(default)]
-    pub fast_mode: Option<bool>,
     pub use_case: String,
-    pub provider: Option<String>,
-    pub model: Option<String>,
-    #[serde(default)]
-    pub source: String,
+    pub operation: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
     pub revision: i64,
-    pub ready: bool,
+    pub status: SelectionStatus,
+    #[serde(default, skip_serializing_if = "Preferences::is_empty")]
+    pub preferences: Preferences,
     pub reason: Option<String>,
     pub channel: Option<String>,
     pub billing: Option<String>,
@@ -158,7 +157,7 @@ pub struct UseCase {
     #[serde(default)]
     pub owner_id: Option<String>,
     #[serde(default)]
-    pub execution_use_case: Option<String>,
+    pub operation: String,
     #[serde(default = "default_true")]
     pub configurable: bool,
     #[serde(default = "default_true")]
@@ -180,32 +179,103 @@ fn default_true() -> bool {
 pub struct Summary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_problem: Option<crate::FacadeProblem>,
-    pub providers: Vec<Provider>,
-    pub provider_models: Vec<ModelGroup>,
-    pub effective_mappings: Vec<Mapping>,
-    pub llm_use_cases: Vec<UseCase>,
+    pub sources: Vec<Source>,
+    pub source_models: Vec<ModelGroup>,
+    pub selections: Vec<Selection>,
+    pub use_cases: Vec<UseCase>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProviderList {
+pub struct SourceList {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_problem: Option<crate::FacadeProblem>,
-    pub providers: Vec<Provider>,
-    pub provider_models: Vec<ModelGroup>,
+    pub sources: Vec<Source>,
+    pub source_models: Vec<ModelGroup>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProviderDetail {
-    pub provider: Provider,
+pub struct SourceDetail {
+    pub source: Source,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<Model>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MappingList {
-    pub effective_mappings: Vec<Mapping>,
-    pub llm_use_cases: Vec<UseCase>,
+pub struct SelectionList {
+    pub selections: Vec<Selection>,
+    pub use_cases: Vec<UseCase>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionStatus {
+    Unconfigured,
+    Ready,
+    Blocked,
+    Unknown,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Preferences {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thinking: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fast_mode: Option<bool>,
+}
+impl Preferences {
+    pub fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SaveSelectionInput {
+    pub use_case: String,
+    pub source_id: String,
+    pub model_id: String,
+    pub expected_revision: i64,
+    #[serde(default)]
+    pub preferences: Preferences,
+}
+
+pub fn operation(use_case: &str) -> Option<&'static str> {
+    match use_case {
+        "chat" | "suggestion" => Some("complete"),
+        "decision" => Some("decide"),
+        "asr" => Some("transcribe"),
+        "tts" => Some("synthesize"),
+        _ => None,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SourceDefinition {
+    pub source_id: String,
+    pub provider_id: String,
+    pub catalog_id: String,
+    pub channel: String,
+    pub auth_kind: String,
+    pub protocols: std::collections::BTreeMap<String, String>,
+}
+
+/// Reviewed adapter identities. Remote catalogs may restrict, never expand, their operations.
+pub fn sources() -> &'static [SourceDefinition] {
+    static SOURCES: std::sync::OnceLock<Vec<SourceDefinition>> = std::sync::OnceLock::new();
+    SOURCES.get_or_init(|| {
+        serde_json::from_str(include_str!("../manifest/model-sources.v1.json"))
+            .expect("validated source identities")
+    })
+}
+pub fn source(id: &str) -> Option<&'static SourceDefinition> {
+    sources().iter().find(|s| s.source_id == id)
 }

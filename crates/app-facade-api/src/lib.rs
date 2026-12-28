@@ -5,7 +5,6 @@
 //! under `input`, while invocation and presentation controls live under
 //! `control`.
 
-pub mod agent_llm;
 pub mod artifact;
 pub mod attention;
 pub mod automation;
@@ -23,6 +22,7 @@ pub mod integration;
 pub mod integration_presentation;
 pub mod interaction_flow;
 pub mod messaging;
+pub mod model;
 pub mod nfc;
 pub mod onboard;
 pub mod plugin;

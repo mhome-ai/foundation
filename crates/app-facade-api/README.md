@@ -25,7 +25,7 @@ for shared business reads and the separate UI rendering boundary.
 Device-only rendering, online rows and chart series use the
 [Device UI presentation contract](contract/device-presentation-v1.md).
 
-See [Agent LLM settings](contract/agent-llm-v1.md) for active-mode reads,
+See [Space model settings](contract/model-v1.md) for active-mode reads,
 independent saved configuration and Provider Operation boundaries.
 
 See the [Suggestion contract](contract/suggestion-v1.md) for generic multi-type
@@ -49,7 +49,7 @@ conversion belongs at the Facade implementation boundary.
 
 Agent Profile get/save use `content` for the complete document. Every use case has its own explicit model selection.
 `control.responseDetail` selects response detail. Each LLM use case has one current model. The existing
-`/app/agent/llm/summary` operation owns the combined LLM read used by UI and CLI.
+`/app/model/summary` operation owns the combined LLM read used by UI and CLI.
 See the Agent cases in the shared [presentation fixtures](fixtures/presentation/cases.json).
 
 Business aggregation, multi-write orchestration and overall outcome settlement belong

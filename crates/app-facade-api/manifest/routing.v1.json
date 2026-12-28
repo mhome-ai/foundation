@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.274.0",
+  "contractVersion": "1.275.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -19,7 +19,7 @@
     ],
     "cloudTargets": [
       "/app/agent/context/get",
-      "/app/agent/credit/usage",
+      "/app/billing/space/credit/usage",
       "/app/hub/get",
       "/app/hub/remove",
       "/app/plugin/catalog/list",
@@ -101,10 +101,10 @@
       "/app/messaging/"
     ],
     "hubTargets": [
-      "/app/agent/llm/tts/voice/list",
-      "/app/agent/llm/tts/voice/enroll",
-      "/app/agent/llm/tts/voice/default/save",
-      "/app/agent/llm/tts/voice/preview",
+      "/app/model/tts/voice/list",
+      "/app/model/tts/voice/enroll",
+      "/app/model/tts/voice/default/save",
+      "/app/model/tts/voice/preview",
       "/app/artifact/read/cancel",
       "/app/artifact/read/prepare",
       "/app/artifact/session/renew",
@@ -119,7 +119,8 @@
       "/app/developer/contracts/export",
       "/app/onboard/ble/discover",
       "/app/onboard/attach",
-      "/app/onboard/result/get"
+      "/app/onboard/result/get",
+      "/app/model/decision/decide"
     ],
     "connectionTargets": [
       "/app/client/space/focus"

@@ -11,7 +11,7 @@ const CLOUD_PREFIXES: &[&str] = &[
 /// Exact Cloud-owned operations outside Cloud-owned domains.
 pub const CLOUD_TARGETS: &[&str] = &[
     "/app/agent/context/get",
-    "/app/agent/credit/usage",
+    "/app/billing/space/credit/usage",
     "/app/hub/get",
     "/app/hub/remove",
     "/app/plugin/catalog/list",
@@ -103,10 +103,10 @@ pub const CONNECTION_TARGETS: &[&str] = &["/app/client/space/focus"];
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[
-    "/app/agent/llm/tts/voice/list",
-    "/app/agent/llm/tts/voice/enroll",
-    "/app/agent/llm/tts/voice/default/save",
-    "/app/agent/llm/tts/voice/preview",
+    "/app/model/tts/voice/list",
+    "/app/model/tts/voice/enroll",
+    "/app/model/tts/voice/default/save",
+    "/app/model/tts/voice/preview",
     "/app/artifact/read/cancel",
     "/app/artifact/read/prepare",
     "/app/artifact/session/renew",
@@ -122,4 +122,5 @@ pub const HUB_TARGETS: &[&str] = &[
     "/app/onboard/ble/discover",
     "/app/onboard/attach",
     "/app/onboard/result/get",
+    "/app/model/decision/decide",
 ];

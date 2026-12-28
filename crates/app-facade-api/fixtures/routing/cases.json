@@ -672,7 +672,7 @@
     "entry": "unavailable"
   },
   {
-    "target": "/app/agent/credit/usage",
+    "target": "/app/billing/space/credit/usage",
     "execution": "cloud",
     "placement": null,
     "hubReady": true,
@@ -680,7 +680,7 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/agent/credit/usage",
+    "target": "/app/billing/space/credit/usage",
     "execution": "cloud",
     "placement": null,
     "hubReady": true,
@@ -688,7 +688,7 @@
     "entry": "unavailable"
   },
   {
-    "target": "/app/agent/credit/usage",
+    "target": "/app/billing/space/credit/usage",
     "execution": "cloud",
     "placement": null,
     "hubReady": false,
@@ -696,7 +696,7 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/agent/credit/usage",
+    "target": "/app/billing/space/credit/usage",
     "execution": "cloud",
     "placement": null,
     "hubReady": false,

@@ -30,9 +30,17 @@
   },
   "llm": {
     "runtimeTargetPrefix": "/llm/app/",
-    "completeTarget": "/llm/complete",
+    "capabilitiesTarget": "/model/capabilities",
+    "decideTarget": "/model/decide",
+    "completeTarget": "/model/complete",
     "ttsSynthesizeTarget": "/llm/tts",
     "ttsVoicePrepareTarget": "/llm/tts/voice/prepare",
+    "engineProtocolVersion": "v2",
+    "engineEnvelopeTargets": ["/llm/model/list", "/llm/chat", "/llm/asr"],
+    "ttsProtocolVersion": "v2",
+    "ttsRetention": ["temporary", "standard"],
+    "ttsVoiceConfirmTarget": "/llm/tts/voice/confirm",
+    "ttsVoiceStatusTarget": "/llm/tts/voice/status",
     "ttsVoicePurgeTarget": "/llm/tts/voice/purge",
     "ttsVoiceSampleReadTarget": "/llm/tts/voice/sample/read",
     "modelImportUploadPathPrefix": "/llm/model/import/upload"

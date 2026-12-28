@@ -13,22 +13,19 @@ pub mod units;
 /// Outcomes are assigned by target contracts, never by scanning arbitrary data.
 pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
     let resources = match target {
-        "/app/agent/llm/summary" | "/app/agent/llm/provider/list" => {
-            data["providers"].as_array().map(Vec::as_slice)
+        "/app/model/summary" | "/app/model/source/list" => {
+            data["sources"].as_array().map(Vec::as_slice)
         }
-        "/app/agent/llm/provider/get" => Some(std::slice::from_ref(&data["provider"])),
-        "/app/agent/llm/mapping/list" => data["effectiveMappings"].as_array().map(Vec::as_slice),
-        "/app/agent/llm/tts/voice/list" => data["items"].as_array().map(Vec::as_slice),
+        "/app/model/source/get" => Some(std::slice::from_ref(&data["source"])),
+        "/app/model/selection/list" => data["selections"].as_array().map(Vec::as_slice),
+        "/app/model/tts/voice/list" => data["items"].as_array().map(Vec::as_slice),
         _ => None,
     };
     if let Some(rows) = resources {
         let mut warnings = Vec::new();
-        let source_problem = matches!(
-            target,
-            "/app/agent/llm/summary" | "/app/agent/llm/provider/list"
-        )
-        .then(|| data.get("catalogProblem"))
-        .flatten();
+        let source_problem = matches!(target, "/app/model/summary" | "/app/model/source/list")
+            .then(|| data.get("catalogProblem"))
+            .flatten();
         for problem in rows
             .iter()
             .filter_map(|row| row.get("problem"))
@@ -139,9 +136,9 @@ pub fn outcome(target: &str, mut data: Value) -> FacadeResponse {
     // the authorization session state. Only the latter is public business data.
     if matches!(
         target,
-        "/app/agent/llm/provider/auth/start"
-            | "/app/agent/llm/provider/auth/complete"
-            | "/app/agent/llm/provider/auth/status"
+        "/app/model/source/auth/start"
+            | "/app/model/source/auth/complete"
+            | "/app/model/source/auth/status"
     ) {
         match data.get("success").and_then(Value::as_bool) {
             Some(true) => {
@@ -233,10 +230,7 @@ pub fn is_acknowledgement(target: &str) -> bool {
             | "/app/agent/identity/save"
             | "/app/agent/memory/save"
             | "/app/system/feedback/submit"
-            | "/app/agent/llm/mapping/save"
-            | "/app/agent/llm/provider/credential/save"
-            | "/app/agent/llm/provider/credential/delete"
-            | "/app/agent/llm/provider/auth/cancel"
+            | "/app/model/source/auth/cancel"
             | "/app/nfc/activate"
             | "/app/nfc/update"
             | "/app/nfc/delete"
@@ -911,25 +905,22 @@ mod model_catalog_tests {
                 "tts/voice/list",
                 json!({"items":[{"personId":"ok"},{"personId":"unreadable","problem":problem}]}),
             ),
-            ("provider/get", json!({"provider":{"problem":problem}})),
-            ("provider/list", json!({"providers":[{"problem":problem}]})),
+            ("source/get", json!({"source":{"problem":problem}})),
+            ("source/list", json!({"sources":[{"problem":problem}]})),
             (
-                "mapping/list",
-                json!({"effectiveMappings":[{"problem":problem}]}),
+                "selection/list",
+                json!({"selections":[{"problem":problem}]}),
             ),
         ] {
             let value =
-                serde_json::to_value(outcome(&format!("/app/agent/llm/{suffix}"), data.clone()))
+                serde_json::to_value(outcome(&format!("/app/model/{suffix}"), data.clone()))
                     .unwrap();
             assert_eq!(value["status"], "partial");
             assert_eq!(value["warnings"][0], problem);
             assert_eq!(value["data"], data);
         }
         assert!(matches!(
-            outcome(
-                "/app/agent/llm/summary",
-                json!({"providers":[{"ready":false}]})
-            ),
+            outcome("/app/model/summary", json!({"sources":[{"ready":false}]})),
             FacadeResponse::Success { .. }
         ));
     }

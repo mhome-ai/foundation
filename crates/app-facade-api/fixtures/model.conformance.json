@@ -1,40 +1,43 @@
 {
   "valid": [
     {
-      "type": "ListProvidersInput",
+      "type": "ListSourcesInput",
       "value": {}
     },
     {
-      "type": "GetProviderInput",
+      "type": "GetSourceInput",
       "value": {
-        "provider": "local_example"
+        "sourceId": "local_example"
       }
     },
     {
-      "type": "ProviderList",
+      "type": "SourceList",
       "value": {
-        "providers": [
+        "sources": [
           {
-            "provider": "cloud_example",
             "displayName": "Example",
             "runtime": "cloud",
             "modelSource": "catalog",
-            "authKind": "none",
+            "authKind": "managed",
             "useCases": [
               "chat"
             ],
             "providerMetadata": null,
             "configuration": null,
             "channel": "platform",
-            "billing": "credits"
+            "billing": "credits",
+            "sourceId": "cloud_example",
+            "providerId": "example",
+            "catalogId": "example",
+            "protocols": {
+              "complete": "example_chat"
+            }
           }
         ],
-        "providerModels": [
+        "sourceModels": [
           {
-            "provider": "cloud_example",
             "models": [
               {
-                "id": "chat-example",
                 "displayName": "Example Chat",
                 "modelType": "llm",
                 "available": true,
@@ -61,23 +64,24 @@
                   "thinking": false,
                   "fastMode": false
                 },
-                "metadata": null
+                "metadata": null,
+                "modelId": "chat-example"
               }
-            ]
+            ],
+            "sourceId": "cloud_example"
           }
         ]
       }
     },
     {
-      "type": "ProviderList",
+      "type": "SourceList",
       "value": {
-        "providers": [
+        "sources": [
           {
-            "provider": "local_example",
             "displayName": "Example",
             "runtime": "local",
             "modelSource": "catalog",
-            "authKind": "api_key",
+            "authKind": "apiKey",
             "useCases": [
               "chat"
             ],
@@ -94,11 +98,6 @@
               "nodeOnline": null,
               "accountId": null,
               "expiresAtMs": null,
-              "metadata": {
-                "region": "example",
-                "credentialProfile": null,
-                "workspaceId": null
-              },
               "supportedUseCases": [],
               "readinessByUseCase": {
                 "chat": {
@@ -106,16 +105,28 @@
                   "modelCount": 0,
                   "reason": "Retry discovery"
                 }
+              },
+              "revision": 1,
+              "profile": {
+                "region": "example",
+                "credentialProfile": null,
+                "workspaceId": null
               }
             },
             "channel": "byok",
-            "billing": "provider"
+            "billing": "provider",
+            "sourceId": "local_example",
+            "providerId": "example",
+            "catalogId": "example",
+            "protocols": {
+              "complete": "example_chat"
+            }
           }
         ],
-        "providerModels": [
+        "sourceModels": [
           {
-            "provider": "local_example",
-            "models": []
+            "models": [],
+            "sourceId": "local_example"
           }
         ]
       }
@@ -123,28 +134,31 @@
     {
       "type": "Summary",
       "value": {
-        "providers": [
+        "sources": [
           {
-            "provider": "cloud_example",
             "displayName": "Example",
             "runtime": "cloud",
             "modelSource": "catalog",
-            "authKind": "none",
+            "authKind": "managed",
             "useCases": [
               "chat"
             ],
             "providerMetadata": null,
             "configuration": null,
             "channel": "platform",
-            "billing": "credits"
+            "billing": "credits",
+            "sourceId": "cloud_example",
+            "providerId": "example",
+            "catalogId": "example",
+            "protocols": {
+              "complete": "example_chat"
+            }
           }
         ],
-        "providerModels": [
+        "sourceModels": [
           {
-            "provider": "cloud_example",
             "models": [
               {
-                "id": "chat-example",
                 "displayName": "Example Chat",
                 "modelType": "llm",
                 "available": true,
@@ -171,35 +185,33 @@
                   "thinking": false,
                   "fastMode": false
                 },
-                "metadata": null
+                "metadata": null,
+                "modelId": "chat-example"
               }
-            ]
+            ],
+            "sourceId": "cloud_example"
           }
         ],
-        "effectiveMappings": [
+        "selections": [
           {
-            "temperature": null,
-            "reasoningEffort": null,
-            "thinking": null,
-            "fastMode": null,
             "useCase": "chat",
-            "provider": "cloud_example",
-            "model": "chat-example",
-            "source": "user",
             "channel": "platform",
             "billing": "credits",
             "revision": 1,
-            "ready": true
+            "sourceId": "cloud_example",
+            "modelId": "chat-example",
+            "operation": "complete",
+            "status": "ready"
           }
         ],
-        "llmUseCases": [
+        "useCases": [
           {
             "useCase": "chat",
             "displayName": "Chat",
             "description": null,
             "ownerType": null,
             "ownerId": null,
-            "executionUseCase": null,
+            "operation": "complete",
             "configurable": true,
             "active": true,
             "updatedAtMs": null,
@@ -220,14 +232,14 @@
       }
     },
     {
-      "type": "ProviderDetail",
+      "type": "SourceDetail",
       "value": {
-        "provider": {
-          "provider": "local_example",
+        "models": [],
+        "source": {
           "displayName": "Example",
           "runtime": "local",
           "modelSource": "catalog",
-          "authKind": "api_key",
+          "authKind": "apiKey",
           "useCases": [
             "chat"
           ],
@@ -244,11 +256,6 @@
             "nodeOnline": null,
             "accountId": null,
             "expiresAtMs": null,
-            "metadata": {
-              "region": "example",
-              "credentialProfile": null,
-              "workspaceId": null
-            },
             "supportedUseCases": [],
             "readinessByUseCase": {
               "chat": {
@@ -256,31 +263,42 @@
                 "modelCount": 0,
                 "reason": "Retry discovery"
               }
+            },
+            "revision": 1,
+            "profile": {
+              "region": "example",
+              "credentialProfile": null,
+              "workspaceId": null
             }
           },
           "channel": "byok",
-          "billing": "provider"
-        },
-        "models": []
+          "billing": "provider",
+          "sourceId": "local_example",
+          "providerId": "example",
+          "catalogId": "example",
+          "protocols": {
+            "complete": "example_chat"
+          }
+        }
       }
     }
   ],
   "invalid": [
     {
-      "type": "ListProvidersInput",
+      "type": "ListSourcesInput",
       "value": {
         "llmMode": "auto"
       }
     },
     {
-      "type": "GetProviderInput",
+      "type": "GetSourceInput",
       "value": {
-        "provider": "local_example",
-        "llmMode": "local"
+        "llmMode": "local",
+        "sourceId": "local_example"
       }
     },
     {
-      "type": "ProviderConfiguration",
+      "type": "SourceConfiguration",
       "value": {
         "requiresCredential": true,
         "hasCredential": true,
@@ -293,11 +311,6 @@
         "nodeOnline": null,
         "accountId": null,
         "expiresAtMs": null,
-        "metadata": {
-          "region": "example",
-          "credentialProfile": null,
-          "workspaceId": null
-        },
         "supportedUseCases": [],
         "readinessByUseCase": {
           "chat": {
@@ -306,7 +319,13 @@
             "reason": "Retry discovery"
           }
         },
-        "apiKey": "must-never-cross-boundary"
+        "apiKey": "must-never-cross-boundary",
+        "revision": 1,
+        "profile": {
+          "region": "example",
+          "credentialProfile": null,
+          "workspaceId": null
+        }
       }
     }
   ]

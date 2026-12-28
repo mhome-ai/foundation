@@ -794,7 +794,7 @@ mod tests {
                     revision: Some("1700000000000".to_owned()),
                     route: LlmRoute {
                         backend: "openrouter".to_owned(),
-                        profile: "cloud_openrouter".to_owned(),
+                        profile: "meowlink".to_owned(),
                         model: "openai/gpt-5.4-mini".to_owned(),
                         provider_preferences: vec!["OpenAI".to_owned()],
                         temperature: Some(0.5),

@@ -1,12 +1,12 @@
-use app_facade_api::agent_llm::*;
+use app_facade_api::model::*;
 use serde_json::{json, Value};
 
 #[test]
 fn shared_settings_corpus_matches_types_and_schema() {
     let schema: Value =
-        serde_json::from_str(include_str!("../schema/agent-llm.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/model.v1.schema.json")).unwrap();
     let corpus: Value =
-        serde_json::from_str(include_str!("../fixtures/agent-llm.conformance.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/model.conformance.json")).unwrap();
     for (group, valid) in [("valid", true), ("invalid", false)] {
         for case in corpus[group].as_array().unwrap() {
             let name = case["type"].as_str().unwrap();
@@ -16,20 +16,20 @@ fn shared_settings_corpus_matches_types_and_schema() {
             if valid {
                 let value = case["value"].clone();
                 match name {
-                    "ListProvidersInput" => {
-                        serde_json::from_value::<ListProvidersInput>(value).unwrap();
+                    "ListSourcesInput" => {
+                        serde_json::from_value::<ListSourcesInput>(value).unwrap();
                     }
-                    "GetProviderInput" => {
-                        serde_json::from_value::<GetProviderInput>(value).unwrap();
+                    "GetSourceInput" => {
+                        serde_json::from_value::<GetSourceInput>(value).unwrap();
                     }
                     "Summary" => {
                         serde_json::from_value::<Summary>(value).unwrap();
                     }
-                    "ProviderList" => {
-                        serde_json::from_value::<ProviderList>(value).unwrap();
+                    "SourceList" => {
+                        serde_json::from_value::<SourceList>(value).unwrap();
                     }
-                    "ProviderDetail" => {
-                        serde_json::from_value::<ProviderDetail>(value).unwrap();
+                    "SourceDetail" => {
+                        serde_json::from_value::<SourceDetail>(value).unwrap();
                     }
                     _ => panic!("unhandled fixture {name}"),
                 }
@@ -41,71 +41,73 @@ fn shared_settings_corpus_matches_types_and_schema() {
 #[test]
 fn provider_detail_preserves_full_and_projects_safe_essential_configuration() {
     let corpus: Value =
-        serde_json::from_str(include_str!("../fixtures/agent-llm.conformance.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/model.conformance.json")).unwrap();
     let data = corpus["valid"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|case| case["type"] == "ProviderDetail")
+        .find(|case| case["type"] == "SourceDetail")
         .unwrap()["value"]
         .clone();
     let full = app_facade_api::response::present(
-        "/app/agent/llm/provider/get",
+        "/app/model/source/get",
         data.clone(),
         app_facade_api::ResponseDetail::Full,
     )
     .unwrap();
     assert_eq!(serde_json::to_value(full).unwrap()["data"], data);
     let essential = app_facade_api::response::present(
-        "/app/agent/llm/provider/get",
+        "/app/model/source/get",
         data,
         app_facade_api::ResponseDetail::Essential,
     )
     .unwrap();
     let essential = serde_json::to_value(essential).unwrap();
     let data: Value = serde_yaml::from_str(essential["data"].as_str().unwrap()).unwrap();
-    assert_eq!(data["provider"]["configuration"]["hasCredential"], true);
-    assert_eq!(data["provider"]["configuration"]["ready"], false);
-    assert!(data["provider"]["configuration"].get("metadata").is_none());
-    assert!(data["provider"]["configuration"].get("nodeType").is_none());
+    assert_eq!(data["source"]["configuration"]["hasCredential"], true);
+    assert_eq!(data["source"]["configuration"]["ready"], false);
+    assert!(data["source"]["configuration"].get("metadata").is_none());
+    assert!(data["source"]["configuration"].get("nodeType").is_none());
 }
 
 #[test]
 fn strict_model_and_voice_writes_require_an_explicit_choice() {
     let schema: Value =
-        serde_json::from_str(include_str!("../schema/agent-llm.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/model.v1.schema.json")).unwrap();
     let valid = |name: &str, value: Value| {
         let entry = json!({"$defs":schema["$defs"], "$ref":format!("#/$defs/{name}")});
         jsonschema::validator_for(&entry).unwrap().is_valid(&value)
     };
     let mut input =
-        json!({"useCase":"asr","provider":"local_llm_node","model":"m","expectedRevision":0});
-    assert!(valid("SaveMappingInput", input.clone()));
-    input["model"] = json!("auto");
-    assert!(!valid("SaveMappingInput", input));
+        json!({"useCase":"asr","sourceId":"hub-engine","modelId":"m","expectedRevision":0});
+    assert!(valid("SaveSelectionInput", input.clone()));
+    input["modelId"] = json!("auto");
+    assert!(!valid("SaveSelectionInput", input));
     assert!(!valid(
-        "SaveMappingInput",
+        "SaveSelectionInput",
         json!({"useCase":"suggestion","inheritChat":true})
     ));
     assert!(valid(
         "UseCaseReadiness",
         json!({"ready":false,"reason":"catalog_unavailable"})
     ));
-    let mut enroll = json!({"personId":"p","expectedMappingRevision":1,"expectedVoiceRevision":"1","requestId":"r"});
+    let mut enroll = json!({"personId":"p","expectedSelectionRevision":1,"expectedVoiceRevision":"1","requestId":"r"});
     assert!(!valid("VoiceEnrollInput", enroll.clone()));
     enroll["expectedBindingRevision"] = json!("  ");
     assert!(!valid("VoiceEnrollInput", enroll.clone()));
     enroll["expectedBindingRevision"] = json!("node-a");
     assert!(valid("VoiceEnrollInput", enroll));
-    let mut voice = json!({"expectedDefaultRevision":0,"expectedMappingRevision":2});
+    let mut voice = json!({"expectedDefaultRevision":0,"expectedSelectionRevision":2});
     assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
     voice["personId"] = Value::Null;
     assert!(valid("VoiceDefaultSaveInput", voice.clone()));
     voice["personId"] = json!("p");
     assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
     voice["expectedVoiceRevision"] = json!("1");
+    assert!(!valid("VoiceDefaultSaveInput", voice.clone()));
+    voice["enrollmentId"] = json!("receipt");
     assert!(valid("VoiceDefaultSaveInput", voice));
-    assert!(serde_json::from_value::<ListProvidersInput>(json!({"llmMode":"local"})).is_err());
+    assert!(serde_json::from_value::<ListSourcesInput>(json!({"llmMode":"local"})).is_err());
 }
 
 #[test]
@@ -119,9 +121,9 @@ fn all_model_targets_are_declared_and_voice_is_hub_only() {
         .as_object()
         .unwrap()
         .keys()
-        .filter(|k| k.starts_with("/app/agent/llm/"))
+        .filter(|k| k.starts_with("/app/model/"))
         .collect::<Vec<_>>();
-    assert_eq!(targets.len(), 16);
+    assert_eq!(targets.len(), 19);
     for k in targets {
         assert!(manifest.to_string().contains(k));
         if k.contains("/tts/voice/") {
@@ -145,17 +147,17 @@ fn all_model_targets_are_declared_and_voice_is_hub_only() {
 #[test]
 fn cloud_catalog_outage_preserves_local_models_and_eligibility() {
     let corpus: Value =
-        serde_json::from_str(include_str!("../fixtures/agent-llm.conformance.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/model.conformance.json")).unwrap();
     let mut data = corpus["valid"]
         .as_array()
         .unwrap()
         .iter()
         .find(|c| {
-            c["type"] == "ProviderList" && c["value"]["providerModels"][0]["models"][0].is_object()
+            c["type"] == "SourceList" && c["value"]["sourceModels"][0]["models"][0].is_object()
         })
         .unwrap()["value"]
         .clone();
-    let target = "/app/agent/llm/provider/list";
+    let target = "/app/model/source/list";
     data["catalogProblem"] = json!({"code":"MODEL_CATALOG_UNAVAILABLE","message":"Catalog unavailable","details":{"source":"cloud"}});
     let result =
         serde_json::to_value(app_facade_api::response::outcome(target, data.clone())).unwrap();
@@ -163,8 +165,44 @@ fn cloud_catalog_outage_preserves_local_models_and_eligibility() {
     assert_eq!(result["warnings"][0], data["catalogProblem"]);
     let projected = app_facade_api::response::essential(target, &data);
     assert_eq!(
-        projected["providerModels"][0]["models"][0]["selectableUseCases"],
+        projected["sourceModels"][0]["models"][0]["selectableUseCases"],
         json!(["chat", "suggestion"])
     );
     assert_eq!(projected["catalogProblem"], data["catalogProblem"]);
+}
+
+#[test]
+fn selections_require_identity_and_one_revision_without_legacy_fields() {
+    let valid = json!({"useCase":"chat","sourceId":"router-key","modelId":"id","expectedRevision":0,"preferences":{"thinking":false,"temperature":0}});
+    let saved: SaveSelectionInput = serde_json::from_value(valid.clone()).unwrap();
+    assert_eq!(saved.preferences.thinking, Some(false));
+    assert_eq!(saved.preferences.temperature, Some(0.0));
+    for key in ["sourceId", "modelId", "useCase", "expectedRevision"] {
+        let mut v = valid.clone();
+        v.as_object_mut().unwrap().remove(key);
+        assert!(serde_json::from_value::<SaveSelectionInput>(v).is_err());
+    }
+    for key in [
+        "provider",
+        "model",
+        "mode",
+        "mapping",
+        "temperature",
+        "ready",
+    ] {
+        let mut v = valid.clone();
+        v[key] = json!("deprecated");
+        assert!(serde_json::from_value::<SaveSelectionInput>(v).is_err());
+    }
+    assert_eq!(sources().len(), 14);
+    for (use_case, expected) in [
+        ("chat", "complete"),
+        ("suggestion", "complete"),
+        ("decision", "decide"),
+        ("asr", "transcribe"),
+        ("tts", "synthesize"),
+    ] {
+        assert_eq!(operation(use_case), Some(expected));
+    }
+    assert_eq!(operation("agent"), None);
 }
