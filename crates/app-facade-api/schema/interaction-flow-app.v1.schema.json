@@ -6,6 +6,9 @@
   "additionalProperties": false,
   "required": ["startRequest", "resolveRequest", "transitionRequest", "completeRequest", "cancelRequest", "view", "completeResponse", "cancelResponse"],
   "properties": {
+    "statusRequest": { "$ref": "#/$defs/statusRequest" },
+    "reloadRequest": { "$ref": "#/$defs/reloadRequest" },
+    "sessionStatus": { "$ref": "#/$defs/sessionStatus" },
     "startRequest": { "$ref": "#/$defs/startRequest" },
     "resolveRequest": { "$ref": "#/$defs/resolveRequest" },
     "transitionRequest": { "$ref": "#/$defs/transitionRequest" },
@@ -34,8 +37,8 @@
     "startRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["source"],
-      "properties": { "source": { "$ref": "#/$defs/source" } }
+      "required": ["commandId", "source"],
+      "properties": { "commandId": {"$ref":"#/$defs/nonEmpty"}, "source": { "$ref": "#/$defs/source" } }
     },
     "resolveRequest": {
       "type": "object",
@@ -74,8 +77,9 @@
     "cancelRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sessionId", "commandId"],
+      "required": ["sessionId", "commandId", "expectedRevision"],
       "properties": {
+        "expectedRevision": {"type":"integer","minimum":0},
         "sessionId": { "$ref": "#/$defs/nonEmpty" },
         "commandId": { "$ref": "#/$defs/nonEmpty" }
       }
@@ -299,6 +303,21 @@
             }
           ]
         }
+      ]
+    },
+    "statusRequest": {
+      "type": "object", "additionalProperties": false, "required": ["sessionId"],
+      "properties": {"sessionId":{"$ref":"#/$defs/nonEmpty"}}
+    },
+    "reloadRequest": {
+      "type":"object", "additionalProperties":false, "required":["sessionId","expectedRevision"],
+      "properties":{"sessionId":{"$ref":"#/$defs/nonEmpty"},"expectedRevision":{"type":"integer","minimum":0}}
+    },
+    "sessionStatus": {
+      "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["status","view"],"properties":{"status":{"const":"active"},"view":{"$ref":"#/$defs/view"}}},
+        {"type":"object","additionalProperties":false,"required":["status","sessionId"],"properties":{"status":{"const":"busy"},"sessionId":{"$ref":"#/$defs/nonEmpty"}}},
+        {"type":"object","additionalProperties":false,"required":["status","sessionId","revision"],"properties":{"status":{"enum":["uncertain","reload_required"]},"sessionId":{"$ref":"#/$defs/nonEmpty"},"revision":{"type":"integer","minimum":0}}}
       ]
     },
     "view": {

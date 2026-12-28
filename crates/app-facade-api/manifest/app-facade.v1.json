@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.277.0",
+  "contractVersion": "1.278.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -59,6 +59,7 @@
         "/app/plugin/operations/list",
         "/app/plugin/operation/invoke",
         "/app/plugin/operation/submit",
+        "/app/plugin/operation/retry",
         "/app/plugin/operation/status",
         "/app/plugin/candidate/list",
         "/app/plugin/enable/start",
@@ -96,11 +97,13 @@
       "schema": "schema/interaction-flow-app.v1.schema.json",
       "requestTargets": [
         "/app/interaction-flow/start",
+        "/app/interaction-flow/reload",
         "/app/interaction-flow/resolve",
         "/app/interaction-flow/next",
         "/app/interaction-flow/back",
         "/app/interaction-flow/complete",
         "/app/interaction-flow/cancel",
+        "/app/interaction-flow/status",
         "/app/interaction-flow/submission/status",
         "/app/interaction-flow/submission/retry"
       ],

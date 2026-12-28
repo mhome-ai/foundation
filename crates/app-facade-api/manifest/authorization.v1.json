@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.277.0",
+  "contractVersion": "1.278.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -153,9 +153,11 @@
     "/app/interaction-flow/cancel": "spaceWrite",
     "/app/interaction-flow/complete": "spaceWrite",
     "/app/interaction-flow/next": "spaceWrite",
+    "/app/interaction-flow/reload": "spaceWrite",
     "/app/interaction-flow/resolve": "spaceRead",
     "/app/interaction-flow/start": "spaceWrite",
     "/app/interaction-flow/submission/retry": "spaceWrite",
+    "/app/interaction-flow/status": "spaceRead",
     "/app/interaction-flow/submission/status": "spaceRead",
     "/app/messaging/bind/code/create": "spaceWrite",
     "/app/messaging/binding/list": "spaceRead",
@@ -263,6 +265,7 @@
     "/app/plugin/install/start": "spaceManage",
     "/app/plugin/install/status": "spaceManage",
     "/app/plugin/operation/invoke": "spaceRead",
+    "/app/plugin/operation/retry": "spaceWrite",
     "/app/plugin/operation/status": "spaceRead",
     "/app/plugin/operation/submit": "spaceRead",
     "/app/plugin/operations/list": "spaceRead",

@@ -284,6 +284,9 @@ pub enum FlowSubmitRouting {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FlowSubmitAction {
+    /// Pure checks can be attempted again after an interrupted request.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub read_only: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     pub handler: FlowHandler,

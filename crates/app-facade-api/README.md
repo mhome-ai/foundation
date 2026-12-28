@@ -421,3 +421,15 @@ Automation start/stop receipts follow [the control contract](contract/automation
 Playground management uses the selected Hub and a prepared simulator environment.
 The [Playground contract](contract/playground-v1.md) separates reads, simulated
 commands and observation injection, without exposing Provider transport credentials.
+
+### Live Flow recovery
+
+Start with a caller-generated command ID and retain it across lost replies. Query
+`/app/interaction-flow/status` with only the owned session ID. An active reply
+contains the current form or confirmation. A busy response allows waiting or
+leaving. An uncertain response authorizes no new submission. Reload a
+`reload_required` destination with its session and expected revision at
+`/app/interaction-flow/reload`. Both reload and cancellation check the revision.
+A read never drives navigation. A saved installation can be continued explicitly
+through the original Flow operation at `/app/plugin/operation/retry`. Private
+handler submissions cannot be retried through this route.

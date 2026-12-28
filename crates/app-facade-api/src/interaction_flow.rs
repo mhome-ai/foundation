@@ -7,7 +7,9 @@
 //! `error.details.flowCommand = { commandId, outcome }` on the full Facade result,
 //! including for Custom Connect. Only a matching `rejected` receipt lets the
 //! next explicit user attempt use a new command ID. An `unknown` outcome, a
-//! missing reply or an invalid receipt requires replay of the original request.
+//! missing reply or an invalid receipt requires checking the original session.
+//! Read-only status never executes a handler. Only reload resumes an acknowledged
+//! step whose next page is unavailable, without reissuing the original submit.
 //! A cancelled command can replay its receipt while it is retained. The error
 //! `FLOW_SESSION_EXPIRED` means there is no live session to continue. It does
 //! not establish whether a remote action or durable submission completed.
@@ -16,6 +18,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
+pub const STATUS_TARGET: &str = "/app/interaction-flow/status";
+pub const RELOAD_TARGET: &str = "/app/interaction-flow/reload";
 pub const START_TARGET: &str = "/app/interaction-flow/start";
 pub const PROTOCOL_SCHEMA: &str = include_str!("../schema/interaction-flow-app.v1.schema.json");
 pub const RESOLVE_TARGET: &str = "/app/interaction-flow/resolve";
@@ -28,6 +32,8 @@ pub const CANCEL_TARGET: &str = "/app/interaction-flow/cancel";
 
 pub const REQUEST_TARGETS: &[&str] = &[
     START_TARGET,
+    STATUS_TARGET,
+    RELOAD_TARGET,
     RESOLVE_TARGET,
     NEXT_TARGET,
     BACK_TARGET,
@@ -61,6 +67,7 @@ pub enum InteractionFlowSource {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct InteractionFlowStartRequest {
+    pub command_id: String,
     pub source: InteractionFlowSource,
 }
 
@@ -108,6 +115,7 @@ pub use core_api::interaction_flow::FlowSubmissionResponse as InteractionFlowSub
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct InteractionFlowCancelRequest {
+    pub expected_revision: u64,
     pub session_id: String,
     pub command_id: String,
 }
@@ -327,6 +335,35 @@ pub struct InteractionFlowCancelResponse {
     pub cancelled: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InteractionFlowStatusRequest {
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InteractionFlowReloadRequest {
+    pub session_id: String,
+    pub expected_revision: u64,
+}
+
+/// Status of an owned live interaction, separate from a final business receipt.
+/// Blocked states never include editable content or the original request.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "status",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum InteractionFlowStatus {
+    Active { view: Box<InteractionFlowView> },
+    Busy { session_id: String },
+    Uncertain { session_id: String, revision: u64 },
+    ReloadRequired { session_id: String, revision: u64 },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,6 +374,42 @@ mod tests {
             "../fixtures/interaction-flow.conformance.json"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn session_recovery_is_exclusive_and_rejects_mutation_on_read() {
+        let mut corpus = fixture();
+        let schema: Value = serde_json::from_str(PROTOCOL_SCHEMA).unwrap();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        for state in [
+            json!({"status":"active","view":corpus["view"]}),
+            json!({"status":"busy","sessionId":"s"}),
+            json!({"status":"uncertain","sessionId":"s","revision":0}),
+            json!({"status":"reload_required","sessionId":"s","revision":7}),
+        ] {
+            corpus["sessionStatus"] = state.clone();
+            assert!(validator.is_valid(&corpus));
+            let r: InteractionFlowStatus = serde_json::from_value(state.clone()).unwrap();
+            assert_eq!(serde_json::to_value(r).unwrap(), state);
+            corpus["sessionStatus"]["input"] = json!({});
+            assert!(!validator.is_valid(&corpus));
+            assert!(serde_json::from_value::<InteractionFlowStatus>(
+                corpus["sessionStatus"].clone()
+            )
+            .is_err());
+        }
+        assert!(serde_json::from_value::<InteractionFlowStatusRequest>(
+            json!({"sessionId":"s","commandId":"danger"})
+        )
+        .is_err());
+        assert!(serde_json::from_value::<InteractionFlowCancelRequest>(
+            json!({"sessionId":"s","commandId":"c"})
+        )
+        .is_err());
+        assert!(serde_json::from_value::<InteractionFlowReloadRequest>(
+            json!({"sessionId":"s","expectedRevision":2,"input":{}})
+        )
+        .is_err());
     }
 
     #[test]

@@ -17,6 +17,7 @@ pub const CONTRIBUTION_READ_TARGET: &str = "/app/plugin/contribution/read";
 pub const OPERATIONS_LIST_TARGET: &str = "/app/plugin/operations/list";
 pub const OPERATION_INVOKE_TARGET: &str = "/app/plugin/operation/invoke";
 pub const OPERATION_SUBMIT_TARGET: &str = "/app/plugin/operation/submit";
+pub const OPERATION_RETRY_TARGET: &str = "/app/plugin/operation/retry";
 pub const OPERATION_STATUS_TARGET: &str = "/app/plugin/operation/status";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

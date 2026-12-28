@@ -1,5 +1,9 @@
 {
+  "statusRequest": {"sessionId":"session-1"},
+  "reloadRequest": {"sessionId":"session-1","expectedRevision":2},
+  "sessionStatus": {"status":"uncertain","sessionId":"session-1","revision":2},
   "startRequest": {
+    "commandId": "command-0",
     "source": {
       "kind": "plugin",
       "nodeType": "camera",
@@ -37,6 +41,7 @@
     "expectedRevision": 4
   },
   "cancelRequest": {
+    "expectedRevision": 2,
     "sessionId": "session-1",
     "commandId": "command-4"
   },

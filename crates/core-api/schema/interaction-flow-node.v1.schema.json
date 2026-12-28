@@ -373,6 +373,7 @@
         "saveAs": {"$ref": "#/$defs/binding"},
         "public": {"type": "array", "items": {"$ref": "#/$defs/projectionPath"}, "maxItems": 64, "uniqueItems": true},
         "ephemeralMedia": {"type": "array", "items": {"$ref": "#/$defs/projectionPath"}, "maxItems": 16, "uniqueItems": true},
+        "readOnly": {"type": "boolean"},
         "routing": {"$ref": "#/$defs/routing"}
       },
       "allOf": [
