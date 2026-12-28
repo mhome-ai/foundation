@@ -12,6 +12,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "refresh": {
+          "type": "boolean"
+        },
         "sourceId": {
           "type": "string",
           "pattern": "\\S"

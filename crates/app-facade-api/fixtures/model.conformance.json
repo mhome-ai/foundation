@@ -7,6 +7,13 @@
     {
       "type": "GetSourceInput",
       "value": {
+        "sourceId": "meowlink",
+        "refresh": true
+      }
+    },
+    {
+      "type": "GetSourceInput",
+      "value": {
         "sourceId": "local_example"
       }
     },
@@ -295,6 +302,13 @@
       "type": "ListSourcesInput",
       "value": {
         "llmMode": "auto"
+      }
+    },
+    {
+      "type": "GetSourceInput",
+      "value": {
+        "sourceId": "meowlink",
+        "refresh": "true"
       }
     },
     {

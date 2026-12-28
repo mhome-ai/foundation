@@ -66,7 +66,9 @@ A Hub checks the platform (even before the first selection), selected remote
 sources and those with credentials in the background every 24 hours,
 on overdue startup/reconnect and after an authenticated catalog change hint.
 The hint has no authority to change settings. An explicit source/get in the configuration flow can fetch a missing or stale
-directory. An ordinary summary never fans out remote reads. Discovery and inference never initiate a refresh.
+directory. Its optional boolean refresh flag defaults to false. Only an explicit
+user refresh sets it to true to revalidate a fresh directory. Cloud Spaces read
+the authoritative catalog directly. An ordinary summary never fans out remote reads. Discovery and inference never initiate a refresh.
 Node and system catalogs remain local. Successful revalidation grants at most
 14 days of use. The deadline is the earlier of verified check time plus
 14 days and the publisher’s validUntil. An unchanged response cannot

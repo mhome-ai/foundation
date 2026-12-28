@@ -12,6 +12,8 @@ pub struct ListSourcesInput {}
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GetSourceInput {
     pub source_id: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub refresh: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
