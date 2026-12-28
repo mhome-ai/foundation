@@ -308,16 +308,6 @@
         "deprecated": {
           "type": "boolean"
         },
-        "successor": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "supportsTools": {
           "type": "boolean"
         },
@@ -527,6 +517,9 @@
             "synthesize",
             "transcribe"
           ]
+        },
+        "overrideNotice": {
+          "$ref": "#/$defs/OverrideNotice"
         }
       },
       "required": [
@@ -1151,6 +1144,73 @@
             "secretInput": true
           }
         }
+      ]
+    },
+    "OverrideNotice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fromModelId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fromDisplayName": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "toModelId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "toDisplayName": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "reason": {
+          "enum": [
+            "model_retired",
+            "service_discontinued"
+          ]
+        },
+        "switchedAtMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "catalogRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "fromModelId",
+        "fromDisplayName",
+        "toModelId",
+        "toDisplayName",
+        "reason",
+        "switchedAtMs",
+        "catalogRevision"
+      ]
+    },
+    "RetirementOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targetModelId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "reason": {
+          "enum": [
+            "model_retired",
+            "service_discontinued"
+          ]
+        }
+      },
+      "required": [
+        "targetModelId",
+        "reason"
       ]
     }
   }

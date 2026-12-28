@@ -42,7 +42,6 @@
                 "modelType": "llm",
                 "available": true,
                 "deprecated": false,
-                "successor": null,
                 "selectableUseCases": [
                   "chat",
                   "suggestion"
@@ -163,7 +162,6 @@
                 "modelType": "llm",
                 "available": true,
                 "deprecated": false,
-                "successor": null,
                 "selectableUseCases": [
                   "chat",
                   "suggestion"
@@ -200,6 +198,15 @@
             "revision": 1,
             "sourceId": "cloud_example",
             "modelId": "chat-example",
+            "overrideNotice": {
+              "fromModelId": "retired-example",
+              "fromDisplayName": "Previous model",
+              "toModelId": "chat-example",
+              "toDisplayName": "Chat model",
+              "reason": "model_retired",
+              "switchedAtMs": 1798453800000,
+              "catalogRevision": 128
+            },
             "operation": "complete",
             "status": "ready"
           }

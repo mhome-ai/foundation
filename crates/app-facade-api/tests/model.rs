@@ -206,3 +206,31 @@ fn selections_require_identity_and_one_revision_without_legacy_fields() {
     }
     assert_eq!(operation("agent"), None);
 }
+
+#[test]
+fn retirement_notices_are_read_only_and_not_source_changes() {
+    let corpus: Value =
+        serde_json::from_str(include_str!("../fixtures/model.conformance.json")).unwrap();
+    let summary = &corpus["valid"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["type"] == "Summary")
+        .unwrap()["value"];
+    let selection: Selection = serde_json::from_value(summary["selections"][0].clone()).unwrap();
+    let notice = selection.override_notice.unwrap();
+    assert_eq!(notice.reason, RetirementReason::ModelRetired);
+    assert_eq!(Some(notice.to_model_id.clone()), selection.model_id);
+    let mut input =
+        json!({"useCase":"chat","sourceId":"meowlink","modelId":"new","expectedRevision":1});
+    assert!(serde_json::from_value::<SaveSelectionInput>(input.clone()).is_ok());
+    input["overrideNotice"] = json!(notice);
+    assert!(serde_json::from_value::<SaveSelectionInput>(input).is_err());
+    let mut rule = json!({"targetModelId":"new","reason":"service_discontinued"});
+    assert!(serde_json::from_value::<RetirementOverride>(rule.clone()).is_ok());
+    rule["sourceId"] = json!("other");
+    assert!(serde_json::from_value::<RetirementOverride>(rule.clone()).is_err());
+    rule.as_object_mut().unwrap().remove("sourceId");
+    rule["reason"] = json!("network_failure");
+    assert!(serde_json::from_value::<RetirementOverride>(rule).is_err());
+}

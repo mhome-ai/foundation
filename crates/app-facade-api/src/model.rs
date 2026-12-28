@@ -81,7 +81,6 @@ pub struct Model {
     pub model_type: String,
     pub available: bool,
     pub deprecated: bool,
-    pub successor: Option<String>,
     /// Active, selectable Space purposes, independent of credential presence.
     pub selectable_use_cases: Vec<String>,
     pub supports_tools: bool,
@@ -112,6 +111,8 @@ pub struct ModelGroup {
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub override_notice: Option<OverrideNotice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<crate::FacadeProblem>,
     pub use_case: String,
     pub operation: String,
@@ -126,6 +127,35 @@ pub struct Selection {
     pub reason: Option<String>,
     pub channel: Option<String>,
     pub billing: Option<String>,
+}
+
+/// Only an authenticated source release can authorize a retirement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RetirementReason {
+    ModelRetired,
+    ServiceDiscontinued,
+}
+
+/// An instruction for one source. Keys are retired model IDs, including removed rows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RetirementOverride {
+    pub target_model_id: String,
+    pub reason: RetirementReason,
+}
+
+/// Last replacement of a user's chosen model. This is output only.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OverrideNotice {
+    pub from_model_id: String,
+    pub from_display_name: String,
+    pub to_model_id: String,
+    pub to_display_name: String,
+    pub reason: RetirementReason,
+    pub switched_at_ms: i64,
+    pub catalog_revision: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]

@@ -121,7 +121,6 @@ fn model(value: &mut Value) {
             "modelType",
             "available",
             "deprecated",
-            "successor",
             "selectableUseCases",
             "supportsTools",
             "supportsVision",
