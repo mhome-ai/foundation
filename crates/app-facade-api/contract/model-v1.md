@@ -90,13 +90,10 @@ rule in background maintenance, preserving preferences and billing. For each
 matching choice compare its current revision, source and model, then commit
 the new ID, revision increment and overrideNotice together. On a conflict
 reread and re-evaluate. Reject the next dispatch of a revoked frozen plan. Never redirect it,
-replay a paid request or transfer a personal voice. Each retired ID, including
-the start of a compressed chain, must share at least one operation with
-a final model that meets the minimum requirements for a use of that operation.
-Optional modalities, languages and formats need not be supersets. For each
-saved use case independently, Hub and Lion require the target to be selectable
-for that purpose. Keep an incompatible choice blocked without a switch notice
-or fallback. Request-specific constraints still apply after a switch.
+replay a paid request or transfer a personal voice. The publisher guarantees that
+the selected replacement supports the old model's uses. Publication resolves
+source-local IDs without comparing capabilities or loading retired models.
+Each writer applies the same eligibility checks as a normal selection.
 
 Summary, selection/list and selection/save omit an absent notice and
 include an existing notice. Preserve the original
