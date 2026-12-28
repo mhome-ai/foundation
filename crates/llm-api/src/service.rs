@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod speaker;
+pub use speaker::*;
+
 pub const COMPLETE_TARGET: &str = "/llm/complete";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -56,6 +59,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn node_speaker_windows_are_optional_and_never_inferred_from_a_legacy_probe() {
+        let mut node = serde_json::json!({"ok": true, "model": "asr", "text": "hello"});
+        let plain: NodeAsrResponse = serde_json::from_value(node.clone()).unwrap();
+        assert!(plain.speaker_embeddings.is_empty());
+        assert!(serde_json::to_value(plain)
+            .unwrap()
+            .get("speakerEmbeddings")
+            .is_none());
+
+        let sample = serde_json::json!({"model": SPEAKER_MODEL, "vector": [1.0]});
+        node["speakerEmbedding"] = sample.clone();
+        let old: NodeAsrResponse = serde_json::from_value(node.clone()).unwrap();
+        assert!(old.speaker_embeddings.is_empty());
+        node["speakerEmbeddings"] = serde_json::json!([sample, sample]);
+        let current: NodeAsrResponse = serde_json::from_value(node).unwrap();
+        assert_eq!(current.speaker_embeddings.len(), 2);
+    }
+
+    #[test]
     fn completion_selects_a_use_case_without_accepting_a_model_tier() {
         let body = serde_json::json!({"messages": [], "useCase": "chat"});
         let request: LlmCompleteRequest = serde_json::from_value(body.clone()).unwrap();
@@ -109,11 +131,19 @@ mod tests {
             "audio": {"uri": stored_uri}, "language": "zh", "model": "sensevoice:small-int8",
             "includeSpeakerEmbedding": true
         });
-        assert!(serde_json::from_value::<NodeAsrRequest>(node).unwrap().include_speaker_embedding);
+        assert!(
+            serde_json::from_value::<NodeAsrRequest>(node)
+                .unwrap()
+                .include_speaker_embedding
+        );
         assert!(serde_json::from_value::<AsrRequest>(serde_json::json!({
             "audio": {"uri": stored_uri}, "includeSpeakerEmbedding": true
-        })).is_err());
-        let probe = SpeakerEmbedding { model: SPEAKER_MODEL.into(), vector: vec![0.123456] };
+        }))
+        .is_err());
+        let probe = SpeakerEmbedding {
+            model: SPEAKER_MODEL.into(),
+            vector: vec![0.123456],
+        };
         assert!(!format!("{probe:?}").contains("0.123456"));
 
         let proxy_uri = ProxyArtifactReference::new(
@@ -165,52 +195,4 @@ impl LlmCompleteRequest {
     pub fn validate_prompt_layout(&self) -> Result<(), crate::PromptLayoutError> {
         crate::prompt::validate_prompt_layout(&self.messages, self.static_prefix_messages)
     }
-}
-
-/// Internal Hub to local Node only. Never forward vectors through a public ASR response.
-pub const SPEAKER_EMBED_TARGET: &str = "/llm/speaker/embed";
-pub const SPEAKER_MODEL: &str = "campplus:zh-en-advanced-53cab20b";
-pub const SPEAKER_DIM: usize = 192;
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SpeakerEmbedRequest {
-    pub audio: artifact_api::StoredMediaReference,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SpeakerEmbedding {
-    pub model: String,
-    pub vector: Vec<f32>,
-}
-impl std::fmt::Debug for SpeakerEmbedding {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SpeakerEmbedding")
-            .field("model", &self.model)
-            .finish_non_exhaustive()
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct NodeAsrRequest {
-    pub audio: artifact_api::StoredMediaReference,
-    pub model: String,
-    pub language: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub include_speaker_embedding: bool,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NodeAsrResponse {
-    pub ok: bool,
-    pub model: String,
-    pub text: Option<String>,
-    pub duration_millis: Option<u64>,
-    pub reason: Option<String>,
-    pub detail: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub speaker_embedding: Option<SpeakerEmbedding>,
 }
