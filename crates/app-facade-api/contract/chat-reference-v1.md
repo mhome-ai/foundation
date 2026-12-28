@@ -32,12 +32,14 @@ shortcut tags are neither emitted nor interpreted by consumers.
 | `route` | `[label](meowlink://route?url=<base64url>)` | `url` | — | In-app relative path (decoded path must start with `/` and not `//`) |
 | `shortcut` | `[prompt](meowlink://shortcut?phrase=<P>)` | `phrase` | — | Interactive shortcut creation prompt |
 | `suggestion` | `[label](meowlink://suggestion?id=<ID>)` | `id` | — | Reserved for Suggestion references |
-| `panel` | `[label](meowlink://panel?id=<ID>)` | `id` | — | Private saved Panel on the current Hub in the current Space |
+| `panel` | `[label](meowlink://panel?id=<ID>)` | `id` | — | Shared Panel in the current Space on this Hub |
 
 Panel links carry exactly one parameter. The decoded ID consists of 32 lowercase
 hexadecimal digits. Use the saved href without a revision, owner, document or
 permissions. Resolve it on each open through `basic.panel.data.get` under the
-current personal account. A missing or denied Panel cannot fall back to a
+current Space identity. Members and bound Space clients use the existing Space
+write permission for all five Panel operations. The saved document is shared,
+including embedded data. A missing or denied Panel cannot fall back to a
 cached document. The host separately approves requested entity reads for
 one opening of the returned revision. The link grants no access.
 
@@ -92,7 +94,7 @@ operation targets) separate syntax recognition from business decoding:
 | Surface | Supported actionable kinds | Unsupported / unknown `meowlink://` kinds |
 | --- | --- | --- |
 | Lexical editor & drag-and-drop | `entity`, `automation`, `widget` become `MentionNode` | Kept as canonical plain text; never coerced into `entity` mentions |
-| Default App assistant reply | `panel` (private drawer), `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
+| Default App assistant reply | `panel` (shared document in a drawer), `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
 | Default App user bubble / temp text / notifications | Explicit per-caller opt-in only (e.g., `NotificationDialogCard` does not enable `route` or `shortcut` actions) | Inert readable `label` |
 | Compact App (`default-pod`) | Supported device / automation / widget targets (without misclassifying `g:` groups) | Inert readable `label` |
 | External Messaging (Core & Cloud) & TTS | None (non-App surface) | Universal text projection below |
