@@ -1,31 +1,19 @@
-# Client appearance
+# Legacy client appearance report
 
-`/app/client/appearance/report` uses the canonical FacadeCall envelope and the
-normal Space-mode execution rule. User Client reports may enter directly or
-through authenticated Cloud forwarding, preserving the original live Client identity. Its input is the six-field snapshot in
-`schema/client-appearance.v1.schema.json`; success returns `{}`.
+Each UI owns its local appearance settings. Clients no longer advertise remote
+appearance reads or commands, subscribe to theme changes, or send appearance
+reports. The `appearance` page remains a navigation destination with an empty
+payload. Opening it never reads or writes settings.
 
-Only the authenticated, live UI Client may report its own snapshot in the Space
-it is displaying. The installation and transport identity come from ingress,
-never from input. Both User and Space Clients use the existing Space admission.
-The report forwards to `basic.app.state.appearance` subscribers; it does not
-create backend preference storage. Clients report after local settings or
-capability changes, system appearance changes, and connection/focus restoration.
+During mixed-version operation, older native clients may send
+`/app/client/appearance/report` in a FacadeCall. This compatibility receipt uses
+the same Space-mode routing, Space read authorization, live authenticated client
+and focus checks as before. The six-field request in
+`schema/client-appearance.v1.schema.json` remains strict and cannot select a
+client. Success returns `{}`. The receiver discards the values without storing
+them or publishing to previous subscriptions. This acknowledgement does not
+indicate that the settings are available to other clients.
 
-The public capabilities are `basic.app.state.appearance` and
-`basic.app.command.setAppearance`. Discovery is part of those schemas. Backend
-native functions invoke `/app/invoke/discovery.appearance`,
-`/app/invoke/state.appearance`, or `/app/invoke/command.setAppearance` with a
-Space-scoped server request. The Client replies once over the original connection
-with the original target, signature, Space, and source peer. An error payload is
-an invocation failure, including for commands without response data.
-
-Changes validate the entire patch before applying it to the Client's persisted
-Space preferences. Omitted settings are unchanged; no reset or separate options
-operation is provided. `background` is the public name; opacity is retained for
-Classic backgrounds while `cardOpacityApplied` is false. Presets come from the
-target Client's discovery rather than a second backend catalog.
-
-A persistent appearance subscription requires a concrete Base `AppClient`
-EntityRef. Endpoint calculation, re-evaluation and recovery use its `ac:`
-identity independently of the caller's current connection.
+When an older server queries client appearance while discovering pages, the
+client returns `UNSUPPORTED` for the appearance operation. Page discovery and
+navigation continue independently.

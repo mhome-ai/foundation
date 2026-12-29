@@ -39,5 +39,9 @@ A successful open returns the observed navigation state, not just delivery accep
 Navigation blockers, redirects and errors propagate. No HITL, persisted operation,
 extra navigation state or automatic retry is introduced.
 
+The `appearance` destination, when advertised, opens the local theme settings
+without any preference payload. The user changes those settings on the client.
+Page identity reports contain no preference values.
+
 The native Agent exposes these operations through its bundled `app` Skill. There
 are no dedicated MCP tools or CLI commands for them.
