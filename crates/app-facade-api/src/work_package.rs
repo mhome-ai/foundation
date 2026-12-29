@@ -271,3 +271,11 @@ pub struct PanelSlot {
     pub name: String,
     pub capability_id: String,
 }
+
+/// A local application of a Skin. The renderer itself belongs to the artifact.
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SkinParams {
+    pub pattern_id: String,
+    pub config: serde_json::Map<String, serde_json::Value>,
+}

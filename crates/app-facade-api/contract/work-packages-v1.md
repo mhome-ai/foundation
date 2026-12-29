@@ -85,3 +85,45 @@ Without an installation, stop makes the link unavailable. A later preview may
 reuse the target. Enable pins the exact preview including its local bindings.
 Project deletion does not uninstall instances. Panel document mutations do not
 edit package instances. Refresh open panels on /ui/panel/reportUpdate.
+
+## Skin work packages
+
+The Hub builds a local `skin` from a DevKit project containing `skin.json`
+and its sources. The Hub sets the portable packageId from the project identity.
+Version 1 uses Card API 2 and one renderer with one bundled JavaScript module.
+It supports multiple compatible patterns, sizes and a detail view. Assets are
+bundled into the module for offline execution. The outer inventory names
+`skin.json` as entry and requires `card.v2`. Its other files exactly match the
+inner manifest. Local bindings and config never enter the portable inventory.
+
+Preview and enable use the normal revision and generation checks. Targets
+are `skin:<baseUi>:card:<cardId>` or `skin:<baseUi>:pattern:<patternId>`.
+The two bases are `default` and `default-pod`. Send the exact pattern and
+an object matching the renderer config schema in params.
+
+```json
+{"target":"skin:default:card:123","generation":0,"params":{"patternId":"basic.device.light","config":{}}}
+```
+
+A single-card binding requires a visible card with the requested pattern.
+A pattern target must equal the declared pattern. An explicit single-card
+selection takes precedence over the pattern selection. Preview overrides
+only its own target. Stop restores that target's previous formal selection.
+Enabling an active preview replaces that selection atomically. The target
+belongs to the Space and keeps its generation when a project is deleted.
+
+Status with `target` set to `skin:default` or `skin:default-pod` lists active
+target references (target, generation, digest and pending flag) for that base.
+A build can replace parameters without changing bytes between pending and
+ready. Include pending in the cache key. Removing a card retires both UI
+bindings and preserves the generation fence. The index does not
+include source or parameters. On a concrete target, status returns the
+effective runtime parameters alongside the manifest. Read each file with the
+same target, generation and digest, verify every size and hash, and reject
+stale or inconsistent responses. Refresh after work reports and reconnects.
+
+Only the local Hub with the pinned, installed macOS compiler can build v1.
+Missing tools fail closed. Reading and enabling built artifacts do not
+depend on the compiler or a distribution server. Load bytes only inside
+an isolated Card frame on a supported host. Recheck the renderer, contract
+and parameters there. Never grant an author access to the host SDK.

@@ -127,3 +127,13 @@ fn panel_work_separates_declared_slots_from_local_bindings() {
     )
     .is_err());
 }
+
+#[test]
+fn skin_bindings_do_not_choose_code_or_grant_access() {
+    let mut value = json!({"patternId":"basic.device.light","config":{"color":"red"}});
+    let p: SkinParams = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(serde_json::to_value(p).unwrap(), value);
+    value["rendererId"] = json!("override");
+    assert!(serde_json::from_value::<SkinParams>(value).is_err());
+    assert!(serde_json::from_value::<SkinParams>(json!({"patternId":"abc","config":[]})).is_err());
+}
