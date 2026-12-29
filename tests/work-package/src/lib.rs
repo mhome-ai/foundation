@@ -78,7 +78,11 @@ fn valid_name(name: &str) -> bool {
 
 fn valid_path(path: &str) -> bool {
     path.len() <= 224
-        && !path.eq_ignore_ascii_case("manifest.json")
+        && !path
+            .split('/')
+            .next()
+            .unwrap_or_default()
+            .eq_ignore_ascii_case("manifest.json")
         && path.split('/').all(|part| {
             !part.is_empty()
                 && part.len() <= 128

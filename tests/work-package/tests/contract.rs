@@ -107,6 +107,8 @@ fn paths_limits_and_complete_bytes() {
         ("a", "nul.txt"),
         ("a", "z%2fx"),
         ("a", "manifest.json"),
+        ("a", "manifest.json/file"),
+        ("a", "aux.txt"),
     ] {
         let mut m = panel();
         m.entry = a.into();
@@ -166,4 +168,41 @@ fn skin_cross_checks_nested_inventory_renderer_count_and_identity() {
         let body = [b"ESM".as_slice(), &json].concat();
         assert_eq!(read(&m, &body).err(), (!ok).then_some(InvalidWork));
     }
+}
+
+#[test]
+fn wire_example_and_length_boundaries() {
+    let example = include_str!("../README.md")
+        .split("```json\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap();
+    let verified = Verified::receive(&packet(example.as_bytes(), b"abc")[..], REGISTRY).unwrap();
+    assert_eq!(verified.id(), digest(example.as_bytes()));
+    for size in [0u32, 262145, u32::MAX] {
+        assert_eq!(
+            Verified::receive(&size.to_be_bytes()[..], REGISTRY).err(),
+            Some(InvalidManifest)
+        );
+    }
+    let mut m = panel();
+    m.entry = "missing".to_owned();
+    rejects(&m, b"abc", InvalidInventory);
+    let mut m = panel();
+    m.files[0].sha256 = m.files[0].sha256.to_uppercase();
+    rejects(&m, b"abc", InvalidInventory);
+    let mut m = panel();
+    m.format = 2;
+    rejects(&m, b"abc", UnsupportedFormat);
+    let limit = vec![b'A'; 1572864];
+    let m = one("panel", "panel.html", "text/html", &limit);
+    assert!(read(&m, &limit).is_ok());
+    let over = vec![b'A'; 1572865];
+    rejects(
+        &one("panel", "panel.html", "text/html", &over),
+        &over,
+        InvalidWork,
+    );
 }
