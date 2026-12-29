@@ -1,0 +1,169 @@
+use work_package_lab::{fixtures::REGISTRY, Problem::*, *};
+fn item(path: &str, mime: &str, data: &[u8]) -> Item {
+    Item {
+        path: path.into(),
+        media_type: mime.into(),
+        size_bytes: data.len(),
+        sha256: digest(data),
+    }
+}
+fn one(kind: &str, path: &str, mime: &str, data: &[u8]) -> Manifest {
+    Manifest {
+        format: 1,
+        package_id: "local.sample".into(),
+        kind: kind.into(),
+        kind_version: 1,
+        entry: path.into(),
+        requires: vec![REGISTRY
+            .iter()
+            .find(|h| h.kind == kind)
+            .unwrap()
+            .runtime
+            .into()],
+        permissions: vec![],
+        files: vec![item(path, mime, data)],
+    }
+}
+fn panel() -> Manifest {
+    one("panel", "panel.html", "text/html", b"abc")
+}
+fn packet(header: &[u8], data: &[u8]) -> Vec<u8> {
+    [&(header.len() as u32).to_be_bytes()[..], header, data].concat()
+}
+fn read(m: &Manifest, data: &[u8]) -> Result<Verified> {
+    Verified::receive(&packet(&serde_json::to_vec(m).unwrap(), data)[..], REGISTRY)
+}
+fn rejects(m: &Manifest, data: &[u8], error: Problem) {
+    assert_eq!(read(m, data).err(), Some(error));
+}
+
+#[test]
+fn single_package_and_version_binding() {
+    let mut catalog = Catalog::default();
+    let first = read(&panel(), b"abc").unwrap();
+    let other = read(&one("panel", "panel.html", "text/html", b"def"), b"def").unwrap();
+    let palette = read(
+        &one("palette", "accent.txt", "text/plain", b"#a0BCDE"),
+        b"#a0BCDE",
+    )
+    .unwrap();
+    assert_eq!(catalog.record("owner", "stable", "1", &first), Ok(true));
+    assert_eq!(catalog.record("owner", "stable", "1", &first), Ok(false));
+    assert_eq!(
+        catalog.record("owner", "stable", "1", &other),
+        Err(VersionOccupied)
+    );
+    assert_eq!(catalog.record("owner", "stable", "2", &other), Ok(true));
+    assert_eq!(
+        catalog.record("owner", "test", "1", &palette),
+        Err(KindChanged)
+    );
+    assert_eq!(catalog.record("another", "stable", "1", &palette), Ok(true));
+    assert_eq!(catalog.record("owner", "stable", "1", &first), Ok(false));
+}
+#[test]
+fn canonical_shape_and_single_work() {
+    let raw = serde_json::to_string(&panel()).unwrap();
+    for extra in [
+        r#""entries":[],"#,
+        r#""kind":"panel","#,
+        r#""author":"owner","#,
+        " ",
+    ] {
+        let input = packet(
+            raw.replacen('{', &format!("{{{extra}"), 1).as_bytes(),
+            b"abc",
+        );
+        assert_eq!(
+            Verified::receive(&input[..], REGISTRY).err(),
+            Some(InvalidManifest)
+        );
+    }
+    let mut m = panel();
+    m.kind = "unknown".into();
+    rejects(&m, b"abc", UnsupportedKind);
+    let mut m = panel();
+    m.kind_version = 2;
+    rejects(&m, b"abc", UnsupportedFormat);
+    let mut m = panel();
+    m.permissions.push("user".into());
+    rejects(&m, b"abc", InvalidWork);
+    let mut m = panel();
+    m.requires.clear();
+    rejects(&m, b"abc", InvalidWork);
+    let mut m = panel();
+    m.files.push(item("second.html", "text/html", b"def"));
+    rejects(&m, b"abcdef", InvalidWork);
+}
+#[test]
+fn paths_limits_and_complete_bytes() {
+    for (a, b) in [
+        ("file", "file"),
+        ("file", "file/a"),
+        ("a", "A"),
+        ("A", "a"),
+        ("a", "b/../c"),
+        ("a", "b\\c"),
+        ("a", "nul.txt"),
+        ("a", "z%2fx"),
+        ("a", "manifest.json"),
+    ] {
+        let mut m = panel();
+        m.entry = a.into();
+        m.files = [a, b].map(|p| item(p, "text/html", b"a")).to_vec();
+        rejects(&m, b"aa", InvalidInventory);
+    }
+    let mut m = panel();
+    m.files[0].size_bytes = 8 * 1024 * 1024 + 1;
+    rejects(&m, b"", InvalidInventory);
+    let mut m = panel();
+    m.entry = "a".into();
+    m.files = (b'a'..=b'e')
+        .map(|b| {
+            let mut f = item(&(b as char).to_string(), "text/html", b"a");
+            f.size_bytes = 8 * 1024 * 1024;
+            f
+        })
+        .collect();
+    rejects(&m, b"", InvalidInventory);
+    for bytes in [&b"ab"[..], b"abcx", b"aXc"] {
+        rejects(&panel(), bytes, ContentMismatch);
+    }
+    let mut sent = vec![];
+    read(&panel(), b"abc").unwrap().send(&mut sent).unwrap();
+    assert_eq!(sent, b"abc");
+}
+#[test]
+fn two_asset_set_and_disabled_handler() {
+    let mut icons = one("icons", "dark.png", "image/png", b"x");
+    rejects(&icons, b"x", InvalidWork);
+    icons.files.push(item("light.png", "image/png", b"y"));
+    let bytes = packet(&serde_json::to_vec(&icons).unwrap(), b"xy");
+    assert_eq!(
+        Verified::receive(&bytes[..], &REGISTRY[..2]).err(),
+        Some(UnsupportedKind)
+    );
+    assert!(Verified::receive(&bytes[..], REGISTRY).is_ok());
+    rejects(&icons, b"xz", ContentMismatch);
+}
+#[test]
+fn skin_cross_checks_nested_inventory_renderer_count_and_identity() {
+    let js = item("entry.mjs", "text/javascript", b"ESM");
+    for (id, count, hash_ok, ok) in [
+        ("local.sample", 1, true, true),
+        ("other", 1, true, false),
+        ("local.sample", 2, true, false),
+        ("local.sample", 1, false, false),
+    ] {
+        let mut inner = js.clone();
+        if !hash_ok {
+            inner.sha256 = digest(b"OLD");
+        }
+        let descriptor = serde_json::json!({"packageId":id,"renderers":vec![serde_json::json!({"id":"x"}); count],"entry":"entry.mjs","files":[inner]});
+        let json = serde_json::to_vec(&descriptor).unwrap();
+        let mut m = one("skin", "skin.json", "application/json", &json);
+        m.files.insert(0, js.clone());
+        let body = [b"ESM".as_slice(), &json].concat();
+        assert_eq!(read(&m, &body).err(), (!ok).then_some(InvalidWork));
+    }
+}
