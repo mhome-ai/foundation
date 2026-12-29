@@ -32,3 +32,20 @@ fn panel_routes_require_write_and_preserve_the_entire_source() {
         );
     }
 }
+
+#[test]
+fn unavailable_panel_does_not_discard_layout_or_hide_member_failures() {
+    let layout = json!({"cards":[{"cardId":"combo","title":"Room"}],
+        "cardProblems":{"nested":{"code":"RESOURCE_UNAVAILABLE","message":"Unavailable","details":{"requestedId":"panel"}}}});
+    for detail in [ResponseDetail::Full, ResponseDetail::Essential] {
+        let result = serde_json::to_value(
+            response::present("/app/dashboard/canvas/layout/get", layout.clone(), detail).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(result["status"], "partial");
+        assert_eq!(
+            result["warnings"][0]["details"],
+            json!({"cardId":"nested","requestedId":"panel"})
+        );
+    }
+}

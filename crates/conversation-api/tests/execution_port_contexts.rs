@@ -50,7 +50,7 @@ impl AppFacade for ChatAdapter {
         &self,
         _: &InvocationContext,
         _: FacadeRequest,
-    ) -> Result<PreparedAction, ExternalError> {
+    ) -> Result<Preparation, ExternalError> {
         Err(unavailable())
     }
     async fn commit(

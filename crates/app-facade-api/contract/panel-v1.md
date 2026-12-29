@@ -30,3 +30,11 @@ Previews exclude HTML. Commit rechecks authority and revision. A conflict
 identifies panelId and an occupied deletion also lists placements. Malformed
 input returns BAD_REQUEST. Never retry an uncertain commit as a new change.
 The stable href is meowlink://panel?id=<panelId>. Links grant no access.
+
+A repeated request never emits another document change notification. Preparation
+reports a conflicting requestId before requesting approval. Approval deadlines
+come from the Hub. A business error ends preparation without opening a prompt.
+
+Canvas layout keeps its geometry when a Panel cannot be resolved. The result is
+partial with cardProblems keyed by card ID (including grouped cards), a warning
+per affected card and no invented title for a failed Panel.

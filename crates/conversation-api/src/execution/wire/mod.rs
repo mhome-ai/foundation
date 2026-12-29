@@ -285,7 +285,7 @@ pub struct EventMessage {
 #[serde(tag = "type", rename_all = "snake_case")]
 #[serde(deny_unknown_fields)]
 pub enum AppFacadeResponse {
-    /// Read-only or committed operation result.
+    /// Direct or committed result, or a business error returned during preparation.
     Result {
         /// Structured App Facade result.
         result: FacadeResult,

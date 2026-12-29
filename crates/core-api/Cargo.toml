@@ -24,7 +24,7 @@ http = "1"
 sha2 = "0.10"
 uuid = "1.11"
 artifact-api = { package = "mhome-artifact-api", version = "=5.1.1", path = "../artifact" }
-conversation-api = { package = "mhome-conversation-api", version = "=10.1.4", path = "../conversation-api" }
+conversation-api = { package = "mhome-conversation-api", version = "=11.0.0", path = "../conversation-api" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 

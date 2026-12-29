@@ -32,11 +32,24 @@ pub struct PreparedAction {
     pub operation_id: OperationId,
     /// App Facade-generated preview suitable for user confirmation.
     pub card: InteractionCard,
+    /// RFC 3339 deadline supplied by the approving service, if it sets one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
     /// Opaque execution plan. Runtime persists it but never exposes it to the model or UI.
     #[serde(default)]
     pub payload: Value,
     /// App Facade revision that must still be current when committing.
     pub revision: u64,
+}
+
+/// Preparation can finish with a business problem before any action is issued.
+/// Transport failures remain external errors.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Preparation {
+    /// Persist and show the service's approval request.
+    Ready(Box<PreparedAction>),
+    /// Complete the tool with the original Facade error envelope.
+    Rejected(FacadeResult),
 }
 
 /// Structured result returned by an App Facade operation.
@@ -92,7 +105,7 @@ pub trait AppFacade<C: Send + Sync = InvocationContext>: Send + Sync {
         &self,
         context: &C,
         request: FacadeRequest,
-    ) -> Result<PreparedAction, ExternalError>;
+    ) -> Result<Preparation, ExternalError>;
 
     /// Commits a prepared operation idempotently.
     async fn commit(

@@ -5,7 +5,9 @@ use serde_json::{json, Value};
 pub(super) fn outcome(target: &str, data: &Value) -> Option<FacadeResponse> {
     let collection = match target {
         "/app/device/list" => "devices",
-        "/app/dashboard/card/list" | "/app/dashboard/canvas/content/get" => "cards",
+        "/app/dashboard/card/list"
+        | "/app/dashboard/canvas/content/get"
+        | "/app/dashboard/canvas/layout/get" => "cards",
         "/app/presentation/automation/overview/get" | "/app/presentation/device/view/get" => {
             "widgets"
         }
@@ -137,6 +139,15 @@ pub(super) fn dashboard_warnings(target: &str, data: &Value) -> Vec<FacadeProble
                 message: member["reason"].as_str().unwrap_or("Member command failed").into(),
                 details: Some(json!({"cardId":member["cardId"],"viewId":member["viewId"],"entityId":member["entityId"]})),
             });
+        }
+    } else if target == "/app/dashboard/canvas/layout/get" {
+        for (card_id, problem) in data["cardProblems"].as_object().into_iter().flatten() {
+            if let Ok(mut problem) = serde_json::from_value::<FacadeProblem>(problem.clone()) {
+                if let Value::Object(details) = problem.details.get_or_insert_with(|| json!({})) {
+                    details.insert("cardId".into(), json!(card_id));
+                }
+                warnings.push(problem);
+            }
         }
     } else if target == "/app/dashboard/canvas/content/get" {
         for (field, key) in [
