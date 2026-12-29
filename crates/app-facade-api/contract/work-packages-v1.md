@@ -2,7 +2,8 @@
 
 Hub routes use /app/work/package/ followed by the operation below. The route supplies
 the operation tag of the Rust Request type. The body excludes this tag. Reject unknown
-fields, remote bridge calls and caller-supplied identity. Tenant and Space are implicit.
+fields, remote bridge calls and caller-supplied identity. Use a direct local Hub
+connection for these routes. Do not fall back to a cloud proxy. Tenant and Space are implicit.
 Only authenticated individuals with current Space write access may use author routes.
 Status and resource require Space read and a visible target, including on enrolled terminals.
 No operation here publishes, grants device rights, executes client commands or authorizes
@@ -29,7 +30,8 @@ file before consumption. Transfer offsets count decoded bytes. No arbitrary dige
 Upload staging is private to the actor and expires after one day. Save, preview, stop,
 enable and delete require requestId (1–96 ASCII letters, digits, dash or underscore).
 Replay under the same principal and Space returns the original receipt, changed payload
-fails. A conflict is PRECONDITION_FAIL with the current revision or generation.
+fails. File cleanup after commit cannot change a durable receipt. A conflict is
+PRECONDITION_FAIL with the current revision or generation.
 Invalid requests fail BAD_REQUEST, absent objects NOT_FOUND, damaged bytes
 TEMPORARY_UNAVAILABLE, missing tools UNSUPPORTED. Refresh after reconnect and after
 /ui/workPackage/reportUpdate (spaceId and monotonically increasing sequence only).
@@ -53,6 +55,8 @@ for an embedded image and `{{slot:room}}` for a bound entity URL. Markers are
 case-sensitive literal substitutions. Put URLs inside quoted strings. The Hub
 never executes the document. Space entity links belong only in local bindings.
 The descriptor and its slots are closed JSON objects. Omit it for a static work.
+Preview requires local Panel support in this Space. If its Integration model
+is absent, report UNSUPPORTED. Saving the draft does not require that model.
 
 ```json
 {"slots":[{"name":"room","capabilityId":"basic.device.state.temperature"}]}
@@ -114,6 +118,20 @@ belongs to the Space and keeps its generation when a project is deleted.
 
 Status with `target` set to `skin:default` or `skin:default-pod` lists active
 target references (target, generation, digest and pending flag) for that base.
+Omit unplaced cards. For a placed card whose views no longer include the
+bound pattern, return only its target and problem in the same targets array.
+
+```json
+{"target":"skin:default:card:123","problem":{"code":"PRECONDITION_FAIL"}}
+```
+
+Reject status and resource reads for that concrete incompatible binding.
+Recheck visible views on every chunk, even if generation is unchanged. A
+secondary view with the bound pattern still qualifies. Reading does not
+delete the binding. On a target-specific failure, keep unrelated targets
+usable. Do not treat a failed higher-priority choice as removed or silently
+select a lower-priority skin. A failed index read is a request error.
+
 A build can replace parameters without changing bytes between pending and
 ready. Include pending in the cache key. Removing a card retires both UI
 bindings and preserves the generation fence. The index does not
