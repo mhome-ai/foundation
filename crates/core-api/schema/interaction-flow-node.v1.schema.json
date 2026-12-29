@@ -18,6 +18,7 @@
   },
   "$defs": {
     "nonEmpty": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "stepId": {"type":"string","minLength":1,"maxLength":128,"pattern":"^[A-Za-z0-9_/-]+$"},
     "identifier": {
       "type": "string",
       "minLength": 1,
@@ -110,7 +111,7 @@
               "anyOf": [
                 {
                   "pattern": "^asset:([a-zA-Z0-9_.-]+/)*[a-zA-Z0-9_.-]+\\.(png|svg)$",
-                  "not": {"pattern": "\\.\\.|(^asset:|/)\\./"}
+                  "not": {"pattern": "\\.\\.|(^asset:|/)\\."}
                 },
                 {"pattern": "^https://([A-Za-z0-9_.-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]+)?([/?#][^\\s\\\\]*)?$"}
               ]
@@ -318,7 +319,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "stepId"],
-      "properties": {"type": {"const": "step"}, "stepId": {"$ref": "#/$defs/identifier"}, "irreversible": {"type": "boolean"}}
+      "properties": {"type": {"const": "step"}, "stepId": {"$ref": "#/$defs/stepId"}, "irreversible": {"type": "boolean"}}
     },
     "finishTarget": {
       "type": "object",
@@ -404,7 +405,7 @@
       "additionalProperties": false,
       "required": ["id", "content", "transition"],
       "properties": {
-        "id": {"$ref": "#/$defs/identifier"},
+        "id": {"$ref": "#/$defs/stepId"},
         "content": {"$ref": "#/$defs/stepContent"},
         "transition": {"$ref": "#/$defs/transition"}
       }
@@ -428,13 +429,13 @@
       "properties": {
         "protocolVersion": {"const": 1},
         "flowId": {"$ref": "#/$defs/identifier"},
-        "startStepId": {"$ref": "#/$defs/identifier"},
+        "startStepId": {"$ref": "#/$defs/stepId"},
         "steps": {
           "type": "object",
           "minProperties": 1,
           "maxProperties": 64,
           "additionalProperties": {"$ref": "#/$defs/step"},
-          "propertyNames": {"$ref": "#/$defs/identifier"}
+          "propertyNames": {"$ref": "#/$defs/stepId"}
         },
         "resolvers": {
           "type": "object",

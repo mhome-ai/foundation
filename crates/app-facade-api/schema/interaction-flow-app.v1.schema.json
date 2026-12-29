@@ -9,6 +9,7 @@
     "statusRequest": { "$ref": "#/$defs/statusRequest" },
     "reloadRequest": { "$ref": "#/$defs/reloadRequest" },
     "sessionStatus": { "$ref": "#/$defs/sessionStatus" },
+    "startResponse": { "$ref": "#/$defs/sessionStatus" },
     "startRequest": { "$ref": "#/$defs/startRequest" },
     "resolveRequest": { "$ref": "#/$defs/resolveRequest" },
     "transitionRequest": { "$ref": "#/$defs/transitionRequest" },
@@ -100,7 +101,7 @@
               "anyOf": [
                 {
                   "pattern": "^asset:([a-zA-Z0-9_.-]+/)*[a-zA-Z0-9_.-]+\\.(png|svg)$",
-                  "not": {"pattern": "\\.\\.|(^asset:|/)\\./"}
+                  "not": {"pattern": "\\.\\.|(^asset:|/)\\."}
                 },
                 {"pattern": "^https://([A-Za-z0-9_.-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]+)?([/?#][^\\s\\\\]*)?$"}
               ]
@@ -158,7 +159,7 @@
             "required": ["label", "value"],
             "properties": {
               "label": {"type": "string", "maxLength": 1024, "pattern": "\\S"},
-              "value": {"anyOf": [{"type": "string"}, {"type": "boolean"}, {"type": "number"}]}
+              "value": {"anyOf": [{"type": "string"}, {"type": "boolean"}, {"type": "number"}, {"type":"null"}]}
             }
           },
           "maxItems": 16

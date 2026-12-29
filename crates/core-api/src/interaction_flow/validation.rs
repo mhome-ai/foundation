@@ -76,6 +76,17 @@ impl InteractionFlowDefinition {
         if let Some(summary) = self.confirm.as_ref().and_then(|c| c.summary.as_ref()) {
             validate_title(&summary.title)?;
             projection.displays(&summary.items)?;
+            let reads = self.page_reads();
+            for item in &summary.items {
+                let name = item.value_ref.root.as_str();
+                if projection.inputs.get(name).is_some_and(|f| f.repeat)
+                    || (self.resolvers.contains_key(name) && !reads.contains(name))
+                {
+                    return Err(FlowValidationError::new(format!(
+                        "interaction-flow summary needs an existing single public value: {name}"
+                    )));
+                }
+            }
         }
         for step in self.steps.values() {
             projection.forbidden.clear();
@@ -103,6 +114,53 @@ impl InteractionFlowDefinition {
             projection.step(step)?;
         }
         Ok(())
+    }
+
+    /// Confirmation is a projection, never a reason to run a handler.
+    fn page_reads(&self) -> HashSet<&str> {
+        let mut pending = Vec::new();
+        for step in self.steps.values() {
+            let presentation = step.presentation();
+            pending.extend(
+                presentation
+                    .displays
+                    .iter()
+                    .map(|d| d.value_ref.root.as_str()),
+            );
+            for media in &presentation.media {
+                if let FlowMediaItem::Ephemeral { value_ref, .. } = media {
+                    pending.push(&value_ref.root);
+                }
+            }
+            match &step.content {
+                FlowStepContent::Form { form, .. } => {
+                    for field in &form.fields {
+                        for source in [&field.default_value_ref, &field.options_ref]
+                            .into_iter()
+                            .flatten()
+                        {
+                            pending.push(&source.root);
+                        }
+                    }
+                }
+                FlowStepContent::ExternalAuth {
+                    authorization_url_ref,
+                    ..
+                } => pending.push(&authorization_url_ref.root),
+            }
+            if let FlowTransition::Submit { action } = &step.transition {
+                pending.extend(dependencies(&action.handler));
+            }
+        }
+        let mut seen = HashSet::new();
+        while let Some(name) = pending.pop() {
+            if seen.insert(name) {
+                if let Some(resolver) = self.resolvers.get(name) {
+                    pending.extend(dependencies(&resolver.handler));
+                }
+            }
+        }
+        seen
     }
 
     /// A select must load its options before its own choice is valid.
@@ -151,6 +209,11 @@ impl InteractionFlowDefinition {
         let mut inputs: HashMap<&str, &FlowFormField> = HashMap::new();
         for (step_key, step) in &self.steps {
             require_identifier("step id", step_key)?;
+            if step_key.contains('.') {
+                return Err(FlowValidationError::new(
+                    "interaction-flow step id cannot contain a dot",
+                ));
+            }
             if step.id != *step_key {
                 return Err(FlowValidationError::new(
                     "interaction-flow step key/id mismatch",
@@ -391,6 +454,19 @@ impl Projection<'_> {
                 for field in &form.fields {
                     if let Some(reference) = &field.default_value_ref {
                         self.check(reference, Usage::Public)?;
+                        if self
+                            .inputs
+                            .get(reference.root.as_str())
+                            .is_some_and(|source| {
+                                source.repeat != field.repeat
+                                    || source.value_type != field.value_type
+                            })
+                        {
+                            return Err(FlowValidationError::new(format!(
+                                "incompatible interaction-flow default source: {}",
+                                field.var
+                            )));
+                        }
                     }
                     if let Some(reference) = &field.options_ref {
                         self.check(reference, Usage::Options)?;
@@ -450,7 +526,7 @@ fn valid_asset(src: &str) -> bool {
         return !path.contains("..")
             && path.split('/').all(|part| {
                 !part.is_empty()
-                    && part != "."
+                    && !part.starts_with('.')
                     && part
                         .bytes()
                         .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
@@ -620,6 +696,13 @@ fn validate_field_shape(field: &FlowFormField) -> Result<(), FlowValidationError
         }
     }
     if let Some(options) = &field.options {
+        if field.required && field.control == FlowFieldControl::Select && options.is_empty() {
+            return Err(FlowValidationError::new(format!(
+                "Required select has no choices: {}",
+                field.var
+            )));
+        }
+        let mut values = HashSet::new();
         for option in options {
             let value = option_value(option).ok_or_else(|| {
                 FlowValidationError::new(format!(
@@ -628,6 +711,12 @@ fn validate_field_shape(field: &FlowFormField) -> Result<(), FlowValidationError
                 ))
             })?;
             validate_static_scalar(field, value, "option")?;
+            if value.as_str().is_some_and(|v| v.trim().is_empty()) || !values.insert(value) {
+                return Err(FlowValidationError::new(format!(
+                    "invalid or duplicate interaction-flow option: {}",
+                    field.var
+                )));
+            }
         }
     }
     Ok(())

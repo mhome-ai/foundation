@@ -17,6 +17,9 @@ pub struct PreviewManifest {
     pub package_type: PackageType,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub integration: Option<String>,
+    /// The reserved flow-assets.yml transport document carries one base64
+    /// body per content digest and a path index. Include it in the snapshot
+    /// hash and size budget, then extract it on the Hub before compilation.
     pub schemas: BTreeMap<String, String>,
     pub i18n: BTreeMap<String, String>,
     pub scripts: BTreeMap<String, script_api::ScriptArtifact>,
@@ -102,6 +105,19 @@ mod tests {
             scripts: BTreeMap::new(),
         }
     }
+    #[test]
+    fn packaged_media_changes_snapshot_even_when_source_paths_are_unchanged() {
+        let mut value = manifest();
+        value
+            .schemas
+            .insert("flow-assets.yml".into(), "first".into());
+        let one = value.material().unwrap().source.snapshot;
+        value
+            .schemas
+            .insert("flow-assets.yml".into(), "second".into());
+        assert_ne!(one, value.material().unwrap().source.snapshot);
+    }
+
     #[test]
     fn content_identity_changes_without_a_release_version_and_ignores_provider_values() {
         let mut value = manifest();

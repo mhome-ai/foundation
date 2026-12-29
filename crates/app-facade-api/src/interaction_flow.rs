@@ -8,6 +8,12 @@
 //! including for Custom Connect. Only a matching `rejected` receipt lets the
 //! next explicit user attempt use a new command ID. An `unknown` outcome, a
 //! missing reply or an invalid receipt requires checking the original session.
+//! Start and status both return InteractionFlowStatus. A declared Plugin
+//! invocation carries that same result in its Flow state's field. Public initial
+//! values apply once, before hydration of the first page.
+//! A stale completion can be released only when a not_dispatched proof
+//! matches its commandId, sessionId and expectedRevision. Expiry alone does
+//! not clear a previous uncertain attempt.
 //! Read-only status never executes a handler. Only reload resumes an acknowledged
 //! step whose next page is unavailable, without reissuing the original submit.
 //! A cancelled command can replay its receipt while it is retained. The error
@@ -136,6 +142,9 @@ pub enum FlowEphemeralMediaKindView {
 )]
 pub enum FlowMediaView {
     Asset {
+        /// Custom Connect projects a verified package reference as
+        /// asset:flow/{resourceKey}/{sha256}/{sizeBytes}.{png|svg}.
+        /// Read through the current session and page, never as a public URL.
         src: String,
         alt: String,
     },
@@ -548,13 +557,25 @@ mod tests {
         view.ready_to_complete = true;
         view.confirm_summary = Some(FlowConfirmSummaryView {
             title: Some("Save camera".into()),
-            items: vec![FlowConfirmSummaryItemView {
-                label: "Camera".into(),
-                value: json!("001"),
-            }],
+            items: vec![
+                FlowConfirmSummaryItemView {
+                    label: "Camera".into(),
+                    value: json!("001"),
+                },
+                FlowConfirmSummaryItemView {
+                    label: "Unavailable".into(),
+                    value: Value::Null,
+                },
+            ],
         });
         flow["view"] = serde_json::to_value(&view).unwrap();
+        flow["startResponse"] = json!({"status":"active","view":view});
         assert!(validator.is_valid(&flow));
+        flow["startResponse"] = json!({"status":"reload_required","sessionId":"s","revision":2});
+        assert!(validator.is_valid(&flow));
+        flow["startResponse"] = flow["view"].clone();
+        assert!(!validator.is_valid(&flow));
+        flow.as_object_mut().unwrap().remove("startResponse");
         assert_eq!(
             serde_json::from_value::<InteractionFlowView>(flow["view"].clone()).unwrap(),
             view

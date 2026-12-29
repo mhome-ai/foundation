@@ -465,6 +465,8 @@ fn asset_sources_and_plain_markdown_are_checked_on_both_boundaries() {
         "data:image/png,abc",
         "asset:../x.png",
         "asset:a/./b.png",
+        "asset:a/.private/b.png",
+        "asset:.hidden.svg",
         "asset:a//b.png",
         "asset:a\\b.svg",
         "asset:/x.png",
@@ -779,4 +781,44 @@ fn definition_subject_counts_unicode_scalars_without_changing_other_identifiers(
     );
     flow["definitionRequest"]["flowId"] = json!("a".repeat(129));
     assert!(!schema().is_valid(&flow));
+}
+
+#[test]
+fn invalid_static_choices_defaults_and_summary_only_reads_are_rejected() {
+    let mut d = json!({"protocolVersion":1,"flowId":"test.connect","startStepId":"page",
+        "steps":{"page":{"id":"page","content":{"type":"form","presentation":{},"form":{"fields":[]}},
+            "transition":{"type":"finish"}}}});
+    for options in [
+        json!([]),
+        json!(["  "]),
+        json!(["a",{"value":"a","label":"Other"}]),
+    ] {
+        d["steps"]["page"]["content"]["form"]["fields"] = json!([{
+            "var":"$a","control":"select","valueType":"string","required":true,"options":options
+        }]);
+        assert!(validate(&d).is_err());
+    }
+    d["steps"]["page"]["content"]["form"]["fields"] = json!([
+        {"var":"$a","control":"text","valueType":"string","required":true,"repeat":true},
+        {"var":"$b","control":"text","valueType":"string","required":true,"defaultValueRef":{"root":"$a"}}
+    ]);
+    assert!(validate(&d).is_err());
+    d["steps"]["page"]["content"]["form"]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    d["confirm"] = json!({"summary":{"items":[{"label":"One","valueRef":{"root":"$a"}}]}});
+    assert!(validate(&d).is_err());
+    d["resolvers"] =
+        json!({"$scan":{"outputVar":"$scan","handler":{"operation":"scan"},"public":["name"]}});
+    d["confirm"]["summary"]["items"][0]["valueRef"] = json!({"root":"$scan","path":["name"]});
+    assert!(validate(&d).is_err());
+    d["steps"]["page"]["content"]["presentation"]["displays"] =
+        d["confirm"]["summary"]["items"].clone();
+    check_wire(&d, true);
+    let mut page = d["steps"].as_object_mut().unwrap().remove("page").unwrap();
+    page["id"] = json!("page.one");
+    d["startStepId"] = json!("page.one");
+    d["steps"]["page.one"] = page;
+    check_wire(&d, false);
 }
