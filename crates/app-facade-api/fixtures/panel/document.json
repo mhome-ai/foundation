@@ -1,0 +1,8 @@
+{
+  "panelId": "34b1abc052ee4b94b6798f73fe855dc9",
+  "revision": "11111111111111111111111111111111",
+  "href": "meowlink://panel?id=34b1abc052ee4b94b6798f73fe855dc9",
+  "name": "Entrance",
+  "html": "  <p>门口</p>\n<script>const label = \"on\";</script>\n",
+  "reads": []
+}

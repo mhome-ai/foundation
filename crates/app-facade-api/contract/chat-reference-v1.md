@@ -36,11 +36,9 @@ shortcut tags are neither emitted nor interpreted by consumers.
 
 Panel links carry exactly one parameter. The decoded ID consists of 32 lowercase
 hexadecimal digits. Use the saved href without a revision, owner, document or
-permissions. Resolve it on each open through `basic.panel.data.get` under the
-current Space identity. Members and bound Space clients use the existing Space
-write permission for the four document operations. Convert the decoded ID to
-the [Panel reference](entity-read.md#panel) for get, update and delete. Check
-that the returned reference and href match the request before rendering.
+permissions. Resolve it on each open through `/app/panel/get` under the
+current Space identity with Space write access. Pass the decoded ID as
+`panelId`. Check that the returned ID and href match before rendering.
 The saved document is shared, including embedded data. A missing or denied Panel cannot fall back to a
 cached document. The host separately approves requested entity reads for
 one opening of the returned revision. The link grants no access.

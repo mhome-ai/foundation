@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.280.0",
+  "contractVersion": "1.281.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -535,6 +535,15 @@
         "/app/wave/list",
         "/app/wave/refresh",
         "/app/wave/remove"
+      ]
+    },
+    "panel": {
+      "contract": "contract/panel-v1.md",
+      "requestTargets": [
+        "/app/panel/create",
+        "/app/panel/get",
+        "/app/panel/update",
+        "/app/panel/delete"
       ]
     },
     "dashboardCardCopy": {

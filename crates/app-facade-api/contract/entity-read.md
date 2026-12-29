@@ -77,12 +77,5 @@ a connection or a Space ID in the binding.
 {"_type":"EntityRef","type":"basic.panel.Panel","id":"34b1abc052ee4b94b6798f73fe855dc9","source":{"integrationId":"basic.panel"},"context":{}}
 ```
 
-The four `basic.panel` operations use `/app/capability/invoke` in direct mode.
-Create returns `{panel,revision,href}`. Get takes `{panel}` and also returns
-`name`, `html` and `reads`. The host supplies optional CSS classes without a
-request or response switch. The 1.5 MiB UTF-8 source ceiling and the encoded
-message budget both apply. Update and delete take the exact reference
-and expectedRevision. Every change needs a requestId. Update replaces the
-document and returns the same reference and link with a new revision. Delete
-returns no business result. The shared catalog has no document fields.
-External messaging surfaces cannot access this catalog or its documents.
+Open the [Panel document](panel-v1.md) using its panelId. Catalog entries never
+contain source. External messaging surfaces cannot access either resource.
