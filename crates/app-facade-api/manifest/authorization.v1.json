@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.279.0",
+  "contractVersion": "1.279.1",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",

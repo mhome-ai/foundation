@@ -98,7 +98,7 @@ operation targets) separate syntax recognition from business decoding:
 | Lexical editor & drag-and-drop | `entity`, `automation`, `widget` become `MentionNode` | Kept as canonical plain text; never coerced into `entity` mentions |
 | Default App assistant reply | `panel` (shared document in a drawer), `entity`, `automation`, `widget` (`<MentionChip>` with batched `getNames`), `route` (opt-in `<AppRouteLink>`), `shortcut` (block `<ChatShortcutSuggestion>` card) | Rendered as inert readable `label` (`<span>`); never falls through to raw `<a href="meowlink://...">` |
 | Default App user bubble / temp text / notifications | Explicit per-caller opt-in only (e.g., `NotificationDialogCard` does not enable `route` or `shortcut` actions) | Inert readable `label` |
-| Compact App (`default-pod`) | Supported device / automation / widget targets (without misclassifying `g:` groups) | Inert readable `label` |
+| Compact App (`default-pod`) | `panel` (shared Space document in a detail dialog), supported device / automation / widget targets (without misclassifying `g:` groups) | Inert readable `label` |
 | External Messaging (Core & Cloud) & TTS | None (non-App surface) | Universal text projection below |
 
 ## Universal non-App text projection (Messaging & TTS)
