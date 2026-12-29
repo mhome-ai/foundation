@@ -86,6 +86,28 @@ impl Preferences {
     }
 }
 
+// Validate both fresh and cached directories at their shared decoding boundary.
+fn decode_operations<'de, D>(deserializer: D) -> Result<BTreeMap<String, Profile>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let operations = BTreeMap::<String, Profile>::deserialize(deserializer)?;
+    for (name, profile) in &operations {
+        match (name.as_str(), profile.context_window_tokens) {
+            ("complete" | "decide", None | Some(0)) => {
+                return Err(serde::de::Error::custom(
+                    "missing or zero model context window",
+                ));
+            }
+            ("transcribe" | "synthesize", Some(_)) => {
+                return Err(serde::de::Error::custom("unexpected speech context window"));
+            }
+            _ => {}
+        }
+    }
+    Ok(operations)
+}
+
 // Storage keys never cross the bridge. Metadata is the only adapter-specific extension.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -119,6 +141,7 @@ pub struct CatalogModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
     pub status: String,
+    #[serde(deserialize_with = "decode_operations")]
     pub operations: BTreeMap<String, Profile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metadata: Option<serde_json::Value>,

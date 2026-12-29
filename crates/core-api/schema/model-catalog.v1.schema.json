@@ -49,7 +49,7 @@
                 },
                 "contextWindowTokens": {
                   "type": "integer",
-                  "minimum": 0,
+                  "minimum": 1,
                   "maximum": 4294967295
                 },
                 "generationSupport": {
@@ -57,6 +57,7 @@
                 }
               },
               "required": [
+                "contextWindowTokens",
                 "generationSupport"
               ]
             },
@@ -79,7 +80,7 @@
                 },
                 "contextWindowTokens": {
                   "type": "integer",
-                  "minimum": 0,
+                  "minimum": 1,
                   "maximum": 4294967295
                 },
                 "answerKinds": {
@@ -100,6 +101,7 @@
                 }
               },
               "required": [
+                "contextWindowTokens",
                 "answerKinds"
               ]
             },
