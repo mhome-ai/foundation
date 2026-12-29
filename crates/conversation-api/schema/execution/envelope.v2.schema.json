@@ -836,6 +836,9 @@
         "operation_id": {
           "$ref": "#/$defs/identifier"
         },
+        "expires_at": {
+          "type": "string"
+        },
         "payload": true,
         "revision": {
           "type": "integer",

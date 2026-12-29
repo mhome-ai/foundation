@@ -55,3 +55,21 @@ fn response_fixtures_match_rust_types_schema_and_execution_envelopes() {
         }
     }
 }
+
+#[test]
+fn prepared_deadline_round_trips_across_the_execution_envelope() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../schema/execution/envelope.v2.schema.json")).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let mut value: Value = serde_json::from_str(include_str!(
+        "../fixtures/execution/app-facade-prepared.v2.json"
+    ))
+    .unwrap();
+    value["payload"]["payload"]["action"]["expires_at"] = json!("2030-03-17T17:46:40.000Z");
+    assert!(validator.is_valid(&value));
+    let decoded = Envelope::decode_json(&value.to_string()).unwrap();
+    assert_eq!(serde_json::to_value(decoded).unwrap(), value);
+    value["payload"]["payload"]["action"]["expires_at"] = json!(123);
+    assert!(!validator.is_valid(&value));
+    assert!(Envelope::decode_json(&value.to_string()).is_err());
+}

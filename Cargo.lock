@@ -1550,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-ble-commission"
-version = "0.22.73"
+version = "0.22.74"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1595,7 +1595,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-core-api"
-version = "1.119.0"
+version = "1.119.1"
 dependencies = [
  "base64 0.22.1",
  "http",
@@ -1646,7 +1646,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-host-auth"
-version = "2.10.11"
+version = "2.10.12"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1727,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.58"
+version = "1.5.59"
 dependencies = [
  "cc",
  "mhome-core-api",
