@@ -1,0 +1,189 @@
+{
+  "valid": [
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "issuedAt": 1,
+      "validUntil": 2000000,
+      "revoked": false,
+      "revokedThrough": 0,
+      "modelRevokedThrough": {
+        "token": 7
+      },
+      "retirementOverrides": {
+        "token": {
+          "targetModelId": "new",
+          "reason": "model_retired"
+        }
+      },
+      "source": {
+        "protocols": {
+          "complete": "openrouter_chat",
+          "decide": "openrouter_decisions"
+        }
+      },
+      "models": [
+        {
+          "modelId": "new",
+          "status": "active",
+          "operations": {
+            "complete": {
+              "generationSupport": {},
+              "contextWindowTokens": 24000
+            },
+            "decide": {
+              "answerKinds": [
+                "predicate"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "issuedAt": 1,
+      "validUntil": 2000000,
+      "revoked": true,
+      "revokedThrough": 8,
+      "modelRevokedThrough": {
+        "token": 7
+      },
+      "retirementOverrides": {},
+      "source": {
+        "protocols": {
+          "complete": "openrouter_chat",
+          "decide": "openrouter_decisions"
+        }
+      },
+      "models": []
+    },
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "notModified": true,
+      "validUntil": 2000000
+    }
+  ],
+  "invalid": [
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "issuedAt": 1,
+      "validUntil": 2000000,
+      "revoked": false,
+      "revokedThrough": 0,
+      "modelRevokedThrough": {
+        "token": 7
+      },
+      "retirementOverrides": {
+        "token": {
+          "targetModelId": "new",
+          "reason": "model_retired"
+        }
+      },
+      "source": {
+        "protocols": {
+          "complete": "openrouter_chat",
+          "decide": "openrouter_decisions"
+        }
+      },
+      "models": [
+        {
+          "modelId": "new",
+          "status": "active",
+          "operations": {
+            "complete": {
+              "generationSupport": {},
+              "contextWindowTokens": 24000
+            },
+            "decide": {
+              "answerKinds": [
+                "predicate"
+              ]
+            }
+          },
+          "catalogKey": "private"
+        }
+      ]
+    },
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "issuedAt": 1,
+      "validUntil": 2000000,
+      "revoked": false,
+      "revokedThrough": 0,
+      "modelRevokedThrough": {
+        "token": 7
+      },
+      "retirementOverrides": {
+        "token": {
+          "targetModelId": "new",
+          "reason": "model_retired"
+        }
+      },
+      "source": {
+        "protocols": {
+          "complete": "openrouter_chat",
+          "decide": "openrouter_decisions"
+        }
+      },
+      "models": [
+        {
+          "modelId": "new",
+          "status": "active",
+          "operations": {
+            "decide": {
+              "answerKinds": [
+                "other"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "router-key",
+      "catalogRevision": 8,
+      "issuedAt": 1,
+      "validUntil": 2000000,
+      "revoked": false,
+      "revokedThrough": 0,
+      "modelRevokedThrough": {
+        "token": 7
+      },
+      "retirementOverrides": {
+        "token": {
+          "targetModelId": "new",
+          "reason": "model_retired"
+        }
+      },
+      "source": {
+        "protocols": {
+          "complete": "openrouter_chat",
+          "decide": "openrouter_decisions"
+        }
+      },
+      "models": [
+        {
+          "modelId": "new",
+          "status": "active",
+          "operations": {
+            "complete": {
+              "generationSupport": {},
+              "contextWindowTokens": 24000
+            },
+            "decide": {
+              "answerKinds": [
+                "predicate"
+              ]
+            }
+          }
+        }
+      ],
+      "catalogId": "router"
+    }
+  ]
+}

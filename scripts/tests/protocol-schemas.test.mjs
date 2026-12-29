@@ -427,3 +427,19 @@ test("integration display dictionaries preserve exact codes and reject invalid c
     assert.equal(validate({ ...data, valueOptions: { ref: choices } }), false);
   }
 });
+
+for (const key of ["modelOperations", "modelCatalog"]) {
+  test(key + " published fixtures match the shared contract", () => {
+    const config = PROTOCOL_PACKAGES.core;
+    const load = file => readJson(path.join(root, config.sharedFiles[file] ?? path.join(config.crateDir, file)));
+    const schema = load(config.schemas[key]);
+    const cases = load(config.fixtures[key]);
+    for (const group of ["valid", "invalid"]) {
+      for (const item of cases[group]) {
+        const typed = key === "modelOperations";
+        const validate = compiler().compile(typed ? { ...schema, $ref: "#/$defs/" + item.type } : schema);
+        assert.equal(validate(typed ? item.value : item), group === "valid", JSON.stringify(item));
+      }
+    }
+  });
+}

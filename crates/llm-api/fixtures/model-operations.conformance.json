@@ -1,0 +1,154 @@
+{
+  "valid": [
+    {
+      "type": "CapabilitiesInput",
+      "value": {}
+    },
+    {
+      "type": "Capabilities",
+      "value": {
+        "capabilities": [
+          {
+            "useCase": "decision",
+            "operation": "decide",
+            "status": "ready",
+            "capabilities": {
+              "answerKinds": [
+                "predicate"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "DecisionRequest",
+      "value": {
+        "input": [
+          {
+            "type": "text",
+            "text": "question"
+          }
+        ],
+        "questions": [
+          {
+            "type": "predicate",
+            "instructions": "respond",
+            "name": "x"
+          }
+        ]
+      }
+    },
+    {
+      "type": "DecisionResult",
+      "value": {
+        "model": "x",
+        "answers": [
+          {
+            "type": "refusal",
+            "name": "x"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AsrRequest",
+      "value": {
+        "audio": {
+          "uri": "meowlink://artifact/v5/tenant/scope/tmp/man/Caller-A/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/eyJrIjoiYSIsIm0iOiJhdWRpby93YXYiLCJzIjozMH0"
+        },
+        "localOnly": true
+      }
+    },
+    {
+      "type": "Transcript",
+      "value": {
+        "text": "hello",
+        "provider": "router-key",
+        "model": "speech",
+        "format": "wav",
+        "durationMillis": 123
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "type": "CapabilitiesInput",
+      "value": {
+        "mode": "cloud"
+      }
+    },
+    {
+      "type": "DecisionRequest",
+      "value": {
+        "input": [
+          {
+            "type": "text",
+            "text": "question"
+          }
+        ],
+        "questions": [
+          {
+            "type": "predicate",
+            "instructions": "respond",
+            "name": "x"
+          }
+        ],
+        "model": "x"
+      }
+    },
+    {
+      "type": "DecisionResult",
+      "value": {
+        "model": "x",
+        "answers": [
+          {
+            "type": "refusal",
+            "name": "x"
+          }
+        ],
+        "route": {}
+      }
+    },
+    {
+      "type": "AsrRequest",
+      "value": {
+        "provider": "x",
+        "audio": {}
+      }
+    },
+    {
+      "type": "Transcript",
+      "value": {
+        "text": "hello",
+        "provider": "router-key",
+        "model": "speech",
+        "format": "wav",
+        "durationMillis": 123,
+        "actualCost": 1
+      }
+    },
+    {
+      "type": "Transcript",
+      "value": {
+        "text": "hello",
+        "provider": "router-key",
+        "model": "speech",
+        "format": "wav",
+        "durationMillis": 123,
+        "credit": 1
+      }
+    },
+    {
+      "type": "Transcript",
+      "value": {
+        "text": "hello",
+        "provider": "router-key",
+        "model": "speech",
+        "format": "wav",
+        "durationMillis": 123,
+        "creditSource": 1
+      }
+    }
+  ]
+}

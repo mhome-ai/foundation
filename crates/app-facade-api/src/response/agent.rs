@@ -81,8 +81,6 @@ fn provider(value: &mut Value) {
         &[
             "sourceId",
             "providerId",
-            "protocols",
-            "catalogId",
             "displayName",
             "runtime",
             "useCases",

@@ -88,17 +88,6 @@
         "providerId": {
           "type": "string",
           "pattern": "\\S"
-        },
-        "catalogId": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "protocols": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "\\S"
-          }
         }
       },
       "required": [
@@ -110,9 +99,7 @@
         "useCases",
         "channel",
         "billing",
-        "providerId",
-        "catalogId",
-        "protocols"
+        "providerId"
       ]
     },
     "SourceConfiguration": {
@@ -844,10 +831,7 @@
         },
         "modelId": {
           "type": "string",
-          "pattern": "\\S",
-          "not": {
-            "const": "auto"
-          }
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
         },
         "preferences": {
           "$ref": "#/$defs/Preferences"
@@ -1194,26 +1178,6 @@
         "reason",
         "switchedAtMs",
         "catalogRevision"
-      ]
-    },
-    "RetirementOverride": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "targetModelId": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "reason": {
-          "enum": [
-            "model_retired",
-            "service_discontinued"
-          ]
-        }
-      },
-      "required": [
-        "targetModelId",
-        "reason"
       ]
     }
   }

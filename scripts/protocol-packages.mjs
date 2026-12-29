@@ -88,6 +88,8 @@ export const PROTOCOL_PACKAGES = Object.freeze({
     crateDir: "crates/app-facade-api",
     // Pack canonical Storage artifacts from their single source; no schema copy is maintained here.
     sharedFiles: Object.freeze({
+      "schema/model-operations.v1.schema.json": "crates/llm-api/schema/model-operations.v1.schema.json",
+      "fixtures/model-operations.conformance.json": "crates/llm-api/fixtures/model-operations.conformance.json",
       "schema/storage.v1.schema.json": "crates/storage-api/schema/storage.v1.schema.json",
       "contract/storage-v1.md": "crates/storage-api/contract/storage-v1.md",
     }),
@@ -121,6 +123,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       "schema/delegated-call.v1.schema.json",
     ]),
     schemas: Object.freeze({
+      modelOperations: "schema/model-operations.v1.schema.json",
       dashboardCardAuthoring: "schema/dashboard-card-authoring.v1.schema.json",
       storage: "schema/storage.v1.schema.json",
       householdRecording: "schema/household-recording.v1.schema.json",
@@ -163,6 +166,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       person: "schema/person.v1.schema.json",
     }),
     fixtures: Object.freeze({
+      modelOperations: "fixtures/model-operations.conformance.json",
       collectionConformance: "fixtures/dashboard/collection-conformance.json",
       dashboardPacking: "fixtures/dashboard/combo-packing.json",
       attention: "fixtures/attention/conformance.json",
@@ -187,6 +191,8 @@ export const PROTOCOL_PACKAGES = Object.freeze({
     crateDir: "crates/core-api",
     // Pack canonical Storage artifacts from their single source; no schema copy is maintained here.
     sharedFiles: Object.freeze({
+      "schema/model-operations.v1.schema.json": "crates/llm-api/schema/model-operations.v1.schema.json",
+      "fixtures/model-operations.conformance.json": "crates/llm-api/fixtures/model-operations.conformance.json",
       "schema/storage.v1.schema.json": "crates/storage-api/schema/storage.v1.schema.json",
       "contract/storage-v1.md": "crates/storage-api/contract/storage-v1.md",
     }),
@@ -197,11 +203,14 @@ export const PROTOCOL_PACKAGES = Object.freeze({
     additionalFiles: Object.freeze([
       // Keep canonical contracts together, as in the App Facade package.
       "contract",
+      "manifest/model-sources.v1.json",
       "manifest/operation-timeouts.v1.json",
       "fixtures/operation-timeouts.conformance.json",
       "schema/node-metadata.v2.schema.json",
     ]),
     schemas: Object.freeze({
+      modelOperations: "schema/model-operations.v1.schema.json",
+      modelCatalog: "schema/model-catalog.v1.schema.json",
       internalEvent: "schema/internal-event.v1.schema.json",
       storage: "schema/storage.v1.schema.json",
       vacuumMap: "schema/vacuum-map.v1.schema.json",
@@ -215,6 +224,8 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       nodeThread: "schema/node-thread.v1.schema.json",
     }),
     fixtures: Object.freeze({
+      modelOperations: "fixtures/model-operations.conformance.json",
+      modelCatalog: "fixtures/model-catalog.conformance.json",
       internalEvent: "fixtures/internal-event.conformance.json",
       normalizedInbound: "fixtures/normalized-inbound.conformance.json",
       messagingCommands: "fixtures/messaging-commands.conformance.json",

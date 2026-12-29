@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "modelId": {
+          "type": "string",
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+        },
+        "displayName": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "retired",
+            "disabled"
+          ]
+        },
+        "operations": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "extraInputs": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "audio",
+                      "image",
+                      "file",
+                      "video"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                },
+                "toolCalling": {
+                  "type": "boolean"
+                },
+                "structuredOutput": {
+                  "type": "boolean"
+                },
+                "contextWindowTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "generationSupport": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "generationSupport"
+              ]
+            },
+            "decide": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "extraInputs": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "audio",
+                      "image",
+                      "file",
+                      "video"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                },
+                "contextWindowTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "answerKinds": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "predicate",
+                      "choice",
+                      "score"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "upstreamModelId": {
+                  "type": "string",
+                  "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+                }
+              },
+              "required": [
+                "answerKinds"
+              ]
+            },
+            "transcribe": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "extraInputs": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "image",
+                      "file",
+                      "video"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 0
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": []
+            },
+            "synthesize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "extraInputs": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "audio",
+                      "image",
+                      "file",
+                      "video"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 0
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [],
+          "minProperties": 1
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "chatConfig": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "temperatureDefault": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          }
+        }
+      },
+      "required": [
+        "modelId",
+        "status",
+        "operations"
+      ]
+    },
+    "Release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+        },
+        "catalogRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "validUntil": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revoked": {
+          "type": "boolean"
+        },
+        "revokedThrough": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "modelRevokedThrough": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "retirementOverrides": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "targetModelId": {
+                "type": "string",
+                "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+              },
+              "reason": {
+                "enum": [
+                  "model_retired",
+                  "service_discontinued"
+                ]
+              }
+            },
+            "required": [
+              "targetModelId",
+              "reason"
+            ]
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "displayName": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "protocols": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "complete",
+                  "decide",
+                  "transcribe",
+                  "synthesize"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "metadata": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "protocols"
+          ]
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Model"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "sourceId",
+        "catalogRevision",
+        "issuedAt",
+        "validUntil",
+        "revoked",
+        "revokedThrough",
+        "modelRevokedThrough",
+        "retirementOverrides",
+        "source",
+        "models"
+      ]
+    },
+    "Unchanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+        },
+        "catalogRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "notModified": {
+          "const": true
+        },
+        "validUntil": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "sourceId",
+        "catalogRevision",
+        "notModified",
+        "validUntil"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Release"
+    },
+    {
+      "$ref": "#/$defs/Unchanged"
+    }
+  ]
+}

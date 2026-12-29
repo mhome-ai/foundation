@@ -34,11 +34,7 @@
             "channel": "platform",
             "billing": "credits",
             "sourceId": "cloud_example",
-            "providerId": "example",
-            "catalogId": "example",
-            "protocols": {
-              "complete": "example_chat"
-            }
+            "providerId": "example"
           }
         ],
         "sourceModels": [
@@ -122,11 +118,7 @@
             "channel": "byok",
             "billing": "provider",
             "sourceId": "local_example",
-            "providerId": "example",
-            "catalogId": "example",
-            "protocols": {
-              "complete": "example_chat"
-            }
+            "providerId": "example"
           }
         ],
         "sourceModels": [
@@ -154,11 +146,7 @@
             "channel": "platform",
             "billing": "credits",
             "sourceId": "cloud_example",
-            "providerId": "example",
-            "catalogId": "example",
-            "protocols": {
-              "complete": "example_chat"
-            }
+            "providerId": "example"
           }
         ],
         "sourceModels": [
@@ -288,11 +276,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "local_example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       }
     }

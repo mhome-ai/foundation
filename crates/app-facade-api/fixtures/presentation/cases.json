@@ -2273,11 +2273,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "local_example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ]
     },
@@ -2380,11 +2376,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "local_example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ]
     }
@@ -2448,11 +2440,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "local_example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ]
     },
@@ -2500,11 +2488,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "local_example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ]
     }
@@ -2528,11 +2512,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "cloud-example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ],
       "sourceModels": [
@@ -2590,11 +2570,7 @@
           "channel": "byok",
           "billing": "provider",
           "sourceId": "cloud-example",
-          "providerId": "example",
-          "catalogId": "example",
-          "protocols": {
-            "complete": "example_chat"
-          }
+          "providerId": "example"
         }
       ],
       "sourceModels": [

@@ -5,10 +5,12 @@ system channels. A cloud Space offers the platform channel. A test Space cannot
 execute a platform request. Space mode locates the service, session history and
 approvals. It never selects a model.
 
-Each selection names a source and model. A source defines the provider,
-authentication kind, channel, catalog and protocol per operation. Multiple
-sources can share one provider and catalog. Credentials and billing stay with
-the source. The reviewed source registry lives in manifest/model-sources.v1.json.
+Each selection names a source and model. Each source publishes its own immutable
+revisions, even when another source uses the same upstream provider. The Core
+protocol owns manifest/model-sources.v1.json. Its adapter limits and persistence
+keys are private. A live model ID may gain operations. Withdrawing an existing
+operation requires retiring the whole model. One same-source replacement covers
+every affected selection. New releases cannot restore a revoked execution plan.
 
 ## App targets
 

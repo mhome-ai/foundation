@@ -4,7 +4,10 @@ Canonical Rust model contract: messages, ordered content parts, model tool schem
 requests/responses, finish reasons, usage and private opaque continuation. `service` defines the
 Node targets `/model/complete`, `/model/decide` and `/model/capabilities`. The Node completion
 request always uses the Space's chat selection. The Hub owns routing. Node installation
-and management contracts remain in Core API.
+and management contracts remain in Core API. Nodes receive the completion message and
+finish reason. Usage and route receipts stay inside the Hub. The shared operation types
+cover typed decision batches, capability discovery and public transcripts.
+The model operation schema and conformance fixtures ship alongside the message schema.
 
 A continuation records a versioned format, an opaque compatibility key and a losslessly serialized
 provider payload. Its Debug implementation redacts the payload. Adapters own codecs and key

@@ -23,6 +23,23 @@ pub struct NodeCompleteRequest {
     pub options: LlmGenerationOptions,
 }
 
+/// Nodes receive model output. The Hub retains metering and routing authority.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NodeCompleteResponse {
+    pub message: crate::Message,
+    pub finish_reason: crate::FinishReason,
+}
+
+impl From<LlmCompleteResponse> for NodeCompleteResponse {
+    fn from(response: LlmCompleteResponse) -> Self {
+        Self {
+            message: response.message,
+            finish_reason: response.finish_reason,
+        }
+    }
+}
+
 impl From<NodeCompleteRequest> for LlmCompleteRequest {
     fn from(node: NodeCompleteRequest) -> Self {
         Self {
@@ -89,6 +106,30 @@ pub struct LlmCompleteResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn node_result_excludes_internal_receipts_and_routing() {
+        let full = LlmCompleteResponse {
+            usage: Some(crate::TokenUsage {
+                credits: Some(2),
+                ..Default::default()
+            }),
+            route: Some(LlmRouteInfo {
+                provider: "example".into(),
+                model: "private".into(),
+            }),
+            ..Default::default()
+        };
+        let wire = serde_json::to_value(NodeCompleteResponse::from(full.clone())).unwrap();
+        assert_eq!(
+            wire,
+            serde_json::json!({"message":full.message,"finishReason":"stop"})
+        );
+        assert!(serde_json::from_value::<NodeCompleteResponse>(
+            serde_json::to_value(full).unwrap()
+        )
+        .is_err());
+    }
 
     #[test]
     fn completion_selects_a_use_case_without_accepting_a_model_tier() {

@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CapabilitiesInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "required": []
+    },
+    "Capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "useCase": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "operation": {
+                "enum": [
+                  "complete",
+                  "decide",
+                  "transcribe",
+                  "synthesize"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ready",
+                  "blocked",
+                  "unavailable",
+                  "unconfigured"
+                ]
+              },
+              "capabilities": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "extraInputs": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "audio",
+                        "image",
+                        "file",
+                        "video"
+                      ]
+                    },
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "toolCalling": {
+                    "type": "boolean"
+                  },
+                  "structuredOutput": {
+                    "type": "boolean"
+                  },
+                  "contextWindowTokens": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  },
+                  "answerKinds": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "predicate",
+                        "choice",
+                        "score"
+                      ]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "formats": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "minItems": 0
+                  },
+                  "languages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "minItems": 0
+                  }
+                },
+                "required": []
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "useCase",
+              "operation",
+              "status"
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "capabilities"
+      ]
+    },
+    "DecisionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "type",
+                  "text"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "artifact"
+                  },
+                  "uri": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "type",
+                  "uri"
+                ]
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "predicate"
+                  }
+                },
+                "required": [
+                  "name",
+                  "instructions",
+                  "type"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "choice"
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    "minItems": 2
+                  }
+                },
+                "required": [
+                  "name",
+                  "instructions",
+                  "type",
+                  "choices"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "score"
+                  },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "description": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    "minItems": 2
+                  }
+                },
+                "required": [
+                  "name",
+                  "instructions",
+                  "type",
+                  "levels"
+                ]
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "input",
+        "questions"
+      ]
+    },
+    "DecisionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "predicate"
+                  },
+                  "probability": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "probability"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "choice"
+                  },
+                  "choice": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "choice",
+                  "probabilities",
+                  "confidence"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "score"
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "probabilities": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "score",
+                  "probabilities",
+                  "confidence"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "type": {
+                    "const": "refusal"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ]
+              }
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "model",
+        "answers"
+      ]
+    },
+    "AsrRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audio": {
+          "type": "object",
+          "required": [
+            "uri"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "uri": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "language": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "localOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "audio"
+      ]
+    },
+    "Transcript": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^(?![aA][uU][tT][oO]$)\\S(?:.*\\S)?$"
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "durationMillis": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "text",
+        "provider",
+        "model",
+        "format",
+        "durationMillis"
+      ]
+    }
+  }
+}

@@ -254,3 +254,5 @@ impl Message {
 
 /// Offline normative schema for persisted model messages.
 pub const MESSAGE_SCHEMA: &str = include_str!("../schema/message.v1.schema.json");
+
+pub mod operations;

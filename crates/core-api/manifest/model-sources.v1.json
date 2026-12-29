@@ -1,0 +1,204 @@
+{
+  "useCases": {
+    "chat": "complete",
+    "suggestion": "complete",
+    "decision": "decide",
+    "asr": "transcribe",
+    "tts": "synthesize"
+  },
+  "sources": [
+    {
+      "sourceId": "meowlink",
+      "providerId": "openrouter",
+      "channel": "platform",
+      "authKind": "managed",
+      "protocols": {
+        "complete": "openrouter_chat",
+        "decide": "openrouter_decisions",
+        "transcribe": "openrouter_asr",
+        "synthesize": "openrouter_tts"
+      },
+      "allowedHosts": [
+        "openrouter.ai"
+      ],
+      "billing": "credits"
+    },
+    {
+      "sourceId": "router-key",
+      "providerId": "openrouter",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openrouter_chat",
+        "decide": "openrouter_decisions",
+        "transcribe": "openrouter_asr",
+        "synthesize": "openrouter_tts"
+      },
+      "allowedHosts": [
+        "openrouter.ai"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "openai-key",
+      "providerId": "openai",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "responses",
+        "decide": "openai_decisions"
+      },
+      "allowedHosts": [
+        "api.openai.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "codex-login",
+      "providerId": "openai",
+      "channel": "byok",
+      "authKind": "oauth",
+      "protocols": {
+        "complete": "codex"
+      },
+      "allowedHosts": [
+        "chatgpt.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "anthropic-key",
+      "providerId": "anthropic",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "anthropic_messages"
+      },
+      "allowedHosts": [
+        "api.anthropic.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "kimi-key",
+      "providerId": "kimi",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "api.moonshot.cn",
+        "api.moonshot.ai",
+        "api.kimi.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "glm-key",
+      "providerId": "glm",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "open.bigmodel.cn",
+        "api.z.ai"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "minimax-key",
+      "providerId": "minimax",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "api.minimax.chat",
+        "api.minimax.io",
+        "api.minimaxi.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "stepfun-key",
+      "providerId": "stepfun",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "api.stepfun.com",
+        "api.stepfun.ai"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "deepseek-key",
+      "providerId": "deepseek",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "api.deepseek.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "gemini-key",
+      "providerId": "gemini",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "openai_compatible"
+      },
+      "allowedHosts": [
+        "generativelanguage.googleapis.com"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "xai-key",
+      "providerId": "xai",
+      "channel": "byok",
+      "authKind": "apiKey",
+      "protocols": {
+        "complete": "responses"
+      },
+      "allowedHosts": [
+        "api.x.ai"
+      ],
+      "billing": "provider"
+    },
+    {
+      "sourceId": "hub-engine",
+      "providerId": "llm-plugin",
+      "channel": "node",
+      "authKind": "binding",
+      "protocols": {
+        "complete": "node_chat",
+        "transcribe": "node_asr",
+        "synthesize": "node_tts"
+      },
+      "allowedHosts": [],
+      "billing": "none"
+    },
+    {
+      "sourceId": "os-speech",
+      "providerId": "os",
+      "channel": "system",
+      "authKind": "none",
+      "protocols": {
+        "synthesize": "system_tts"
+      },
+      "allowedHosts": [],
+      "billing": "none"
+    }
+  ]
+}

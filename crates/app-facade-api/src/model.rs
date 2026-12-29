@@ -1,5 +1,6 @@
 //! Space model settings. Execution and billing belong to each selected provider.
 //! Credentials and runtime transport configuration never belong to these DTOs.
+pub use core_api::model::{OverrideNotice, Preferences, RetirementReason};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -20,8 +21,6 @@ pub struct GetSourceInput {
 #[serde(rename_all = "camelCase")]
 pub struct Source {
     pub provider_id: String,
-    pub catalog_id: String,
-    pub protocols: std::collections::BTreeMap<String, String>,
     pub source_id: String,
     pub display_name: String,
     pub runtime: String,
@@ -131,35 +130,6 @@ pub struct Selection {
     pub billing: Option<String>,
 }
 
-/// Only an authenticated source release can authorize a retirement.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RetirementReason {
-    ModelRetired,
-    ServiceDiscontinued,
-}
-
-/// An instruction for one source. Keys are retired model IDs, including removed rows.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RetirementOverride {
-    pub target_model_id: String,
-    pub reason: RetirementReason,
-}
-
-/// Last replacement of a user's chosen model. This is output only.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OverrideNotice {
-    pub from_model_id: String,
-    pub from_display_name: String,
-    pub to_model_id: String,
-    pub to_display_name: String,
-    pub reason: RetirementReason,
-    pub switched_at_ms: i64,
-    pub catalog_revision: i64,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelRequirements {
@@ -250,24 +220,6 @@ pub enum SelectionStatus {
     Unknown,
 }
 
-#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Preferences {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub temperature: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reasoning_effort: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub thinking: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fast_mode: Option<bool>,
-}
-impl Preferences {
-    pub fn is_empty(&self) -> bool {
-        self == &Self::default()
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SaveSelectionInput {
@@ -279,35 +231,6 @@ pub struct SaveSelectionInput {
     pub preferences: Preferences,
 }
 
-pub fn operation(use_case: &str) -> Option<&'static str> {
-    match use_case {
-        "chat" | "suggestion" => Some("complete"),
-        "decision" => Some("decide"),
-        "asr" => Some("transcribe"),
-        "tts" => Some("synthesize"),
-        _ => None,
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SourceDefinition {
-    pub source_id: String,
-    pub provider_id: String,
-    pub catalog_id: String,
-    pub channel: String,
-    pub auth_kind: String,
-    pub protocols: std::collections::BTreeMap<String, String>,
-}
-
-/// Reviewed adapter identities. Remote catalogs may restrict, never expand, their operations.
-pub fn sources() -> &'static [SourceDefinition] {
-    static SOURCES: std::sync::OnceLock<Vec<SourceDefinition>> = std::sync::OnceLock::new();
-    SOURCES.get_or_init(|| {
-        serde_json::from_str(include_str!("../manifest/model-sources.v1.json"))
-            .expect("validated source identities")
-    })
-}
-pub fn source(id: &str) -> Option<&'static SourceDefinition> {
-    sources().iter().find(|s| s.source_id == id)
-}
+pub use llm_api::operations::{CapabilitiesInput, Transcript};
+pub use llm_api::operations::{DecisionRequest, DecisionResult, LlmCapabilitiesResponse};
+pub use llm_api::service::AsrRequest;
