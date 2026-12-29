@@ -1,0 +1,111 @@
+use app_facade_api::{
+    authorization::{required, OperationPolicy},
+    work_package::*,
+};
+use serde_json::json;
+
+#[test]
+fn portable_files_and_one_entry() {
+    let file = Item {
+        path: "src/view.js".into(),
+        media_type: "text/javascript".into(),
+        size_bytes: 12,
+        sha256: "e".repeat(64),
+    };
+    let mut m = Manifest {
+        format: 1,
+        package_id: "local-123".into(),
+        kind: "panel".into(),
+        kind_version: 1,
+        entry: file.path.clone(),
+        requires: vec!["panel.v1".into()],
+        permissions: vec![],
+        files: vec![file.clone()],
+    };
+    assert!(m.valid());
+    for bad in [
+        "../x",
+        "C:/x",
+        "Lpt9.png",
+        "manifest.json/a",
+        "src/.env",
+        "a//b",
+        "a.",
+        "/x",
+    ] {
+        assert!(!valid_inventory(&[Item {
+            path: bad.into(),
+            ..file.clone()
+        }]));
+    }
+    for other in [
+        "SRC/other.js",
+        "SRC/view.js",
+        "src",
+        "src/view.js",
+        "src/view.js/file",
+    ] {
+        let mut pair = [
+            file.clone(),
+            Item {
+                path: other.into(),
+                ..file.clone()
+            },
+        ];
+        pair.sort_by_key(|x| x.path.clone());
+        assert!(!valid_inventory(&pair));
+    }
+    for (size, digest) in [
+        (0, "a".repeat(64)),
+        (8388609, "a".repeat(64)),
+        (1, "A".repeat(64)),
+        (1, "a".repeat(63)),
+    ] {
+        assert!(!valid_inventory(&[Item {
+            size_bytes: size,
+            sha256: digest,
+            ..file.clone()
+        }]));
+    }
+    m.kind_version = 0;
+    assert!(!m.valid());
+    m.kind_version = 1;
+    m.format = 2;
+    assert!(!m.valid());
+    m.format = 1;
+    m.entry = "absent".into();
+    assert!(!m.valid());
+    assert!(serde_json::from_value::<Request>(
+        json!({"operation":"status","target":"x","userId":"spoof"})
+    )
+    .is_err());
+}
+#[test]
+fn only_runtime_views_allow_read() {
+    use app_facade_api::routing::{route_policy_for_target, ExecutionSelector};
+    let spec: serde_json::Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    let dom = &spec["domains"]["workPackages"];
+    assert_eq!(dom["eventTargets"], json!(["/ui/workPackage/reportUpdate"]));
+    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 12);
+    for op in [
+        "list", "snapshot", "source", "upload", "save", "preview", "job", "stop", "enable",
+        "delete", "status", "resource",
+    ] {
+        let path = format!("/app/work/package/{op}");
+        assert!(dom["requestTargets"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(path)));
+        assert_eq!(
+            route_policy_for_target(&path).unwrap().execution,
+            ExecutionSelector::Hub
+        );
+        let policy = if matches!(op, "status" | "resource") {
+            OperationPolicy::SpaceRead
+        } else {
+            OperationPolicy::SpaceWrite
+        };
+        assert_eq!(required(&format!("/app/work/package/{op}")), Some(policy));
+    }
+}

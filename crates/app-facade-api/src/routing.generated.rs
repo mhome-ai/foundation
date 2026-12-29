@@ -86,6 +86,7 @@ const UNSPACED_CLOUD_TARGETS: &[&str] = &[
 
 const HUB_PREFIXES: &[&str] = &[
     "/app/panel/",
+    "/app/work/package/",
     "/app/plugin/",
     "/app/interaction-flow/",
     "/app/object-storage/",

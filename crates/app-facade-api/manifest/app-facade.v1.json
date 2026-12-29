@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.282.0",
+  "contractVersion": "1.283.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -535,6 +535,26 @@
         "/app/wave/list",
         "/app/wave/refresh",
         "/app/wave/remove"
+      ]
+    },
+    "workPackages": {
+      "contract": "contract/work-packages-v1.md",
+      "requestTargets": [
+        "/app/work/package/list",
+        "/app/work/package/snapshot",
+        "/app/work/package/source",
+        "/app/work/package/upload",
+        "/app/work/package/save",
+        "/app/work/package/preview",
+        "/app/work/package/job",
+        "/app/work/package/stop",
+        "/app/work/package/enable",
+        "/app/work/package/delete",
+        "/app/work/package/status",
+        "/app/work/package/resource"
+      ],
+      "eventTargets": [
+        "/ui/workPackage/reportUpdate"
       ]
     },
     "panel": {

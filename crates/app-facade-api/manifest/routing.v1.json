@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.282.0",
+  "contractVersion": "1.283.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -88,6 +88,7 @@
     ],
     "hubPrefixes": [
       "/app/panel/",
+      "/app/work/package/",
       "/app/plugin/",
       "/app/interaction-flow/",
       "/app/object-storage/",
