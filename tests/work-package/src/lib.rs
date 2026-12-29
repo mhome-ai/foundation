@@ -18,6 +18,8 @@ pub enum Problem {
     InvalidInventory,
     ContentMismatch,
     InvalidWork,
+    UnsupportedRequirement,
+    UnsupportedPermission,
     VersionOccupied,
 }
 
@@ -44,6 +46,13 @@ pub struct Manifest {
     pub requires: Vec<String>,
     pub permissions: Vec<String>,
     pub files: Vec<Item>,
+}
+
+/// All envelope keys and values are restricted ASCII. Sort object keys recursively
+/// to match the JS canonicalJson contract, independent of Rust field declaration order.
+pub fn canonical_header(m: &Manifest) -> Result<Vec<u8>> {
+    let value = serde_json::to_value(m).map_err(|_| InvalidManifest)?;
+    serde_json::to_vec(&value).map_err(|_| InvalidManifest)
 }
 
 pub fn digest(bytes: &[u8]) -> String {
@@ -77,7 +86,7 @@ fn valid_name(name: &str) -> bool {
 }
 
 fn valid_path(path: &str) -> bool {
-    path.len() <= 224
+    path.len() <= 512
         && !path
             .split('/')
             .next()
@@ -85,7 +94,7 @@ fn valid_path(path: &str) -> bool {
             .eq_ignore_ascii_case("manifest.json")
         && path.split('/').all(|part| {
             !part.is_empty()
-                && part.len() <= 128
+                && part.len() <= 255
                 && !part.starts_with('.')
                 && !part.ends_with('.')
                 && part
@@ -128,7 +137,15 @@ impl Manifest {
         if self.format != 1 {
             return Err(UnsupportedFormat);
         }
-        if !valid_name(&self.package_id) || !valid_name(&self.kind) {
+        if self.package_id.len() > 128
+            || self.package_id.split(['.', '-']).any(|s| {
+                s.is_empty()
+                    || !s
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            })
+            || !valid_name(&self.kind)
+        {
             return Err(InvalidManifest);
         }
         if !registry.iter().any(|h| h.kind == self.kind) {
@@ -139,8 +156,11 @@ impl Manifest {
             .find(|h| h.kind == self.kind && h.version == self.kind_version)
             .ok_or(UnsupportedFormat)?;
         // The lab supports exactly one runtime requirement and no device grants.
-        if self.requires != [handler.runtime] || !self.permissions.is_empty() {
-            return Err(InvalidWork);
+        if self.requires != [handler.runtime] {
+            return Err(UnsupportedRequirement);
+        }
+        if !self.permissions.is_empty() {
+            return Err(UnsupportedPermission);
         }
         if !(1..=128).contains(&self.files.len())
             || !self.files.iter().any(|f| f.path == self.entry)
@@ -203,7 +223,7 @@ impl Verified {
         let mut raw = vec![0u8; len];
         source.read_exact(&mut raw).map_err(|_| InvalidManifest)?;
         let manifest: Manifest = serde_json::from_slice(&raw).map_err(|_| InvalidManifest)?;
-        if serde_json::to_vec(&manifest).map_err(|_| InvalidManifest)? != raw {
+        if canonical_header(&manifest)? != raw {
             return Err(InvalidManifest);
         }
         let handler = manifest.validate(registry)?;
@@ -303,8 +323,32 @@ pub mod fixtures {
         renderers: Vec<serde_json::Value>,
         files: Vec<Item>,
     }
+    fn skin_media(file: &Item) -> bool {
+        let Some((_, ext)) = file.path.rsplit_once('.') else {
+            return false;
+        };
+        file.media_type
+            == match ext.to_ascii_lowercase().as_str() {
+                "mjs" => "text/javascript",
+                "png" => "image/png",
+                "jpg" | "jpeg" => "image/jpeg",
+                "gif" => "image/gif",
+                "svg" => "image/svg+xml",
+                "webp" => "image/webp",
+                "avif" => "image/avif",
+                "ico" => "image/x-icon",
+                "woff" => "font/woff",
+                "woff2" => "font/woff2",
+                "ttf" => "font/ttf",
+                "otf" => "font/otf",
+                "json" => "application/json",
+                "txt" => "text/plain",
+                _ => return false,
+            }
+    }
     fn skin(m: &Manifest, files: &Files) -> Result<()> {
-        if m.entry != "skin.json"
+        if m.files.iter().any(|i| !skin_media(i))
+            || m.entry != "skin.json"
             || files[&m.entry].len() > 256 * 1024
             || m.files
                 .iter()
@@ -329,6 +373,7 @@ pub mod fixtures {
             || modules.len() != 1
             || modules[0].path != s.entry
             || !s.entry.ends_with(".mjs")
+            || s.entry.contains('/')
             || modules[0].media_type != "text/javascript"
             || s.files
                 .iter()

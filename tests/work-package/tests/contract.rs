@@ -31,7 +31,7 @@ fn packet(header: &[u8], data: &[u8]) -> Vec<u8> {
     [&(header.len() as u32).to_be_bytes()[..], header, data].concat()
 }
 fn read(m: &Manifest, data: &[u8]) -> Result<Verified> {
-    Verified::receive(&packet(&serde_json::to_vec(m).unwrap(), data)[..], REGISTRY)
+    Verified::receive(&packet(&canonical_header(m).unwrap(), data)[..], REGISTRY)
 }
 fn rejects(m: &Manifest, data: &[u8], error: Problem) {
     assert_eq!(read(m, data).err(), Some(error));
@@ -63,7 +63,7 @@ fn single_package_and_version_binding() {
 }
 #[test]
 fn canonical_shape_and_single_work() {
-    let raw = serde_json::to_string(&panel()).unwrap();
+    let raw = String::from_utf8(canonical_header(&panel()).unwrap()).unwrap();
     for extra in [
         r#""entries":[],"#,
         r#""kind":"panel","#,
@@ -87,10 +87,10 @@ fn canonical_shape_and_single_work() {
     rejects(&m, b"abc", UnsupportedFormat);
     let mut m = panel();
     m.permissions.push("user".into());
-    rejects(&m, b"abc", InvalidWork);
+    rejects(&m, b"abc", UnsupportedPermission);
     let mut m = panel();
     m.requires.clear();
-    rejects(&m, b"abc", InvalidWork);
+    rejects(&m, b"abc", UnsupportedRequirement);
     let mut m = panel();
     m.files.push(item("second.html", "text/html", b"def"));
     rejects(&m, b"abcdef", InvalidWork);
@@ -140,7 +140,7 @@ fn two_asset_set_and_disabled_handler() {
     let mut icons = one("icons", "dark.png", "image/png", b"x");
     rejects(&icons, b"x", InvalidWork);
     icons.files.push(item("light.png", "image/png", b"y"));
-    let bytes = packet(&serde_json::to_vec(&icons).unwrap(), b"xy");
+    let bytes = packet(&canonical_header(&icons).unwrap(), b"xy");
     assert_eq!(
         Verified::receive(&bytes[..], &REGISTRY[..2]).err(),
         Some(UnsupportedKind)
@@ -205,4 +205,65 @@ fn wire_example_and_length_boundaries() {
         &over,
         InvalidWork,
     );
+}
+
+#[test]
+fn malformed_and_boundary_vectors() {
+    let m = panel();
+    assert_eq!(
+        Verified::receive(
+            &packet(&serde_json::to_vec(&m).unwrap(), b"abc")[..],
+            REGISTRY
+        )
+        .err(),
+        Some(InvalidManifest)
+    );
+    for id in ["a_b", "a.-b", "-bad", "a.", ""] {
+        let mut m = panel();
+        m.package_id = id.to_owned();
+        rejects(&m, b"abc", InvalidManifest);
+    }
+    let mut m = panel();
+    m.package_id = "0-lab.2".into();
+    assert!(read(&m, b"abc").is_ok());
+    m.files.clear();
+    rejects(&m, b"", InvalidInventory);
+    let mut m = panel();
+    m.files[0].size_bytes = 0;
+    rejects(&m, b"", InvalidInventory);
+    let mut m = panel();
+    m.files.push(item("a", "text/html", b"a"));
+    rejects(&m, b"abca", InvalidInventory);
+    let mut m = panel();
+    m.entry = "000".into();
+    m.files = (0..129)
+        .map(|v| item(&format!("{v:03}"), "text/plain", b"1"))
+        .collect();
+    rejects(&m, b"", InvalidInventory);
+    for bytes in [b" ".as_slice(), b"\xff", b"a\0b"] {
+        rejects(
+            &one("panel", "panel.html", "text/html", bytes),
+            bytes,
+            InvalidWork,
+        );
+    }
+    rejects(
+        &one("palette", "accent.txt", "text/plain", b"#aaXXbb"),
+        b"#aaXXbb",
+        InvalidWork,
+    );
+    for (extra, mime) in [
+        ("extra.js", "text/plain"),
+        ("extra.mjs", "text/javascript"),
+        ("extra.txt", "image/png"),
+    ] {
+        let inner = vec![
+            item("entry.mjs", "text/javascript", b"x"),
+            item(extra, mime, b"y"),
+        ];
+        let json=serde_json::to_vec(&serde_json::json!({"packageId":"local.sample","renderers":[{"id":"only"}],"entry":"entry.mjs","files":inner})).unwrap();
+        let mut m = one("skin", "skin.json", "application/json", &json);
+        m.files.splice(0..0, inner);
+        rejects(&m, &[b"xy".as_slice(), &json].concat(), InvalidWork);
+    }
 }
