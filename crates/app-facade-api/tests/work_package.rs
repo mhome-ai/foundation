@@ -109,3 +109,21 @@ fn only_runtime_views_allow_read() {
         assert_eq!(required(&format!("/app/work/package/{op}")), Some(policy));
     }
 }
+
+#[test]
+fn panel_work_separates_declared_slots_from_local_bindings() {
+    let descriptor =
+        json!({"slots":[{"name":"room","capabilityId":"basic.device.state.temperature"}]});
+    let params = json!({"name":"Room","bindings":{"room":"meowlink://entity?type=basic.device.Device&id=D1"}});
+    let portable: PanelDescriptor = serde_json::from_value(descriptor.clone()).unwrap();
+    let local: PanelParams = serde_json::from_value(params.clone()).unwrap();
+    assert_eq!(serde_json::to_value(portable).unwrap(), descriptor);
+    assert_eq!(serde_json::to_value(local).unwrap(), params);
+    let mut mixed = descriptor;
+    mixed["slots"][0]["href"] = params["bindings"]["room"].clone();
+    assert!(serde_json::from_value::<PanelDescriptor>(mixed).is_err());
+    assert!(serde_json::from_value::<PanelParams>(
+        json!({"name":"Room","bindings":{},"approved":true})
+    )
+    .is_err());
+}

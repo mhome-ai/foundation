@@ -250,3 +250,24 @@ impl Request {
         }
     }
 }
+
+/// Local Panel parameters never enter the portable inventory.
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PanelParams {
+    pub name: String,
+    pub bindings: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct PanelDescriptor {
+    pub slots: Vec<PanelSlot>,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PanelSlot {
+    pub name: String,
+    pub capability_id: String,
+}

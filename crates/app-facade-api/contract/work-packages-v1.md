@@ -43,3 +43,45 @@ File hashes cover exact bytes. No digest inside its own header. Require a regist
 adapter for matching kindVersion, requirements, permissions and payload semantics.
 A failed build preserves the prior selection. Restart drops temporary overlays, preserves
 drafts, last editor settings and formal bindings, and fences unfinished builds.
+
+## Panel work packages
+
+A local `panel` work v1 has one UTF-8 `panel.html` entry with inline styles and
+scripts. It may include one UTF-8 `panel.json` and referenced PNG, JPEG or WebP
+images under `assets/` (.png, .jpg, .jpeg, .webp). Use `{{asset:assets/dial.png}}`
+for an embedded image and `{{slot:room}}` for a bound entity URL. Markers are
+case-sensitive literal substitutions. Put URLs inside quoted strings. The Hub
+never executes the document. Space entity links belong only in local bindings.
+The descriptor and its slots are closed JSON objects. Omit it for a static work.
+
+```json
+{"slots":[{"name":"room","capabilityId":"basic.device.state.temperature"}]}
+```
+
+Slot names follow the work package name grammar, are unique and must be used.
+All files and slots must be referenced. The manifest requires `panel.v1`, and
+declares `panel.read` only for nonempty slots. The digest covers the portable
+inventory only. The [Panel contract](panel-v1.md) applies to the bound document,
+including name, 16 unique read requests, size, session consent and isolation.
+Bindings request data and never grant permission. The host must restrict access
+even if a script constructs a link at runtime.
+
+For preview, supply the project and revision, requestId and these additional fields.
+
+```json
+{"target":"panel:new","generation":0,"params":{"name":"Living room","bindings":{"room":"meowlink://entity?type=basic.device.Device&id=D1"}}}
+```
+
+The bindings object has exactly the declared keys (empty for static works).
+The receipt adds the allocated `target` (`panel:<panelId>`), `panelId` and
+`href`. Repeating the same requestId replays the allocation. Use a fresh requestId
+with panel:new for a separate instance. Reuse the concrete target and latest
+generation for editing that same instance of the original package. Wait for
+job readiness. A new preview can be opened by link via /app/panel/get. Only
+enabled instances appear in the catalog and accept new dashboard references.
+While editing, an existing placement keeps its ID and formal title. A successful
+preview overlays the document, stop or restart restores the installed version.
+Without an installation, stop makes the link unavailable. A later preview may
+reuse the target. Enable pins the exact preview including its local bindings.
+Project deletion does not uninstall instances. Panel document mutations do not
+edit package instances. Refresh open panels on /ui/panel/reportUpdate.
