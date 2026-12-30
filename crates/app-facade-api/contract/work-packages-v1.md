@@ -42,8 +42,13 @@ never include these diagnostics.
 
 The local personal Agent can discover projects and installations, inspect usages,
 check prerequisites and read jobs on behalf of a current Space writer. This limited
-grant excludes transfers, source, author preferences and mutations. Forwarded,
-messaging, group and device sessions cannot use this grant.
+inspection grant excludes transfers, source, author preferences and mutations.
+A separate bundled Panel project tool can request selected text and file metadata,
+save edits to a specific revision, validate bindings, preview and stop an exact
+build. In interactive mode, enabling a preview and deleting a project require
+confirmation of the exact selection or project revision. These in-process tools
+use the same Hub operations and grant no general Agent access to package routes.
+Forwarded, messaging, group and device sessions cannot use either grant.
 
 Source and resource return data, nextOffset, sizeBytes and sha256. Validate the entire
 file before consumption. Transfer offsets count decoded bytes. No arbitrary digest reads.
