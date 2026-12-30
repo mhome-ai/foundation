@@ -12,6 +12,9 @@ const CLOUD_PREFIXES: &[&str] = &[
 pub const CLOUD_TARGETS: &[&str] = &[
     "/app/agent/context/get",
     "/app/billing/space/credit/usage",
+    "/app/client/navigation/catalog",
+    "/app/client/navigation/get",
+    "/app/client/navigation/update",
     "/app/hub/get",
     "/app/hub/remove",
     "/app/plugin/catalog/list",

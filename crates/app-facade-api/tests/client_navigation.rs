@@ -1,9 +1,9 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[test]
 fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
     let mut schema: Value =
-        serde_json::from_str(include_str!("../schema/user-navigation.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/client-navigation.v1.schema.json")).unwrap();
     schema["$ref"] = json!("#/definitions/updateRequest");
     let validator = jsonschema::validator_for(&schema).unwrap();
     let catalog: Value =
@@ -41,7 +41,8 @@ fn both_lists_are_required_on_requests_and_saved_profiles() {
         serde_json::from_str(include_str!("../manifest/navigation-cards.v1.json")).unwrap();
     for kind in ["updateRequest", "profile"] {
         let mut schema: Value =
-            serde_json::from_str(include_str!("../schema/user-navigation.v1.schema.json")).unwrap();
+            serde_json::from_str(include_str!("../schema/client-navigation.v1.schema.json"))
+                .unwrap();
         schema["$ref"] = json!(format!("#/definitions/{kind}"));
         let validator = jsonschema::validator_for(&schema).unwrap();
         let mut nav = catalog["cardIds"].as_array().unwrap().clone();
@@ -69,11 +70,36 @@ fn both_lists_are_required_on_requests_and_saved_profiles() {
 
 #[test]
 fn navigation_is_a_user_cloud_contract() {
+    use app_facade_api::client::*;
     let manifest: Value =
         serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
     let auth: Value =
         serde_json::from_str(include_str!("../manifest/authorization.v1.json")).unwrap();
-    let domain = &manifest["domains"]["userNavigation"];
+    let domain = &manifest["domains"]["clientNavigation"];
+    assert!(manifest["domains"].get("userNavigation").is_none());
+    assert_eq!(domain["owner"], "cloudAccount");
+    assert_eq!(
+        domain["requestTargets"],
+        json!([NAVIGATION_CATALOG, NAVIGATION_GET, NAVIGATION_UPDATE])
+    );
+    assert_eq!(domain["eventTargets"], json!([NAVIGATION_CHANGED]));
+    assert_eq!(domain["contract"], NAVIGATION_CONTRACT);
+    let catalog: Value =
+        serde_json::from_str(include_str!("../manifest/navigation-cards.v1.json")).unwrap();
+    assert_eq!(catalog["contract"], NAVIGATION_CONTRACT);
+    let mut defaults = catalog["requiredCardIds"].as_array().unwrap().clone();
+    defaults.extend(
+        catalog["defaultMenuCardIds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .cloned(),
+    );
+    let mut all = catalog["cardIds"].as_array().unwrap().clone();
+    for list in [&mut all, &mut defaults] {
+        list.sort_by_key(|v| v.as_str().unwrap().to_owned());
+    }
+    assert_eq!(all, defaults);
     for target in domain["requestTargets"].as_array().unwrap() {
         let expected = if target.as_str().unwrap().ends_with("update") {
             "userWrite"
@@ -88,7 +114,7 @@ fn navigation_is_a_user_cloud_contract() {
 fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
     use app_facade_api::{
         authorization,
-        routing::{route_policy_for_target, ExecutionSelector},
+        routing::{ExecutionSelector, route_policy_for_target},
     };
     use core_api::{client_identity::ClientPrincipal, space_access::SpaceAccessFacts};
     let user = ClientPrincipal::User {
@@ -99,9 +125,9 @@ fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
         space_id: "home".into(),
     };
     for target in [
-        "/app/user/navigation/catalog",
-        "/app/user/navigation/get",
-        "/app/user/navigation/update",
+        "/app/client/navigation/catalog",
+        "/app/client/navigation/get",
+        "/app/client/navigation/update",
     ] {
         assert_eq!(
             route_policy_for_target(target).unwrap().execution,
@@ -120,5 +146,20 @@ fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
             space_id: "home",
             member_role: None
         }));
+    }
+}
+
+#[test]
+fn no_old_request_or_event_is_callable() {
+    use app_facade_api::authorization;
+    for target in [
+        "/app/user/navigation/catalog",
+        "/app/user/navigation/get",
+        "/app/user/navigation/update",
+        "/user/navigation/changed",
+        "/client/navigation/changed",
+        "/app/client/navigation/changed",
+    ] {
+        assert!(authorization::required(target).is_none(), "{target}");
     }
 }

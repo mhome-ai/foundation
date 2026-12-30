@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.298.0",
+  "contractVersion": "1.299.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -20,6 +20,9 @@
     "cloudTargets": [
       "/app/agent/context/get",
       "/app/billing/space/credit/usage",
+      "/app/client/navigation/catalog",
+      "/app/client/navigation/get",
+      "/app/client/navigation/update",
       "/app/hub/get",
       "/app/hub/remove",
       "/app/plugin/catalog/list",

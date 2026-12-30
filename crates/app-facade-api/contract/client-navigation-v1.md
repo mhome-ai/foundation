@@ -1,8 +1,8 @@
-# Personal home navigation
+# Client navigation — personal home layout
 
 The signed-in User owns two independent profiles, `compact` and `wide`, shared
 across Web, desktop and phone Clients and independent of the focused Space.
-`/app/user/navigation/catalog` takes an empty object and returns the canonical
+`/app/client/navigation/catalog` takes an empty object and returns the canonical
 `manifest/navigation-cards.v1.json` catalog. `get` takes `{layout}`. `update`
 takes `{layout, cardIds, menuCardIds}`. Both return
 `{layout, cardIds, menuCardIds, revision}`. The authenticated caller selects
@@ -22,7 +22,8 @@ its UI, so a different Space/platform does not delete personal preferences.
 Both lists are mandatory, even when every card is pinned and the Menu list is
 empty. Reject unknown, missing, overlapping or duplicated IDs. A stored profile
 must satisfy the same invariants. Only the absence of a saved profile selects
-the default. The default Nav list is
+the default. The catalog defines the default Nav and Menu order in `requiredCardIds` and
+`defaultMenuCardIds`. The default Nav list is
 `[dashboard, now, menu]`; the default Menu order is Devices, Automations, Widgets,
 Integrations, Messaging Apps, NFC, Matter, Camera, Floor Plan, People, Storage,
 Phone Setting, Suppression. Suppression opens the current Space's independent
@@ -36,9 +37,15 @@ thin separator. Dropping outside both lists changes nothing; touch scrolling
 stays native until a held drag activates. Cancel discards the draft; a failed
 save retains it for retry. Screen profiles remain independent.
 
+All three requests execute in Cloud even with a selected local Hub. A signed-in
+user needs no selected Space. An Agent originating on a Hub still has to prove
+membership in its originating Space. A Space principal cannot select an account.
+The change notification is server data with no Space, never a callable operation.
+It carries only the changed layout or an empty object to request a full resync.
+
 Writes are last-write-wins per profile, without a caller revision precondition.
 An opaque revision identifies a saved snapshot, not a Client clock. Each write
-replaces one profile only. `/user/navigation/changed` invalidates that authenticated
+replaces one profile only. `/client/navigation/changed` invalidates that authenticated
 user's profile across their connected Clients. Consumers re-read authoritative
 state and also resync on reconnection/focus; notifications are not a second durable
 store. Saving a profile does not require an App Client online and never performs

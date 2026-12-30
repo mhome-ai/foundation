@@ -129,7 +129,7 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       nowAttention: "schema/now-attention.v1.schema.json",
       suggestion: "schema/suggestion.v1.schema.json",
       billing: "schema/billing.v1.schema.json",
-      userNavigation: "schema/user-navigation.v1.schema.json",
+      clientNavigation: "schema/client-navigation.v1.schema.json",
       pluginInstall: "schema/plugin-install.v1.schema.json",
       hostAuthorization: "schema/host-authorization.v1.schema.json",
       hostAccess: "schema/host-access.v1.schema.json",

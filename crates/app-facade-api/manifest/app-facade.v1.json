@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.298.0",
+  "contractVersion": "1.299.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -214,6 +214,21 @@
       ],
       "requestSchema": "schema/host-management.v1.schema.json",
       "directoryTarget": "/app/host/directory/list"
+    },
+    "clientNavigation": {
+      "contract": "mhome.client.navigation.v1",
+      "schema": "schema/client-navigation.v1.schema.json",
+      "catalog": "manifest/navigation-cards.v1.json",
+      "requestTargets": [
+        "/app/client/navigation/catalog",
+        "/app/client/navigation/get",
+        "/app/client/navigation/update"
+      ],
+      "eventTargets": [
+        "/client/navigation/changed"
+      ],
+      "owner": "cloudAccount",
+      "persistence": "one profile per account and layout"
     },
     "clientPage": {
       "schema": "schema/client-page.v1.schema.json",
@@ -512,19 +527,6 @@
       "schema": "schema/trace.v1.schema.json",
       "requestTargets": [
         "/app/trace/get"
-      ]
-    },
-    "userNavigation": {
-      "contract": "mhome.user.navigation.v1",
-      "schema": "schema/user-navigation.v1.schema.json",
-      "catalog": "manifest/navigation-cards.v1.json",
-      "requestTargets": [
-        "/app/user/navigation/catalog",
-        "/app/user/navigation/get",
-        "/app/user/navigation/update"
-      ],
-      "eventTargets": [
-        "/user/navigation/changed"
       ]
     },
     "wave": {

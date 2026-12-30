@@ -1,5 +1,5 @@
 {
-  "contract": "mhome.user.navigation.v1",
+  "contract": "mhome.client.navigation.v1",
   "layouts": [
     "compact",
     "wide"
@@ -25,6 +25,21 @@
     "person",
     "camera",
     "widgets",
+    "suppression"
+  ],
+  "defaultMenuCardIds": [
+    "device",
+    "automation",
+    "widgets",
+    "integrationsList",
+    "messaging",
+    "nfc",
+    "matter",
+    "camera",
+    "house-floor-plan",
+    "person",
+    "storage",
+    "phone-setting",
     "suppression"
   ]
 }

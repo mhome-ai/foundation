@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.298.0",
+  "contractVersion": "1.299.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -49,6 +49,9 @@
     "/app/billing/subscription/resume": "userWrite",
     "/app/billing/summary/get": "userRead",
     "/app/capability/invoke": "spaceWrite",
+    "/app/client/navigation/catalog": "userRead",
+    "/app/client/navigation/get": "userRead",
+    "/app/client/navigation/update": "userWrite",
     "/app/client/page/current": "spaceRead",
     "/app/client/page/list": "spaceRead",
     "/app/client/page/open": "spaceWrite",
@@ -402,9 +405,6 @@
     "/app/ui/customize/cards/selection/get": "spaceRead",
     "/app/ui/customize/cards/uninstall": "spaceWrite",
     "/app/ui/customize/cards/upgrade": "spaceWrite",
-    "/app/user/navigation/catalog": "userRead",
-    "/app/user/navigation/get": "userRead",
-    "/app/user/navigation/update": "userWrite",
     "/app/user/profile/avatar/commit": "userWrite",
     "/app/user/profile/avatar/prepare": "userWrite",
     "/app/user/profile/get": "userRead",
