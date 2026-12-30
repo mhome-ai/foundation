@@ -5,6 +5,20 @@ use app_facade_api::{
 use serde_json::json;
 
 #[test]
+fn project_checks_have_closed_inputs_and_no_receipt() {
+    for mut value in [
+        json!({"operation":"skinCard","target":"skin:default:card:id","patternId":"light"}),
+        json!({"operation":"validate","projectId":"p","revision":1,"params":{}}),
+        json!({"operation":"validate","projectId":"p","revision":1,"target":"skin:default:card:id","params":{}}),
+    ] {
+        let check: Request = serde_json::from_value(value.clone()).unwrap();
+        assert!(check.receipt().is_none());
+        value["userId"] = json!("other");
+        assert!(serde_json::from_value::<Request>(value).is_err());
+    }
+}
+
+#[test]
 fn portable_files_and_one_entry() {
     let file = Item {
         path: "src/view.js".into(),
@@ -87,9 +101,11 @@ fn only_runtime_views_allow_read() {
         serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
     let dom = &spec["domains"]["workPackages"];
     assert_eq!(dom["eventTargets"], json!(["/ui/workPackage/reportUpdate"]));
-    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 19);
+    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 21);
     for op in [
         "environment",
+        "skinCard",
+        "validate",
         "list",
         "snapshot",
         "source",

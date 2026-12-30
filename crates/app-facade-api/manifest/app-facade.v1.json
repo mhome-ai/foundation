@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.293.0",
+  "contractVersion": "1.294.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -547,6 +547,8 @@
       "contract": "contract/work-packages-v1.md",
       "requestTargets": [
         "/app/work/package/environment",
+        "/app/work/package/skinCard",
+        "/app/work/package/validate",
         "/app/work/package/list",
         "/app/work/package/snapshot",
         "/app/work/package/source",

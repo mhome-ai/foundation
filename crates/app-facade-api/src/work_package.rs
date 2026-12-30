@@ -37,7 +37,7 @@ pub fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
 }
 
-fn valid_path(path: &str) -> bool {
+pub fn valid_path(path: &str) -> bool {
     path.len() <= 512
         && !path
             .split('/')
@@ -185,6 +185,16 @@ pub enum Request {
     Installations {
         package_id: Option<String>,
         after: Option<String>,
+    },
+    SkinCard {
+        target: String,
+        pattern_id: Option<String>,
+    },
+    Validate {
+        project_id: String,
+        revision: u64,
+        target: Option<String>,
+        params: serde_json::Value,
     },
     Snapshot {
         project_id: String,
