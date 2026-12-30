@@ -23,9 +23,12 @@ activation. The native Client verifies local access and drives the first Hub.
 
 - `pending` and `status` retrieve original requests without starting work.
   `start` takes immutable `input` (requestId, hostId, addressId, name), a
-  route (core, install or dedicated) and an optional live Bluetooth session.
+  route (core or dedicated) and an optional live Bluetooth session.
   Set `requireCreated` when the caller cannot authorize new setup.
-- The caller presents `InstallRequired`, `BindingRequired` or `PairingRequired`.
+- Install or enable MeowCore before starting an ordinary Host request.
+  The native client checks current Host access and requires a unique running
+  Core for this Host before allocation.
+- The caller presents `BindingRequired` or `PairingRequired`.
   Use `continue` with the same requestId and the selected pairingSession or
   the productHub returned by the Host. Poll `Waiting` with `poll: true`.
   `declinePairing` releases just the pending pairing. `cancel` requests

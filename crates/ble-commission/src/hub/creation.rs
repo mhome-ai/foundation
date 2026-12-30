@@ -54,7 +54,6 @@ struct Input {
 enum Route {
     #[default]
     Core,
-    Install,
     Dedicated,
 }
 #[derive(Serialize, Deserialize)]
@@ -279,7 +278,7 @@ impl Client<'_> {
     async fn check_route(&self, r: &Record, session: Option<&str>) -> Result<(), String> {
         let host = &r.input.host_id;
         match r.route {
-            Route::Core | Route::Install => {
+            Route::Core => {
                 let row = self.observe(host).await?;
                 if row["authorization"]["mode"] != "admin"
                     || row["claimable"] == true
@@ -288,14 +287,12 @@ impl Client<'_> {
                 {
                     return Err("Claim this Host or request Host administrator access before creating a Space.".into());
                 }
-                if r.route == Route::Install {
-                    return self.current().await;
-                }
                 let candidates = self.engine.platform.candidates(&self.context, "").await?;
-                if !candidates.iter().any(|c| {
-                    c.host_id == *host
-                        && matches!(c.runtime_space_policy, super::RuntimeSpacePolicy::Multi {})
-                }) {
+                let mut matching = candidates.iter().filter(|c| c.host_id == *host);
+                if !matching.next().is_some_and(|c| {
+                    matches!(c.runtime_space_policy, super::RuntimeSpacePolicy::Multi {})
+                }) || matching.next().is_some()
+                {
                     return Err(OFFLINE.into());
                 }
             }
@@ -582,18 +579,6 @@ impl Client<'_> {
             if binding["spaceId"] != space {
                 return Err(WRONG.into());
             }
-        }
-        if r.route == Route::Install
-            && !self
-                .engine
-                .platform
-                .candidates(&self.context, &space)
-                .await?
-                .iter()
-                .any(|c| c.host_id == host)
-        {
-            self.check_route(r, None).await?;
-            return Ok(r.progress("InstallRequired"));
         }
         self.current().await?;
         match self

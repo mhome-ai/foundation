@@ -17,6 +17,7 @@ struct Permit {
     intent_id: String,
     space: SpaceIdentity,
     authorization_id: String,
+    hub_id: Option<String>,
 }
 impl Intent {
     pub fn from_target(target: &Value) -> Result<Self, String> {
@@ -47,25 +48,9 @@ pub(crate) async fn prepare(
     recovery: Option<&Intent>,
 ) -> Result<Value, String> {
     if let Some(intent) = recovery {
-        let permit: Permit = cloud::post(
-            cloud,
-            context,
-            "/host/first-hub/recovery/prepare",
-            None,
-            &json!({"spaceId":space_id,"intentId":intent.intent_id}),
-        )
-        .await
-        .map_err(|e| e.to_string())?;
-        if permit.intent_id != intent.intent_id
-            || permit.space != intent.space
-            || permit.space.space_id != space_id
-            || !host_protocol::access::valid_secret(&permit.authorization_id)
-        {
-            return Err("Network recovery authorization does not match this product".into());
-        }
+        let authorization = permit(cloud, context, space_id, intent, None).await?;
         Ok(
-            json!({"op":"prepareWifi","mode":"bootstrapRecovery","firstHub":intent,
-            "authorizationId":permit.authorization_id}),
+            json!({"op":"prepareWifi","mode":"bootstrapRecovery","firstHub":intent,"authorizationId":authorization}),
         )
     } else {
         let intent: Intent = cloud::post(cloud, context, "/host/first-hub/begin", None,
@@ -77,4 +62,35 @@ pub(crate) async fn prepare(
         }
         Ok(json!({"op":"prepareWifi","mode":"bootstrap","firstHub":intent}))
     }
+}
+
+pub(crate) async fn permit(
+    cloud: &Arc<dyn Cloud>,
+    context: &str,
+    space_id: &str,
+    intent: &Intent,
+    hub_id: Option<&str>,
+) -> Result<String, String> {
+    let mut request = json!({"spaceId":space_id,"intentId":intent.intent_id});
+    if let Some(id) = hub_id {
+        request["hubId"] = json!(id);
+    }
+    let permit: Permit = cloud::post(
+        cloud,
+        context,
+        "/host/first-hub/recovery/prepare",
+        None,
+        &request,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    if permit.hub_id.as_deref() != hub_id
+        || permit.intent_id != intent.intent_id
+        || permit.space != intent.space
+        || permit.space.space_id != space_id
+        || !host_protocol::access::valid_secret(&permit.authorization_id)
+    {
+        return Err("Network recovery authorization does not match this product".into());
+    }
+    Ok(permit.authorization_id)
 }

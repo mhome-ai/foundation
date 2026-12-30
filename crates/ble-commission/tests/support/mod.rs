@@ -505,7 +505,7 @@ impl FakeDevice {
             }
             ("host-info", "networkTarget") => {
                 if script.own_product_hub {
-                    json!({"mode":"ownHub"})
+                    json!({"mode":"hubRecovery","hubId":"hub","intentId":CLAIM_TOKEN,"spaceId":"scope-a","tenantId":"tenant"})
                 } else if script.host_mode == core_api::host::access::HostMode::Admin {
                     json!({"mode":"user"})
                 } else if script.first_hub_recovery {
@@ -873,6 +873,7 @@ pub struct FakeCloud {
     pub fail_issue: AtomicBool,
     pub bootstrap: AtomicBool,
     pub fail_first_hub_network: AtomicBool,
+    pub switch_on_permit: AtomicBool,
     pub product_hub_key: Mutex<Option<Value>>,
     pub product_hub_host: Mutex<String>,
     pub fail_host_claim: AtomicBool,
@@ -902,6 +903,7 @@ impl FakeCloud {
             fail_issue: AtomicBool::new(false),
             bootstrap: AtomicBool::new(false),
             fail_first_hub_network: AtomicBool::new(false),
+            switch_on_permit: AtomicBool::new(false),
             product_hub_key: Mutex::new(None),
             product_hub_host: Mutex::new("product-host".into()),
             fail_host_claim: AtomicBool::new(false),
@@ -1073,7 +1075,13 @@ impl Cloud for FakeCloud {
                 }
                 let mut reply = json!({"intentId":CLAIM_TOKEN,"space":{"tenantId":"tenant","spaceId":request["spaceId"]}});
                 if path.ends_with("/prepare") {
+                    if self.switch_on_permit.load(Ordering::SeqCst) {
+                        *self.account.lock().unwrap() = Some(account("ctx-2"));
+                    }
                     reply["authorizationId"] = json!(CLAIM_TOKEN);
+                    if let Some(id) = request.get("hubId") {
+                        reply["hubId"] = id.clone();
+                    }
                 }
                 reply
             }

@@ -1139,11 +1139,13 @@ async fn creation_dedicated_session_stays_ephemeral_and_completed_product_never_
 }
 
 #[tokio::test]
-async fn creation_install_requires_native_admin_info_then_returns_to_the_same_space() {
+async fn creation_waits_for_verified_running_core_before_allocating_a_space() {
     let p = Fake::new();
     let engine = Commissioning::new(p.clone());
     let mut command = creation_start();
     command["route"] = json!("install");
+    assert!(create(&engine, command).await.is_err());
+    let command = creation_start();
     let mut item = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host","mode":"admin","claim":{}},"info":{"hostId":"other"}});
     for key in ["identity", "relay", "claim"] {
         let mut invalid = item.clone();
@@ -1165,18 +1167,18 @@ async fn creation_install_requires_native_admin_info_then_returns_to_the_same_sp
     assert!(p.sent("prepare").is_empty());
     item["info"]["hostId"] = json!("host");
     *p.observation.lock().unwrap() = json!({"hosts":[item]});
-    p.expect_preparation();
     p.installed.store(false, SeqCst);
-    assert_eq!(
-        create(&engine, command).await.unwrap()["action"],
-        "InstallRequired"
-    );
+    for offline in [false, true] {
+        p.offline.store(offline, SeqCst);
+        p.reply("status", json!({"action":"NotStarted"}));
+        assert!(create(&engine, command.clone()).await.is_err());
+        assert!(p.sent("prepare").is_empty());
+    }
     assert_eq!(p.count.load(SeqCst), 0);
+    p.offline.store(false, SeqCst);
     p.installed.store(true, SeqCst);
-    p.reply("status", prepared());
-    let pair = create(&engine, json!({"action":"continue","requestId":"id"}))
-        .await
-        .unwrap();
+    p.expect_preparation();
+    let pair = create(&engine, command).await.unwrap();
     assert_eq!(pair["action"], "PairingRequired");
     assert_eq!(p.sent("prepare").len(), 1);
     create(
