@@ -1259,3 +1259,22 @@ async fn restart_binds_both_requests_to_the_observed_uncommitted_hub() {
         assert!(sent[0]["hubId"].is_null());
     }
 }
+
+#[tokio::test(start_paused = true)]
+async fn creation_poll_preserves_host_recovery_instructions_without_restarting_setup() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    p.expect_preparation();
+    let pair = create(&engine, creation_start()).await.unwrap();
+    *p.rejection.lock().unwrap() = Some(json!({"error":"HOST_IDENTITY_CHANGED"}));
+    p.reply("status", prepared());
+    let step = json!({"action":"continue","requestId":"id","pairingSession":pair["sessionId"]});
+    assert_eq!(create(&engine, step).await.unwrap()["action"], "Waiting");
+    tokio::task::yield_now().await;
+    p.reply("status", prepared());
+    let reason = create(&engine, progress()).await.unwrap_err();
+    assert!(reason.starts_with("Host identity changed"), "{reason}");
+    assert_eq!(p.cloud_count.load(SeqCst), 1);
+    assert_eq!(p.setup.load(SeqCst), 0);
+    assert!(p.sent("confirm").is_empty());
+}

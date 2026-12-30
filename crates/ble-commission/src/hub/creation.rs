@@ -488,6 +488,9 @@ impl Client<'_> {
             .is_some_and(|o| o.state == api::HubOperationState::Failed)
             || view.pairing.as_ref().is_some_and(|p| p.state == "FAILED");
         if failed && poll {
+            if let Some(failure) = view.pairing.as_ref().and_then(|p| p.failure.as_ref()) {
+                return Err(failure.reason.clone());
+            }
             return Err("Hub setup failed. Retry setup.".into());
         }
         if !failed && (view.pairing.is_some() || view.operation.is_some()) {
