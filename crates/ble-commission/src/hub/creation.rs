@@ -279,7 +279,18 @@ impl Client<'_> {
     async fn check_route(&self, r: &Record, session: Option<&str>) -> Result<(), String> {
         let host = &r.input.host_id;
         match r.route {
-            Route::Core => {
+            Route::Core | Route::Install => {
+                let row = self.observe(host).await?;
+                if row["authorization"]["mode"] != "admin"
+                    || row["claimable"] == true
+                    || row["authorization"]["claim"].is_null()
+                    || row["info"]["hostId"] != *host
+                {
+                    return Err("Claim this Host or request Host administrator access before creating a Space.".into());
+                }
+                if r.route == Route::Install {
+                    return self.current().await;
+                }
                 let candidates = self.engine.platform.candidates(&self.context, "").await?;
                 if !candidates.iter().any(|c| {
                     c.host_id == *host
@@ -308,15 +319,7 @@ impl Client<'_> {
             }
             _ => {
                 let row = self.observe(host).await?;
-                if r.route == Route::Install {
-                    if row["authorization"]["mode"] != "admin"
-                        || row["claimable"] == true
-                        || row["authorization"]["claim"].is_null()
-                        || row["info"]["hostId"] != *host
-                    {
-                        return Err(OFFLINE.into());
-                    }
-                } else if row["authorization"]["mode"] != "spaceSelf"
+                if row["authorization"]["mode"] != "spaceSelf"
                     || !row["authorization"]["claim"].is_null()
                 {
                     return Err(OFFLINE.into());
@@ -457,7 +460,7 @@ impl Client<'_> {
         {
             return Err(WRONG.into());
         }
-        if let Some(prep) = view.preparation {
+        if let Some(ref prep) = view.preparation {
             if prep.host_id() != host || r.hub_id.is_some() {
                 return Err(WRONG.into());
             }
@@ -468,13 +471,13 @@ impl Client<'_> {
             } = prep
             {
                 if let Some(id) = session {
-                    if session_id != id {
+                    if session_id != &id {
                         return Err(WRONG.into());
                     }
                     self.engine.confirm(&space, &id).await?;
                     self.current().await?;
                 } else {
-                    return Ok(pairing(r, session_id, pairing_code));
+                    return Ok(pairing(r, session_id.clone(), pairing_code.clone()));
                 }
             }
             return Ok(r.progress("Waiting"));
@@ -531,7 +534,21 @@ impl Client<'_> {
         }
         // Never pair again over a product-created Hub, or implicitly issue a
         // second setup after loss of a start/confirm response.
-        if poll || r.hub_id.is_some() {
+        if poll {
+            return Ok(r.progress("Waiting"));
+        }
+        if let Some(expected) = &r.hub_id {
+            // A saved ID permits only finalization of this exact committed attempt.
+            if let Some(op) = &view.operation {
+                if op.hub_id.as_ref() != Some(expected)
+                    || op.phase != api::HubOperationPhase::Finalizing
+                {
+                    return Err(WRONG.into());
+                }
+                self.engine
+                    .continue_setup(&self.context, &space, &host, &view)
+                    .await?;
+            }
             return Ok(r.progress("Waiting"));
         }
         if r.route == Route::Dedicated {

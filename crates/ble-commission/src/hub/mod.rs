@@ -115,6 +115,21 @@ struct Session {
     expires_at: i64,
     deadline: Instant,
 }
+impl Session {
+    // Until the cloud accepts a retry it still reports the previous attempt.
+    // Never mask a committed setup, a different target or an unrelated operation.
+    fn reconcile(&self, view: &mut api::LocalHubState) {
+        if view.operation.as_ref().is_some_and(|op| {
+            op.kind == api::HubOperationKind::Setup
+                && op.phase != api::HubOperationPhase::Finalizing
+                && op.host_id.as_ref() == Some(&self.candidate.host_id)
+                && op.hub_id.is_some()
+                && op.hub_id == self.replaces_hub_id
+        }) {
+            view.operation = None;
+        }
+    }
+}
 struct Operation {
     session_id: String,
     session: Session,
@@ -209,6 +224,7 @@ impl Commissioning {
             .get(&(context.clone(), scope.into()))
             .filter(|op| op.view.state != "COMPLETED")
         {
+            op.session.reconcile(&mut view);
             view.pairing = Some(op.view.clone());
         }
         view.preparation = if let Some((id, session)) = state
@@ -216,6 +232,7 @@ impl Commissioning {
             .iter()
             .find(|(_, s)| s.context == context && s.scope == scope)
         {
+            session.reconcile(&mut view);
             Some(api::HubSetupPreparation::PairingRequired {
                 session_id: id.clone(),
                 candidate: session.candidate.view(),
@@ -288,6 +305,11 @@ impl Commissioning {
         // Capture the observed attempt now. A concurrent start may not silently replace it.
         let replaces_hub_id = match current.operation.as_ref() {
             Some(op) if op.host_id.as_deref() == Some(request.host_id.as_str()) => {
+                if op.state != api::HubOperationState::Failed {
+                    return Err(
+                        "Hub setup is already running. Check its status before retrying.".into(),
+                    );
+                }
                 Some(op.hub_id.clone().ok_or("Hub setup target is missing")?)
             }
             Some(_) => return Err("Hub setup belongs to another Host".into()),
@@ -299,6 +321,20 @@ impl Commissioning {
                 .state
                 .lock()
                 .map_err(|_| "Hub setup state unavailable")?;
+            // A product pairing must not take over an interactive setup on this client.
+            if expected_host_key.is_some()
+                && (state.starts.contains_key(&start_key)
+                    || state
+                        .sessions
+                        .values()
+                        .any(|s| s.context == context && s.scope == scope)
+                    || state
+                        .operations
+                        .get(&start_key)
+                        .is_some_and(|op| op.view.state == "RUNNING"))
+            {
+                return Err("Finish the current Hub operation first".into());
+            }
             state.sequence += 1;
             let sequence = state.sequence;
             state.starts.insert(
@@ -445,7 +481,7 @@ impl Commissioning {
                 scope,
                 "/hub/setup/initiate",
                 json!({"hostId":host,"hubId":hub,
-                "isTest":view.hub.as_ref().is_some_and(|h| h.cloud.is_test)}),
+                "isTest":scope.starts_with("test-")}),
                 COMMAND_TIMEOUT,
             ),
         )
@@ -913,8 +949,9 @@ impl Commissioning {
                 .ok_or("Hub setup attempt is no longer active")?;
             (op.session.clone(), op.view.clone(), op.deadline)
         };
-        let current = self.platform.view(&context, scope).await?;
+        let mut current = self.platform.view(&context, scope).await?;
         self.current(&context).await?;
+        session.reconcile(&mut current);
         if self
             .state
             .lock()

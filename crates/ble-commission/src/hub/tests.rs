@@ -36,7 +36,10 @@ impl Fake {
             calls: Default::default(),
             replies: Default::default(),
             views: 0.into(),
-            observation: Default::default(),
+            observation: Mutex::new(json!({"hosts":[{
+                "hostId":"host","reachable":true,"authorization":{"hostId":"host",
+                "mode":"admin","claim":{"kind":"admin","userIds":["login-one"]}},"info":{"hostId":"host"}
+            }]})),
             context: Mutex::new("login-one".into()),
             ready: false.into(),
             local_ready: true.into(),
@@ -67,15 +70,19 @@ impl Fake {
         host_protocol::signatures::public_key(Self::host_key().verifying_key())
     }
     fn signed_probe(id: &str) -> String {
+        Self::signed_probe_with(id, |_| {})
+    }
+    fn signed_probe_with(id: &str, edit: impl FnOnce(&mut Value)) -> String {
         use host_protocol::signatures::{key_id, sign_jws};
         let key = Self::host_key();
         let now = now_ms() / 1000;
-        let value = json!({
+        let mut value = json!({
             "status":{"hostId":"host","env":RuntimeEnv::current(),"hostKeyId":key_id(key.verifying_key()),
                 "generation":"generation","mode":"admin","claim":{"kind":"admin","userIds":["user"]}},
             "probeId":id,"exchangeKeyHash":null,"hostName":"Host","hostPublicKey":Self::peer(),
             "iat":now,"exp":now+60
         });
+        edit(&mut value);
         sign_jws(&key, core_api::host::access::CHALLENGE_TYPE, &value).unwrap()
     }
     fn candidate() -> Candidate {
@@ -1277,4 +1284,150 @@ async fn creation_poll_preserves_host_recovery_instructions_without_restarting_s
     assert_eq!(p.cloud_count.load(SeqCst), 1);
     assert_eq!(p.setup.load(SeqCst), 0);
     assert!(p.sent("confirm").is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn retry_reports_only_the_new_attempt_until_cloud_replacement() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let mut previous = finalizing();
+    previous.phase = api::HubOperationPhase::WaitingForHub;
+    previous.hub_id = Some("old".into());
+    *p.operation.lock().unwrap() = Some(previous.clone());
+    p.expect_preparation();
+    let pair = create(&engine, creation_start()).await.unwrap();
+    let id = pair["sessionId"].as_str().unwrap();
+    let view = engine.view("home").await.unwrap();
+    assert!(view.preparation.is_some() && view.operation.is_none());
+    engine.confirm("home", id).await.unwrap();
+    let status = engine.status("home", id).await.unwrap();
+    assert!(status.operation.is_none());
+    assert_eq!(status.pairing.unwrap().state, "RUNNING");
+    p.reply("status", prepared());
+    assert_eq!(
+        create(&engine, progress()).await.unwrap()["action"],
+        "Waiting"
+    );
+    previous.phase = api::HubOperationPhase::Finalizing;
+    *p.operation.lock().unwrap() = Some(previous.clone());
+    assert!(engine.view("home").await.unwrap().operation.is_some());
+    previous.phase = api::HubOperationPhase::WaitingForHub;
+    previous.hub_id = Some("different".into());
+    *p.operation.lock().unwrap() = Some(previous);
+    assert!(engine.status("home", id).await.unwrap().operation.is_some());
+}
+
+#[tokio::test(start_paused = true)]
+async fn automatic_product_setup_does_not_interrupt_a_running_or_local_attempt() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let mut running = finalizing();
+    running.phase = api::HubOperationPhase::WaitingForHub;
+    running.state = api::HubOperationState::Running;
+    running.failure = None;
+    *p.operation.lock().unwrap() = Some(running);
+    assert!(engine
+        .setup_product("home", "host", &Fake::peer())
+        .await
+        .is_err());
+    assert_eq!(p.count.load(SeqCst), 0);
+    *p.operation.lock().unwrap() = None;
+    let id = start(&engine).await;
+    assert!(engine
+        .setup_product("home", "host", &Fake::peer())
+        .await
+        .is_err());
+    assert!(engine.state.lock().unwrap().sessions.contains_key(&id));
+    assert!(p.sent("/hub/setup/probe").is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn creation_can_retry_saved_finalization_without_reissuing_credentials() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    *p.operation.lock().unwrap() = Some(finalizing());
+    *p.cloud_outcome.lock().unwrap() = "RUNNING".into();
+    p.expect_preparation();
+    assert_eq!(
+        create(&engine, creation_start()).await.unwrap()["action"],
+        "Waiting"
+    );
+    p.reply("status", prepared());
+    assert!(create(&engine, progress()).await.is_err());
+    *p.cloud_outcome.lock().unwrap() = "COMPLETED".into();
+    let engine = Commissioning::new(p.clone());
+    p.reply("status", prepared());
+    assert_eq!(
+        create(&engine, creation_start()).await.unwrap()["action"],
+        "Waiting"
+    );
+    p.reply("status", prepared());
+    p.reply("confirm", activated());
+    assert_eq!(create(&engine, progress()).await.unwrap(), activated());
+    assert_eq!(p.sent("/hub/setup/initiate").len(), 2);
+    assert!(p.sent("/hub/setup/probe").is_empty());
+    assert_eq!(p.count.load(SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn unpublished_testing_hub_keeps_its_scope_purpose_on_resume() {
+    let p = Fake::new();
+    *p.operation.lock().unwrap() = Some(finalizing());
+    *p.cloud_outcome.lock().unwrap() = "RUNNING".into();
+    Commissioning::new(p.clone())
+        .start(
+            "test-alice",
+            api::HubSetupStartRequest {
+                host_id: "host".into(),
+                endpoint: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(p.sent("/hub/setup/initiate")[0]["isTest"], true);
+}
+
+#[tokio::test]
+async fn core_without_verified_host_access_never_allocates_a_space() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    for kind in ["unclaimed", "denied", "changed", "relay"] {
+        let mut row = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host",
+            "mode":"admin","claim":{}},"info":{"hostId":"host"}});
+        match kind {
+            "unclaimed" => row["authorization"]["claim"] = Value::Null,
+            "denied" => row["info"] = Value::Null,
+            "changed" => row["identityUnverified"] = json!(true),
+            _ => row["route"] = json!("core"),
+        }
+        *p.observation.lock().unwrap() = json!({"hosts":[row]});
+        p.reply("status", json!({"action":"NotStarted"}));
+        assert!(create(&engine, creation_start()).await.is_err(), "{kind}");
+    }
+    assert!(p.sent("prepare").is_empty());
+}
+
+#[test]
+fn host_verification_rejects_claim_exchange_environment_changes_and_expiry() {
+    let id = host_protocol::signatures::random_id();
+    for kind in ["exchange", "environment", "expired"] {
+        let signed = Fake::signed_probe_with(&id, |body| match kind {
+            "exchange" => body["exchangeKeyHash"] = json!(host_protocol::signatures::random_id()),
+            "environment" => {
+                body["status"]["env"] = json!(if RuntimeEnv::current() == RuntimeEnv::Prod {
+                    "dev"
+                } else {
+                    "prod"
+                })
+            }
+            _ => {
+                body["iat"] = json!(now_ms() / 1000 - 100);
+                body["exp"] = json!(now_ms() / 1000 - 40);
+            }
+        });
+        assert!(
+            proof::verify_host(&signed, &Fake::peer(), "host", &id).is_err(),
+            "{kind}"
+        );
+    }
 }
