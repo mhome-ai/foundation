@@ -173,8 +173,58 @@
       "scheduledTier": "Go",
       "scheduledTierStartTimestamp": "2026-12-01 00:00:00 +00:00 (UTC)"
     },
+    "upgradeQuote": {
+      "quoteId": "q",
+      "currency": "usd",
+      "price": 2000,
+      "credit": 320,
+      "amountDue": 1680,
+      "resumesRenewal": true
+    },
     "checkout": {
       "url": "https://checkout.stripe.com/c/pay/cs_test_fictional"
     }
+  },
+  "changeInput": {
+    "valid": [
+      {
+        "productId": "plus",
+        "preview": true
+      },
+      {
+        "productId": "max",
+        "quoteId": "approved"
+      },
+      {
+        "productId": "go"
+      }
+    ],
+    "invalid": [
+      {
+        "productId": "plus",
+        "preview": true,
+        "quoteId": "a"
+      },
+      {
+        "productId": "go",
+        "preview": true
+      },
+      {
+        "productId": "plus",
+        "quoteId": " "
+      },
+      {
+        "productId": "plus",
+        "credit": 800
+      }
+    ]
+  },
+  "upgradeQuote": {
+    "quoteId": "q",
+    "currency": "usd",
+    "price": 2000,
+    "credit": 320,
+    "amountDue": 1680,
+    "resumesRenewal": true
   }
 }

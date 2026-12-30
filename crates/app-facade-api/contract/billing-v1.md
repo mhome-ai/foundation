@@ -47,7 +47,16 @@ These cloud-only UserWrite Facades use the authenticated user's account without 
 | `/app/billing/subscription/checkout/create` | `{productId}` | `{url}` for navigation to Stripe Checkout |
 | `/app/billing/subscription/cancel` | `{}` | Subscription state; cancellation takes effect at period end |
 | `/app/billing/subscription/resume` | `{}` | Subscription state; automatic renewal restored |
-| `/app/billing/subscription/change` | `{productId}` | Subscription state; upgrades start immediately, downgrades start next period, choosing the current tier removes a pending change |
+| `/app/billing/subscription/change` | `{productId,preview?,quoteId?}` | Preview returns `UpgradeQuote`. Confirmation, scheduled downgrade and staying on the current tier return subscription state. |
+
+A Go to Plus change requires `{productId:"plus",preview:true}` first. Preview never charges.
+Show the price, unused Go token credit, amount due (all in currency minor units),
+new monthly cycle and any resumption of renewal. Only explicit confirmation sends
+`{productId:"plus",quoteId}`. A changed quote requires fresh consent.
+A plain product ID cannot upgrade Go. No caller supplies amounts or usage.
+Only the paid invoice funds the new period. Chat and integration usage after
+acceptance counts toward the new allowance on success and stays in Go on failure.
+Automations are billed on first use per period.
 
 Product IDs retain the existing case-insensitive `go`/`plus` and legacy `pro`/`max` aliases. Subscription output contains `currentTier`, `cancelAtPeriodEnd`, `currentPeriodEndTimestamp`, `scheduledTier` and `scheduledTierStartTimestamp`; timestamps are Unix milliseconds. The standard Facade envelope carries success/failure, without a second business `success` flag. Full and Essential project the same command result without additional reads.
 

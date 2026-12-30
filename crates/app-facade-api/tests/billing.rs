@@ -80,7 +80,7 @@ fn billing_schema_and_fixture_inputs_agree() {
         serde_json::from_str(include_str!("../schema/billing.v1.schema.json")).unwrap();
     let fixtures: Value =
         serde_json::from_str(include_str!("../fixtures/billing.conformance.json")).unwrap();
-    for key in ["emptyInput", "usageInput", "productInput"] {
+    for key in ["emptyInput", "usageInput", "productInput", "changeInput"] {
         let mut root = schema.clone();
         root["$ref"] = Value::String(format!("#/$defs/{key}"));
         let validator = jsonschema::validator_for(&root).unwrap();
@@ -95,6 +95,7 @@ fn billing_schema_and_fixture_inputs_agree() {
         "payments",
         "creditUsage",
         "checkout",
+        "upgradeQuote",
         "subscription",
     ] {
         let mut root = schema.clone();
@@ -132,6 +133,7 @@ fn subscription_commands_are_user_writes_in_cloud_with_shared_results() {
         (SUBSCRIPTION_CANCEL, "subscription"),
         (SUBSCRIPTION_RESUME, "subscription"),
         (SUBSCRIPTION_CHANGE, "subscription"),
+        (SUBSCRIPTION_CHANGE, "upgradeQuote"),
     ] {
         assert_eq!(required(target), Some(OperationPolicy::UserWrite));
         assert_eq!(
@@ -185,4 +187,20 @@ fn platform_debits_are_in_the_space_billing_inventory() {
     assert_eq!(targets.iter().filter(|value| **value == target).count(), 1);
     assert_eq!(required(target), Some(OperationPolicy::SpaceRead));
     assert_eq!(required(CREDIT_USAGE), Some(OperationPolicy::UserRead));
+}
+
+#[test]
+fn upgrades_require_distinct_preview_and_confirmation_inputs() {
+    let f: Value =
+        serde_json::from_str(include_str!("../fixtures/billing.conformance.json")).unwrap();
+    for value in f["changeInput"]["valid"].as_array().unwrap() {
+        let request: ChangeInput = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(request).unwrap(), *value);
+    }
+    for value in f["changeInput"]["invalid"].as_array().unwrap() {
+        assert!(serde_json::from_value::<ChangeInput>(value.clone()).is_err());
+    }
+    let quote = f["upgradeQuote"].clone();
+    let result: UpgradeQuote = serde_json::from_value(quote.clone()).unwrap();
+    assert_eq!(serde_json::to_value(result).unwrap(), quote);
 }

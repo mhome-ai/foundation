@@ -110,3 +110,57 @@ pub struct CreditUsage {
     pub tracked_from: String,
     pub rows: Vec<CreditRow>,
 }
+
+/// Only the server can decide whether a plan change requires a fresh quote.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", try_from = "RawChange")]
+pub struct ChangeInput {
+    pub product_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quote_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawChange {
+    #[serde(deserialize_with = "deserialize_product")]
+    product_id: String,
+    preview: Option<bool>,
+    quote_id: Option<String>,
+}
+
+impl TryFrom<RawChange> for ChangeInput {
+    type Error = &'static str;
+
+    fn try_from(raw: RawChange) -> Result<Self, Self::Error> {
+        let preview = raw.preview == Some(true);
+        let plus = matches!(raw.product_id.to_ascii_lowercase().as_str(), "plus" | "max");
+        if ((preview || raw.quote_id.is_some()) && !plus)
+            || raw
+                .quote_id
+                .as_ref()
+                .is_some_and(|id| preview || id.trim().is_empty())
+        {
+            return Err("Invalid upgrade request");
+        }
+        Ok(Self {
+            product_id: raw.product_id,
+            preview: raw.preview,
+            quote_id: raw.quote_id,
+        })
+    }
+}
+
+/// Currency amounts are integer minor units. Echo only the opaque quote ID.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UpgradeQuote {
+    pub quote_id: String,
+    pub currency: String,
+    pub price: i64,
+    pub credit: i64,
+    pub amount_due: i64,
+    pub resumes_renewal: bool,
+}

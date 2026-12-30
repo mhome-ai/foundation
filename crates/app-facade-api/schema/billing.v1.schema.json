@@ -235,6 +235,109 @@
         "Internal",
         null
       ]
+    },
+    "changeInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "productId"
+      ],
+      "properties": {
+        "productId": {
+          "type": "string",
+          "pattern": "^([gG][oO]|[pP][rR][oO]|[pP][lL][uU][sS]|[mM][aA][xX])$"
+        },
+        "preview": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "quoteId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "preview"
+            ],
+            "properties": {
+              "preview": {
+                "const": true
+              }
+            }
+          },
+          {
+            "required": [
+              "quoteId"
+            ],
+            "properties": {
+              "quoteId": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "productId": {
+            "pattern": "^([pP][lL][uU][sS]|[mM][aA][xX])$"
+          }
+        },
+        "not": {
+          "required": [
+            "preview",
+            "quoteId"
+          ],
+          "properties": {
+            "preview": {
+              "const": true
+            },
+            "quoteId": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "upgradeQuote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quoteId",
+        "currency",
+        "price",
+        "credit",
+        "amountDue",
+        "resumesRenewal"
+      ],
+      "properties": {
+        "quoteId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "price": {
+          "type": "integer"
+        },
+        "credit": {
+          "type": "integer"
+        },
+        "amountDue": {
+          "type": "integer"
+        },
+        "resumesRenewal": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }
