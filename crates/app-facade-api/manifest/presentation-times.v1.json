@@ -182,18 +182,18 @@
       "devices.*.updatedAtSec"
     ]
   },
-  "/app/runtime/status/list": {
+  "/app/plugin/runtime/status/list": {
     "ms": [
       "observedAtMs",
       "resources.*.observedAtMs"
     ]
   },
-  "/app/system/clients/get": {
+  "/app/client/sessions/list": {
     "ms": [
       "observedAtMs"
     ]
   },
-  "/app/system/instances/get": {
+  "/app/host/instances/list": {
     "ms": [
       "observedAtMs",
       "instances.*.health.observedAtMs",

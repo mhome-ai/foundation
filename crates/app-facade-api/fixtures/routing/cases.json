@@ -256,7 +256,7 @@
     "entry": "unavailable"
   },
   {
-    "target": "/app/system/instances/get",
+    "target": "/app/host/instances/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
@@ -264,7 +264,7 @@
     "entry": "hub"
   },
   {
-    "target": "/app/system/instances/get",
+    "target": "/app/host/instances/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
@@ -272,7 +272,7 @@
     "entry": "hub"
   },
   {
-    "target": "/app/system/instances/get",
+    "target": "/app/host/instances/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
@@ -280,7 +280,7 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/system/instances/get",
+    "target": "/app/host/instances/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
@@ -288,7 +288,7 @@
     "entry": "unavailable"
   },
   {
-    "target": "/app/system/clients/get",
+    "target": "/app/client/sessions/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
@@ -296,7 +296,7 @@
     "entry": "hub"
   },
   {
-    "target": "/app/system/clients/get",
+    "target": "/app/client/sessions/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
@@ -304,7 +304,7 @@
     "entry": "hub"
   },
   {
-    "target": "/app/system/clients/get",
+    "target": "/app/client/sessions/list",
     "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
@@ -312,8 +312,40 @@
     "entry": "cloud"
   },
   {
-    "target": "/app/system/clients/get",
+    "target": "/app/client/sessions/list",
     "execution": "spaceMode",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/plugin/runtime/status/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/plugin/runtime/status/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/plugin/runtime/status/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/plugin/runtime/status/list",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,

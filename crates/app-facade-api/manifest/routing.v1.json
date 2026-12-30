@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.290.0",
+  "contractVersion": "1.291.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -66,8 +66,8 @@
       "/app/artifact/upload/start",
       "/app/artifact/upload/complete",
       "/app/artifact/upload/cancel",
-      "/app/system/instances/get",
-      "/app/system/clients/get",
+      "/app/host/instances/list",
+      "/app/client/sessions/list",
       "/app/pod/space/enrollment/get",
       "/app/pod/space/list",
       "/app/host/list",
@@ -92,7 +92,6 @@
       "/app/plugin/",
       "/app/interaction-flow/",
       "/app/object-storage/",
-      "/app/runtime/",
       "/app/system/hosts/",
       "/app/person/",
       "/app/thread/",

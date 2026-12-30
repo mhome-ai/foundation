@@ -135,13 +135,26 @@ mod tests {
             Some(HUB)
         );
         assert_eq!(
-            route_policy_for_target(crate::system::INSTANCES_TARGET),
+            route_policy_for_target(crate::host::INSTANCES_TARGET),
             Some(SCOPE)
         );
         assert_eq!(
             route_policy_for_target(crate::plugin::ENABLE_START_TARGET),
             Some(HUB)
         );
+    }
+
+    #[test]
+    fn space_reads_keep_their_owners_and_do_not_delegate_to_node_extensions() {
+        use crate::authorization::{required, OperationPolicy};
+        for (target, policy) in [
+            (crate::host::INSTANCES_TARGET, SCOPE),
+            (crate::client::CLIENTS_TARGET, SCOPE),
+            (crate::plugin::runtime::STATUS_LIST_TARGET, HUB),
+        ] {
+            assert_eq!(route_policy_for_target(target), Some(policy));
+            assert_eq!(required(target), Some(OperationPolicy::SpaceRead));
+        }
     }
 
     #[test]
@@ -159,11 +172,11 @@ mod tests {
             Some(HUB)
         );
         assert_eq!(
-            route_policy_for_target("/app/runtime/status/list"),
+            route_policy_for_target(crate::plugin::runtime::STATUS_LIST_TARGET),
             Some(HUB)
         );
         assert_eq!(
-            route_policy_for_target(crate::system::INSTANCES_TARGET),
+            route_policy_for_target(crate::host::INSTANCES_TARGET),
             Some(SCOPE)
         );
         assert_eq!(

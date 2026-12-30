@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 pub const STATUS_CONTRACT: &str = "mhome.runtime.status.v1";
-pub const STATUS_LIST_TARGET: &str = "/app/runtime/status/list";
-pub const STATUS_CHANGED_TARGET: &str = "/app/runtime/status/changed";
+pub const STATUS_LIST_TARGET: &str = "/app/plugin/runtime/status/list";
+pub const STATUS_CHANGED_TARGET: &str = "/app/plugin/runtime/status/changed";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

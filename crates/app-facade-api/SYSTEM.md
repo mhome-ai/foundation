@@ -1,13 +1,17 @@
-# Space runtime observations
+# Host instances, Client sessions and Plugin runtime status
 
-- `/app/system/instances/get` returns the selected Space's persisted Hub and
+- `/app/host/instances/list` returns the selected Space's persisted Hub and
   active Node bindings, including disconnected instances.
-- `/app/system/clients/get` returns the selected Space's live sessions.
+- `/app/client/sessions/list` returns the selected Space's live sessions.
   Each connection has its own `sessionId`. Only the caller's connection has
   `isCurrent: true`. A browser tab uses `source: "web"` and omits `appClientId`.
   Other sessions require a nonempty `appClientId`. Connection IDs confer no
   authority and cannot address a notification or an Automation. Messaging
   bindings are independent Space observations, with no implied online state.
+- `/app/plugin/runtime/status/list` reads the Hub snapshot for `nodeInstance` and
+  `nodeRuntime`. The Hub pushes changes on `/app/plugin/runtime/status/changed`.
+  Both paths are reserved before Plugin extension dispatch. Re-read after
+  reconnecting. Payload contract identifiers stay stable across route changes.
 - `/app/system/hosts/get` discovers Hosts from the current Core's LAN. Its
   optional `authorizations` map carries cloud-issued User Host tokens and pins
   for authenticated information. Public signed challenges expose only claim

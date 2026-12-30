@@ -286,7 +286,7 @@ Code creation may omit bot/account and group/surface identifiers. The receiving 
 
 ## Space runtime observations
 
-`/app/system/instances/get` reads Space instances; `/app/system/clients/get` reads
+`/app/host/instances/list` reads Space instances; `/app/client/sessions/list` reads
 Client sessions. Host inventory and operations use `/app/system/hosts/get` and
 `/app/system/hosts/runtime`, forwarding cloud-issued User tokens through the
 current Core. First claim is direct LAN only. See [SYSTEM.md](SYSTEM.md).

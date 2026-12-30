@@ -1,3 +1,5 @@
+pub mod runtime;
+
 use serde::{Deserialize, Serialize};
 
 pub const TARGET_PREFIX: &str = "/app/plugin";
