@@ -43,9 +43,11 @@ never include these diagnostics.
 The local personal Agent can discover projects and installations, inspect usages,
 check prerequisites and read jobs on behalf of a current Space writer. This limited
 inspection grant excludes transfers, source, author preferences and mutations.
-A separate bundled Panel project tool can request selected text and file metadata,
-save edits to a specific revision, validate bindings, preview and stop an exact
-build. In interactive mode, enabling a preview and deleting a project require
+Separate bundled Panel and Skin tools can request selected project text and file
+metadata, save edits at an exact revision, validate, preview and stop an exact build.
+Skin tools read a placed card's view patterns and the selected development kit
+contract. They validate by compiling without activating a build and may preview,
+stop or enable only on one explicit card, never an entire pattern. In interactive mode, enabling a preview and deleting a project require
 confirmation of the exact selection or project revision. These in-process tools
 use the same Hub operations and grant no general Agent access to package routes.
 Forwarded, messaging, group and device sessions cannot use either grant.
