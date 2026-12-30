@@ -12,7 +12,7 @@ work semantics. An unavailable adapter fails closed.
 
 | Operation | Result and concurrency |
 | --- | --- |
-| environment | Check local prerequisites for one kind without installing anything. Returns kind, tool and state (ready, missingDependency, unsupportedPlatform or incompatibleDependency). Readiness does not guarantee a successful build or client display. |
+| environment | Check local prerequisites for one kind without installing anything. Returns kind, tool and state (ready, onDemand, preparing, missingDependency, unsupportedPlatform or incompatibleDependency). Readiness does not guarantee a successful build or client display. |
 | skinCard | Read a placed single-card target's views, latest generation, pending build and active selection including compatibility. An optional patternId must belong to the card and requests its pinned Hub contract and starter text files. This does not report a client render. |
 | validate | Check current projectId, revision and params without starting a preview or creating a job. Omit target for Panel. For Skin supply one card target, use the same offline compiler as preview, and recheck membership, revision and view after compilation. A rejected source can return valid=false and a bounded diagnostic. |
 | list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Summary only. The target filter is personal history, never an occupancy check. |
@@ -179,7 +179,16 @@ same target, generation and digest, verify every size and hash, and reject
 stale or inconsistent responses. Refresh after work reports and reconnects.
 
 Only the local Hub with the pinned, installed macOS compiler can build v1.
-Missing tools fail closed. Reading and enabling built artifacts do not
+The read-only environment check reports onDemand if a managed Hub can fetch
+an absent Kit, preparing during a transfer and missingDependency if the
+tool is absent with no provider. A registered provider can fetch only its
+pinned signed UI Kit and managed Node on first use for a selected starter
+(patternId), validation or preview. Reading views alone never downloads.
+An incompatible installation fails closed. Downloads carry no project files.
+A background transfer can outlive a request. While preparing, retry after
+readiness. A preview refused before admission with TEMPORARY_UNAVAILABLE
+creates no job, receipt or generation. Retry the identical request ID.
+Reading and enabling built artifacts do not
 depend on the compiler or a distribution server. Load bytes only inside
 an isolated Card frame on a supported host. Recheck the renderer, contract
 and parameters there. Never grant an author access to the host SDK.
