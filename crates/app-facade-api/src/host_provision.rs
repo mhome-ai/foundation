@@ -51,14 +51,25 @@ pub fn is_claim_token(token: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-/// Requests reuse the pod request shapes: start takes `candidateId`, code takes
-/// `sessionId` and `code`, Wi-Fi takes `sessionId`, `ssid` and `password`, the
+/// Shared pairing requests: start takes `candidateId`, code takes
+/// `sessionId` and `code`, the
 /// rest take `sessionId` (status takes `{}`).
 pub use crate::pod::{
     CommissionCodeRequest as ProvisionCodeRequest,
     CommissionSessionRequest as ProvisionSessionRequest,
-    CommissionStartRequest as ProvisionStartRequest, CommissionWifiRequest as ProvisionWifiRequest,
+    CommissionStartRequest as ProvisionStartRequest,
 };
+
+/// An existing network carries a target only. It never carries Wi-Fi credentials.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(untagged, deny_unknown_fields, rename_all_fields = "camelCase")]
+pub enum ProvisionWifiRequest {
+    Wifi(crate::pod::CommissionWifiRequest),
+    Current {
+        session_id: String,
+        enrollment: crate::pod::EnrollmentTarget,
+    },
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -97,6 +108,8 @@ pub struct HostDeviceInfo {
     pub firmware_version: String,
     pub fingerprint: String,
     pub wifi_configured: bool,
+    /// Current LAN reachability from the authenticated Host, independent of saved Wi-Fi.
+    pub network_online: bool,
     pub authorization_mode: core_api::host::access::HostMode,
     pub onboarding_required: bool,
 }
@@ -185,7 +198,10 @@ impl ProvisionSession {
                 if self.host.as_ref().is_some_and(|host| {
                     host.host_id == result.host_id
                         && matches!(result.env.as_str(), "prod" | "dev" | "e2e")
-                        && result.wifi_configured
+                        && (result.wifi_configured
+                            || (result.outcome == ProvisionOutcome::Onboarded
+                                && host.network_online
+                                && !host.wifi_configured))
                         && result.commissioned
                         && !host.host_id.trim().is_empty()
                         && match self.enrollment.as_ref().filter(|target| target.first_hub) {

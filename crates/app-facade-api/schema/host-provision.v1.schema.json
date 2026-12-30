@@ -54,6 +54,7 @@
         "fingerprint",
         "wifiConfigured",
         "authorizationMode",
+        "networkOnline",
         "onboardingRequired"
       ],
       "properties": {
@@ -86,6 +87,7 @@
             "spaceDep"
           ]
         },
+        "networkOnline": { "type": "boolean" },
         "onboardingRequired": {
           "type": "boolean"
         }
@@ -178,7 +180,7 @@
         },
         "env": { "enum": ["prod", "dev", "e2e"] },
         "wifiConfigured": {
-          "const": true
+          "type": "boolean"
         },
         "commissioned": {
           "const": true
@@ -223,6 +225,18 @@
     }
   },
   "allOf": [
+    {
+      "if": {
+        "required": ["result"],
+        "properties": { "result": { "properties": { "wifiConfigured": { "const": false } } } }
+      },
+      "then": {
+        "properties": {
+          "host": { "properties": { "networkOnline": { "const": true }, "wifiConfigured": { "const": false } } },
+          "result": { "properties": { "outcome": { "const": "onboarded" } } }
+        }
+      }
+    },
     {
       "if": {
         "properties": {

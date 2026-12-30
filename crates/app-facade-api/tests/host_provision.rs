@@ -227,3 +227,27 @@ fn first_hub_receipts_bind_the_enrolled_space_and_are_not_wifi_updates() {
         assert!(serde_json::from_value::<ProvisionSession>(invalid).is_err());
     }
 }
+
+#[test]
+fn wired_result_requires_online_host_and_never_reports_a_wifi_update() {
+    let schema = validator();
+    let mut snapshot: Value =
+        serde_json::from_str(include_str!("../fixtures/host-provision.completed.json")).unwrap();
+    snapshot["result"]["wifiConfigured"] = Value::Bool(false);
+    for (online, outcome, valid) in [
+        (false, "onboarded", false),
+        (true, "onboarded", true),
+        (true, "wifiUpdated", false),
+    ] {
+        snapshot["host"]["networkOnline"] = Value::Bool(online);
+        snapshot["result"]["outcome"] = Value::from(outcome);
+        assert_eq!(schema.is_valid(&snapshot), valid);
+        assert_eq!(
+            serde_json::from_value::<ProvisionSession>(snapshot.clone())
+                .unwrap()
+                .validate()
+                .is_ok(),
+            valid
+        );
+    }
+}

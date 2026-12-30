@@ -96,7 +96,7 @@ pub(crate) enum Op {
     HostAuthorize,
     Code(String),
     Wifi {
-        ssid: String,
+        ssid: Option<String>,
         password: String,
         enrollment: Option<app_facade_api::pod::EnrollmentTarget>,
     },

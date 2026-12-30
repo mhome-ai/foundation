@@ -621,14 +621,14 @@ impl Actor {
                 }
                 self.host_needs_claim = needs_claim;
                 let recover = self.host_needs_claim
-                    && info["networkOnline"] == true
+                    && host.network_online
                     && host.authorization_mode == core_api::host::access::HostMode::Admin;
                 if self.update(|live| live.host = Some(host)) {
                     if recover {
                         // The secure device response identifies an unfinished first claim.
                         // Keep its saved network; a paired finish obtains a fresh claim token.
                         self.enter(Phase::JoiningWifi, None);
-                        self.complete_host(client, String::new()).await;
+                        self.complete_host(client, None).await;
                     } else {
                         self.offer_wifi(None).await;
                     }
@@ -687,11 +687,14 @@ impl Actor {
         } else {
             None
         };
+        let mut scan = true;
         if self.update(|live| {
             live.set(Phase::AwaitingWifi, failure);
             live.authorization = authorization;
-            live.scanning = true;
-        }) {
+            scan = !(space_host && live.host.as_ref().is_some_and(|host| host.network_online));
+            live.scanning = scan;
+        }) && scan
+        {
             self.scan_now().await;
         }
     }
@@ -734,7 +737,7 @@ impl Actor {
 
     async fn wifi(
         &mut self,
-        ssid: String,
+        ssid: Option<String>,
         password: String,
         mut enrollment: Option<app_facade_api::pod::EnrollmentTarget>,
     ) {
@@ -1058,6 +1061,11 @@ impl Actor {
         if !self.check_hub_selection().await || !self.check_admission().await {
             return;
         }
+        // Preserve the same identity, enrollment, intent and LAN admission
+        // checks. The Host checks the network again at encrypted finish.
+        let Some(ssid) = ssid else {
+            return self.complete_host(client, None).await;
+        };
         let applied = self
             .race(async {
                 client.wifi_set_config(&ssid, &password).await?;
@@ -1117,7 +1125,7 @@ impl Actor {
                             self.confirm_new_network(client).await
                         }
                         DeviceKind::Pod => self.prompt_authorization().await,
-                        DeviceKind::Host => self.complete_host(client, ip4_addr).await,
+                        DeviceKind::Host => self.complete_host(client, Some(ip4_addr)).await,
                     };
                 }
                 Ok(WifiStatus::Failed(failure)) => {
@@ -1233,7 +1241,7 @@ impl Actor {
         }
     }
 
-    async fn complete_host(&mut self, client: Arc<device::Client>, ip4_addr: String) {
+    async fn complete_host(&mut self, client: Arc<device::Client>, ip4_addr: Option<String>) {
         let mut receipt = None;
         for attempt in 0..FINISH_ATTEMPTS {
             if attempt > 0 && self.sleep(TICK).await.is_none() {
@@ -1275,7 +1283,8 @@ impl Actor {
                 None,
             ));
         };
-        let addresses: Vec<String> = Some(ip4_addr)
+        let joined_wifi = ip4_addr.is_some();
+        let addresses: Vec<String> = ip4_addr
             .filter(|address| address.parse::<Ipv4Addr>().is_ok())
             .into_iter()
             .collect();
@@ -1292,6 +1301,9 @@ impl Actor {
                 None,
             );
             live.addresses = addresses;
+            if let Some(host) = &mut live.host {
+                host.wifi_configured |= joined_wifi;
+            }
             live.claim_token = receipt.claim_token;
             if !self.host_needs_claim && !self.resume_first_hub {
                 live.host_result = live.host.as_ref().map(|host| {
@@ -1461,7 +1473,7 @@ impl Actor {
                 env: core_api::RuntimeEnv::current().as_str().to_owned(),
                 host_id: host.host_id,
                 outcome: app_facade_api::host_provision::ProvisionOutcome::Onboarded,
-                wifi_configured: true,
+                wifi_configured: host.wifi_configured,
                 commissioned: true,
                 space_id: space.filter(|_| first_hub).map(str::to_owned),
                 hub_id,

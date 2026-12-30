@@ -29,17 +29,22 @@ same characteristic UUID fallback.
 
 ## 2. Pairing code
 
-Hosts that support BLE provisioning have a display or a local console.
-
-- The Host generates a uniformly random 6-digit code and precomputes the SRP salt
-  and verifier when BLE starts.
-- The code is published to the local display interface (and the Host log) only
-  while a central is connected.
-- A new code is generated after a successful provisioning, after 5 failed
-  handshakes, or 10 minutes after it was first shown.
-- Lockout: each rotation caused by 5 failed handshakes is followed by 30 seconds
-  in which the Host refuses every handshake, doubling for each consecutive such
-  rotation up to 10 minutes; a successful handshake resets the backoff. While
+- Unclaimed standalone Linux Space Hosts require a per-unit six-digit PIN on
+  the case. The QR is exactly ASCII `ML:HOST:1:` followed by those six digits,
+  including leading zeros. Only the user-selected Host session receives the PIN.
+  A scan fills the same field as manual entry and requires confirmation.
+  The label is independent of Matter. A missing or invalid PIN refuses pairing.
+- The initial PIN handshake window lasts ten minutes from setup startup.
+  A reconnect cannot renew it. A privileged local open can reopen an expired
+  unclaimed window without clearing backoff. An established session keeps its
+  own deadline. A claimed Host cannot reuse the factory window. Factory reset
+  clears ownership and issued tokens but retains the label.
+- Display codes are uniformly random six-digit values, visible locally while
+  connected. They rotate after successful provisioning, five failures, or ten
+  minutes from first display. Never log pairing codes or publish a label PIN.
+- Every five rejected proofs lock handshakes for 30 seconds, doubling per
+  consecutive lockout up to ten minutes. Success resets the counter and backoff.
+  Lockout never rotates a factory PIN. While
   locked the Host advertises with the commissionable flag cleared, its
   `proto-ver` app info is `"meow":{"ver":"1","cap":["host"],"lockedForMs":N}`
   with the remaining lockout, and every handshake is refused with ATT
@@ -157,7 +162,7 @@ Candidates come from the shared discovery (`/local/pod/discovery/*`) with
 | --- | --- | --- |
 | `/local/host/provision/start` | `{"candidateId"}` | session snapshot |
 | `/local/host/provision/code` | `{"sessionId","code"}` | session snapshot |
-| `/local/host/provision/wifi` | `{"sessionId","ssid","password"?,"enrollment"?}` | session snapshot |
+| `/local/host/provision/wifi` | `{"sessionId","ssid","password"?,"enrollment"?}` or `{"sessionId","enrollment"}` | session snapshot |
 | `/local/host/provision/wifi/scan` | `{"sessionId"}` | session snapshot |
 | `/local/host/provision/status` | `{}` | `{"session": snapshot or null}` |
 | `/local/host/provision/authorize` | `{"sessionId"}` | session snapshot |
@@ -196,6 +201,15 @@ and verified Host identity, or a recovery permit for its stored intent. A failed
 or mismatched grant stops the operation. Normal network changes and ordinary
 Pod enrollment retain their existing offered-Space checks.
 
+Native includes the authenticated Host's required networkOnline boolean in
+the session. A paired, online, unclaimed standalone Host can keep its network
+by sending only sessionId and enrollment. This skips scanning and writing Wi-Fi
+but uses the same owner, target and LAN checks. The Host verifies an existing
+Hub on its current LAN or records the approved first-Hub intent. It rechecks
+network readiness at finish. A wired result without a saved Wi-Fi profile
+reports wifiConfigured false. Missing SSIDs remain invalid for offline setup,
+network changes and Pod requests.
+
 Space Hosts require an owner Space and explicit `firstHub` enrollment before
 Wi-Fi is sent. Ordinary Space Hosts must verify the existing exact Hub. Explicit
 first-Hub enrollment reuses the durable Hub setup engine after Host claim; the
@@ -207,8 +221,9 @@ LAN `POST /v1/auth/claim` proof and exchange secret. The Host rejects a missing 
 incorrect token with `HOST_CLAIM_TOKEN_REQUIRED`. Its validity ends at successful
 claim, replacement by another secure setup, or factory reset. Repeating the same
 owner's already committed claim reconciles through the ordinary claim contract.
-There is no Core-proxied first-claim route. Hosts already online without BLE use
-the ordinary direct LAN claim operation.
+There is no Core-proxied first-claim route. The first standalone Space Host
+claim always requires the paired token, including Ethernet. An Admin Host
+already online with no pending token can use the ordinary direct LAN claim.
 
 The required `result.outcome` is `onboarded` after adding the Host or completing
 first-Hub setup, and `wifiUpdated` after changing an already claimed Host's Wi-Fi.

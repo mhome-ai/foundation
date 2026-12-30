@@ -5,8 +5,8 @@ use app_facade_api::host_provision::{self as host, ProvisionStatus};
 use app_facade_api::pod::{
     self, AdapterState, BluetoothSettingsResponse, CommissionAuthorizeRequest,
     CommissionCodeRequest, CommissionSessionRequest, CommissionStartRequest, CommissionStatus,
-    CommissionWifiRequest, DeviceKind, DiscoveryLease, DiscoveryStartRequest, DiscoveryTransport,
-    EmptyRequest, LeaseRequest, RequestErrorReason, DISCOVERY_LEASE_MS, SESSION_LIFETIME_MS,
+    DeviceKind, DiscoveryLease, DiscoveryStartRequest, DiscoveryTransport, EmptyRequest,
+    LeaseRequest, RequestErrorReason, DISCOVERY_LEASE_MS, SESSION_LIFETIME_MS,
 };
 use core_api::ErrorResponse;
 use serde::de::DeserializeOwned;
@@ -198,7 +198,14 @@ pub(crate) async fn dispatch(
         host::PROVISION_CANCEL_TARGET => cancel_host(engine, parse(payload)?),
         pod::COMMISSION_CODE_TARGET => code(engine, Pod, parse(payload)?).await,
         host::PROVISION_CODE_TARGET => code(engine, Host, parse(payload)?).await,
-        pod::COMMISSION_WIFI_TARGET => wifi(engine, Pod, parse(payload)?).await,
+        pod::COMMISSION_WIFI_TARGET => {
+            wifi(
+                engine,
+                Pod,
+                host::ProvisionWifiRequest::Wifi(parse(payload)?),
+            )
+            .await
+        }
         host::PROVISION_WIFI_TARGET => wifi(engine, Host, parse(payload)?).await,
         host::PROVISION_AUTHORIZE_TARGET => authorize_host(engine, parse(payload)?).await,
         pod::COMMISSION_WIFI_SCAN_TARGET => wifi_scan(engine, Pod, parse(payload)?).await,
@@ -426,11 +433,21 @@ async fn code(
 async fn wifi(
     engine: &Arc<Engine>,
     kind: DeviceKind,
-    request: CommissionWifiRequest,
+    request: host::ProvisionWifiRequest,
 ) -> Result<Value, RequestError> {
-    let password = request.password.unwrap_or_default();
-    let ssid = request.ssid;
-    self::request(engine, kind, &request.session_id, |live| {
+    let (id, ssid, password, enrollment) = match request {
+        host::ProvisionWifiRequest::Wifi(input) => (
+            input.session_id,
+            Some(input.ssid),
+            input.password.unwrap_or_default(),
+            input.enrollment,
+        ),
+        host::ProvisionWifiRequest::Current {
+            session_id,
+            enrollment,
+        } => (session_id, None, String::new(), Some(enrollment)),
+    };
+    self::request(engine, kind, &id, |live| {
         if live.phase != Phase::AwaitingWifi {
             return Err(wrong_state(live));
         }
@@ -438,7 +455,7 @@ async fn wifi(
         let initial_space_host = kind == DeviceKind::Host && live.host.as_ref().is_some_and(|host|
             host.onboarding_required && host.authorization_mode == core_api::host::access::HostMode::SpaceSelf);
         if initial_pod || initial_space_host {
-            let target = request.enrollment.as_ref().ok_or_else(|| {
+            let target = enrollment.as_ref().ok_or_else(|| {
                 RequestError::bad_request("choose the device's identity and Space before Wi-Fi")
             })?;
             let dependent = initial_space_host || live.device.as_ref().is_some_and(|d| d.dependent_host);
@@ -452,14 +469,19 @@ async fn wifi(
             if !pending_first && !offered(live, &target.space_id, target.client_mode, dependent) {
                 return Err(RequestError::rejected(Reason::SpaceNotOffered, "choose an offered Space and mode"));
             }
-        } else if request.enrollment.is_some() {
+        } else if enrollment.is_some() {
             return Err(RequestError::bad_request("this Wi-Fi change does not select an enrollment target"));
         }
-        if !crate::device::valid_wifi(&ssid, &password) {
-            return Err(RequestError::rejected(
-                Reason::InvalidWifi,
-                "the network name must be 1 to 32 bytes and the password empty, 8 to 63 characters or 64 hex digits",
-            ));
+        if let Some(ssid) = &ssid {
+            if !crate::device::valid_wifi(ssid, &password) {
+                return Err(RequestError::rejected(
+                    Reason::InvalidWifi,
+                    "the network name must be 1 to 32 bytes and the password empty, 8 to 63 characters or 64 hex digits",
+                ));
+            }
+        } else if !initial_space_host || !live.host.as_ref().is_some_and(|host| host.network_online) {
+            return Err(RequestError::rejected(Reason::InvalidWifi,
+                "only an online paired Space Host can keep its current network"));
         }
         if live.busy {
             return Err(busy());
@@ -471,7 +493,7 @@ async fn wifi(
             live.set(Phase::JoiningWifi, None);
             live.revision += 1;
         }
-        Ok(Some(Op::Wifi { ssid, password, enrollment: request.enrollment }))
+        Ok(Some(Op::Wifi { ssid, password, enrollment }))
     })
     .await
 }

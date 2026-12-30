@@ -159,6 +159,13 @@ async fn space_host_requires_explicit_space_and_prepares_its_exact_hub_before_wi
     let id = to_wifi(&harness).await;
     let status = harness.ok("/local/host/provision/status", json!({})).await;
     assert!(status["session"]["authorization"]["spaces"].is_array());
+    assert!(harness
+        .call(
+            "/local/host/provision/wifi",
+            json!({"sessionId":id,"enrollment":{"spaceId":"scope-a","clientMode":"space"}})
+        )
+        .await
+        .is_err());
     for enrollment in [
         Value::Null,
         json!({"spaceId":"scope-a","clientMode":"user"}),
@@ -187,6 +194,78 @@ async fn space_host_requires_explicit_space_and_prepares_its_exact_hub_before_wi
         &[json!("hub"), json!("tenant"), json!("scope-a")]
     );
     assert!(harness.position("device:host-info:prepareWifi") < harness.position("device:apply"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn online_standalone_enrolls_on_existing_lan_only_after_target_and_secure_finish() {
+    for (first, refuse) in [(false, false), (true, false), (true, true)] {
+        let harness = Harness::with_discovery("ble").await;
+        if first {
+            harness
+                .cloud
+                .account
+                .lock()
+                .unwrap()
+                .as_mut()
+                .unwrap()
+                .spaces
+                .clear();
+            harness.cloud.bootstrap.store(true, Ordering::SeqCst);
+        }
+        let mut script = Script::host();
+        script.host_mode = core_api::host::access::HostMode::SpaceSelf;
+        script.network_online = true;
+        script.refuse_host_finish = refuse;
+        let device = harness.add_device("host-a", script);
+        let id = start(&harness).await;
+        harness.wait_state(HOST, "awaiting_code").await;
+        harness
+            .ok(
+                "/local/host/provision/code",
+                json!({"sessionId":id, "code":CODE}),
+            )
+            .await;
+        let waiting = harness.wait_state(HOST, "awaiting_wifi").await;
+        assert_eq!(waiting["host"]["networkOnline"], true);
+        let enrollment = json!({"spaceId":"scope-a","clientMode":"space","firstHub":first});
+        let path = "/local/host/provision/wifi";
+        assert!(harness.call(path, json!({"sessionId":id})).await.is_err());
+        assert!(harness
+            .call(
+                path,
+                json!({"sessionId":id,"enrollment":enrollment,"password":"unused"})
+            )
+            .await
+            .is_err());
+        assert!(harness
+            .call(
+                path,
+                json!({"sessionId":id,"enrollment":enrollment,"ssid":""})
+            )
+            .await
+            .is_err());
+        harness
+            .ok(path, json!({"sessionId":id,"enrollment":enrollment}))
+            .await;
+        if refuse {
+            let failed = harness.wait_state(HOST, "failed").await;
+            assert!(failed.get("result").is_none());
+        } else {
+            let done = complete(&harness).await;
+            valid(&done);
+            assert_eq!(done["result"]["commissioned"], true);
+            assert_eq!(done["result"]["wifiConfigured"], false);
+            assert_eq!(done["result"]["hubId"].is_string(), first);
+        }
+        assert_eq!(
+            device.network_requests.lock().unwrap()[0]["mode"],
+            if first { "bootstrap" } else { "space" }
+        );
+        assert!(!harness
+            .journal()
+            .iter()
+            .any(|event| matches!(event.as_str(), "device:set_config" | "device:apply")));
+    }
 }
 
 #[tokio::test(start_paused = true)]
