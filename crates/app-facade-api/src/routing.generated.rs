@@ -85,7 +85,6 @@ const UNSPACED_CLOUD_TARGETS: &[&str] = &[
 ];
 
 const HUB_PREFIXES: &[&str] = &[
-    "/app/panel/",
     "/app/work/package/",
     "/app/plugin/",
     "/app/interaction-flow/",
@@ -107,6 +106,7 @@ pub const CONNECTION_TARGETS: &[&str] = &[
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[
+    "/app/panel/get",
     "/app/model/tts/voice/list",
     "/app/model/tts/voice/enroll",
     "/app/model/tts/voice/default/save",

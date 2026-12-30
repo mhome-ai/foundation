@@ -125,8 +125,8 @@ While editing, an existing placement keeps its ID and formal title. A successful
 preview overlays the document, stop or restart restores the installed version.
 Without an installation, stop makes the link unavailable. A later preview may
 reuse the target. Enable pins the exact preview including its local bindings.
-Project deletion does not uninstall instances. Panel document mutations do not
-edit package instances. Refresh open panels on /ui/panel/reportUpdate.
+Project deletion does not uninstall instances. Only work operations can change an instance.
+Refresh open panels on /ui/panel/reportUpdate.
 
 ## Skin work packages
 

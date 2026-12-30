@@ -248,7 +248,6 @@ pub fn is_acknowledgement(target: &str) -> bool {
             | "/app/nfc/activate"
             | "/app/nfc/update"
             | "/app/nfc/delete"
-            | "/app/panel/delete"
             | "/app/widget/delete"
             | "/app/widget/circadian/runtime/update"
             | "/app/widget/data/update"

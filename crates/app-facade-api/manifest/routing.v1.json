@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.routing.v1",
-  "contractVersion": "1.296.1",
+  "contractVersion": "1.297.0",
   "targetPrefix": "/app/",
   "default": {
     "execution": "spaceMode"
@@ -87,7 +87,6 @@
       "/app/trace/get"
     ],
     "hubPrefixes": [
-      "/app/panel/",
       "/app/work/package/",
       "/app/plugin/",
       "/app/interaction-flow/",
@@ -102,6 +101,7 @@
       "/app/messaging/"
     ],
     "hubTargets": [
+      "/app/panel/get",
       "/app/model/tts/voice/list",
       "/app/model/tts/voice/enroll",
       "/app/model/tts/voice/default/save",

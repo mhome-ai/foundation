@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.296.1",
+  "contractVersion": "1.297.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -243,10 +243,7 @@
     "/app/work/package/delete": "spaceWrite",
     "/app/work/package/status": "spaceRead",
     "/app/work/package/resource": "spaceRead",
-    "/app/panel/create": "spaceWrite",
-    "/app/panel/delete": "spaceWrite",
     "/app/panel/get": "spaceWrite",
-    "/app/panel/update": "spaceWrite",
     "/app/person/backup/close": "spaceWrite",
     "/app/person/backup/export": "spaceWrite",
     "/app/person/backup/import/commit": "spaceWrite",

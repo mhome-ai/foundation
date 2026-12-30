@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.296.1",
+  "contractVersion": "1.297.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -567,10 +567,7 @@
     "panel": {
       "contract": "contract/panel-v1.md",
       "requestTargets": [
-        "/app/panel/create",
-        "/app/panel/get",
-        "/app/panel/update",
-        "/app/panel/delete"
+        "/app/panel/get"
       ]
     },
     "dashboardCardCopy": {
