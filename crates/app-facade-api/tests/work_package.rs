@@ -87,8 +87,9 @@ fn only_runtime_views_allow_read() {
         serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
     let dom = &spec["domains"]["workPackages"];
     assert_eq!(dom["eventTargets"], json!(["/ui/workPackage/reportUpdate"]));
-    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 18);
+    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 19);
     for op in [
+        "environment",
         "list",
         "snapshot",
         "source",
@@ -173,5 +174,18 @@ fn management_retries_bind_to_exact_build_and_reject_unknown_fields() {
         assert_eq!(decoded.receipt(), Some("operation"));
         req["selectionRevision"] = json!(1);
         assert!(serde_json::from_value::<Request>(req).is_err());
+    }
+}
+
+#[test]
+fn environment_accepts_only_the_work_kind() {
+    let request: Request =
+        serde_json::from_value(json!({"operation":"environment","kind":"panel"})).unwrap();
+    assert_eq!(request.receipt(), None);
+    for field in ["spaceId", "path", "install", "userId"] {
+        assert!(serde_json::from_value::<Request>(
+            json!({"operation":"environment","kind":"skin",(field):"x"})
+        )
+        .is_err());
     }
 }

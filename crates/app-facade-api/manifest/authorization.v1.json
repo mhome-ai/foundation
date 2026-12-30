@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.289.0",
+  "contractVersion": "1.290.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -221,6 +221,7 @@
     "/app/onboard/attach": "spaceManage",
     "/app/onboard/ble/discover": "spaceManage",
     "/app/onboard/result/get": "spaceManage",
+    "/app/work/package/environment": "spaceWrite",
     "/app/work/package/list": "spaceWrite",
     "/app/work/package/snapshot": "spaceWrite",
     "/app/work/package/source": "spaceWrite",

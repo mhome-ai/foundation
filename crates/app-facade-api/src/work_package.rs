@@ -166,6 +166,9 @@ pub fn valid_inventory(files: &[Item]) -> bool {
     deny_unknown_fields
 )]
 pub enum Request {
+    Environment {
+        kind: String,
+    },
     List {
         kind: Option<String>,
         name: Option<String>,

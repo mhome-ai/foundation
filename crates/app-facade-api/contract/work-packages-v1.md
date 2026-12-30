@@ -12,13 +12,14 @@ work semantics. An unavailable adapter fails closed.
 
 | Operation | Result and concurrency |
 | --- | --- |
+| environment | Check local prerequisites for one kind without installing anything. Returns kind, tool and state (ready, missingDependency, unsupportedPlatform or incompatibleDependency). Readiness does not guarantee a successful build or client display. |
 | list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Summary only. The target filter is personal history, never an occupancy check. |
 | snapshot | project plus the requesting author’s last target and parameters and files for the chosen revision (default current). |
 | upload | Stage one SHA-256 file by sizeBytes and sequential offset. Standard base64 data decodes to at most 262144 bytes. Empty data probes nextOffset. Repeated bytes must match. An overlapping retry may append new bytes. An empty reset=true request at zero discards abandoned partial data. Complete verifies the hash. Save releases consumed staging. |
 | source | One chunk of an exact revision file by path. |
 | save | No projectId and baseRevision zero creates an identity. Subsequent saves replace the full index at exactly baseRevision, preserving kind. Returns projectId, packageId and revision. |
 | preview | Compare revision and generation (zero for first use). Returns immutable buildId and admitted generation after admission. The Hub owns execution after disconnect. Query job even on retries. Only the latest authorized build may replace an overlay. |
-| job | buildId, original target, projectId, revision, state and optional digest or problem. Terminal states are ready, failed, cancelled, superseded and interrupted. |
+| job | buildId, original target, projectId, revision, state and optional digest, problem and diagnostic. Terminal states are ready, failed, cancelled, superseded and interrupted. |
 | status | Target generation and effective buildId, effective digest and manifest if active. No author data. A commit does not imply rendering. |
 | resource | One chunk of an active file by exact target, generation, digest and path. Revalidate on every request. |
 | stop | Compare generation. Omit buildId only to stop the entire target. With buildId reject a changed or mixed pending/overlay pair. |
@@ -30,6 +31,19 @@ work semantics. An unavailable adapter fails closed.
 | apply | Apply an installed buildId with its saved parameters to a compatible target. Panel instance ownership still applies. |
 | uninstall | Remove exactly one configured buildId. Reject an active or rollback reference and report blockers. Never remove source or another build. |
 | delete | Compare baseRevision. Reject any live preview or pending job for this project. Independent installations survive. |
+
+A failed job may carry an author-only diagnostic. Panel diagnostics identify an
+unknownSlot in panel.html or a missingBinding in panel.json, with a safe slot
+identifier. Skin typeScript diagnostics include the project-relative file, positive
+line and column (one-based UTF-16), and numeric TypeScript error number. Omit
+untrusted or unavailable details. Never return compiler text, paths outside the
+project, bindings or source excerpts. Status, notifications and runtime resources
+never include these diagnostics.
+
+The local personal Agent can discover projects and installations, inspect usages,
+check prerequisites and read jobs on behalf of a current Space writer. This limited
+grant excludes transfers, source, author preferences and mutations. Forwarded,
+messaging, group and device sessions cannot use this grant.
 
 Source and resource return data, nextOffset, sizeBytes and sha256. Validate the entire
 file before consumption. Transfer offsets count decoded bytes. No arbitrary digest reads.
