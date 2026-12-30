@@ -6,6 +6,16 @@ calling authenticated app connection, in its current Space; caller identity is
 never supplied in the input. Agent, CLI and service callers cannot report for a
 client. Authorization is Space read plus an authenticated, live client binding.
 
+This is a connection-owned report. For the focused Space, native clients send
+the same support and withdrawal on both the selected local Hub socket and the
+active Cloud socket when both are present. Each copy has its own correlation ID.
+The caller waits for the selected connection. The secondary synchronization is
+best effort, refreshed on reconnect and at renewal. Never mirror capture requests.
+Cloud acknowledges its own lease and mirrors only versioned presence to the Hub.
+The Hub uses the remaining lifetime (at most 90 seconds) on its own clock.
+Duplicate and older revisions cannot restart the lease. During rolling upgrades,
+legacy absolute expiry is bounded by the same maximum.
+
 Support is ephemeral connection metadata, reset on reconnect. A positive report
 receives a server-derived 90-second expiry. A visible, ready UI renews every
 30 seconds and withdraws on hide or detach; ordinary socket heartbeats do not

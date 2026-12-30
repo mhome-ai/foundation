@@ -101,7 +101,10 @@ const HUB_PREFIXES: &[&str] = &[
 const REQUEST_PLACEMENT_PREFIXES: &[&str] = &["/app/messaging/"];
 
 /// Operations owned by the receiving authenticated connection; never forward.
-pub const CONNECTION_TARGETS: &[&str] = &["/app/client/space/focus"];
+pub const CONNECTION_TARGETS: &[&str] = &[
+    "/app/client/space/focus",
+    "/app/client/screenshot/report",
+];
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[

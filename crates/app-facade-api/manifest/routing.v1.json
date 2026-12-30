@@ -125,7 +125,8 @@
       "/app/model/decision/decide"
     ],
     "connectionTargets": [
-      "/app/client/space/focus"
+      "/app/client/space/focus",
+      "/app/client/screenshot/report"
     ]
   }
 }
