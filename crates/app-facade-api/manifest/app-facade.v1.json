@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.295.0",
+  "contractVersion": "1.296.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -214,14 +214,6 @@
       ],
       "requestSchema": "schema/host-management.v1.schema.json",
       "directoryTarget": "/app/host/directory/list"
-    },
-    "clientAppearance": {
-      "schema": "schema/client-appearance.v1.schema.json",
-      "requestTargets": [
-        "/app/client/appearance/report"
-      ],
-      "owner": "authenticatedClient",
-      "persistence": "none"
     },
     "clientPage": {
       "schema": "schema/client-page.v1.schema.json",

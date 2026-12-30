@@ -51,7 +51,8 @@
             "const": "menu"
           }
         }
-      ]
+      ],
+      "description": "Menu must be last. Nav and Menu must partition the complete catalog, checked by the profile owner."
     },
     "getRequest": {
       "type": "object",
@@ -70,7 +71,8 @@
       "additionalProperties": false,
       "required": [
         "layout",
-        "cardIds"
+        "cardIds",
+        "menuCardIds"
       ],
       "properties": {
         "layout": {
@@ -90,7 +92,8 @@
       "required": [
         "layout",
         "cardIds",
-        "revision"
+        "revision",
+        "menuCardIds"
       ],
       "properties": {
         "layout": {

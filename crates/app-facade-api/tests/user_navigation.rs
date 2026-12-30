@@ -6,9 +6,12 @@ fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
         serde_json::from_str(include_str!("../schema/user-navigation.v1.schema.json")).unwrap();
     schema["$ref"] = json!("#/definitions/updateRequest");
     let validator = jsonschema::validator_for(&schema).unwrap();
+    let catalog: Value =
+        serde_json::from_str(include_str!("../manifest/navigation-cards.v1.json")).unwrap();
+    let menu = &catalog["cardIds"].as_array().unwrap()[3..];
     for layout in ["compact", "wide"] {
         assert!(validator.is_valid(
-            &json!({"layout":layout,"cardIds":["widgets","suppression","menu","dashboard","now"]})
+            &json!({"layout":layout,"cardIds":["dashboard","now","menu"],"menuCardIds":menu})
         ));
     }
     for invalid in [
@@ -18,10 +21,10 @@ fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
         json!({"layout":"compact","cardIds":["dashboard","now","menu","/entity/secret"]}),
         json!({"layout":"compact","cardIds":["dashboard","now","menu"],"userId":"another-user"}),
     ] {
+        let mut invalid = invalid;
+        invalid["menuCardIds"] = json!(menu);
         assert!(!validator.is_valid(&invalid), "{invalid}");
     }
-    let catalog: Value =
-        serde_json::from_str(include_str!("../manifest/navigation-cards.v1.json")).unwrap();
     assert_eq!(
         catalog["cardIds"],
         schema["definitions"]["cardIds"]["items"]["enum"]
@@ -33,25 +36,34 @@ fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
 }
 
 #[test]
-fn menu_order_is_additive_and_only_accepts_optional_catalog_cards() {
-    let mut schema: Value =
-        serde_json::from_str(include_str!("../schema/user-navigation.v1.schema.json")).unwrap();
-    schema["$ref"] = json!("#/definitions/updateRequest");
-    let validator = jsonschema::validator_for(&schema).unwrap();
-    assert!(validator.is_valid(&json!({
-        "layout":"wide", "cardIds":["dashboard","now","menu"],
-        "menuCardIds":["widgets","device","phone-setting","suppression"]
-    })));
-    for menu in [
-        json!(["dashboard"]),
-        json!(["menu"]),
-        json!(["widgets", "widgets"]),
-        json!(["/arbitrary"]),
-        Value::Null,
-    ] {
-        assert!(!validator.is_valid(&json!({
-            "layout":"wide", "cardIds":["dashboard","now","menu"], "menuCardIds":menu
-        })));
+fn both_lists_are_required_on_requests_and_saved_profiles() {
+    let catalog: Value =
+        serde_json::from_str(include_str!("../manifest/navigation-cards.v1.json")).unwrap();
+    for kind in ["updateRequest", "profile"] {
+        let mut schema: Value =
+            serde_json::from_str(include_str!("../schema/user-navigation.v1.schema.json")).unwrap();
+        schema["$ref"] = json!(format!("#/definitions/{kind}"));
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        let mut nav = catalog["cardIds"].as_array().unwrap().clone();
+        let menu = nav.remove(nav.iter().position(|id| id == "menu").unwrap());
+        nav.push(menu);
+        let mut input = json!({"layout":"wide","cardIds":nav});
+        if kind == "profile" {
+            input["revision"] = json!("rev");
+        }
+        assert!(!validator.is_valid(&input));
+        input["menuCardIds"] = json!([]);
+        assert!(validator.is_valid(&input));
+        for invalid in [
+            json!(["dashboard"]),
+            json!(["menu"]),
+            json!(["widgets", "widgets"]),
+            json!(["/arbitrary"]),
+            Value::Null,
+        ] {
+            input["menuCardIds"] = invalid;
+            assert!(!validator.is_valid(&input));
+        }
     }
 }
 

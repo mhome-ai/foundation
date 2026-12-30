@@ -117,7 +117,6 @@ export const PROTOCOL_PACKAGES = Object.freeze({
       "schema/plugin-install.v1.schema.json",
       "schema/user-profile.v1.schema.json",
       "schema/host-management.v1.schema.json",
-      "schema/client-appearance.v1.schema.json",
       "schema/client-page.v1.schema.json",
       "schema/client-screenshot.v1.schema.json",
       "schema/delegated-call.v1.schema.json",

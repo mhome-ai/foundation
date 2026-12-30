@@ -13,7 +13,9 @@ excluded. Unregistered views use `page: unknown`.
 
 `basic.app.state.page` and `basic.app.command.openPage` use client-dependent
 page discovery. Native functions request `/app/invoke/discovery.page`,
-`/app/invoke/state.page` and `/app/invoke/command.openPage`. Commands reply only
+`/app/invoke/state.page` and `/app/invoke/command.openPage`. Discovery requires both pages and pageDefinitions, with one definition per ID.
+Invocation failures use an error object containing a code and optional message.
+Commands reply only
 when the target is observed active; timeout does not prove navigation was
 cancelled. State reporting converges to the latest snapshot after reconnect;
 it is not a durable log of every intermediate transition.

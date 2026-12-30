@@ -68,3 +68,11 @@ fn current_client_navigation_inputs_and_permissions_are_explicit() {
         assert!(!validator.is_valid(&input));
     }
 }
+
+#[test]
+fn theme_settings_are_local_only() {
+    let manifest: Value =
+        serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
+    assert!(manifest["domains"].get("clientAppearance").is_none());
+    assert!(required("/app/client/appearance/report").is_none());
+}

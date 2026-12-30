@@ -4,14 +4,13 @@ The signed-in User owns two independent profiles, `compact` and `wide`, shared
 across Web, desktop and phone Clients and independent of the focused Space.
 `/app/user/navigation/catalog` takes an empty object and returns the canonical
 `manifest/navigation-cards.v1.json` catalog. `get` takes `{layout}`. `update`
-takes `{layout, cardIds, menuCardIds?}`. Both return
+takes `{layout, cardIds, menuCardIds}`. Both return
 `{layout, cardIds, menuCardIds, revision}`. The authenticated caller selects
 the owner; requests cannot select a User, Client, Space, URL or arbitrary page.
 
 `cardIds` is the ordered Nav list. Dashboard, Now and Menu each occur exactly
-once; Menu is always projected and stored last. Requests and stored profiles
-from older Clients with Menu elsewhere are normalized, preserving all other
-relative order. Additional entries are Menu card IDs from the catalog.
+once. Menu must be last. Reject misplaced Menu on input or read.
+Additional entries are Menu card IDs from the catalog.
 Membership makes the card's root route a home page; child editors and object
 details retain their ordinary navigation lifecycle.
 
@@ -20,13 +19,10 @@ both lists and replaces them in one document write. They must be disjoint and
 together contain every catalog ID exactly once. Required Nav entries cannot move
 to Menu. Unavailable cards remain in their saved lists/order when a Client filters
 its UI, so a different Space/platform does not delete personal preferences.
-New catalog cards absent from an older request or stored profile are appended in
-default order. Unknown IDs, duplicates and overlap are rejected.
-
-For backward compatibility, omitting `menuCardIds` changes only Nav membership
-and order: retained Menu entries keep their saved relative order, newly unpinned
-entries are appended, and newly pinned entries leave Menu. Older readers may
-ignore the additive response field. The default Nav list is
+Both lists are mandatory, even when every card is pinned and the Menu list is
+empty. Reject unknown, missing, overlapping or duplicated IDs. A stored profile
+must satisfy the same invariants. Only the absence of a saved profile selects
+the default. The default Nav list is
 `[dashboard, now, menu]`; the default Menu order is Devices, Automations, Widgets,
 Integrations, Messaging Apps, NFC, Matter, Camera, Floor Plan, People, Storage,
 Phone Setting, Suppression. Suppression opens the current Space's independent

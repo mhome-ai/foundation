@@ -13,8 +13,9 @@ The caller waits for the selected connection. The secondary synchronization is
 best effort, refreshed on reconnect and at renewal. Never mirror capture requests.
 Cloud acknowledges its own lease and mirrors only versioned presence to the Hub.
 The Hub uses the remaining lifetime (at most 90 seconds) on its own clock.
-Duplicate and older revisions cannot restart the lease. During rolling upgrades,
-legacy absolute expiry is bounded by the same maximum.
+Duplicate and older revisions cannot restart the lease. Both focus notifications and snapshots
+carry screenshotSupported and screenshotSupportTtlMs. Reject absolute deadlines
+and missing lease fields. Only the receiving machine derives its local deadline.
 
 Support is ephemeral connection metadata, reset on reconnect. A positive report
 receives a server-derived 90-second expiry. A visible, ready UI renews every
