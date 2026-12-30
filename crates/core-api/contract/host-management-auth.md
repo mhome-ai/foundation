@@ -158,14 +158,28 @@ cannot authorize identity recovery. Successful ordinary access clears the marker
 
 ## Service business authorization
 
-Host management controls service installation, update/removal and machine
-administration. Running services enforce their own business permissions. A
-Space owner can initialize its Hub on an existing Core without being a Host
-administrator or presenting a Host management token. Admin Hosts may serve many
-Spaces and Users without granting their administrator ownership of those Spaces.
-Single-Space policy limits service admission to the bound Space independently
-of Host management authorization. Installing a missing Core requires Host
-management permission; using an installed Core does not.
+The first successful claim creates the initial administrator. New Hub deployments
+and explicit restarts require the Space owner to be a current administrator on
+an Admin Host, even on loopback and even with Core already installed. Dedicated
+Hosts require the exact tenant and Space binding instead. A pending Space may
+exist for provisioning but cannot grant a Hub credential. Joining an existing
+Hub as a Plugin Host never initiates a second Hub.
+
+After pairing, POST /hub/setup/probe binds an authenticated user, tenant, Space,
+environment, Host, Core fingerprint and optional previous Hub ID to one 32-byte
+probeId. Use it unchanged at the Host control service /v1/auth/challenge with
+a null exchangeKeyHash. POST /hub/setup/initiate carries hostProof and the same
+target. The cloud checks the signature, trusted key, generation, mode, current
+signed claim and authoritative ownership, then consumes the probe once within
+60 seconds of issue, before writing the setup. Explicit restarts identify the
+prior uncommitted Hub via replacesHubId. The activation session binds the
+verified Host key. Core must report the same key before activation is consumed.
+
+A pre-removal proof can still authorize once within its remaining lifetime.
+Existing grants retain their normal deadline. A continuation with hubId may
+only finish the same committed operation or return the existing ready result.
+No new credential is issued on continuation. Removal does not revoke running
+Spaces or change their membership. Services keep their own business permissions.
 
 ## Single-Space service execution
 

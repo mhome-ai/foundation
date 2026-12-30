@@ -60,11 +60,23 @@ impl Fake {
     fn key() -> SigningKey {
         SigningKey::from_slice(&[7; 32]).unwrap()
     }
+    fn host_key() -> SigningKey {
+        SigningKey::from_slice(&[8; 32]).unwrap()
+    }
     fn peer() -> PublicKey {
-        PublicKey {
-            x: "x".into(),
-            y: "y".into(),
-        }
+        host_protocol::signatures::public_key(Self::host_key().verifying_key())
+    }
+    fn signed_probe(id: &str) -> String {
+        use host_protocol::signatures::{key_id, sign_jws};
+        let key = Self::host_key();
+        let now = now_ms() / 1000;
+        let value = json!({
+            "status":{"hostId":"host","env":RuntimeEnv::current(),"hostKeyId":key_id(key.verifying_key()),
+                "generation":"generation","mode":"admin","claim":{"kind":"admin","userIds":["user"]}},
+            "probeId":id,"exchangeKeyHash":null,"hostName":"Host","hostPublicKey":Self::peer(),
+            "iat":now,"exp":now+60
+        });
+        sign_jws(&key, core_api::host::access::CHALLENGE_TYPE, &value).unwrap()
     }
     fn candidate() -> Candidate {
         Candidate {
@@ -142,7 +154,16 @@ impl Platform for Fake {
             }
             return Ok(json!({"status":"success","data":reply}));
         }
+        if path == "/hub/setup/probe" || path == "/hub/setup/initiate" {
+            self.calls.lock().unwrap().push((path.into(), body.clone()));
+        }
+        if path == "/hub/setup/probe" {
+            assert_eq!(body["hostId"], "host");
+            assert_eq!(body["candidateFingerprint"], Self::candidate().fingerprint);
+            return Ok(json!({"probeId":host_protocol::signatures::random_id()}));
+        }
         assert_eq!(path, "/hub/setup/initiate");
+        assert_eq!(body["hostProof"].is_string(), body["hubId"].is_null());
         self.cloud_count.fetch_add(1, SeqCst);
         let delay = *self.cloud_delay.lock().unwrap();
         tokio::time::sleep(delay).await;
@@ -163,7 +184,7 @@ impl Platform for Fake {
             return Ok(json!({"hubId":"hub-one","outcome":outcome}));
         }
         Ok(
-            json!({"outcome":"AUTHORIZED","hubId":"hub-one","setupToken":"secret","commissionSessionId":"cs","commissionSessionSecret":"cs-secret"}),
+            json!({"outcome":"AUTHORIZED","hostVerified":true,"hubId":"hub-one","setupToken":"secret","commissionSessionId":"cs","commissionSessionSecret":"cs-secret"}),
         )
     }
     async fn lan(
@@ -178,6 +199,11 @@ impl Platform for Fake {
     ) -> Result<LanResponse, String> {
         let mut peer = Self::peer();
         let value = match path {
+            "/v1/auth/challenge" => {
+                assert_eq!(pin, Some(&Self::peer()));
+                assert!(body["exchangeKeyHash"].is_null());
+                json!({"proof":Self::signed_probe(body["probeId"].as_str().unwrap())})
+            }
             "/commission/challenge" => {
                 let nonce = body["nonce"].as_str().unwrap();
                 let key = Self::key();
@@ -1165,4 +1191,71 @@ async fn creation_without_consent_can_only_deliver_a_completed_request() {
     assert_eq!(create(&engine, cmd).await.unwrap(), activated());
     assert_eq!(p.count.load(SeqCst), 0);
     assert!(p.sent("confirm").is_empty());
+}
+
+#[test]
+fn deployment_proof_requires_the_paired_key_host_and_exact_cloud_probe() {
+    let id = host_protocol::signatures::random_id();
+    let signed = Fake::signed_probe(&id);
+    let peer = Fake::peer();
+    proof::verify_host(&signed, &peer, "host", &id).unwrap();
+    let other = host_protocol::signatures::public_key(Fake::key().verifying_key());
+    assert!(proof::verify_host(&signed, &other, "host", &id).is_err());
+    assert!(proof::verify_host(&signed, &peer, "other", &id).is_err());
+    assert!(proof::verify_host(&signed, &peer, "host", "other").is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn setup_never_sends_credentials_without_explicit_host_verification() {
+    for (reply, expected) in [
+        (
+            json!({"outcome":"AUTHORIZED","hubId":"hub-one","setupToken":"secret",
+            "commissionSessionId":"cs","commissionSessionSecret":"cs-secret"}),
+            "Cloud did not verify",
+        ),
+        (
+            json!({"error":"HOST_PROOF_EXPIRED"}),
+            "Host authorization expired",
+        ),
+        (
+            json!({"error":"HOST_IDENTITY_CHANGED"}),
+            "Host identity changed",
+        ),
+        (
+            json!({"error":"HOST_CONFIRMATION_REQUIRED"}),
+            "Confirm the Host identity",
+        ),
+    ] {
+        let platform = Fake::new();
+        *platform.rejection.lock().unwrap() = Some(reply);
+        let engine = Commissioning::new(platform.clone());
+        let pair = start(&engine).await;
+        engine.confirm("home", &pair).await.unwrap();
+        tokio::task::yield_now().await;
+        let failed = engine.status("home", &pair).await.unwrap().pairing.unwrap();
+        assert!(failed.failure.unwrap().reason.starts_with(expected));
+        assert!(failed.hub_id.is_none());
+        assert_eq!(platform.setup.load(SeqCst), 0);
+        assert_eq!(platform.cloud_count.load(SeqCst), 1);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn restart_binds_both_requests_to_the_observed_uncommitted_hub() {
+    let platform = Fake::new();
+    let mut original = finalizing();
+    original.phase = api::HubOperationPhase::WaitingForHub;
+    original.hub_id = Some("previous-hub".into());
+    *platform.operation.lock().unwrap() = Some(original);
+    let engine = Commissioning::new(platform.clone());
+    let pair = start(&engine).await;
+    assert!(platform.sent("/hub/setup/probe").is_empty());
+    engine.confirm("home", &pair).await.unwrap();
+    platform.entered.notified().await;
+    for verb in ["/hub/setup/probe", "/hub/setup/initiate"] {
+        let sent = platform.sent(verb);
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0]["replacesHubId"], "previous-hub");
+        assert!(sent[0]["hubId"].is_null());
+    }
 }

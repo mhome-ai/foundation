@@ -162,9 +162,12 @@ issued and the cloud is not called.
 
 `hub::Commissioning` implements the native `/local/hub/*` setup facade for desktop,
 Android and iOS. `hub::Platform` supplies account-scoped discovery, cloud state,
-cloud authorization, direct LAN HTTPS and business-connection scheduling. This
-protocol is independent of Host administration: a Space owner can initialize a
-Hub on an already running Core without becoming that machine's administrator.
+cloud authorization, direct LAN HTTPS and business-connection scheduling.
+A new setup or explicit retry requires a fresh cloud probe signed by the selected
+Host, including when Core is already installed. Resolve /v1/auth/challenge on
+the Host control port with the same authenticated key as the paired Core.
+The cloud verifies current Host administration or the exact dedicated Space
+binding, as well as Space ownership. Committed continuation issues no grant.
 
 The engine verifies the Core's signed challenge against the actual TLS peer and
 runtime Space policy before sending secrets. Platform adapters reject route/login

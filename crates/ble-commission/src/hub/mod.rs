@@ -79,6 +79,8 @@ pub trait Platform: Send + Sync + 'static {
         body: Value,
         timeout: Duration,
     ) -> Result<Value, String>;
+    /// Resolve /v1/auth/challenge at the selected Host control service, never
+    /// at the Core port. Both services must authenticate with the same TLS key.
     /// Sends once, with no redirects/replay/proxy. Select the recorded LAN and
     /// reject network changes. `None` is allowed only for public challenge I/O.
     #[allow(clippy::too_many_arguments)] // Keep the explicit transport and TLS inputs in the platform contract.
@@ -109,6 +111,7 @@ struct Session {
     base: String,
     key: PublicKey,
     pairing_code: String,
+    replaces_hub_id: Option<String>,
     expires_at: i64,
     deadline: Instant,
 }
@@ -282,6 +285,14 @@ impl Commissioning {
         {
             return Err("This Space already has a Hub".into());
         }
+        // Capture the observed attempt now. A concurrent start may not silently replace it.
+        let replaces_hub_id = match current.operation.as_ref() {
+            Some(op) if op.host_id.as_deref() == Some(request.host_id.as_str()) => {
+                Some(op.hub_id.clone().ok_or("Hub setup target is missing")?)
+            }
+            Some(_) => return Err("Hub setup belongs to another Host".into()),
+            None => None,
+        };
         let start_key = (context.clone(), scope.to_owned());
         let sequence = {
             let mut state = self
@@ -356,6 +367,7 @@ impl Commissioning {
             base,
             key,
             pairing_code: code.clone(),
+            replaces_hub_id,
             expires_at: now_ms() + (ttl * 1000) as i64,
             deadline: Instant::now() + Duration::from_secs(ttl),
         };
@@ -779,6 +791,51 @@ impl Commissioning {
             }
         }
     }
+    async fn authorize(
+        &self,
+        session: &Session,
+        client_nonce: &str,
+        is_test: bool,
+    ) -> Result<Value, String> {
+        let candidate = &session.candidate;
+        let target = json!({
+            "hostId":candidate.host_id, "env":RuntimeEnv::current(),
+            "candidateFingerprint":candidate.fingerprint, "replacesHubId":session.replaces_hub_id,
+        });
+        let probe = self
+            .cloud(session, "/hub/setup/probe", target.clone())
+            .await?;
+        check_setup_reply(&probe)?;
+        let id = text(&probe, "probeId")?;
+        if !host_protocol::access::valid_secret(&id) {
+            return Err("Invalid Hub authorization challenge".into());
+        }
+        let signed = self
+            .lan(
+                &session.context,
+                candidate,
+                &session.base,
+                Some(&session.key),
+                "/v1/auth/challenge",
+                json!({"probeId":id,"exchangeKeyHash":null}),
+                READ_TIMEOUT,
+            )
+            .await?;
+        let compact = text(&signed.body, "proof")?;
+        proof::verify_host(&compact, &session.key, &candidate.host_id, &id)?;
+        let mut request = target;
+        request["hostProof"] = json!(compact);
+        request["hubType"] = json!(candidate.hub_type);
+        request["name"] = json!(candidate.host_name);
+        request["clientNonce"] = json!(client_nonce);
+        request["isTest"] = json!(is_test);
+        let reply = self.cloud(session, "/hub/setup/initiate", request).await?;
+        check_setup_reply(&reply)?;
+        if reply["outcome"] != "AUTHORIZED" || reply["hostVerified"] != true {
+            return Err("Cloud did not verify the selected Host. Check setup status.".into());
+        }
+        Ok(reply)
+    }
     async fn run(self: Arc<Self>, key: (String, String), id: String) {
         let Some((session, deadline, is_test)) = self.state.lock().ok().and_then(|s| {
             s.operations
@@ -795,12 +852,9 @@ impl Commissioning {
             let nonce = uuid::Uuid::new_v4().to_string();
             let challenge = self.challenge(&session.context,&session.candidate,&session.base,Some(&session.key),&nonce).await?;
             self.update(&key,&id, |op| op.view.phase = "INITIATING_SETUP".into());
-            let initiated = self.cloud(&session, "/hub/setup/initiate", json!({"hostId":session.candidate.host_id,"hubType":session.candidate.hub_type,"name":session.candidate.host_name,"candidateFingerprint":session.candidate.fingerprint,"clientNonce":nonce,"isTest":is_test})).await?;
-            check_setup_reply(&initiated)?;
+            let initiated = self.authorize(&session, &nonce, is_test).await?;
             let hub_id = text(&initiated,"hubId")?;
             self.update(&key,&id, |op| { op.view.hub_id = Some(hub_id); op.view.phase = "STARTING_SETUP".into(); });
-            if matches!(initiated["outcome"].as_str(), Some("COMPLETED" | "RUNNING")) { return Ok(()); }
-            if initiated["outcome"] != "AUTHORIZED" { return Err("Invalid Hub setup authorization response".into()); }
             let response = self.lan(&session.context,&session.candidate,&session.base,Some(&session.key),"/setup/start",json!({
                 "env":RuntimeEnv::current(),"setupToken":text(&initiated,"setupToken")?,"commissionSessionId":text(&initiated,"commissionSessionId")?,
                 "commissionSessionSecret":text(&initiated,"commissionSessionSecret")?,"candidateFingerprint":session.candidate.fingerprint,"clientNonce":nonce,
@@ -819,7 +873,18 @@ impl Commissioning {
                     op.view.state = "FAILED".into();
                     op.view.phase = "FAILED".into();
                     op.view.failure = Some(api::HubOperationFailure {
-                        reason,
+                        reason: match reason.as_str() {
+                            "HOST_IDENTITY_CHANGED" => {
+                                "Host identity changed. Verify the Host again before setup.".into()
+                            }
+                            "HOST_CONFIRMATION_REQUIRED" => {
+                                "Confirm the Host identity before setup.".into()
+                            }
+                            "HOST_PROOF_EXPIRED" => {
+                                "Host authorization expired. Retry setup.".into()
+                            }
+                            _ => reason,
+                        },
                         at: Some(now_ms()),
                     });
                 }
@@ -1101,6 +1166,12 @@ impl Commissioning {
 fn check_setup_reply(reply: &Value) -> Result<(), String> {
     if reply["error"].is_null() {
         return Ok(());
+    }
+    if let Some(
+        code @ ("HOST_IDENTITY_CHANGED" | "HOST_CONFIRMATION_REQUIRED" | "HOST_PROOF_EXPIRED"),
+    ) = reply["error"].as_str()
+    {
+        return Err(code.into());
     }
     let reason = reply["message"]
         .as_str()
