@@ -8,7 +8,7 @@ pub struct Selection {
     pub project_revision: String,
     pub target: String,
     pub preview_generation: u64,
-    pub selection_revision: String,
+    pub build_id: String,
     pub digest: String,
 }
 
@@ -55,7 +55,7 @@ mod tests {
                 project_revision: "r1".into(),
                 target: "card.1".into(),
                 preview_generation: 2,
-                selection_revision: "s1".into(),
+                build_id: "s1".into(),
                 digest: "a".repeat(64),
             },
             client: "desktop".into(),
@@ -76,7 +76,7 @@ mod tests {
             assert_eq!(obs.current(&key, 100, 100), None);
             let mut others = vec![key.clone(); 8];
             others[0].selection.preview_generation += 1;
-            others[1].selection.selection_revision = "s2".into();
+            others[1].selection.build_id = "s2".into();
             others[2].selection.project_revision = "r2".into();
             others[3].selection.digest = "b".repeat(64);
             others[4].selection.target = "card.2".into();

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.287.0",
+  "contractVersion": "1.288.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -549,6 +549,12 @@
         "/app/work/package/job",
         "/app/work/package/stop",
         "/app/work/package/enable",
+        "/app/work/package/usages",
+        "/app/work/package/installations",
+        "/app/work/package/unbind",
+        "/app/work/package/rollback",
+        "/app/work/package/apply",
+        "/app/work/package/uninstall",
         "/app/work/package/delete",
         "/app/work/package/status",
         "/app/work/package/resource"

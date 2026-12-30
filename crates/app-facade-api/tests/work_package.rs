@@ -87,10 +87,26 @@ fn only_runtime_views_allow_read() {
         serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
     let dom = &spec["domains"]["workPackages"];
     assert_eq!(dom["eventTargets"], json!(["/ui/workPackage/reportUpdate"]));
-    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 12);
+    assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 18);
     for op in [
-        "list", "snapshot", "source", "upload", "save", "preview", "job", "stop", "enable",
-        "delete", "status", "resource",
+        "list",
+        "snapshot",
+        "source",
+        "upload",
+        "save",
+        "preview",
+        "job",
+        "stop",
+        "enable",
+        "unbind",
+        "rollback",
+        "apply",
+        "uninstall",
+        "installations",
+        "usages",
+        "delete",
+        "status",
+        "resource",
     ] {
         let path = format!("/app/work/package/{op}");
         assert!(dom["requestTargets"]
@@ -136,4 +152,26 @@ fn skin_bindings_do_not_choose_code_or_grant_access() {
     value["rendererId"] = json!("override");
     assert!(serde_json::from_value::<SkinParams>(value).is_err());
     assert!(serde_json::from_value::<SkinParams>(json!({"patternId":"abc","config":[]})).is_err());
+}
+
+#[test]
+fn management_retries_bind_to_exact_build_and_reject_unknown_fields() {
+    for op in ["apply", "enable", "unbind", "rollback", "uninstall"] {
+        let mut req = json!({"operation":op,"requestId":"operation"});
+        if op != "uninstall" {
+            req["generation"] = json!(2);
+            req["target"] = json!("panel:one");
+        }
+        if op == "enable" {
+            req["digest"] = json!("a".repeat(64));
+        }
+        if matches!(op, "apply" | "enable" | "uninstall") {
+            assert!(serde_json::from_value::<Request>(req.clone()).is_err());
+            req["buildId"] = json!("confirmed");
+        }
+        let decoded: Request = serde_json::from_value(req.clone()).unwrap();
+        assert_eq!(decoded.receipt(), Some("operation"));
+        req["selectionRevision"] = json!(1);
+        assert!(serde_json::from_value::<Request>(req).is_err());
+    }
 }

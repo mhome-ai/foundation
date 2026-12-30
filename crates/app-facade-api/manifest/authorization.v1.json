@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.287.0",
+  "contractVersion": "1.288.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -230,6 +230,12 @@
     "/app/work/package/job": "spaceWrite",
     "/app/work/package/stop": "spaceWrite",
     "/app/work/package/enable": "spaceWrite",
+    "/app/work/package/usages": "spaceWrite",
+    "/app/work/package/installations": "spaceWrite",
+    "/app/work/package/unbind": "spaceWrite",
+    "/app/work/package/rollback": "spaceWrite",
+    "/app/work/package/apply": "spaceWrite",
+    "/app/work/package/uninstall": "spaceWrite",
     "/app/work/package/delete": "spaceWrite",
     "/app/work/package/status": "spaceRead",
     "/app/work/package/resource": "spaceRead",

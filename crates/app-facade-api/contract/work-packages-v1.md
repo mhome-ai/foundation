@@ -12,29 +12,44 @@ work semantics. An unavailable adapter fails closed.
 
 | Operation | Result and concurrency |
 | --- | --- |
-| list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Last parameters belong to the requesting author. |
-| snapshot | project plus files for the chosen revision (default current). |
+| list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Summary only. The target filter is personal history, never an occupancy check. |
+| snapshot | project plus the requesting author’s last target and parameters and files for the chosen revision (default current). |
 | upload | Stage one SHA-256 file by sizeBytes and sequential offset. Standard base64 data decodes to at most 262144 bytes. Empty data probes nextOffset. Repeated bytes must match. An overlapping retry may append new bytes. An empty reset=true request at zero discards abandoned partial data. Complete verifies the hash. Save releases consumed staging. |
 | source | One chunk of an exact revision file by path. |
 | save | No projectId and baseRevision zero creates an identity. Subsequent saves replace the full index at exactly baseRevision, preserving kind. Returns projectId, packageId and revision. |
 | preview | Compare revision and generation (zero for first use). Returns immutable buildId and admitted generation after admission. The Hub owns execution after disconnect. Query job even on retries. Only the latest authorized build may replace an overlay. |
-| job | buildId, projectId, revision, state and optional digest or problem. Terminal states are ready, failed, cancelled, superseded and interrupted. |
-| status | Target generation and selectionRevision, effective digest and manifest if active. No author data. A commit does not imply rendering. |
+| job | buildId, original target, projectId, revision, state and optional digest or problem. Terminal states are ready, failed, cancelled, superseded and interrupted. |
+| status | Target generation and effective buildId, effective digest and manifest if active. No author data. A commit does not imply rendering. |
 | resource | One chunk of an active file by exact target, generation, digest and path. Revalidate on every request. |
-| stop | Compare generation, invalidate pending work and remove this overlay only. |
-| enable | Compare generation, selectionRevision and effective preview digest with no pending build. Pin that artifact locally, increment selectionRevision and end preview atomically. |
+| stop | Compare generation. Omit buildId only to stop the entire target. With buildId reject a changed or mixed pending/overlay pair. |
+| enable | Compare generation, buildId and effective preview digest with no pending build. Install the exact configured build and end preview atomically. |
+| usages | Filter by projectId, packageId, buildId or target. Return targets with generation, independent pending, preview, installed and previous roles, stopped Panel instances and Dashboard placements. |
+| installations | List retained configured builds, optionally by packageId. Each buildId identifies an immutable local installation. No source or parameters in either list. |
+| unbind | Remove the target’s formal and rollback links. Keep both installations. Remove Panel placements first. |
+| rollback | Swap the formal and previous links, including their original parameters. |
+| apply | Apply an installed buildId with its saved parameters to a compatible target. Panel instance ownership still applies. |
+| uninstall | Remove exactly one configured buildId. Reject an active or rollback reference and report blockers. Never remove source or another build. |
 | delete | Compare baseRevision. Reject any live preview or pending job for this project. Independent installations survive. |
 
 Source and resource return data, nextOffset, sizeBytes and sha256. Validate the entire
 file before consumption. Transfer offsets count decoded bytes. No arbitrary digest reads.
 Upload staging is private to the actor and expires after one day. Save, preview, stop,
-enable and delete require requestId (1–96 ASCII letters, digits, dash or underscore).
+enable, unbind, rollback, apply, uninstall and delete require requestId (1–96 ASCII letters, digits, dash or underscore).
 Replay under the same principal and Space returns the original receipt, changed payload
 fails. File cleanup after commit cannot change a durable receipt. A conflict is
 PRECONDITION_FAIL with the current revision or generation.
 Invalid requests fail BAD_REQUEST, absent objects NOT_FOUND, damaged bytes
 TEMPORARY_UNAVAILABLE, missing tools UNSUPPORTED. Refresh after reconnect and after
 /ui/workPackage/reportUpdate (spaceId and monotonically increasing sequence only).
+
+Usages and installations return at most 32 rows. Pass nextAfter as after to continue
+in ascending target or buildId order. Refresh on a changed sequence. Formal target
+writes compare generation and advance it once. Except enable, they require no
+pending job or preview. Unplaced or temporarily incompatible cards keep their
+selection but cannot read it until compatible. Physical removal clears the links
+and advances generation. Reusing an ID never reactivates a selection. Installed
+builds survive project deletion, removal from rollback and restart until uninstall.
+Storage and metadata quotas apply to retained builds.
 
 One package has exactly one immutable kind, one entry and one sorted inventory.
 The Manifest type and valid_inventory define the v1 envelope. Paths use portable ASCII

@@ -172,6 +172,17 @@ pub enum Request {
         target: Option<String>,
         modified_since: Option<i64>,
     },
+    Usages {
+        project_id: Option<String>,
+        package_id: Option<String>,
+        build_id: Option<String>,
+        target: Option<String>,
+        after: Option<String>,
+    },
+    Installations {
+        package_id: Option<String>,
+        after: Option<String>,
+    },
     Snapshot {
         project_id: String,
         revision: Option<u64>,
@@ -213,13 +224,34 @@ pub enum Request {
         request_id: String,
         target: String,
         generation: u64,
+        build_id: Option<String>,
     },
     Enable {
         request_id: String,
         target: String,
         generation: u64,
-        selection_revision: u64,
+        build_id: String,
         digest: String,
+    },
+    Unbind {
+        request_id: String,
+        target: String,
+        generation: u64,
+    },
+    Rollback {
+        request_id: String,
+        target: String,
+        generation: u64,
+    },
+    Apply {
+        request_id: String,
+        target: String,
+        generation: u64,
+        build_id: String,
+    },
+    Uninstall {
+        request_id: String,
+        build_id: String,
     },
     Delete {
         request_id: String,
@@ -245,6 +277,10 @@ impl Request {
             | Self::Preview { request_id, .. }
             | Self::Stop { request_id, .. }
             | Self::Enable { request_id, .. }
+            | Self::Unbind { request_id, .. }
+            | Self::Rollback { request_id, .. }
+            | Self::Apply { request_id, .. }
+            | Self::Uninstall { request_id, .. }
             | Self::Delete { request_id, .. } => Some(request_id),
             _ => None,
         }
