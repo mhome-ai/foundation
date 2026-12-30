@@ -9,7 +9,7 @@
   ],
   "properties": {
     "contract": {
-      "const": "mhome.system.instances.v1"
+      "const": "mhome.host.instances.v1"
     },
     "spaceId": {
       "type": "string"

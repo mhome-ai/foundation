@@ -1,17 +1,11 @@
 //! User-requested Host proxying.
 //! Core forwards a short cloud access token; it never claims or impersonates a User.
+use crate::host::Observation;
 use core_api::host::management::{HostRuntimeAction, HostRuntimeRequest};
 use core_api::host::HostInfo;
 use core_api::host::{access::HostStatus, auth::PublicKey};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-// Keep Rust source compatibility for consumers pinned across the domain move.
-pub use crate::client::{ClientSession, Clients, CLIENTS_CONTRACT, CLIENTS_TARGET};
-pub use crate::host::{
-    Instance, Instances, InstancesRequest, Observation, ObservationStatus, INSTANCES_CONTRACT,
-    INSTANCES_TARGET,
-};
 
 pub const HOST_AUTHORIZATION_TARGET: &str = "/app/host/authorization";
 pub const HOST_ACCESS_TARGET: &str = "/app/host/access/issue";

@@ -1,6 +1,6 @@
 {
   "manifest": "mhome.app-facade.v1",
-  "contractVersion": "1.294.0",
+  "contractVersion": "1.295.0",
   "callSchema": "schema/facade-call.v1.schema.json",
   "routing": "manifest/routing.v1.json",
   "routingSchema": "schema/routing.v1.schema.json",
@@ -82,7 +82,7 @@
       "installContract": "contract/plugin-install-v1.md",
       "previewContract": "contract/plugin-preview-v1.md",
       "runtimeStatus": {
-        "contract": "mhome.runtime.status.v1",
+        "contract": "mhome.plugin.runtime.status.v1",
         "resourceTypes": [
           "nodeInstance",
           "nodeRuntime"
@@ -106,15 +106,15 @@
       "sessionPersistence": "memory"
     },
     "hostInstances": {
-      "contract": "mhome.system.instances.v1",
-      "schema": "schema/system-instances.v1.schema.json",
+      "contract": "mhome.host.instances.v1",
+      "schema": "schema/host-instances.v1.schema.json",
       "requestTargets": [
         "/app/host/instances/list"
       ]
     },
     "clientSessions": {
-      "contract": "mhome.system.clients.v1",
-      "schema": "schema/system-clients.v1.schema.json",
+      "contract": "mhome.client.sessions.v1",
+      "schema": "schema/client-sessions.v1.schema.json",
       "requestTargets": [
         "/app/client/sessions/list"
       ]

@@ -11,7 +11,8 @@
 - `/app/plugin/runtime/status/list` reads the Hub snapshot for `nodeInstance` and
   `nodeRuntime`. The Hub pushes changes on `/app/plugin/runtime/status/changed`.
   Both paths are reserved before Plugin extension dispatch. Re-read after
-  reconnecting. Payload contract identifiers stay stable across route changes.
+  reconnecting. The payload contracts are `mhome.host.instances.v1`,
+  `mhome.client.sessions.v1` and `mhome.plugin.runtime.status.v1`.
 - `/app/system/hosts/get` discovers Hosts from the current Core's LAN. Its
   optional `authorizations` map carries cloud-issued User Host tokens and pins
   for authenticated information. Public signed challenges expose only claim

@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const CLIENTS_TARGET: &str = "/app/client/sessions/list";
-pub const CLIENTS_CONTRACT: &str = "mhome.system.clients.v1";
+pub const CLIENTS_CONTRACT: &str = "mhome.client.sessions.v1";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

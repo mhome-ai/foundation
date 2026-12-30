@@ -1,4 +1,4 @@
-use app_facade_api::system::*;
+use app_facade_api::{client::*, host::*, system::*};
 use core_api::host::{Capacity, Cpu, HostInfo};
 use serde_json::Value;
 fn conforms(value: Value, schema: &str) {
@@ -14,7 +14,7 @@ fn conforms(value: Value, schema: &str) {
     );
 }
 #[test]
-fn system_sessions_distinguish_web_tabs_from_registered_endpoints() {
+fn client_sessions_distinguish_web_tabs_from_registered_endpoints() {
     let web = ClientSession {
         app_client_id: None,
         session_id: "tab".into(),
@@ -31,7 +31,7 @@ fn system_sessions_distinguish_web_tabs_from_registered_endpoints() {
     })
     .unwrap();
     let schema: Value =
-        serde_json::from_str(include_str!("../schema/system-clients.v1.schema.json")).unwrap();
+        serde_json::from_str(include_str!("../schema/client-sessions.v1.schema.json")).unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
     assert!(data["sessions"][0].get("appClientId").is_none());
     assert!(validator.is_valid(&data));
@@ -107,7 +107,7 @@ fn typed_system_responses_match_the_public_schemas() {
     };
     conforms(
         serde_json::to_value(inventory).unwrap(),
-        include_str!("../schema/system-instances.v1.schema.json"),
+        include_str!("../schema/host-instances.v1.schema.json"),
     );
     conforms(
         serde_json::to_value(Clients {
@@ -124,7 +124,7 @@ fn typed_system_responses_match_the_public_schemas() {
             }],
         })
         .unwrap(),
-        include_str!("../schema/system-clients.v1.schema.json"),
+        include_str!("../schema/client-sessions.v1.schema.json"),
     );
     let mut info = Observation::default();
     info.success(
@@ -193,4 +193,48 @@ fn host_management_uses_the_hosts_runtime_facade() {
         );
     }
     assert!(!routing.contains("/app/system/hosts/claim"));
+}
+
+#[test]
+fn space_read_contracts_have_exact_policies_and_localized_observation_times() {
+    use app_facade_api::{authorization, plugin::runtime::STATUS_LIST_TARGET, response::time};
+    for (target, nested) in [
+        (CLIENTS_TARGET, &[][..]),
+        (
+            INSTANCES_TARGET,
+            &[
+                "/instances/0/health/observedAtMs",
+                "/instances/0/health/lastAttemptAtMs",
+            ][..],
+        ),
+        (STATUS_LIST_TARGET, &["/resources/0/observedAtMs"][..]),
+    ] {
+        assert_eq!(
+            authorization::required(target),
+            Some(authorization::OperationPolicy::SpaceRead)
+        );
+        let mut data = serde_json::json!({
+            "observedAtMs": 1000,
+            "instances": [{"health":{"observedAtMs":1000,"lastAttemptAtMs":1000}}],
+            "resources": [{"observedAtMs":1000,"hubRevision":1000}]
+        });
+        time::localize(target, &mut data, "UTC");
+        let expected = Value::String(time::format_millis(1000, "UTC").unwrap());
+        assert_eq!(data["observedAtMs"], expected);
+        for pointer in nested {
+            assert_eq!(
+                data.pointer(pointer),
+                Some(&expected),
+                "{target}: {pointer}"
+            );
+        }
+        assert_eq!(data["resources"][0]["hubRevision"], 1000);
+    }
+    for retired in [
+        "/app/system/clients/get",
+        "/app/system/instances/get",
+        "/app/runtime/status/list",
+    ] {
+        assert_eq!(authorization::required(retired), None, "{retired}");
+    }
 }

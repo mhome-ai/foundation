@@ -32,7 +32,6 @@ pub mod pod;
 pub mod pod_call;
 pub mod recording;
 pub mod routing;
-pub use plugin::runtime;
 pub mod thread;
 pub mod topology;
 pub mod trace;

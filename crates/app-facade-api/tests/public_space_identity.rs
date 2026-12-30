@@ -24,10 +24,10 @@ fn public_identity<T: DeserializeOwned + Serialize>(value: Value) {
 fn app_directories_require_public_space_identity() {
     public_identity::<HubState>(json!({"spaceId":"s","configured":false}));
     public_identity::<Clients>(
-        json!({"contract":"mhome.system.clients.v1","spaceId":"s","observedAtMs":1,"sessions":[]}),
+        json!({"contract":"mhome.client.sessions.v1","spaceId":"s","observedAtMs":1,"sessions":[]}),
     );
     public_identity::<Instances>(
-        json!({"contract":"mhome.system.instances.v1","spaceId":"s","observedAtMs":1,"instances":[]}),
+        json!({"contract":"mhome.host.instances.v1","spaceId":"s","observedAtMs":1,"instances":[]}),
     );
     public_identity::<Hosts>(
         json!({"contract":"mhome.system.hosts.v1","spaceId":"s","observedAtMs":1,"hosts":[]}),
@@ -36,11 +36,11 @@ fn app_directories_require_public_space_identity() {
         json!({"contract":"mhome.system.hosts.runtime.v1","spaceId":"s","hostId":"h","result":{}}),
     );
     public_identity::<StatusListResponse>(json!({
-        "contract":"mhome.runtime.status.v1", "spaceId":"s",
+        "contract":"mhome.plugin.runtime.status.v1", "spaceId":"s",
         "hubGeneration":"g", "observedAtMs":1, "resources":[]
     }));
     public_identity::<StatusPayload>(json!({
-        "contract":"mhome.runtime.status.v1", "spaceId":"s",
+        "contract":"mhome.plugin.runtime.status.v1", "spaceId":"s",
         "hubGeneration":"g", "hubRevision":1, "observedAtMs":1,
         "resource":{"type":"nodeInstance","id":"n"}, "deleted":true
     }));

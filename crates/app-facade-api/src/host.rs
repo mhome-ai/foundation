@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const INSTANCES_TARGET: &str = "/app/host/instances/list";
-pub const INSTANCES_CONTRACT: &str = "mhome.system.instances.v1";
+pub const INSTANCES_CONTRACT: &str = "mhome.host.instances.v1";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]

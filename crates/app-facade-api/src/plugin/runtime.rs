@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const STATUS_CONTRACT: &str = "mhome.runtime.status.v1";
+pub const STATUS_CONTRACT: &str = "mhome.plugin.runtime.status.v1";
 pub const STATUS_LIST_TARGET: &str = "/app/plugin/runtime/status/list";
 pub const STATUS_CHANGED_TARGET: &str = "/app/plugin/runtime/status/changed";
 
@@ -33,7 +33,7 @@ pub struct StatusPayload {
 }
 
 /// Optional filters for the Hub-owned runtime status projection. An empty
-/// request lists every Node instance and logical Node runtime in the scope.
+/// request lists every Node instance and logical Node runtime in the Space.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StatusListRequest {
@@ -49,7 +49,6 @@ pub struct StatusListResponse {
     pub contract: String,
     pub space_id: String,
     pub hub_generation: String,
-    #[serde(default)]
     pub resources: Vec<StatusPayload>,
     pub observed_at_ms: i64,
 }
