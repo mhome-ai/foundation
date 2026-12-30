@@ -260,11 +260,11 @@ impl Commissioning {
         self: &Arc<Self>,
         scope: &str,
         request: api::HubSetupStartRequest,
-        expected_host_key: Option<&PublicKey>,
+        product: Option<(&PublicKey, Option<&str>)>,
     ) -> Result<api::HubSetupStartResponse, String> {
         tokio::time::timeout(
             COMMAND_TIMEOUT,
-            self.start_pinned_inner(scope, request, expected_host_key),
+            self.start_pinned_inner(scope, request, product),
         )
         .await
         .map_err(|_| "Hub setup request timed out; reload its status")?
@@ -273,7 +273,7 @@ impl Commissioning {
         self: &Arc<Self>,
         scope: &str,
         request: api::HubSetupStartRequest,
-        expected_host_key: Option<&PublicKey>,
+        product: Option<(&PublicKey, Option<&str>)>,
     ) -> Result<api::HubSetupStartResponse, String> {
         if scope.trim().is_empty() || request.host_id.trim().is_empty() {
             return Err("Space and Host are required".into());
@@ -315,14 +315,18 @@ impl Commissioning {
             Some(_) => return Err("Hub setup belongs to another Host".into()),
             None => None,
         };
+        if product.is_some_and(|(_, previous)| previous != replaces_hub_id.as_deref()) {
+            return Err("Hub setup changed during device initialization; check its status".into());
+        }
         let start_key = (context.clone(), scope.to_owned());
         let sequence = {
             let mut state = self
                 .state
                 .lock()
                 .map_err(|_| "Hub setup state unavailable")?;
+            Self::clean(&mut state);
             // A product pairing must not take over an interactive setup on this client.
-            if expected_host_key.is_some()
+            if product.is_some()
                 && (state.starts.contains_key(&start_key)
                     || state
                         .sessions
@@ -375,7 +379,7 @@ impl Commissioning {
             candidate.port = endpoint.port;
         }
         let (base, key, address) = self.probe(&context, &candidate).await?;
-        if expected_host_key.is_some_and(|expected| *expected != key) {
+        if product.is_some_and(|(expected, _)| *expected != key) {
             return Err("Hub TLS identity does not belong to the paired product".into());
         }
         candidate.addresses = vec![address];
@@ -700,7 +704,10 @@ impl Commissioning {
                     host_id: host_id.into(),
                     endpoint: None,
                 },
-                Some(host_key),
+                Some((
+                    host_key,
+                    view.operation.as_ref().and_then(|op| op.hub_id.as_deref()),
+                )),
             )
             .await?;
         let session_id = match session {

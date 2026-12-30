@@ -1339,6 +1339,29 @@ async fn automatic_product_setup_does_not_interrupt_a_running_or_local_attempt()
         .is_err());
     assert!(engine.state.lock().unwrap().sessions.contains_key(&id));
     assert!(p.sent("/hub/setup/probe").is_empty());
+
+    tokio::time::advance(Duration::from_secs(601)).await;
+    let request = || api::HubSetupStartRequest {
+        host_id: "host".into(),
+        endpoint: None,
+    };
+    let mut failed = finalizing();
+    failed.phase = api::HubOperationPhase::WaitingForHub;
+    *p.operation.lock().unwrap() = Some(failed);
+    let product = Fake::peer();
+    assert!(engine
+        .start_pinned("home", request(), Some((&product, None)))
+        .await
+        .is_err());
+    assert!(engine
+        .start_pinned("home", request(), Some((&product, Some("hub-other"))))
+        .await
+        .is_err());
+    assert!(engine
+        .start_pinned("home", request(), Some((&product, Some("hub-one"))))
+        .await
+        .is_ok());
+    assert!(!engine.state.lock().unwrap().sessions.contains_key(&id));
 }
 
 #[tokio::test(start_paused = true)]
