@@ -143,6 +143,11 @@ session hands network information and an optional first-claim token to the App;
 explicit LAN claim and cloud confirmation still establish ownership. An unclaimed
 Host with a working saved network can finish secure recovery without new Wi-Fi.
 
+A claimed standalone Host needs a fresh Owner permit for a network change.
+An original Hub uses its installation receipt. A later Host uses its registered
+key and the current published Hub. A Plugin Host also proves that Hub over
+the trial interface. Changing Wi-Fi never creates an installation or a claim.
+
 Pod sessions have no user cancellation endpoint. Only the pod's `commissioned`
 response confirms success. Lost delivery/activation confirmation fails and releases
 the link. There is no cloud revocation call; unused pending credentials expire.

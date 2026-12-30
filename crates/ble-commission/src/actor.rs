@@ -97,6 +97,19 @@ fn wifi_error(kind: DeviceKind, failure: WifiFailure) -> CommissionError {
     }
 }
 
+enum NetworkProof<'a> {
+    Original(&'a crate::first_hub::Intent),
+    Replacement,
+    Joined(&'a str),
+}
+
+fn bound_space(target: &Value) -> core_api::runtime_space::SpaceIdentity {
+    core_api::runtime_space::SpaceIdentity {
+        space_id: target["spaceId"].as_str().unwrap_or_default().into(),
+        tenant_id: target["tenantId"].as_str().unwrap_or_default().into(),
+    }
+}
+
 impl Actor {
     pub fn spawn(
         engine: Arc<Engine>,
@@ -735,6 +748,79 @@ impl Actor {
         }
     }
 
+    async fn authorize_bound_wifi(
+        &self,
+        space: &core_api::runtime_space::SpaceIdentity,
+        hub_id: &str,
+        proof: NetworkProof<'_>,
+    ) -> Option<String> {
+        let session = self
+            .engine
+            .mutate(self.kind, &self.id, |live| {
+                Some((
+                    live.account_context.clone()?,
+                    live.host.as_ref()?.host_id.clone(),
+                ))
+            })
+            .flatten();
+        let (Some((context, host_id)), Some(key)) = (session, self.host_key.as_ref()) else {
+            self.lan_admission_failed(crate::platform::CloudError::AccountChanged);
+            return None;
+        };
+        let cloud = &self.engine.platform.cloud;
+        if !self.check_admission().await {
+            return None;
+        }
+        if !matches!(self.race(cloud.account()).await,Some(Some(a)) if a.context == context) {
+            self.lan_admission_failed(crate::platform::CloudError::AccountChanged);
+            return None;
+        }
+        let result = match proof {
+            NetworkProof::Original(intent) => {
+                self.race(crate::first_hub::permit(
+                    cloud,
+                    &context,
+                    &space.space_id,
+                    intent,
+                    Some(hub_id),
+                ))
+                .await?
+            }
+            registered => {
+                let remote_key_id = if let NetworkProof::Joined(key_id) = registered {
+                    Some(key_id)
+                } else {
+                    None
+                };
+                self.race(crate::first_hub::bound_permit(
+                    cloud,
+                    &context,
+                    &host_id,
+                    key,
+                    space,
+                    hub_id,
+                    remote_key_id,
+                ))
+                .await?
+            }
+        };
+        if !matches!(self.race(cloud.account()).await,Some(Some(a)) if a.context == context) {
+            self.lan_admission_failed(crate::platform::CloudError::AccountChanged);
+            return None;
+        }
+        match result {
+            Ok(id) => Some(id),
+            Err(detail) => {
+                self.fail(error(
+                    CommissionErrorCode::WifiFailed,
+                    "Could not authorize this Host's network change.",
+                    Some(detail),
+                ));
+                None
+            }
+        }
+    }
+
     async fn wifi(
         &mut self,
         ssid: Option<String>,
@@ -774,6 +860,7 @@ impl Actor {
         };
         let mut recovery = None;
         let mut own_hub = false;
+        let mut joined_space = None;
         if dependent {
             let target = match self
                 .race(client.call_json(info_endpoint, &json!({"op":"networkTarget"})))
@@ -786,15 +873,11 @@ impl Actor {
             match target["mode"].as_str() {
                 Some("unclaimed")
                     if self.host_needs_claim || (self.dependent_host && !self.reprovision()) => {}
-                Some("hubRecovery") if self.kind == DeviceKind::Host && !self.host_needs_claim => {
-                    let Ok(intent) = crate::first_hub::Intent::from_target(&target) else {
-                        return self.fail(error(
-                            CommissionErrorCode::DeviceMismatch,
-                            "Invalid installation identity.",
-                            None,
-                        ));
-                    };
-                    let Some(hub_id) = target["hubId"].as_str().filter(|id| !id.is_empty()) else {
+                Some(mode @ ("hubRecovery" | "registeredHub"))
+                    if self.kind == DeviceKind::Host && !self.host_needs_claim =>
+                {
+                    let space = bound_space(&target);
+                    let Some(hub_id) = target["hubId"].as_str().filter(|s| !s.is_empty()) else {
                         return self.fail(error(
                             CommissionErrorCode::DeviceMismatch,
                             "Missing installed Hub.",
@@ -802,7 +885,7 @@ impl Actor {
                         ));
                     };
                     if enrollment.as_ref().is_some_and(|e| {
-                        e.space_id != intent.space.space_id || e.client_mode != ClientMode::Space
+                        e.space_id != space.space_id || e.client_mode != ClientMode::Space
                     }) {
                         return self.fail(error(
                             CommissionErrorCode::DeviceMismatch,
@@ -810,49 +893,31 @@ impl Actor {
                             None,
                         ));
                     }
-                    let Some(context) = self
-                        .engine
-                        .mutate(self.kind, &self.id, |live| live.account_context.clone())
-                        .flatten()
-                    else {
-                        return self
-                            .lan_admission_failed(crate::platform::CloudError::AccountChanged);
-                    };
-                    let cloud = self.engine.platform.cloud.clone();
-                    if !self.check_admission().await {
-                        return;
-                    }
-                    if !matches!(self.race(cloud.account()).await,Some(Some(a)) if a.context == context)
-                    {
-                        return self
-                            .lan_admission_failed(crate::platform::CloudError::AccountChanged);
-                    }
-                    let result = self
-                        .race(crate::first_hub::permit(
-                            &cloud,
-                            &context,
-                            &intent.space.space_id,
-                            &intent,
-                            Some(hub_id),
-                        ))
-                        .await;
-                    if !matches!(self.race(cloud.account()).await,Some(Some(a)) if a.context == context)
-                    {
-                        return self
-                            .lan_admission_failed(crate::platform::CloudError::AccountChanged);
-                    }
-                    let authorization = match result {
-                        Some(Ok(id)) => id,
-                        Some(Err(detail)) => {
+                    let intent = if mode == "hubRecovery" {
+                        let Ok(value) = crate::first_hub::Intent::from_target(&target) else {
                             return self.fail(error(
-                                CommissionErrorCode::WifiFailed,
-                                "Sign in as this Space's owner to change the Hub network.",
-                                Some(detail),
-                            ))
-                        }
-                        None => return,
+                                CommissionErrorCode::DeviceMismatch,
+                                "Invalid installation identity.",
+                                None,
+                            ));
+                        };
+                        Some(value)
+                    } else {
+                        None
                     };
-                    let command = json!({"op":"prepareWifi","mode":"hubRecovery","firstHub":intent,"authorizationId":authorization});
+                    let proof = intent
+                        .as_ref()
+                        .map_or(NetworkProof::Replacement, NetworkProof::Original);
+                    let Some(authorization) =
+                        self.authorize_bound_wifi(&space, hub_id, proof).await
+                    else {
+                        return;
+                    };
+                    let mut command =
+                        json!({"op":"prepareWifi","mode":mode,"authorizationId":authorization});
+                    if let Some(intent) = intent {
+                        command["firstHub"] = json!(intent);
+                    }
                     if !matches!(self.race(client.call_json(info_endpoint, &command)).await, Some(Ok(reply)) if reply["ok"] == true)
                     {
                         return self.fail(error(
@@ -909,6 +974,9 @@ impl Actor {
                         ));
                     }
                     let first_hub = target["mode"] == "firstHub";
+                    if !first_hub && self.kind == DeviceKind::Host && !self.host_needs_claim {
+                        joined_space = Some(bound_space(&target));
+                    }
                     if first_hub {
                         recovery =
                             match crate::first_hub::Intent::from_target(&target) {
@@ -1102,6 +1170,26 @@ impl Actor {
                 };
             }
             if let Some(hub) = self.target_hub.as_ref() {
+                if let Some(space) = joined_space {
+                    if space.space_id != hub.space_id || space.tenant_id != hub.tenant_id {
+                        return self.fail(error(
+                            CommissionErrorCode::DeviceMismatch,
+                            "The Hub belongs to another Space.",
+                            None,
+                        ));
+                    }
+                    let Some(authorization) = self
+                        .authorize_bound_wifi(
+                            &space,
+                            &hub.hub_id,
+                            NetworkProof::Joined(&hub.key_id),
+                        )
+                        .await
+                    else {
+                        return;
+                    };
+                    command["authorizationId"] = json!(authorization);
+                }
                 command["hub"] = json!([
                     hub.hub_id,
                     hub.tenant_id,

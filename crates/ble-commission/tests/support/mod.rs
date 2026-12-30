@@ -123,6 +123,7 @@ pub struct Script {
     pub product_key: Option<String>,
     pub wrong_product_binding: bool,
     pub own_product_hub: bool,
+    pub replacement_hub: bool,
     pub first_hub_recovery: bool,
 }
 
@@ -158,6 +159,7 @@ impl Script {
             product_key: None,
             wrong_product_binding: false,
             own_product_hub: false,
+            replacement_hub: false,
             first_hub_recovery: false,
         }
     }
@@ -504,7 +506,9 @@ impl FakeDevice {
                 json!({"ok":true})
             }
             ("host-info", "networkTarget") => {
-                if script.own_product_hub {
+                if script.replacement_hub {
+                    json!({"mode":"registeredHub","hubId":"hub","spaceId":"scope-a","tenantId":"tenant"})
+                } else if script.own_product_hub {
                     json!({"mode":"hubRecovery","hubId":"hub","intentId":CLAIM_TOKEN,"spaceId":"scope-a","tenantId":"tenant"})
                 } else if script.host_mode == core_api::host::access::HostMode::Admin {
                     json!({"mode":"user"})
@@ -1081,6 +1085,14 @@ impl Cloud for FakeCloud {
                     reply["authorizationId"] = json!(CLAIM_TOKEN);
                     if let Some(id) = request.get("hubId") {
                         reply["hubId"] = id.clone();
+                    }
+                    if let Some(host) = request.get("host") {
+                        assert_eq!(host["hostId"], "host-1");
+                        assert!(request.get("intentId").is_none());
+                        reply.as_object_mut().unwrap().remove("intentId");
+                        for key in ["hostKeyId", "hubId", "remoteHubKeyId"] {
+                            reply[key] = host[key].clone();
+                        }
                     }
                 }
                 reply
