@@ -144,6 +144,26 @@ struct Start {
     deadline: Instant,
     expires_at: i64,
 }
+// Discovery and TLS can fail or be cancelled between registering a start
+// and publishing its session. Never remove a newer start in the same Space.
+struct PendingStart<'a> {
+    state: &'a Mutex<State>,
+    key: &'a (String, String),
+    sequence: u64,
+}
+impl Drop for PendingStart<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.state.lock() {
+            if state
+                .starts
+                .get(self.key)
+                .is_some_and(|start| start.sequence == self.sequence)
+            {
+                state.starts.remove(self.key);
+            }
+        }
+    }
+}
 #[derive(Default)]
 struct State {
     sessions: HashMap<String, Session>,
@@ -359,6 +379,11 @@ impl Commissioning {
                 .sessions
                 .retain(|_, s| s.context != context || s.scope != scope);
             sequence
+        };
+        let _pending = PendingStart {
+            state: &self.state,
+            key: &start_key,
+            sequence,
         };
         let mut candidates = self
             .platform

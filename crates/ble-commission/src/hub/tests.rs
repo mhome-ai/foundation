@@ -15,6 +15,7 @@ struct Fake {
     local_ready: AtomicBool,
     hub_host: Mutex<String>,
     offline: AtomicBool,
+    stall_discovery: AtomicBool,
     installed: AtomicBool,
     operation: Mutex<Option<api::HubOperation>>,
     cloud_outcome: Mutex<String>,
@@ -45,6 +46,7 @@ impl Fake {
             local_ready: true.into(),
             hub_host: Mutex::new("host".into()),
             offline: false.into(),
+            stall_discovery: false.into(),
             installed: true.into(),
             operation: Mutex::new(None),
             cloud_outcome: Mutex::new("COMPLETED".into()),
@@ -119,6 +121,9 @@ impl Platform for Fake {
         Ok(self.context.lock().unwrap().clone())
     }
     async fn candidates(&self, _: &str, _: &str) -> Result<Vec<Candidate>, String> {
+        if self.stall_discovery.load(SeqCst) {
+            std::future::pending::<()>().await;
+        }
         if self.offline.load(SeqCst) {
             return Err("LAN unavailable".into());
         }
@@ -445,7 +450,44 @@ async fn tls_peer_must_match_signed_device_proof_before_pairing_or_cloud() {
         .await
         .is_err());
     assert_eq!(platform.count.load(SeqCst), 0);
+    assert!(engine.view("home").await.unwrap().preparation.is_none());
+    platform.wrong_peer.store(false, SeqCst);
+    start(&engine).await;
 }
+
+#[tokio::test(start_paused = true)]
+async fn failed_cancelled_and_superseded_starts_only_release_their_own_slot() {
+    let platform = Fake::new();
+    let engine = Commissioning::new(platform.clone());
+    let begin = || {
+        engine.start(
+            "home",
+            api::HubSetupStartRequest {
+                host_id: "host".into(),
+                endpoint: None,
+            },
+        )
+    };
+    platform.stall_discovery.store(true, SeqCst);
+    let mut old = Box::pin(begin());
+    let mut new = Box::pin(begin());
+    for pending in [&mut old, &mut new] {
+        tokio::select! {
+            biased;
+            _ = pending => panic!("expected pending discovery"),
+            _ = tokio::task::yield_now() => {}
+        }
+    }
+    drop(old);
+    assert_eq!(engine.state.lock().unwrap().starts.len(), 1);
+    drop(new);
+    assert!(engine.state.lock().unwrap().starts.is_empty());
+    assert!(begin().await.unwrap_err().contains("timed out"));
+    assert!(engine.state.lock().unwrap().starts.is_empty());
+    platform.stall_discovery.store(false, SeqCst);
+    start(&engine).await;
+}
+
 #[tokio::test(start_paused = true)]
 async fn expiry_does_not_extend_on_status_polls_and_cloud_failure_allows_fresh_retry() {
     let platform = Fake::new();
