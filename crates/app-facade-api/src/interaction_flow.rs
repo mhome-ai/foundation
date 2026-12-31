@@ -387,7 +387,12 @@ mod tests {
             let target = format!("/app/interaction-flow/{suffix}");
             assert!(!REQUEST_TARGETS.contains(&target.as_str()));
         }
-        for field in ["startRequest", "submissionRequest"] {
+        for field in [
+            "startRequest",
+            "submissionRequest",
+            "startResponse",
+            "submissionResponse",
+        ] {
             let mut flow = fixture();
             flow[field] = json!({"source":{"kind":"plugin","nodeType":"sample","nodeId":"n","flowId":"action"},"commandId":"c"});
             assert!(!validator.is_valid(&flow));
@@ -486,13 +491,13 @@ mod tests {
             ],
         });
         flow["view"] = serde_json::to_value(&view).unwrap();
-        flow["startResponse"] = json!({"status":"active","view":view});
+        flow["sessionStatus"] = json!({"status":"active","view":view});
         assert!(validator.is_valid(&flow));
-        flow["startResponse"] = json!({"status":"reload_required","sessionId":"s","revision":2});
+        flow["sessionStatus"] = json!({"status":"reload_required","sessionId":"s","revision":2});
         assert!(validator.is_valid(&flow));
-        flow["startResponse"] = flow["view"].clone();
+        flow["sessionStatus"] = flow["view"].clone();
         assert!(!validator.is_valid(&flow));
-        flow.as_object_mut().unwrap().remove("startResponse");
+        flow.as_object_mut().unwrap().remove("sessionStatus");
         assert_eq!(
             serde_json::from_value::<InteractionFlowView>(flow["view"].clone()).unwrap(),
             view

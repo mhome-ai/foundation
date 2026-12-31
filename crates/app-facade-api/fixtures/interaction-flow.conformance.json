@@ -149,8 +149,5 @@
   },
   "cancelResponse": {
     "cancelled": true
-  },
-  "submissionResponse": {
-    "status": "accepted"
   }
 }

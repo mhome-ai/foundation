@@ -9,15 +9,13 @@
     "statusRequest": { "$ref": "#/$defs/statusRequest" },
     "reloadRequest": { "$ref": "#/$defs/reloadRequest" },
     "sessionStatus": { "$ref": "#/$defs/sessionStatus" },
-    "startResponse": { "$ref": "#/$defs/sessionStatus" },
     "resolveRequest": { "$ref": "#/$defs/resolveRequest" },
     "transitionRequest": { "$ref": "#/$defs/transitionRequest" },
     "completeRequest": { "$ref": "#/$defs/completeRequest" },
     "cancelRequest": { "$ref": "#/$defs/cancelRequest" },
     "view": { "$ref": "#/$defs/view" },
     "completeResponse": { "$ref": "#/$defs/completeResponse" },
-    "cancelResponse": { "$ref": "#/$defs/cancelResponse" },
-    "submissionResponse": { "$ref": "#/$defs/submissionResponse" }
+    "cancelResponse": { "$ref": "#/$defs/cancelResponse" }
   },
   "$defs": {
     "nonEmpty": { "type": "string", "minLength": 1, "maxLength": 256 },
