@@ -1729,7 +1729,7 @@ dependencies = [
 
 [[package]]
 name = "mhome-os-permissions"
-version = "1.5.61"
+version = "1.5.62"
 dependencies = [
  "cc",
  "mhome-core-api",
