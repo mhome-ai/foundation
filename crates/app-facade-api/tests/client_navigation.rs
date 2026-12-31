@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 #[test]
 fn only_catalog_cards_are_pinnable_and_all_required_entries_survive() {
@@ -114,7 +114,7 @@ fn navigation_is_a_user_cloud_contract() {
 fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
     use app_facade_api::{
         authorization,
-        routing::{ExecutionSelector, route_policy_for_target},
+        routing::{route_policy_for_target, ExecutionSelector},
     };
     use core_api::{client_identity::ClientPrincipal, space_access::SpaceAccessFacts};
     let user = ClientPrincipal::User {
