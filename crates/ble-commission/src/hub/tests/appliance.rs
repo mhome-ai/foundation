@@ -59,6 +59,28 @@ fn local_ready(setup: &creation::AppliancePlan) -> onboard_api::Status {
 }
 
 #[tokio::test]
+async fn early_device_retry_keeps_the_original_confirmation_available() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let setup = start(&p, &engine).await;
+    let mut status = local_ready(&setup);
+    status.state = onboard_api::State::RecoveryRequired;
+    status.reason = Some("hub_setup_unconfirmed".into());
+    p.ready.store(true, SeqCst);
+    assert!(!engine.confirm_appliance_hub(&setup, &status).await.unwrap());
+    status.reason = Some("space_activation_unconfirmed".into());
+    p.local_ready.store(false, SeqCst);
+    assert!(!engine.confirm_appliance_hub(&setup, &status).await.unwrap());
+    p.local_ready.store(true, SeqCst);
+    p.reply(APPROVAL, json!({"plan":setup.plan()}));
+    p.reply("confirm", Value::Null);
+    p.reply("status", activated());
+    assert!(engine.confirm_appliance_hub(&setup, &status).await.unwrap());
+    assert_eq!(p.sent("confirm").len(), 1);
+    assert!(p.sent("/hub/setup/initiate").is_empty());
+}
+
+#[tokio::test]
 async fn only_the_exact_authorized_local_ready_status_can_request_activation() {
     let p = Fake::new();
     let engine = Commissioning::new(p.clone());

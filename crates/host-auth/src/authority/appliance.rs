@@ -1,6 +1,7 @@
 //! Host role adapter for a first local Hub. Driven only by the serialized
 //! device engine, with its exact Plan, live grant and current trust snapshot.
 //! No listener, background retry or inference of runtime access from binding.
+mod hub;
 mod owner;
 mod port;
 use super::cloud_api_base;
@@ -59,6 +60,7 @@ impl HostRegistrar {
         );
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
             .timeout(Duration::from_secs(10))
             .build()?;
         Ok(Self {
@@ -218,7 +220,7 @@ impl HostRegistrar {
     /// Device owner only. Call for a fresh Hub action after the engine and
     /// role store both confirm this Host. Never retry a lost permit blindly.
     pub async fn authorize_first_hub(
-        &mut self,
+        &self,
         plan: &Plan,
         authorization_proof: &str,
         keys: &[VerifyingKey],
@@ -568,7 +570,7 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
         let base = format!("http://{}/api/v1", listener.local_addr()?);
-        let mut owner = HostRegistrar::open(dir.path(), &base, product.clone(), signer)?;
+        let owner = HostRegistrar::open(dir.path(), &base, product.clone(), signer)?;
         let issuer = new_key();
         let trusted = [*issuer.verifying_key()];
         const NOW: u64 = 1_800_000_000_123;

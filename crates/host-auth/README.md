@@ -35,6 +35,14 @@ and transport wiring.
   Stop services on loss of that permission. Drain callers before reset or
   worker teardown. A Client file cannot reopen or authorize an appliance.
   No User credentials are shared in files.
+  For first setup, supply the managed Core loopback port from the supervisor
+  to `mo_host_setup_lan` after Host admission. The installed Host signs each
+  private challenge and pins the local TLS peer. Only an empty Core store
+  permits a create-only request. Pending work waits for explicit continuation.
+  A local result permits the owner Client to confirm the exact connected Hub.
+  A retry before confirmation keeps that option open. Only a positive admission
+  using the same Hub's session advances the engine to display activation.
+  Stop the service on frozen storage, including a failed Hub journal write.
 
 User Clients hold their ordinary cloud login plus cached five-minute Host access
 tokens. Native Clients persist Host pins and pending claim receipts; they do not

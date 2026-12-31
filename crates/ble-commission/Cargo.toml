@@ -1,6 +1,6 @@
 [package]
 name = "mhome-ble-commission"
-version = "0.30.0"
+version = "0.30.1"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -15,7 +15,7 @@ name = "ble_commission"
 
 [dependencies]
 onboard-api = { package = "mhome-onboard-api", version = "=0.15.0", path = "../onboard-api" }
-host-protocol = { package = "mhome-host-auth", version = "=2.13.0", path = "../host-auth" }
+host-protocol = { package = "mhome-host-auth", version = "=2.14.0", path = "../host-auth" }
 app-facade-api = { package = "mhome-app-facade-api", version = "=1.307.0", path = "../app-facade-api" }
 async-trait = "0.1"
 core-api = { package = "mhome-core-api", version = "=1.121.0", path = "../core-api" }

@@ -28,6 +28,11 @@ pub unsafe extern "C" fn test_host_open(
     let base = unsafe { CStr::from_ptr(base) }.to_str().unwrap();
     assert!(base.starts_with("http://127.0.0.1:"));
     let key = SigningKey::from_pkcs8_der(unsafe { slice::from_raw_parts(der, len) }).unwrap();
+    // Public fixture certificate only. The TLS peer owns the ephemeral key.
+    if init == 1 {
+        let cert = host_auth::tls::certificate_with_signer(Arc::new(key.clone())).unwrap();
+        std::fs::write(path.parent().unwrap().join("fixture.pem"), cert).unwrap();
+    }
     let screen = Identity {
         id: "fixture-pod".into(),
         key_id: unsafe { CStr::from_ptr(screen_kid) }

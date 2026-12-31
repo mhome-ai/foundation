@@ -197,11 +197,19 @@ impl Commissioning {
         if status.plan != setup.plan {
             return Err(WRONG.into());
         }
-        // The journal may retain a Hub ID during blocked or expired work.
-        // Only the local-ready transition requests Space confirmation.
+        // A retry may reach Core before the phone activates the Space.
+        // Neither status bypasses the Hub, live connection or owner checks.
         if status.phase != onboard_api::Phase::Hub
-            || status.state != onboard_api::State::NeedsInput
-            || status.reason.as_deref() != Some("space_activation_required")
+            || !matches!(
+                (status.state, status.reason.as_deref()),
+                (
+                    onboard_api::State::NeedsInput,
+                    Some("space_activation_required")
+                ) | (
+                    onboard_api::State::RecoveryRequired,
+                    Some("space_activation_unconfirmed")
+                )
+            )
         {
             return Ok(false);
         }

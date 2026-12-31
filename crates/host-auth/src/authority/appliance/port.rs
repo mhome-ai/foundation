@@ -1,5 +1,5 @@
 //! In-process ABI for meow_onboard/host.h. No wire command exposes this port.
-use super::{ApplianceHost, VerifyingKey};
+use super::{hub::Progress, ApplianceHost, VerifyingKey};
 use crate::authority::Authority;
 use anyhow::{ensure, Context, Result};
 use onboard_api::{Plan, Product};
@@ -16,7 +16,11 @@ const READY: c_uint = 3;
 const WAIT: c_uint = 4;
 const STOP: c_uint = 5;
 const CLEAR: c_uint = 6;
+const HUB: c_uint = 7;
 const MISSING: i32 = 2;
+const PENDING: i32 = 3;
+const LOCAL: i32 = 4;
+const ACTIVE: i32 = 5;
 const BLOCKED: i32 = -9;
 
 #[repr(C)]
@@ -29,6 +33,9 @@ pub struct HostRequest {
     key_count: usize,
     utc_ms: Option<unsafe extern "C" fn(*mut c_void) -> u64>,
     clock: *mut c_void,
+    core_port: u16,
+    known_hub: *const c_char,
+    observed_hub: *mut c_char,
 }
 
 /// The native device loop and this port run on the same serialized thread,
@@ -100,7 +107,7 @@ impl HostWorker {
             READY => self
                 .host
                 .publish(&product, Some(plan.as_ref().context("missing ready plan")?))?,
-            REGISTER => {
+            REGISTER | HUB => {
                 let plan = plan.context("missing registration plan")?;
                 let now = r.utc_ms.context("missing issuer clock")?;
                 ensure!(
@@ -118,9 +125,46 @@ impl HostWorker {
                     .collect::<Result<Vec<_>, _>>()?;
                 let registrar = self.host.registrar()?;
                 ensure!(registrar.product == product, "installed product changed");
-                self.runtime.block_on(
-                    registrar.register(&plan, proof, &keys, || Ok(unsafe { now(r.clock) })),
-                )?;
+                let clock = || Ok(unsafe { now(r.clock) });
+                if op == REGISTER {
+                    self.runtime
+                        .block_on(registrar.register(&plan, proof, &keys, clock))?;
+                } else {
+                    ensure!(!r.observed_hub.is_null(), "missing Hub output");
+                    let known = if r.known_hub.is_null() {
+                        None
+                    } else {
+                        Some(unsafe { CStr::from_ptr(r.known_hub) }.to_str()?)
+                    };
+                    let result = self.runtime.block_on(registrar.drive_hub(
+                        &plan,
+                        proof,
+                        &keys,
+                        clock,
+                        r.core_port,
+                        known,
+                    ));
+                    let (code, id) = match result {
+                        Ok(Progress::Pending) => return Ok(PENDING),
+                        Ok(Progress::Local(id)) => (LOCAL, id),
+                        Ok(Progress::Active(id)) => (ACTIVE, id),
+                        // A failed Hub exchange doesn't revoke a confirmed Host.
+                        Err(_) => return Ok(BLOCKED),
+                    };
+                    ensure!(
+                        (1..=64).contains(&id.len()) && !id.as_bytes().contains(&0),
+                        "bad Hub identity"
+                    );
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(
+                            id.as_ptr(),
+                            r.observed_hub.cast::<u8>(),
+                            id.len(),
+                        );
+                        *r.observed_hub.add(id.len()) = 0;
+                    }
+                    return Ok(code);
+                }
             }
             _ => anyhow::bail!("unknown Host operation"),
         }

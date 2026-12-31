@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.13.0"
+version = "2.14.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -14,6 +14,8 @@ include = ["src/**", "tests/**", "examples/appliance_registration_probe.rs", "ex
 name = "host_auth"
 
 [dependencies]
+uuid = { version = "1.11", features = ["v4"], optional = true }
+zeroize = { version = "1", optional = true }
 onboard-api = { package = "mhome-onboard-api", version = "=0.15.0", path = "../onboard-api", optional = true }
 mhome-crypto = { version = "=0.6.0", path = "../crypto" }
 core-api = { package = "mhome-core-api", version = "=1.121.0", path = "../core-api" }
@@ -32,7 +34,7 @@ hmac = { version = "0.12", optional = true }
 async-trait = { version = "0.1", optional = true }
 
 [features]
-appliance = ["authority", "dep:onboard-api"]
+appliance = ["authority", "dep:onboard-api", "dep:uuid", "dep:zeroize"]
 installation = ["authority", "tls-broker", "windows-sys/Win32_Security_Cryptography"]
 storage-local = ["dep:hmac", "dep:libc", "dep:tokio", "tokio/io-util", "tokio/fs", "tokio/rt", "tokio/sync", "tokio/macros", "dep:tempfile", "dep:async-trait"]
 local-state = ["dep:fs2", "dep:tempfile", "dep:libc", "dep:windows-sys"]
