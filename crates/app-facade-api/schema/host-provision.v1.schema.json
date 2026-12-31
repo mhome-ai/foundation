@@ -230,12 +230,12 @@
     {
       "if": {
         "required": ["result"],
-        "properties": { "result": { "properties": { "wifiConfigured": { "const": false } } } }
+        "properties": { "result": { "type": "object", "properties": { "wifiConfigured": { "const": false } } } }
       },
       "then": {
         "properties": {
-          "host": { "properties": { "networkOnline": { "const": true }, "wifiConfigured": { "const": false } } },
-          "result": { "properties": { "outcome": { "const": "onboarded" } } }
+          "host": { "type": "object", "properties": { "networkOnline": { "const": true }, "wifiConfigured": { "const": false } } },
+          "result": { "type": "object", "properties": { "outcome": { "const": "onboarded" } } }
         }
       }
     },
