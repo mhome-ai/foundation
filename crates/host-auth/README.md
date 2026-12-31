@@ -23,9 +23,18 @@ and transport wiring.
   preserves unexpired offline proofs during normal rotation; `disabled` rejects
   them. There is no RS256/legacy-directory reader. Cloud/mobile consumer cutover
   and publication remain required before product release.
-- `local-state` (optional): private atomic binding and reset intent files. The
-  colocated Client is the only binding writer; a dependent Host reads it for
-  management and service authorization. No User credentials are shared in files.
+- `local-state` (optional) provides private atomic binding and reset intent files
+  for Client-owned installations. Only the colocated Client writes that binding.
+- `appliance` (optional) provides a separate installation source for first-Hub
+  products with an integrated display. The device engine owns the binding.
+  Use `HostIdentity::appliance` with a fresh authenticated display-store reader.
+  On the serialized native loop pass a stable, exclusively borrowed `HostWorker`
+  and its synchronous `call` function to `meow_onboard/host.h`. No pointer or
+  proof may outlive the call. Only the engine's confirmed Host role together
+  with the exact private registration permits the single-Space runtime.
+  Stop services on loss of that permission. Drain callers before reset or
+  worker teardown. A Client file cannot reopen or authorize an appliance.
+  No User credentials are shared in files.
 
 User Clients hold their ordinary cloud login plus cached five-minute Host access
 tokens. Native Clients persist Host pins and pending claim receipts; they do not

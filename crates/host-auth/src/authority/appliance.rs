@@ -1,6 +1,8 @@
 //! Host role adapter for a first local Hub. Driven only by the serialized
 //! device engine, with its exact Plan, live grant and current trust snapshot.
 //! No listener, background retry or inference of runtime access from binding.
+mod owner;
+mod port;
 use super::cloud_api_base;
 use crate::secure_file::SecureFile;
 use anyhow::{ensure, Context, Result};
@@ -8,11 +10,16 @@ use mhome_crypto::{
     custody::P256Signer, inspect_unverified_key_id, key_id, sign_jws_with, verify_jws,
 };
 use onboard_api::{authority::*, host::*, Environment, Hub, Plan, Product, PROTOCOL_VERSION};
+pub use owner::ApplianceHost;
+pub(super) use owner::LiveBinding;
 use p256::ecdsa::VerifyingKey;
+pub use port::{HostRequest, HostWorker};
 use rand::{rngs::OsRng, RngCore};
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
 use std::{path::Path, sync::Arc, time::Duration};
+
+const RECEIPT_FILE: &str = "host-registration.json";
 
 fn verified<T: DeserializeOwned>(keys: &[VerifyingKey], purpose: &str, proof: &str) -> Result<T> {
     ensure!(proof.len() <= 8192, "oversized appliance authority proof");
@@ -59,7 +66,7 @@ impl HostRegistrar {
             signer,
             base,
             client,
-            store: SecureFile::new(root.join("host-registration.json"))?,
+            store: SecureFile::new(root.join(RECEIPT_FILE))?,
         })
     }
 
@@ -222,10 +229,7 @@ mod tests {
     use crate::signatures::{new_key, sign_jws};
     use onboard_api::{Component, Identity, Network, NetworkOwner, Ownership, Role, Space};
 
-    #[tokio::test]
-    async fn readback_requires_the_exact_verified_registration_and_real_installed_key() -> Result<()>
-    {
-        let signer = Arc::new(new_key());
+    fn fixture(signer: &p256::ecdsa::SigningKey) -> (Product, Plan) {
         let host = Identity {
             id: "host".into(),
             key_id: key_id(signer.verifying_key()),
@@ -234,7 +238,7 @@ mod tests {
             id: "display".into(),
             key_id: key_id(new_key().verifying_key()),
         };
-        let mut product = Product {
+        let product = Product {
             protocol_version: 1,
             ownership: Ownership::Space,
             environment: Environment::Dev,
@@ -268,6 +272,218 @@ mod tests {
             },
             hub: Hub::First,
         };
+        (product, plan)
+    }
+
+    #[tokio::test]
+    async fn engine_preflight_checks_both_role_stores_and_excludes_client_claims() -> Result<()> {
+        use super::super::{Authority, StateAccess};
+        use core_api::{
+            device_binding::DeviceComponentIdentity, host::access::ChallengeRequest,
+            runtime_space::SpaceIdentity, RuntimeEnv,
+        };
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let signer = Arc::new(new_key());
+        let (product, plan) = fixture(&signer);
+        let screen = product.components[0].identity.clone();
+        let dir = tempfile::tempdir()?;
+        let base = "http://127.0.0.1:1";
+        let path = dir.path().join("host");
+        let available = Arc::new(AtomicBool::new(true));
+        let reader = available.clone();
+        let actual = screen.clone();
+        let mut driver = ApplianceHost::open(
+            path.clone(),
+            "host".into(),
+            RuntimeEnv::Dev,
+            base,
+            signer.clone(),
+            StateAccess::Initialize,
+            move || {
+                ensure!(reader.load(Ordering::Relaxed), "screen unavailable");
+                Ok(actual.clone())
+            },
+        )
+        .await?;
+        let authority = driver.authority();
+        assert!(authority.runtime_policy().is_err());
+        assert!(!driver.inspect(&product, Some(&plan))?);
+        driver.publish(&product, None)?;
+        assert_eq!(authority.runtime_policy()?, None);
+        let mut wrong = product.clone();
+        wrong.components[0].identity.id = "changed".into();
+        assert!(driver.inspect(&wrong, None).is_err());
+        available.store(false, Ordering::Relaxed);
+        assert!(driver.inspect(&product, Some(&plan)).is_err());
+        available.store(true, Ordering::Relaxed);
+        // Even a real Client file with matching installed keys is not an
+        // authorization source for the engine-owned Host.
+        let file = dir.path().join("screen/binding.json");
+        let client = crate::device_binding::Writer::new(file.clone())?;
+        let binding = client.initialize(
+            RuntimeEnv::Dev,
+            DeviceComponentIdentity {
+                id: screen.id,
+                key_id: screen.key_id,
+            },
+            Some(authority.component_identity()),
+        )?;
+        client.bind_verified(
+            &binding,
+            SpaceIdentity {
+                tenant_id: "mlink".into(),
+                space_id: "home".into(),
+            },
+        )?;
+        assert_eq!(authority.runtime_policy()?, None);
+        assert!(authority.request_device_reset().await.is_err());
+        let claim = core_api::host::access::ClaimRequest {
+            env: RuntimeEnv::Dev,
+            proof: String::new(),
+            exchange_key: crate::signatures::random_id(),
+            claim_token: None,
+        };
+        assert!(authority.verify_device_claim(&claim).await.is_err());
+        assert!(authority.device_claim_receipt(&claim).await.is_err());
+        assert!(authority.complete_claim(claim).await.is_err());
+        let request = ChallengeRequest {
+            probe_id: crate::signatures::random_id(),
+            exchange_key_hash: Some(crate::signatures::random_id()),
+        };
+        assert!(authority.challenge("host".into(), request).await.is_err());
+        assert!(Authority::open_dependent(
+            path.clone(),
+            "host".into(),
+            RuntimeEnv::Dev,
+            base,
+            file,
+            signer,
+            StateAccess::Open
+        )
+        .await
+        .is_err());
+        assert!(driver.publish(&product, Some(&plan)).is_err());
+        assert!(authority.runtime_policy().is_err());
+        std::fs::remove_file(path.join("identity.json"))?;
+        assert!(driver.inspect(&product, Some(&plan)).is_err());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn runtime_access_follows_ready_role_without_a_gap_on_healthy_recheck() -> Result<()> {
+        use crate::authority::{
+            keys::{unix_seconds, KeySnapshot},
+            tests::{cloud_key, node_challenge},
+            Authority, StateAccess,
+        };
+        use crate::signatures::random_id;
+        use core_api::{
+            host::{
+                access::*,
+                auth::{SigningKeySet, SigningKeyStatus},
+            },
+            runtime_space::SpaceIdentity,
+            RuntimeEnv,
+        };
+        use std::sync::{OnceLock, Weak};
+        let signer = Arc::new(new_key());
+        let (product, plan) = fixture(&signer);
+        let screen = product.components[0].identity.clone();
+        let dir = tempfile::tempdir()?;
+        let issuer = new_key();
+        let now = unix_seconds();
+        crate::secure_file::write_private_export(
+            &dir.path().join("signing-keys.json"),
+            &serde_json::to_vec(&KeySnapshot {
+                key_set: Some(SigningKeySet {
+                    version: 1,
+                    keys: vec![cloud_key(&issuer, SigningKeyStatus::Active)],
+                }),
+                checked_at: now,
+            })?,
+        )?;
+        // Query policy inside the actual display read. This deterministically
+        // observes any temporary revocation during a healthy READY refresh.
+        let during = Arc::new(OnceLock::<Weak<Authority>>::new());
+        let monitor = during.clone();
+        let mut driver = ApplianceHost::open(
+            dir.path().into(),
+            "host".into(),
+            RuntimeEnv::Dev,
+            "http://127.0.0.1:1",
+            signer,
+            StateAccess::Initialize,
+            move || {
+                if let Some(reader) = monitor.get() {
+                    ensure!(
+                        reader.upgrade().unwrap().runtime_policy()?.is_some(),
+                        "healthy Host suspended"
+                    );
+                }
+                Ok(screen.clone())
+            },
+        )
+        .await?;
+        let host = driver.authority();
+        driver.inspect(&product, Some(&plan))?;
+        driver.publish(&product, None)?;
+        let access = AccessClaims {
+            iss: CLOUD_ISSUER.into(),
+            aud: ACCESS_AUDIENCE.into(),
+            sub: "owner".into(),
+            jti: random_id(),
+            iat: now,
+            exp: now + 300,
+            binding: AccessBinding {
+                host_id: "host".into(),
+                host_key_id: host.component_identity().key_id,
+                env: RuntimeEnv::Dev,
+                generation: plan.generation.clone(),
+                user_id: "owner".into(),
+                space: Some(SpaceIdentity {
+                    tenant_id: plan.space.tenant_id.clone(),
+                    space_id: plan.space.space_id.clone(),
+                }),
+            },
+            permissions: [Permission::ManageRuntime].into(),
+        };
+        let token = sign_jws(&issuer, ACCESS_TYPE, &access)?;
+        let mut challenge = node_challenge();
+        challenge.hello.env = RuntimeEnv::Dev;
+        challenge.hello.tenant_id = plan.space.tenant_id.clone();
+        challenge.hello.space_id = plan.space.space_id.clone();
+        let check = || async {
+            let permitted = host
+                .authenticate(&token, Permission::ManageRuntime)
+                .await
+                .is_ok();
+            let proof = host
+                .node_connection_proof("mac", &challenge.hello.manifest_sha256, challenge.clone())
+                .await;
+            (permitted, proof.is_ok())
+        };
+        assert_eq!(check().await, (false, false));
+        let receipt = HostRegistration {
+            host: product.appliance_host().unwrap().clone(),
+            plan: plan.clone(),
+        };
+        driver.registrar()?.receipt(&plan, Some(receipt)).await?;
+        assert_eq!(check().await, (false, false));
+        driver.publish(&product, Some(&plan))?;
+        assert_eq!(check().await, (true, true));
+        during.set(Arc::downgrade(&host)).unwrap();
+        driver.publish(&product, Some(&plan))?;
+        driver.suspend()?;
+        assert_eq!(check().await, (false, false));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn readback_requires_the_exact_verified_registration_and_real_installed_key() -> Result<()>
+    {
+        let signer = Arc::new(new_key());
+        let (mut product, plan) = fixture(&signer);
+        let host = product.appliance_host().unwrap().clone();
         let root = tempfile::tempdir()?;
         let base = "http://127.0.0.1:1/api/v1";
         let open = || HostRegistrar::open(root.path(), base, product.clone(), signer.clone());

@@ -97,7 +97,7 @@ impl HostPolicy {
         }
     }
 
-    /// Construct an effective policy from the Client's canonical file. This
+    /// Construct an effective policy from a verified binding snapshot. This
     /// value is never persisted in Host state.
     pub fn from_device_binding(
         binding: &core_api::device_binding::DeviceBinding,

@@ -17,7 +17,7 @@ struct Fixture {
     issuer: SigningKey,
 }
 
-fn cloud_key(issuer: &SigningKey, status: SigningKeyStatus) -> CloudKey {
+pub(super) fn cloud_key(issuer: &SigningKey, status: SigningKeyStatus) -> CloudKey {
     let public = public_key(issuer.verifying_key());
     CloudKey {
         kid: key_id(issuer.verifying_key()),
@@ -991,13 +991,10 @@ async fn dependent_host_reads_client_binding_and_reset_intent_immediately_invali
     assert!(f.host.authenticate(&token, Permission::Read).await.is_err());
 }
 
-#[tokio::test]
-async fn node_proof_is_limited_to_the_local_release_and_host_policy() {
-    use core_api::node::connection::{Challenge, Hello, Role, Signer, Version};
-    use p256::ecdsa::{signature::Verifier, Signature};
-    let f = Fixture::admin().await;
+pub(super) fn node_challenge() -> core_api::node::connection::Challenge {
+    use core_api::node::connection::{Challenge, Hello, Role, Version};
     let digest = "a".repeat(64);
-    let mut c = Challenge {
+    Challenge {
         hello: Hello {
             protocol_version: Version,
             role: Role::Node,
@@ -1015,7 +1012,16 @@ async fn node_proof_is_limited_to_the_local_release_and_host_policy() {
         },
         server_nonce: random_id(),
         hub_key_id: random_id(),
-    };
+    }
+}
+
+#[tokio::test]
+async fn node_proof_is_limited_to_the_local_release_and_host_policy() {
+    use core_api::node::connection::Signer;
+    use p256::ecdsa::{signature::Verifier, Signature};
+    let f = Fixture::admin().await;
+    let mut c = node_challenge();
+    let digest = c.hello.manifest_sha256.clone();
     let signature = f
         .host
         .node_connection_proof("mac", &digest, c.clone())

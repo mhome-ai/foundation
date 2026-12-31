@@ -44,24 +44,59 @@ struct AuthorityState {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "source", rename_all = "camelCase", deny_unknown_fields)]
 enum AuthorizationSource {
-    Host { policy: HostPolicy },
-    Client { env: RuntimeEnv },
+    Host {
+        policy: HostPolicy,
+    },
+    Client {
+        env: RuntimeEnv,
+    },
+    #[cfg(feature = "appliance")]
+    Appliance {
+        env: RuntimeEnv,
+    },
+}
+
+enum DependentSource {
+    Client(crate::device_binding::Reader),
+    #[cfg(feature = "appliance")]
+    Appliance(std::sync::Weak<appliance::LiveBinding>),
+}
+
+impl DependentSource {
+    fn client(&self) -> Result<&crate::device_binding::Reader> {
+        match self {
+            Self::Client(reader) => Ok(reader),
+            #[cfg(feature = "appliance")]
+            Self::Appliance(_) => anyhow::bail!("the appliance engine owns this installation"),
+        }
+    }
+    fn read(&self) -> Result<core_api::device_binding::DeviceBinding> {
+        match self {
+            Self::Client(reader) => reader.read(),
+            #[cfg(feature = "appliance")]
+            Self::Appliance(source) => source.upgrade().context("appliance owner stopped")?.read(),
+        }
+    }
+
+    fn is_appliance(&self) -> bool {
+        match self {
+            Self::Client(_) => false,
+            #[cfg(feature = "appliance")]
+            Self::Appliance(_) => true,
+        }
+    }
 }
 impl AuthorityState {
     fn policy(&self) -> Result<&HostPolicy> {
         match &self.authorization {
             AuthorizationSource::Host { policy } => Ok(policy),
-            AuthorizationSource::Client { .. } => {
-                anyhow::bail!("dependent Host binding is owned by its Client")
-            }
+            _ => anyhow::bail!("dependent Host policy is not independently mutable"),
         }
     }
     fn policy_mut(&mut self) -> Result<&mut HostPolicy> {
         match &mut self.authorization {
             AuthorizationSource::Host { policy } => Ok(policy),
-            AuthorizationSource::Client { .. } => {
-                anyhow::bail!("dependent Host binding is owned by its Client")
-            }
+            _ => anyhow::bail!("dependent Host policy is not independently mutable"),
         }
     }
 }
@@ -138,7 +173,7 @@ pub struct Authority {
     state: Arc<RwLock<AuthorityState>>,
     mutation: Arc<Mutex<()>>,
     pub keys: Arc<KeyCache>,
-    binding: Option<crate::device_binding::Reader>,
+    binding: Option<DependentSource>,
 }
 
 /// The product owns key creation, recovery and reset. The supplied handle must
@@ -193,7 +228,9 @@ impl Authority {
             HostMode::SpaceDep,
             env,
             api_base,
-            Some(crate::device_binding::Reader::new(binding)),
+            Some(DependentSource::Client(crate::device_binding::Reader::new(
+                binding,
+            ))),
             signer,
             access,
         )
@@ -206,7 +243,7 @@ impl Authority {
         mode: HostMode,
         env: RuntimeEnv,
         api_base: &str,
-        binding: Option<crate::device_binding::Reader>,
+        binding: Option<DependentSource>,
         signer: Arc<dyn P256Signer>,
         access: StateAccess,
     ) -> Result<Arc<Self>> {
@@ -230,6 +267,7 @@ impl Authority {
         let load = store.clone();
         let id = host_id.clone();
         let retained_identity = key.clone();
+        let appliance = binding.as_ref().is_some_and(DependentSource::is_appliance);
         let state = tokio::task::spawn_blocking(move || {
             let _identity = retained_identity;
             let state = match access {
@@ -244,7 +282,11 @@ impl Authority {
                         host_id: id.clone(),
                         host_key_id: expected_key_id.clone(),
                         authorization: if mode == HostMode::SpaceDep {
-                            AuthorizationSource::Client { env }
+                            match appliance {
+                                #[cfg(feature = "appliance")]
+                                true => AuthorizationSource::Appliance { env },
+                                _ => AuthorizationSource::Client { env },
+                            }
                         } else {
                             AuthorizationSource::Host {
                                 policy: HostPolicy::unclaimed(id.clone(), env, mode, random_id())?,
@@ -269,7 +311,12 @@ impl Authority {
             );
             match &state.authorization {
                 AuthorizationSource::Client { env: saved_env } => ensure!(
-                    mode == HostMode::SpaceDep && *saved_env == env,
+                    mode == HostMode::SpaceDep && !appliance && *saved_env == env,
+                    "Host product mode or environment changed"
+                ),
+                #[cfg(feature = "appliance")]
+                AuthorizationSource::Appliance { env: saved_env } => ensure!(
+                    mode == HostMode::SpaceDep && appliance && *saved_env == env,
                     "Host product mode or environment changed"
                 ),
                 AuthorizationSource::Host { policy } => {
@@ -400,6 +447,7 @@ impl Authority {
             .binding
             .as_ref()
             .context("Client binding missing")?
+            .client()?
             .clone();
         let host = self.component_identity();
         tokio::task::spawn_blocking(move || reader.request_reset(env, host)).await?
@@ -429,7 +477,22 @@ impl Authority {
                     .binding
                     .as_ref()
                     .context("Client binding source missing")?
+                    .client()?
                     .for_host(&self.component_identity(), *env)?;
+                Ok(HostPolicy::from_device_binding(&binding)?)
+            }
+            #[cfg(feature = "appliance")]
+            AuthorizationSource::Appliance { env } => {
+                let binding = self
+                    .binding
+                    .as_ref()
+                    .context("appliance owner missing")?
+                    .read()?;
+                ensure!(
+                    binding.env == *env
+                        && binding.host.as_ref() == Some(&self.component_identity()),
+                    "appliance identity changed"
+                );
                 Ok(HostPolicy::from_device_binding(&binding)?)
             }
         }
@@ -479,15 +542,26 @@ impl Authority {
                 .is_none_or(access::valid_secret),
             "invalid claim exchange hash"
         );
+        let device_binding = self
+            .binding
+            .as_ref()
+            .map(DependentSource::read)
+            .transpose()?;
+        if self
+            .binding
+            .as_ref()
+            .is_some_and(DependentSource::is_appliance)
+        {
+            ensure!(
+                request.exchange_key_hash.is_none(),
+                "appliance cannot be claimed by a Client"
+            );
+        }
         let now = unix_seconds();
         self.sign(
             CHALLENGE_TYPE,
             HostChallenge {
-                device_binding: self
-                    .binding
-                    .as_ref()
-                    .map(|reader| reader.read())
-                    .transpose()?,
+                device_binding,
                 status: self.status()?,
                 host_name,
                 host_public_key: self.public_key(),
@@ -618,7 +692,8 @@ impl Authority {
         let reader = self
             .binding
             .as_ref()
-            .context("Host is not dependent on a Client")?;
+            .context("Host is not dependent on a Client")?
+            .client()?;
         let current = reader.read()?;
         let status = self.status()?;
         ensure!(

@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.11.0"
+version = "2.12.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Host authentication, Client sessions, and optional pinned LAN TLS"
 readme = "README.md"
 publish = ["crates-io"]
-include = ["src/**", "tests/**", "examples/appliance_registration_probe.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+include = ["src/**", "tests/**", "examples/appliance_registration_probe.rs", "examples/appliance_engine_probe.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [lib]
 name = "host_auth"
@@ -158,4 +158,9 @@ mhome-crypto = { version = "=0.6.0", path = "../crypto", features = ["service-ac
 
 [[example]]
 name = "appliance_registration_probe"
+required-features = ["appliance"]
+
+[[example]]
+name = "appliance_engine_probe"
+crate-type = ["staticlib"]
 required-features = ["appliance"]

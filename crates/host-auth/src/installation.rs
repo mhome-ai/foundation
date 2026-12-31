@@ -210,6 +210,32 @@ impl HostIdentity {
         Ok(authority)
     }
 
+    /// First-Hub appliance owner. Uses the same non-exportable signing lease
+    /// and identity journal as the Host, without opening a Client binding.
+    #[cfg(feature = "appliance")]
+    pub async fn appliance(
+        &self,
+        cloud: &str,
+        screen: impl Fn() -> Result<onboard_api::Identity> + Send + 'static,
+    ) -> Result<crate::authority::appliance::ApplianceHost> {
+        let owner = self.0.clone();
+        let (signer, access) = tokio::task::spawn_blocking(move || owner.prepare()).await??;
+        let role = crate::authority::appliance::ApplianceHost::open(
+            self.0.authority_root.clone(),
+            self.0.host_id.clone(),
+            self.0.environment,
+            cloud,
+            signer,
+            access,
+            screen,
+        )
+        .await?;
+        let key_id = role.authority().component_identity().key_id;
+        let owner = self.0.clone();
+        tokio::task::spawn_blocking(move || owner.save(Phase::Ready { key_id })).await??;
+        Ok(role)
+    }
+
     /// Startup-only, before opening Authority or starting any children. A durable
     /// product reset marker must surround this call and subsequent data cleanup.
     pub async fn reset(self) -> Result<Self> {
@@ -458,6 +484,31 @@ mod tests {
             assert!(owner.0.clone().prepare().is_err());
         }
         assert_eq!(authority(&acquire(dir.path())).await.public_key(), original);
+    }
+
+    #[cfg(feature = "appliance")]
+    #[tokio::test]
+    async fn appliance_reopens_the_same_installed_key_without_a_client_file() {
+        let dir = Fixture(tempfile::tempdir().unwrap());
+        let cloud = "https://example.invalid";
+        let screen = || anyhow::bail!("no screen attached");
+        let owner = acquire(dir.path());
+        let driver = owner.appliance(cloud, screen).await.unwrap();
+        let first = driver.authority();
+        assert!(first.runtime_policy().is_err());
+        let key = first.public_key();
+        drop(driver);
+        drop(owner);
+        assert!(try_acquire(dir.path()).is_err());
+        drop(first);
+        let owner = acquire(dir.path());
+        assert!(owner
+            .authority(HostMode::SpaceDep, cloud, dir.path().join("screen"))
+            .await
+            .is_err());
+        let reopened = owner.appliance(cloud, screen).await.unwrap();
+        assert_eq!(reopened.authority().public_key(), key);
+        assert!(reopened.authority().runtime_policy().is_err());
     }
 
     #[tokio::test]
