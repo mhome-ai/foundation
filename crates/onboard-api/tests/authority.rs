@@ -159,3 +159,65 @@ fn seven_products_have_one_owner_independent_of_component_order() {
     }
     assert_eq!(seen.len(), 7);
 }
+
+#[test]
+fn first_host_registration_requires_the_installed_root_display_and_exact_first_plan() {
+    use onboard_api::host::*;
+    let (mut product, mut plan, _, _) = context();
+    assert!(product.appliance_host().is_err());
+    product.components.retain(|c| c.role != Role::Wave);
+    assert!(product.appliance_host().is_err());
+    product.identity.key_id = product.components[0].identity.key_id.clone();
+    product.components.reverse();
+    let host = product.appliance_host().unwrap().clone();
+    plan.hub = Hub::First;
+    plan.descriptor_digest = product.digest().unwrap();
+    let mut receipt = HostRegistration {
+        host,
+        plan: plan.clone(),
+    };
+    receipt.validate(&product, &plan).unwrap();
+    let nonce = "ab".repeat(16);
+    let begin = HostChallenge {
+        product: &product,
+        authorization_proof: "grant",
+        device_nonce: &nonce,
+    };
+    let answer = RegisterHost {
+        product: &product,
+        authorization_proof: "grant",
+        nonce: &nonce,
+        possession_proof: "proof",
+    };
+    for (kind, value) in [
+        ("hostChallenge", serde_json::to_value(begin).unwrap()),
+        (
+            "hostChallengeReply",
+            serde_json::json!({"challenge":"proof"}),
+        ),
+        ("registerHost", serde_json::to_value(answer).unwrap()),
+        ("hostRegistration", serde_json::to_value(&receipt).unwrap()),
+    ] {
+        let mut schema: Value =
+            serde_json::from_str(include_str!("../schema/onboard.v1.schema.json")).unwrap();
+        schema["$ref"] = format!("#/$defs/{kind}").into();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        assert!(validator.is_valid(&value));
+        let mut extra = value;
+        extra["userToken"] = "unexpected".into();
+        assert!(!validator.is_valid(&extra));
+    }
+    receipt.host.id.push('x');
+    assert!(receipt.validate(&product, &plan).is_err());
+    receipt.host = product.appliance_host().unwrap().clone();
+    receipt.plan.operation_id = "99".repeat(16);
+    assert!(receipt.validate(&product, &plan).is_err());
+    plan.hub = Hub::Join {
+        hub_id: "hub".into(),
+        key_id: product.identity.key_id.clone(),
+    };
+    receipt.plan = plan.clone();
+    assert!(receipt.validate(&product, &plan).is_err());
+    product.components[0].identity.key_id = product.identity.key_id.clone();
+    assert!(product.appliance_host().is_err());
+}

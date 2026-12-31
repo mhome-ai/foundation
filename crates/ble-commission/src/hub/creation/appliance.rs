@@ -2,7 +2,7 @@
 //! Only a native carrier may call this API after authenticating the product.
 use super::*;
 use crate::{first_hub, Cloud};
-use onboard_api::{control::PublicDescription, Hub, Plan, Product, Role, Space, PROTOCOL_VERSION};
+use onboard_api::{control::PublicDescription, Hub, Plan, Product, Space, PROTOCOL_VERSION};
 use uuid::Uuid;
 
 /// The user starts a fresh creation, or explicitly reopens an approved
@@ -80,26 +80,10 @@ impl Commissioning {
         let client = self.creation_client(context.into()).await?;
         let product = &paired.product;
         let point = paired.root_point().map_err(|_| WRONG)?;
-        if !product.can_host_hub
-            || !product.network.lan
-            || product.components.len() != 2
-            || json!(product.environment) != json!(core_api::RuntimeEnv::current())
-        {
+        if json!(product.environment) != json!(core_api::RuntimeEnv::current()) {
             return Err(WRONG.into());
         }
-        let component = |role| {
-            product
-                .components
-                .iter()
-                .find(|c| c.role == role)
-                .map(|c| &c.identity)
-                .ok_or(WRONG)
-        };
-        let host = component(Role::Host)?;
-        let pod = component(Role::Pod)?;
-        if host.key_id != product.identity.key_id || pod.key_id == host.key_id {
-            return Err(WRONG.into());
-        }
+        let host = product.appliance_host().map_err(|_| WRONG)?;
         // The account HTTP adapter and the Hub session have independent
         // context formats. Capture both, and never send an empty SpaceId.
         let account = authority

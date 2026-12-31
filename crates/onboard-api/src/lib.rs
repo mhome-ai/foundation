@@ -8,6 +8,7 @@ pub mod admission;
 pub mod authority;
 pub mod carrier;
 pub mod control;
+pub mod host;
 pub mod result;
 pub mod trust;
 pub mod wave_discovery;

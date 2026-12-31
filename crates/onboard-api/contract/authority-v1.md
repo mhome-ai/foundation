@@ -165,3 +165,28 @@ grants without root possession, Owner removal, superseded first-Hub intent and
 user retry after restart/expiry, unavailable time, and uncertain credential
 commitment. Schema/fixture tests do not satisfy these cryptographic or
 installed-product acceptance checks.
+
+## First-Hub appliance Host registration
+
+Only the Host owning the product root on a LAN-capable Host + Pod appliance
+uses these two POSTs under the configured HTTPS API base. The Pod has its own
+distinct key. These routes never accept a User login in place of operation
+authority. Ordinary Host claims and joining an existing Hub are separate.
+
+1. Send `{product,authorizationProof,deviceNonce}` to
+   `/onboard/authority/host/challenge`. Verify the returned `{challenge}`
+   using the live trust set and exact operation above. This challenge expires
+   no later than the operation. Its one-use record is separate from User
+   approval and bound to the digest of this exact grant.
+2. Send `{product,authorizationProof,nonce,possessionProof}` to
+   `/onboard/authority/host/register`. The issuer requires the original
+   approval, current creator and installation policy, and fresh root possession.
+   Create the Space-dependent directory entry once or return its identical
+   `{host,plan}` result. `host` is the installed Host identity. An ordinary
+   claim or different operation, generation, target, role or key cannot match.
+3. Check the authenticated reply against the engine's exact Product and Plan,
+   persist it in private Host role storage and read it back before confirming
+   that role. The result conveys no transferable access. The engine alone owns
+   binding and gates service start. An uncertain write never proves absence.
+   Resume explicitly with a fresh exchange against the same Plan. No proof,
+   User session, PIN, private key or network secret belongs in the receipt.

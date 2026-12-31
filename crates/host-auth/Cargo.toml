@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.10.15"
+version = "2.11.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -8,12 +8,13 @@ repository.workspace = true
 description = "Host authentication, Client sessions, and optional pinned LAN TLS"
 readme = "README.md"
 publish = ["crates-io"]
-include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+include = ["src/**", "tests/**", "examples/appliance_registration_probe.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [lib]
 name = "host_auth"
 
 [dependencies]
+onboard-api = { package = "mhome-onboard-api", version = "=0.14.0", path = "../onboard-api", optional = true }
 mhome-crypto = { version = "=0.6.0", path = "../crypto" }
 core-api = { package = "mhome-core-api", version = "=1.121.0", path = "../core-api" }
 anyhow = "1"
@@ -31,6 +32,7 @@ hmac = { version = "0.12", optional = true }
 async-trait = { version = "0.1", optional = true }
 
 [features]
+appliance = ["authority", "dep:onboard-api"]
 installation = ["authority", "tls-broker", "windows-sys/Win32_Security_Cryptography"]
 storage-local = ["dep:hmac", "dep:libc", "dep:tokio", "tokio/io-util", "tokio/fs", "tokio/rt", "tokio/sync", "tokio/macros", "dep:tempfile", "dep:async-trait"]
 local-state = ["dep:fs2", "dep:tempfile", "dep:libc", "dep:windows-sys"]
@@ -153,3 +155,7 @@ optional = true
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
 mhome-crypto = { version = "=0.6.0", path = "../crypto", features = ["service-account"] }
+
+[[example]]
+name = "appliance_registration_probe"
+required-features = ["appliance"]

@@ -1,3 +1,5 @@
+#[cfg(feature = "appliance")]
+pub mod appliance;
 pub mod http;
 pub mod keys;
 mod plugin_move;

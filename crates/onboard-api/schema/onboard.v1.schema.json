@@ -1158,6 +1158,78 @@
       "maxLength": 8192,
       "pattern": "^[!-~]+(?![\\s\\S])"
     },
+    "hostChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "authorizationProof",
+        "deviceNonce"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "authorizationProof": {
+          "$ref": "#/$defs/operationProof"
+        },
+        "deviceNonce": {
+          "$ref": "#/$defs/authorityChallenge/properties/deviceNonce"
+        }
+      }
+    },
+    "hostChallengeReply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "challenge"
+      ],
+      "properties": {
+        "challenge": {
+          "$ref": "#/$defs/operationProof"
+        }
+      }
+    },
+    "registerHost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "authorizationProof",
+        "nonce",
+        "possessionProof"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "authorizationProof": {
+          "$ref": "#/$defs/operationProof"
+        },
+        "nonce": {
+          "$ref": "#/$defs/authorityChallenge/properties/nonce"
+        },
+        "possessionProof": {
+          "$ref": "#/$defs/operationProof"
+        }
+      }
+    },
+    "hostRegistration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "plan"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/identity"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        }
+      }
+    },
     "waveBegin": {
       "type": "object",
       "additionalProperties": false,
