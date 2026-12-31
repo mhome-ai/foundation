@@ -6,6 +6,9 @@ pub const REMOVE_TARGET: &str = "/app/hub/remove";
 pub const LOCAL_GET_TARGET: &str = "/local/hub/get";
 pub const LOCAL_CANDIDATES_TARGET: &str = "/local/hub/candidates";
 /// Native account operation. Never forward to an existing Space.
+/// Read-only preflight accepts an optional hostId. Pending creation receipts
+/// take precedence over Host actions. Discovery errors do not hide receipts.
+/// A Host action is a current observation, never authorization to mutate.
 pub const LOCAL_CREATION_TARGET: &str = "/local/hub/creation";
 pub const LOCAL_SETUP_START_TARGET: &str = "/local/hub/setup/start";
 pub const LOCAL_SETUP_CONFIRM_TARGET: &str = "/local/hub/setup/confirm";

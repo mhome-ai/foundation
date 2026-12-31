@@ -1,6 +1,7 @@
 //! One local Client operation for App and CLI. Cloud owns creation identity and
 //! activation, the existing commissioning engine owns the Hub and pairing session.
 //! The private receipt identifies the request. It is never evidence of success.
+mod preflight;
 use super::{api, Commissioning, READ_TIMEOUT};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -72,6 +73,9 @@ struct Record {
     deny_unknown_fields
 )]
 enum Request {
+    Preflight {
+        host_id: Option<String>,
+    },
     SelectAppliance {
         host_id: String,
         host_key_id: String,
@@ -306,21 +310,12 @@ impl Client<'_> {
         let host = &r.input.host_id;
         match r.route {
             Route::Core => {
-                let row = self.observe(host).await?;
-                if row["authorization"]["mode"] != "admin"
-                    || row["claimable"] == true
-                    || row["authorization"]["claim"].is_null()
-                    || row["info"]["hostId"] != *host
-                {
-                    return Err("Claim this Host or request Host administrator access before creating a Space.".into());
-                }
-                let candidates = self.engine.platform.candidates(&self.context, "").await?;
-                let mut matching = candidates.iter().filter(|c| c.host_id == *host);
-                if !matching.next().is_some_and(|c| {
-                    matches!(c.runtime_space_policy, super::RuntimeSpacePolicy::Multi {})
-                }) || matching.next().is_some()
-                {
-                    return Err(OFFLINE.into());
+                let rows = self.host_steps(Some(host)).await?;
+                let step = rows.first().ok_or(OFFLINE)?;
+                match step["action"].as_str() {
+                    Some("create") => (),
+                    Some("claim" | "requestAccess") => return Err("Claim this Host or request Host administrator access before creating a Space.".into()),
+                    _ => return Err(OFFLINE.into()),
                 }
             }
             Route::Dedicated if session.is_some() => {
@@ -721,6 +716,7 @@ impl Client<'_> {
     }
     async fn run(&self, request: Request) -> Result<Value, String> {
         match request {
+            Request::Preflight { host_id } => self.preflight(host_id.as_deref()).await,
             Request::Start {
                 input,
                 route,

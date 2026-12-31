@@ -62,6 +62,7 @@ pub trait Platform: Send + Sync + 'static {
     async fn creation_account(&self, _context: &str) -> Result<creation::Account, String> {
         Err("Client account storage is unavailable".into())
     }
+    async fn creation_inspect(&self, context: &str, host: &str) -> Result<Value, String>;
     async fn creation_observation(
         &self,
         _context: &str,

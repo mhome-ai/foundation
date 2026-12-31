@@ -114,6 +114,15 @@ impl Platform for Fake {
             environment: "testing".into(),
         })
     }
+    async fn creation_inspect(&self, _: &str, host: &str) -> Result<Value, String> {
+        if host != "host" {
+            return Err("unavailable".into());
+        }
+        Ok(json!({"hostId":host, "operations":[], "components":[{
+            "id":"core","deviceSupported":true,"installed":true,"structurallyValid":true,
+            "enabled":true,"serviceId":"meowcore","restartSupported":true
+        }],"services":[{"serviceId":"meowcore","status":"running"}]}))
+    }
     async fn creation_observation(&self, _: &str, _: bool) -> Result<Value, String> {
         Ok(self.observation.lock().unwrap().clone())
     }
@@ -1610,4 +1619,36 @@ async fn select_one_unbound_appliance_without_allocating_a_space_or_starting_a_h
     }
     assert!(p.calls.lock().unwrap().is_empty());
     assert_eq!(p.count.load(SeqCst), 0);
+}
+
+#[tokio::test]
+async fn preflight_isolates_hosts_and_rechecks_access_before_allocation() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let good = p.observation.lock().unwrap()["hosts"][0].clone();
+    let bad = json!({"hostId":"bad","reachable":true,"authorization":{"hostId":"bad","mode":"admin","claim":{}},"info":{"hostId":"bad"}});
+    *p.observation.lock().unwrap() = json!({"hosts":[good,bad]});
+    p.reply("pending", json!({"action":"Pending","pending":[]}));
+    let result = create(&engine, json!({"action":"preflight"}))
+        .await
+        .unwrap();
+    assert_eq!(result["hosts"][0]["reason"], "inspectionFailed");
+    assert_eq!(result["hosts"][1]["action"], "create");
+    *p.observation.lock().unwrap() = json!({"hosts":[good,good]});
+    p.reply(
+        "pending",
+        json!({"action":"Pending","pending":[{"requestId":"saved","hostId":"host"}]}),
+    );
+    let result = create(&engine, json!({"action":"preflight","hostId":"host"}))
+        .await
+        .unwrap();
+    assert_eq!(result["hosts"][0]["reason"], "ambiguousHost");
+    assert_eq!(result["hosts"][0]["action"], "resume");
+    let mut denied = good;
+    denied["info"] = Value::Null;
+    denied["infoError"] = json!("unauthorized");
+    *p.observation.lock().unwrap() = json!({"hosts":[denied]});
+    p.reply("status", json!({"action":"NotStarted"}));
+    assert!(create(&engine, creation_start()).await.is_err());
+    assert!(p.sent("prepare").is_empty());
 }
