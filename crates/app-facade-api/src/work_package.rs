@@ -158,6 +158,15 @@ pub fn valid_inventory(files: &[Item]) -> bool {
     true
 }
 
+/// A live origin, scoped to an exact target and selection rather than an arbitrary historical build.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Origin {
+    pub target: String,
+    pub generation: u64,
+    pub build_id: String,
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(
     tag = "operation",
@@ -182,10 +191,6 @@ pub enum Request {
         target: Option<String>,
         after: Option<String>,
     },
-    Installations {
-        package_id: Option<String>,
-        after: Option<String>,
-    },
     SkinCard {
         target: String,
         pattern_id: Option<String>,
@@ -197,10 +202,14 @@ pub enum Request {
         params: serde_json::Value,
     },
     Snapshot {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        origin: Option<Origin>,
         project_id: String,
         revision: Option<u64>,
     },
     Source {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        origin: Option<Origin>,
         project_id: String,
         revision: u64,
         path: String,
@@ -215,6 +224,8 @@ pub enum Request {
         reset: bool,
     },
     Save {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        origin: Option<Origin>,
         request_id: String,
         project_id: Option<String>,
         base_revision: u64,
@@ -223,6 +234,8 @@ pub enum Request {
         files: Vec<Item>,
     },
     Preview {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        origin: Option<Origin>,
         request_id: String,
         project_id: String,
         revision: u64,
@@ -251,21 +264,6 @@ pub enum Request {
         target: String,
         generation: u64,
     },
-    Rollback {
-        request_id: String,
-        target: String,
-        generation: u64,
-    },
-    Apply {
-        request_id: String,
-        target: String,
-        generation: u64,
-        build_id: String,
-    },
-    Uninstall {
-        request_id: String,
-        build_id: String,
-    },
     Delete {
         request_id: String,
         project_id: String,
@@ -291,9 +289,6 @@ impl Request {
             | Self::Stop { request_id, .. }
             | Self::Enable { request_id, .. }
             | Self::Unbind { request_id, .. }
-            | Self::Rollback { request_id, .. }
-            | Self::Apply { request_id, .. }
-            | Self::Uninstall { request_id, .. }
             | Self::Delete { request_id, .. } => Some(request_id),
             _ => None,
         }

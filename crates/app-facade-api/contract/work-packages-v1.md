@@ -15,24 +15,20 @@ work semantics. An unavailable adapter fails closed.
 | environment | Check local prerequisites for one kind without installing anything. Returns kind, tool and state (ready, onDemand, preparing, missingDependency, unsupportedPlatform or incompatibleDependency). Readiness does not guarantee a successful build or client display. |
 | skinCard | Read a placed single-card target's views, latest generation, pending build and active selection including compatibility. An optional patternId must belong to the card and requests its pinned Hub contract and starter text files. This does not report a client render. |
 | validate | Check current projectId, revision and params without starting a preview or creating a job. Omit target for Panel. For Skin supply one card target, use the same offline compiler as preview, and recheck membership, revision and view after compilation. A rejected source can return valid=false and a bounded diagnostic. |
-| list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Summary only. The target filter is personal history, never an occupancy check. |
-| snapshot | project plus the requesting author’s last target and parameters and files for the chosen revision (default current). |
+| list | projects filtered by kind, name substring, last target and modifiedSince (Unix ms). Includes usageCount (live roles), canDelete and an optional problem code for the latest failed draft build. The target filter is personal history, never an occupancy check. |
+| snapshot | project plus the requesting author’s last target and parameters and files for the current draft or live origin. snapshotRevision identifies the source. revision identifies the latest draft. |
 | upload | Stage one SHA-256 file by sizeBytes and sequential offset. Standard base64 data decodes to at most 262144 bytes. Empty data probes nextOffset. Repeated bytes must match. An overlapping retry may append new bytes. An empty reset=true request at zero discards abandoned partial data. Complete verifies the hash. Save releases consumed staging. |
-| source | One chunk of an exact revision file by path. |
+| source | One chunk by path, rechecking the draft or live origin and source revision on each request. |
 | save | No projectId and baseRevision zero creates an identity. Subsequent saves replace the full index at exactly baseRevision, preserving kind. Returns projectId, packageId and revision. Submit the inventory first. A matching receipt or a stale base is resolved before checking bytes. Only PRECONDITION_FAIL with details.missingUploads asks for the listed source digests. Upload those and repeat the identical save. A missing upload creates no revision or receipt. A transfer interrupted by concurrent edits can be resumed until staging expires. |
 | preview | Compare revision and generation (zero for first use). Returns immutable buildId and admitted generation after admission. The Hub owns execution after disconnect. Query job even on retries. Only the latest authorized build may replace an overlay. |
 | job | buildId, original target, projectId, revision, state and optional digest, problem and diagnostic. Terminal states are ready, failed, cancelled, superseded and interrupted. |
 | status | Target generation and effective buildId, effective digest and manifest if active. No author data. A commit does not imply rendering. |
 | resource | One chunk of an active file by exact target, generation, digest and path. Revalidate on every request. |
 | stop | Compare generation. Omit buildId only to stop the entire target. With buildId reject a changed or mixed pending/overlay pair. |
-| enable | Compare generation, buildId and effective preview digest with no pending build. Install the exact configured build and end preview atomically. |
-| usages | Filter by projectId, packageId, buildId or target. Return targets with generation, independent pending, preview, installed and previous roles, stopped Panel instances and Dashboard placements. |
-| installations | List retained configured builds, optionally by packageId. Each buildId identifies an immutable local installation. No source or parameters in either list. |
-| unbind | Remove the target’s formal and rollback links. Keep both installations. Remove Panel placements first. |
-| rollback | Swap the formal and previous links, including their original parameters. |
-| apply | Apply an installed buildId with its saved parameters to a compatible target. Panel instance ownership still applies. |
-| uninstall | Remove exactly one configured buildId. Reject an active or rollback reference and report blockers. Never remove source or another build. |
-| delete | Compare baseRevision. Reject any live preview or pending job for this project. Independent installations survive. |
+| enable | Compare generation, buildId and effective preview digest with no pending build. Bind the exact configured build to this target and end preview atomically. |
+| usages | Filter by projectId, packageId, buildId or target. Return targets with generation, independent pending, preview and enabled roles, stopped Panel instances and Dashboard placements. |
+| unbind | Detach the formal selection at one target. Remove Panel placements first. Keep the latest draft. |
+| delete | Compare baseRevision. Reject any pending job, preview or enabled binding and report blockers. |
 
 A failed job may carry an author-only diagnostic. Panel diagnostics identify an
 unknownSlot in panel.html or a missingBinding in panel.json, with a safe slot
@@ -42,14 +38,14 @@ untrusted or unavailable details. Never return compiler text, paths outside the
 project, bindings or source excerpts. Status, notifications and runtime resources
 never include these diagnostics.
 
-The local personal Agent can discover projects and installations, inspect usages,
+The local personal Agent can discover projects, inspect usages,
 check prerequisites and read jobs on behalf of a current Space writer. This limited
 inspection grant excludes transfers, source, author preferences and mutations.
 Separate bundled Panel and Skin tools can request selected project text and file
 metadata, save edits at an exact revision, validate, preview and stop an exact build.
-Skin tools read a placed card's view patterns and the selected development kit
-contract. They validate by compiling without activating a build and may preview,
-stop or enable only on one explicit card, never an entire pattern. In interactive mode, enabling a preview and deleting a project require
+Skin tools inspect placed cards or shared pattern defaults, compile without activation
+and target a specific card or pattern. In interactive mode, editing from an origin,
+enabling, detaching and deleting require
 confirmation of the exact selection or project revision. These in-process tools
 use the same Hub operations and grant no general Agent access to package routes.
 Forwarded, messaging, group and device sessions cannot use either grant.
@@ -57,7 +53,7 @@ Forwarded, messaging, group and device sessions cannot use either grant.
 Source and resource return data, nextOffset, sizeBytes and sha256. Validate the entire
 file before consumption. Transfer offsets count decoded bytes. No arbitrary digest reads.
 Upload staging is private to the actor and expires after one day. Save, preview, stop,
-enable, unbind, rollback, apply, uninstall and delete require requestId (1–96 ASCII letters, digits, dash or underscore).
+enable, unbind and delete require requestId (1–96 ASCII letters, digits, dash or underscore).
 Replay under the same principal and Space returns the original receipt, changed payload
 fails. File cleanup after commit cannot change a durable receipt. A conflict is
 PRECONDITION_FAIL with the current revision or generation.
@@ -65,14 +61,25 @@ Invalid requests fail BAD_REQUEST, absent objects NOT_FOUND, damaged bytes
 TEMPORARY_UNAVAILABLE, missing tools UNSUPPORTED. Refresh after reconnect and after
 /ui/workPackage/reportUpdate (spaceId and monotonically increasing sequence only).
 
-Usages and installations return at most 32 rows. Pass nextAfter as after to continue
-in ascending target or buildId order. Refresh on a changed sequence. Formal target
+Usages returns at most 32 rows. Pass nextAfter as after to continue
+in ascending target order. Refresh on a changed sequence. Formal target
 writes compare generation and advance it once. Except enable, they require no
 pending job or preview. Unplaced or temporarily incompatible cards keep their
 selection but cannot read it until compatible. Physical removal clears the links
-and advances generation. Reusing an ID never reactivates a selection. Installed
-builds survive project deletion, removal from rollback and restart until uninstall.
-Storage and metadata quotas apply to retained builds.
+and advances generation. Reusing an ID never reactivates a selection.
+Only the latest draft, pending jobs and live bindings retain source snapshots.
+Unreferenced jobs retain at most 128 recent metadata records per Space for polling.
+Only enabled bindings survive restart. Space archives include the latest drafts
+and enabled results with their sources and parameters. There is no version picker.
+
+Snapshot, source, save and preview accept an optional origin, an object with
+target, generation and buildId from one enabled or preview usage of this project.
+Without it only the latest draft is addressable. Revision is a conflict check.
+Save always compares baseRevision to the latest draft. Interactive edits from
+an origin merge against that complete source only, after confirmation.
+Preview with origin checks the source and destination and reuses the immutable
+output with freshly validated destination parameters and a new target binding.
+No compiler is needed for reuse. A stale source or destination requires refresh.
 
 One package has exactly one immutable kind, one entry and one sorted inventory.
 The Manifest type and valid_inventory define the v1 envelope. Paths use portable ASCII
@@ -122,10 +129,10 @@ generation for editing that same instance of the original package. Wait for
 job readiness. A new preview can be opened by link via /app/panel/get. Only
 enabled instances appear in the catalog and accept new dashboard references.
 While editing, an existing placement keeps its ID and formal title. A successful
-preview overlays the document, stop or restart restores the installed version.
-Without an installation, stop makes the link unavailable. A later preview may
+preview overlays the document, stop or restart restores the enabled binding.
+Without an enabled binding, stop makes the link unavailable. A later preview may
 reuse the target. Enable pins the exact preview including its local bindings.
-Project deletion does not uninstall instances. Only work operations can change an instance.
+Detach all enabled instances before deleting a project. Only work operations can change an instance.
 Refresh open panels on /ui/panel/reportUpdate.
 
 ## Skin work packages
