@@ -941,6 +941,7 @@ async fn abandonment_requires_an_explicit_choice_and_the_original_cancellation()
     let engine = Commissioning::new(p.clone());
     for invalid in [
         json!({"action":"abandon","requestId":"r"}),
+        json!({"action":"abandon","requestId":" ","operationId":"op"}),
         json!({"action":"abandon","requestId":"r","operationId":" "}),
         json!({"action":"cancel","requestId":"r","operationId":"op"}),
         json!({"action":"abandon","requestId":"r","operationId":"op","force":true}),
@@ -960,7 +961,8 @@ async fn abandonment_requires_an_explicit_choice_and_the_original_cancellation()
         "cancel",
         json!({"state":"DELETING_WAITING_FOR_HUB","deleted":false}),
     );
-    create(&engine, input.clone()).await.unwrap();
+    let padded = json!({"action":"abandon","requestId":" r ","operationId":" op "});
+    create(&engine, padded).await.unwrap();
     assert_eq!(p.sent("cancel"), vec![input]);
 }
 

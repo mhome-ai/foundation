@@ -354,14 +354,18 @@ data are prepared in `CREATING`. After pairing, confirm the same Hub through
 After lost replies read `/app/space/create/status` with only `{requestId}`.
 An active receipt verifies current Owner authority without requiring the
 original Hub to remain online or restoring a removed membership.
-The authenticated, unspaced `/app/space/create/cancel` takes `{ "requestId": "..." }`.
-It resolves the same server-derived Space identity without name searches or client-side ID derivation.
-For missing/incomplete creation it durably starts the normal deletion operation; for `ACTIVE`
-it returns `accepted: false`, the exact `spaceId`, `state: "ACTIVE"`, and `deleted: false`.
-The caller must use normal Space deletion for that completed Space. Other results expose
-`accepted`, nullable `operationId`, `spaceId`, `state`, `message`, and `deleted`; use
-`/app/space/delete/status` with the accepted operation ID to observe completion.
-Cancellation never renews a request or its retry deadline and remains available after expiry.
+The authenticated, unspaced `/app/space/create/cancel` accepts either a normal
+`{requestId}` cancellation or the separately confirmed `{action:"abandon", requestId, operationId}`.
+The server derives the Space identity from the account and original request.
+An active Space returns `accepted: false` and `state: "ACTIVE"` to ordinary cancellation
+and can only be removed by normal Space deletion. Abandonment is restricted to the
+original owner of an unactivated local Space with revoked Hub access and missing
+local clearance. Check `/app/space/create/status` for `cleanup.operationId`,
+`cleanup.reason`, `cleanup.canAbandon` and `cleanup.abandoned`.
+Replaying a confirmed choice resumes the same job. The response includes `accepted`,
+nullable `operationId`, `spaceId`, `state`, `message` and `deleted`.
+A deleted Space does not certify device erasure. Cancellation never renews the
+creation request or its retry deadline and remains available after expiry.
 
 Testing accounts are identified by the server's enabled testing-account registry. Any account
 may use ordinary opaque request IDs, including App and Agent creation by testing accounts;

@@ -242,16 +242,20 @@ impl Client<'_> {
         Ok(reply["data"].clone())
     }
     async fn cancel(&self, id: String, operation: Option<String>) -> Result<Value, String> {
+        let id = id.trim();
+        if id.is_empty() {
+            return Err("Creation request ID required.".into());
+        }
         let input = match operation {
             None => json!({"requestId":id}),
             Some(op) if !op.trim().is_empty() => {
-                json!({"requestId":id,"action":"abandon","operationId":op})
+                json!({"requestId":id,"action":"abandon","operationId":op.trim()})
             }
             Some(_) => return Err("Cancellation ID required.".into()),
         };
         let reply = self.cloud("cancel", input).await?;
         if reply["action"] == "Cancelled" || reply["deleted"] == true {
-            self.forget(&id)?;
+            self.forget(id)?;
         }
         Ok(reply)
     }
