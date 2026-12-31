@@ -39,13 +39,16 @@ fn access(row: &Value, user: &str) -> Option<Value> {
         Some("admin") if row["infoError"] == "unauthorized" => {
             Some(step("requestAccess", "adminRequired"))
         }
-        Some("admin")
-            if row["claimable"] != true
-                && auth["claim"].is_object()
-                && row["info"]["hostId"] == row["hostId"] =>
+        Some("admin") if row["claimable"] != true && auth["claim"]["kind"] == "admin" => match auth
+            ["claim"]["userIds"]
+            .as_array()
         {
-            None
-        }
+            Some(ids) if !ids.iter().any(|id| id == user) => {
+                Some(step("requestAccess", "adminRequired"))
+            }
+            Some(_) if row["info"]["hostId"] == row["hostId"] && row["infoError"].is_null() => None,
+            _ => Some(step("retry", "accessUnknown")),
+        },
         Some("spaceDep" | "spaceSelf") if row["claimable"] == true && auth["claim"].is_null() => {
             Some(match row["canHostHub"].as_bool() {
                 Some(false) => step("unsupported", "hubUnsupported"),

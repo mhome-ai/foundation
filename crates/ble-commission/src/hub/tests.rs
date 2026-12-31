@@ -1203,7 +1203,7 @@ async fn creation_waits_for_verified_running_core_before_allocating_a_space() {
     command["route"] = json!("install");
     assert!(create(&engine, command).await.is_err());
     let command = creation_start();
-    let mut item = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host","mode":"admin","claim":{}},"info":{"hostId":"other"}});
+    let mut item = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host","mode":"admin","claim":{"kind":"admin","userIds":["login-one"]}},"info":{"hostId":"other"}});
     for key in ["identity", "relay", "claim"] {
         let mut invalid = item.clone();
         match key {
@@ -1515,10 +1515,19 @@ async fn unpublished_testing_hub_keeps_its_scope_purpose_on_resume() {
 async fn core_without_verified_host_access_never_allocates_a_space() {
     let p = Fake::new();
     let engine = Commissioning::new(p.clone());
-    for kind in ["unclaimed", "denied", "changed", "relay"] {
+    for kind in [
+        "unclaimed",
+        "denied",
+        "changed",
+        "relay",
+        "otherAdmin",
+        "staleInfo",
+    ] {
         let mut row = json!({"hostId":"host","reachable":true,"authorization":{"hostId":"host",
-            "mode":"admin","claim":{}},"info":{"hostId":"host"}});
+            "mode":"admin","claim":{"kind":"admin","userIds":["login-one"]}},"info":{"hostId":"host"}});
         match kind {
+            "otherAdmin" => row["authorization"]["claim"]["userIds"] = json!(["other"]),
+            "staleInfo" => row["infoError"] = json!("unauthorized"),
             "unclaimed" => row["authorization"]["claim"] = Value::Null,
             "denied" => row["info"] = Value::Null,
             "changed" => row["identityUnverified"] = json!(true),
@@ -1631,7 +1640,7 @@ async fn preflight_isolates_hosts_and_rechecks_access_before_allocation() {
     let p = Fake::new();
     let engine = Commissioning::new(p.clone());
     let good = p.observation.lock().unwrap()["hosts"][0].clone();
-    let bad = json!({"hostId":"bad","reachable":true,"authorization":{"hostId":"bad","mode":"admin","claim":{}},"info":{"hostId":"bad"}});
+    let bad = json!({"hostId":"bad","reachable":true,"authorization":{"hostId":"bad","mode":"admin","claim":{"kind":"admin","userIds":["login-one"]}},"info":{"hostId":"bad"}});
     *p.observation.lock().unwrap() = json!({"hosts":[good,bad]});
     p.reply("pending", json!({"action":"Pending","pending":[]}));
     let result = create(&engine, json!({"action":"preflight"}))
