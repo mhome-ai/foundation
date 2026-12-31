@@ -157,6 +157,25 @@ async fn paired_lan_first_hub_does_not_send_wifi_or_start_another_hub() {
 }
 
 #[tokio::test]
+async fn failed_hub_setup_stops_waiting_without_confirming_the_space() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let setup = start(&p, &engine).await;
+    *p.operation.lock().unwrap() = Some(finalizing());
+    for ready in [false, true] {
+        p.ready.store(ready, SeqCst);
+        assert_eq!(
+            engine
+                .confirm_appliance_hub(&setup, "hub-one")
+                .await
+                .unwrap_err(),
+            "Hub setup failed. Retry setup."
+        );
+    }
+    assert!(p.sent("confirm").is_empty());
+}
+
+#[tokio::test]
 async fn original_approval_resumes_from_a_second_phone_even_after_activation() {
     let p = Fake::new();
     let setup = start(&p, &Commissioning::new(p.clone())).await;

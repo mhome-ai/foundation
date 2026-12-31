@@ -227,6 +227,13 @@ impl Commissioning {
         {
             return Err(WRONG.into());
         }
+        if view
+            .operation
+            .as_ref()
+            .is_some_and(|op| op.state == api::HubOperationState::Failed)
+        {
+            return Err("Hub setup failed. Retry setup.".into());
+        }
         let Some(hub) = view.hub else {
             return Ok(false);
         };
