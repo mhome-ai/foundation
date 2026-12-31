@@ -62,7 +62,6 @@ pub enum InternalEventType {
     IntegrationConnectionChanged,
     IntegrationCatalogChanged,
     BridgeRouteInvalidated,
-    ClientNavigationChanged,
     WidgetInventoryChanged,
     CanvasLayoutChanged,
     CardContentChanged,
@@ -184,13 +183,12 @@ impl InternalEvent {
                 "event type does not match its authority",
             ));
         }
-        let personal = account || self.event_type == ClientNavigationChanged;
-        if personal && !matches!(self.visibility, EventVisibility::User { .. }) {
+        if account && !matches!(self.visibility, EventVisibility::User { .. }) {
             return Err(EventContractError(
                 "personal event requires user visibility",
             ));
         }
-        let private_capable = personal
+        let private_capable = account
             || matches!(
                 self.event_type,
                 IntegrationCatalogChanged | SuggestionRunChanged | SuggestionItemChanged

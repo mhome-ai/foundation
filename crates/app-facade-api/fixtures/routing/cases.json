@@ -289,7 +289,7 @@
   },
   {
     "target": "/app/client/sessions/list",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
@@ -297,7 +297,7 @@
   },
   {
     "target": "/app/client/sessions/list",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
@@ -305,7 +305,7 @@
   },
   {
     "target": "/app/client/sessions/list",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -313,7 +313,7 @@
   },
   {
     "target": "/app/client/sessions/list",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1537,7 +1537,7 @@
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
@@ -1545,7 +1545,7 @@
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
@@ -1553,7 +1553,7 @@
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -1561,7 +1561,7 @@
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1569,7 +1569,7 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
@@ -1577,7 +1577,7 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
@@ -1585,7 +1585,7 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -1593,7 +1593,7 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1601,7 +1601,7 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
@@ -1609,7 +1609,7 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
@@ -1617,7 +1617,7 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "spaceMode",
+    "execution": "hub",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -1625,7 +1625,167 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "spaceMode",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/client/page/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/client/page/list",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/client/page/current",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/current",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/current",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/client/page/current",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/client/page/open",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/open",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/open",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/client/page/open",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/client/page/report",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/report",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/page/report",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/client/page/report",
+    "execution": "hub",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": false,
+    "entry": "unavailable"
+  },
+  {
+    "target": "/app/client/screenshot/report",
+    "execution": "connection",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/screenshot/report",
+    "execution": "connection",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/screenshot/report",
+    "execution": "connection",
+    "placement": null,
+    "hubReady": false,
+    "cloudReady": true,
+    "entry": "cloud"
+  },
+  {
+    "target": "/app/client/screenshot/report",
+    "execution": "connection",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,

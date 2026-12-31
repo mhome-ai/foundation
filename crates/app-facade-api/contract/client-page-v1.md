@@ -1,6 +1,6 @@
 # Client page navigation
 
-`/app/client/page/report` forwards the authenticated Client's observed navigation
+The Hub handles `/app/client/page/report` and forwards the authenticated Client's observed navigation
 snapshot to `basic.app.state.page` subscriptions in its focused Space. It uses
 the FacadeCall envelope and spaceRead authorization, accepts no caller-selected
 Client identity, and stores no second navigation state. The canonical payload
@@ -34,8 +34,8 @@ routes and notification selectors cannot be stored as AppClient references.
 
 These direct-only operations use the trusted invocation's current Client and Space.
 Input never selects a Client or Space, a transport target, a URL, or a raw app route.
-Missing/offline Client context fails without selecting another Client. The executor
-follows Space mode and reuses AppInvoke's scoped request/reply transport. Page
+Missing/offline Client context fails without selecting another Client. The Hub executes these requests
+and reuses AppInvoke's scoped request/reply transport. Page
 availability and payload validation belong to the Client's single page registry.
 A successful open returns the observed navigation state, not just delivery acceptance.
 Navigation blockers, redirects and errors propagate. No HITL, persisted operation,

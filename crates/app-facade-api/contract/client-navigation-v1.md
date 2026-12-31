@@ -38,11 +38,11 @@ thin separator. Dropping outside both lists changes nothing; touch scrolling
 stays native until a held drag activates. Cancel discards the draft; a failed
 save retains it for retry. Screen profiles remain independent.
 
-All three requests follow Space mode, including personal Agent and MCP calls.
+All three requests execute at the selected Space Hub, including personal Agent and MCP calls.
 Use the authenticated Space envelope and verified personal caller. Space access
 alone (for example, a shared Client) cannot select a user. Without a selected
 Space or personal identity the UI shows the built-in defaults without editing.
-A Local Space persists only at its Hub. Cloud forwards remote Local requests.
+Only the Hub stores profiles. The cloud forwards remote requests and Hub notifications.
 An unreachable owner is a read/write failure. No account or other Space fallback.
 Discard drafts, queued writes and old results on a login or Space change.
 

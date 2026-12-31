@@ -60,7 +60,6 @@ const SPACE_MODE_TARGETS: &[&str] = &[
     "/app/artifact/upload/complete",
     "/app/artifact/upload/cancel",
     "/app/host/instances/list",
-    "/app/client/sessions/list",
     "/app/pod/space/enrollment/get",
     "/app/pod/space/list",
     "/app/host/list",
@@ -106,6 +105,14 @@ pub const CONNECTION_TARGETS: &[&str] = &[
 
 /// Exact Hub-owned operations outside Hub-owned domains.
 pub const HUB_TARGETS: &[&str] = &[
+    "/app/client/navigation/catalog",
+    "/app/client/navigation/get",
+    "/app/client/navigation/update",
+    "/app/client/page/list",
+    "/app/client/page/current",
+    "/app/client/page/open",
+    "/app/client/page/report",
+    "/app/client/sessions/list",
     "/app/panel/get",
     "/app/model/tts/voice/list",
     "/app/model/tts/voice/enroll",

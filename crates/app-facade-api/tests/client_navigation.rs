@@ -127,7 +127,7 @@ fn navigation_requires_space_access_before_the_personal_caller_check() {
     ] {
         assert_eq!(
             route_policy_for_target(target).unwrap().execution,
-            ExecutionSelector::SpaceMode
+            ExecutionSelector::Hub
         );
         let policy = authorization::required(target).unwrap();
         assert!(!policy.allows(&SpaceAccessFacts {

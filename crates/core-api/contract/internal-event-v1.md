@@ -62,7 +62,6 @@ Integers stay within 0–9007199254740991. Receivers reject raw UTF-8 documents 
 | integration_connection_changed | Space | Connection |
 | integration_catalog_changed | Tenant, optionally user-visible | Integration/catalog source |
 | bridge_route_invalidated | Space | Connection incarnation |
-| client_navigation_changed | Space, user visibility required | Navigation layout |
 | widget_inventory_changed | Space | Widget |
 | canvas_layout_changed | Space | Canvas |
 | card_content_changed | Space | Card |

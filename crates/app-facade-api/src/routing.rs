@@ -149,7 +149,7 @@ mod tests {
         use crate::authorization::{required, OperationPolicy};
         for (target, policy) in [
             (crate::host::INSTANCES_TARGET, SCOPE),
-            (crate::client::CLIENTS_TARGET, SCOPE),
+            (crate::client::CLIENTS_TARGET, HUB),
             (crate::plugin::runtime::STATUS_LIST_TARGET, HUB),
         ] {
             assert_eq!(route_policy_for_target(target), Some(policy));
