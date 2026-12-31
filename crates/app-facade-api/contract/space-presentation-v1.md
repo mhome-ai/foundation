@@ -172,3 +172,16 @@ after checking live Hub readiness. Only `{action:"Created", spaceId, name,
 hostId, hubId}` indicates success. Opening a Space is a separate Client action.
 Cancel an unfinished request with `/app/space/create/cancel` and `{requestId}`.
 An active Space requires ordinary deletion. Never infer deletion from a timeout.
+
+For creation cancellation, status can include
+`cleanup: {operationId, reason?, canAbandon, abandoned}`. Only offer abandonment
+when action is `CleanupFailed`, `canAbandon` is true and a cancellation ID exists.
+A missing job or an attempt timeout permits ordinary retry only.
+
+After separate confirmation, send exactly `{action:"abandon", requestId, operationId}`
+to the same account cancellation target. The native creation command uses the same
+shape. Only the original creator can authorize the change for an unactivated local
+Space after the original Hub's cloud access was revoked and local clear could
+not be confirmed. Repeat the same command to read its result after a lost reply.
+Ordinary retries preserve an accepted decision. `abandoned` records that decision.
+Neither acceptance nor deletion confirms local erasure or performs a factory reset.

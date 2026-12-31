@@ -84,6 +84,10 @@ enum Request {
     Cancel {
         request_id: String,
     },
+    Abandon {
+        request_id: String,
+        operation_id: String,
+    },
     DeclinePairing {
         request_id: String,
         pairing_session: String,
@@ -236,6 +240,20 @@ impl Client<'_> {
             return Err(reply["error"]["message"].as_str().unwrap_or(UNKNOWN).into());
         }
         Ok(reply["data"].clone())
+    }
+    async fn cancel(&self, id: String, operation: Option<String>) -> Result<Value, String> {
+        let input = match operation {
+            None => json!({"requestId":id}),
+            Some(op) if !op.trim().is_empty() => {
+                json!({"requestId":id,"action":"abandon","operationId":op})
+            }
+            Some(_) => return Err("Cancellation ID required.".into()),
+        };
+        let reply = self.cloud("cancel", input).await?;
+        if reply["action"] == "Cancelled" || reply["deleted"] == true {
+            self.forget(&id)?;
+        }
+        Ok(reply)
     }
     async fn status(&self, id: &str) -> Result<Value, String> {
         self.cloud("status", json!({"requestId":id})).await
@@ -748,15 +766,11 @@ impl Client<'_> {
                     .await
             }
             Request::Pending => self.pending().await,
-            Request::Cancel { request_id } => {
-                let v = self
-                    .cloud("cancel", json!({"requestId":request_id}))
-                    .await?;
-                if v["action"] == "Cancelled" || v["deleted"] == true {
-                    self.forget(&request_id)?
-                }
-                Ok(v)
-            }
+            Request::Cancel { request_id } => self.cancel(request_id, None).await,
+            Request::Abandon {
+                request_id,
+                operation_id,
+            } => self.cancel(request_id, Some(operation_id)).await,
             Request::DeclinePairing {
                 request_id,
                 pairing_session,

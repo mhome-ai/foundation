@@ -936,6 +936,35 @@ async fn create(engine: &Arc<Commissioning>, command: Value) -> Result<Value, St
 }
 
 #[tokio::test]
+async fn abandonment_requires_an_explicit_choice_and_the_original_cancellation() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    for invalid in [
+        json!({"action":"abandon","requestId":"r"}),
+        json!({"action":"abandon","requestId":"r","operationId":" "}),
+        json!({"action":"cancel","requestId":"r","operationId":"op"}),
+        json!({"action":"abandon","requestId":"r","operationId":"op","force":true}),
+    ] {
+        assert!(create(&engine, invalid).await.is_err());
+    }
+    assert!(p.sent("cancel").is_empty());
+    let status = json!({"action":"CleanupFailed","spaceId":"home",
+        "cleanup":{"operationId":"op","canAbandon":true,"abandoned":false}});
+    p.reply("status", status.clone());
+    let result = create(&engine, json!({"action":"status","requestId":"r"}))
+        .await
+        .unwrap();
+    assert_eq!(result, status);
+    let input = json!({"action":"abandon","requestId":"r","operationId":"op"});
+    p.reply(
+        "cancel",
+        json!({"state":"DELETING_WAITING_FOR_HUB","deleted":false}),
+    );
+    create(&engine, input.clone()).await.unwrap();
+    assert_eq!(p.sent("cancel"), vec![input]);
+}
+
+#[tokio::test]
 async fn creation_is_account_only_even_when_a_space_is_open() {
     let engine = Commissioning::new(Fake::new());
     assert!(api::LOCAL_TARGETS.contains(&"/local/hub/creation"));
