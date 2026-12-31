@@ -2,16 +2,6 @@
   "statusRequest": {"sessionId":"session-1"},
   "reloadRequest": {"sessionId":"session-1","expectedRevision":2},
   "sessionStatus": {"status":"uncertain","sessionId":"session-1","revision":2},
-  "startRequest": {
-    "commandId": "command-0",
-    "source": {
-      "kind": "plugin",
-      "nodeType": "camera",
-      "nodeId": "camera-1",
-      "flowId": "provider.connect",
-      "subjectId": "onvif"
-    }
-  },
   "resolveRequest": {
     "sessionId": "session-1",
     "commandId": "command-1",
@@ -159,16 +149,6 @@
   },
   "cancelResponse": {
     "cancelled": true
-  },
-  "submissionRequest": {
-    "source": {
-      "kind": "plugin",
-      "nodeType": "camera",
-      "nodeId": "camera-1",
-      "flowId": "provider.connect",
-      "subjectId": "onvif"
-    },
-    "submissionId": "command-3"
   },
   "submissionResponse": {
     "status": "accepted"

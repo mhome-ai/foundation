@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.302.2",
+  "contractVersion": "1.303.0",
   "operations": {
     "/app/agent/context/get": "spaceRead",
     "/app/agent/conversation/get": "spaceRead",
@@ -159,10 +159,7 @@
     "/app/interaction-flow/next": "spaceWrite",
     "/app/interaction-flow/reload": "spaceWrite",
     "/app/interaction-flow/resolve": "spaceRead",
-    "/app/interaction-flow/start": "spaceWrite",
-    "/app/interaction-flow/submission/retry": "spaceWrite",
     "/app/interaction-flow/status": "spaceRead",
-    "/app/interaction-flow/submission/status": "spaceRead",
     "/app/messaging/bind/code/create": "spaceWrite",
     "/app/messaging/binding/list": "spaceRead",
     "/app/messaging/code/status": "userRead",

@@ -203,11 +203,10 @@ Clients track requests in flight locally.
 
 Final completion can return `completed: false` with `submission.status: accepted`:
 the business owner has saved the input but installation has not finished. Clients
-retain the completion command ID and may query `/app/interaction-flow/submission/status`
-or explicitly call `/app/interaction-flow/submission/retry` with the original source
-and that ID. Neither call requires a live interactive session. Responses distinguish
-`notFound`, `accepted`, and `completed` with the original result. Clients cannot
-supply an owner or handler; current Node binding and Space access are checked again.
+use the original declared Plugin operation invocation for status and explicit
+retry, including after the interactive session has closed. The operation
+directory, binding revision, and Space access are checked again. Clients
+cannot provide a raw Flow source or handler.
 Retry is explicit, and closing the interaction does not cancel accepted business data.
 
 `topology` exposes the Hub-owned Space network projection. Stable Host, Hub,

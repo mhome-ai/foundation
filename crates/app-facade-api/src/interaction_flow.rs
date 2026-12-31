@@ -8,7 +8,7 @@
 //! including for Custom Connect. Only a matching `rejected` receipt lets the
 //! next explicit user attempt use a new command ID. An `unknown` outcome, a
 //! missing reply or an invalid receipt requires checking the original session.
-//! Start and status both return InteractionFlowStatus. A declared Plugin
+//! Session status returns InteractionFlowStatus. A declared Plugin
 //! invocation carries that same result in its Flow state's field. Public initial
 //! values apply once, before hydration of the first page.
 //! A stale completion can be released only when a not_dispatched proof
@@ -26,18 +26,14 @@ use std::collections::HashMap;
 
 pub const STATUS_TARGET: &str = "/app/interaction-flow/status";
 pub const RELOAD_TARGET: &str = "/app/interaction-flow/reload";
-pub const START_TARGET: &str = "/app/interaction-flow/start";
 pub const PROTOCOL_SCHEMA: &str = include_str!("../schema/interaction-flow-app.v1.schema.json");
 pub const RESOLVE_TARGET: &str = "/app/interaction-flow/resolve";
 pub const NEXT_TARGET: &str = "/app/interaction-flow/next";
 pub const BACK_TARGET: &str = "/app/interaction-flow/back";
 pub const COMPLETE_TARGET: &str = "/app/interaction-flow/complete";
-pub const SUBMISSION_STATUS_TARGET: &str = "/app/interaction-flow/submission/status";
-pub const SUBMISSION_RETRY_TARGET: &str = "/app/interaction-flow/submission/retry";
 pub const CANCEL_TARGET: &str = "/app/interaction-flow/cancel";
 
 pub const REQUEST_TARGETS: &[&str] = &[
-    START_TARGET,
     STATUS_TARGET,
     RELOAD_TARGET,
     RESOLVE_TARGET,
@@ -45,37 +41,7 @@ pub const REQUEST_TARGETS: &[&str] = &[
     BACK_TARGET,
     COMPLETE_TARGET,
     CANCEL_TARGET,
-    SUBMISSION_STATUS_TARGET,
-    SUBMISSION_RETRY_TARGET,
 ];
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    tag = "kind",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
-)]
-pub enum InteractionFlowSource {
-    Plugin {
-        node_type: String,
-        node_id: String,
-        flow_id: String,
-        #[serde(
-            default,
-            deserialize_with = "core_api::interaction_flow::deserialize_subject_id",
-            skip_serializing_if = "Option::is_none"
-        )]
-        subject_id: Option<String>,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct InteractionFlowStartRequest {
-    pub command_id: String,
-    pub source: InteractionFlowSource,
-}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -106,14 +72,6 @@ pub struct InteractionFlowCompleteRequest {
     pub session_id: String,
     pub command_id: String,
     pub expected_revision: u64,
-}
-
-/// Uses the caller-known source and completion command ID; no live Flow is required.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct InteractionFlowSubmissionRequest {
-    pub source: InteractionFlowSource,
-    pub submission_id: String,
 }
 
 pub use core_api::interaction_flow::FlowSubmissionResponse as InteractionFlowSubmissionResponse;
@@ -422,50 +380,18 @@ mod tests {
     }
 
     #[test]
-    fn subject_limits_are_identical_on_start_and_submission_sources() {
-        let mut flow = fixture();
+    fn session_api_rejects_direct_plugin_entry() {
         let schema: Value = serde_json::from_str(PROTOCOL_SCHEMA).unwrap();
         let validator = jsonschema::validator_for(&schema).unwrap();
-        for (value, valid) in [
-            (json!("a".repeat(150)), true),
-            (json!("🐾".repeat(256)), true),
-            (json!("喵".repeat(257)), false),
-            (json!(""), false),
-            (Value::Null, false),
-        ] {
-            flow["startRequest"]["source"]["subjectId"] = value.clone();
-            flow["submissionRequest"]["source"]["subjectId"] = value;
-            assert_eq!(validator.is_valid(&flow), valid);
-            let start =
-                serde_json::from_value::<InteractionFlowStartRequest>(flow["startRequest"].clone());
-            let submission = serde_json::from_value::<InteractionFlowSubmissionRequest>(
-                flow["submissionRequest"].clone(),
-            );
-            assert_eq!(start.is_ok(), valid);
-            assert_eq!(submission.is_ok(), valid);
-            if valid {
-                assert_eq!(
-                    serde_json::to_value(start.unwrap()).unwrap(),
-                    flow["startRequest"]
-                );
-            }
+        for suffix in ["start", "submission/status", "submission/retry"] {
+            let target = format!("/app/interaction-flow/{suffix}");
+            assert!(!REQUEST_TARGETS.contains(&target.as_str()));
         }
-    }
-
-    #[test]
-    fn public_source_cannot_choose_a_handler_or_route() {
-        let request = serde_json::from_value::<InteractionFlowStartRequest>(json!({
-            "source": {
-                "kind": "plugin",
-                "nodeType": "camera",
-                "nodeId": "camera-1",
-                "flowId": "provider.connect",
-                "subjectId": "onvif",
-                "handler": "steal",
-                "target": "/camera/arbitrary"
-            }
-        }));
-        assert!(request.is_err());
+        for field in ["startRequest", "submissionRequest"] {
+            let mut flow = fixture();
+            flow[field] = json!({"source":{"kind":"plugin","nodeType":"sample","nodeId":"n","flowId":"action"},"commandId":"c"});
+            assert!(!validator.is_valid(&flow));
+        }
     }
 
     #[test]
@@ -478,13 +404,8 @@ mod tests {
     }
 
     #[test]
-    fn submission_identity_is_independent_of_a_live_session_and_owner_is_not_public() {
+    fn accepted_completion_exposes_no_owner() {
         let mut fixture = fixture();
-        let request: InteractionFlowSubmissionRequest =
-            serde_json::from_value(fixture["submissionRequest"].clone()).unwrap();
-        assert_eq!(request.submission_id, "command-3");
-        assert!(REQUEST_TARGETS.contains(&SUBMISSION_STATUS_TARGET));
-        assert!(REQUEST_TARGETS.contains(&SUBMISSION_RETRY_TARGET));
         let accepted = json!({"completed":false,"submission":{"status":"accepted"}});
         let response: InteractionFlowCompleteResponse =
             serde_json::from_value(accepted.clone()).unwrap();
@@ -495,11 +416,7 @@ mod tests {
         let validator = jsonschema::validator_for(&schema).unwrap();
         fixture["completeResponse"] = accepted;
         assert!(validator.is_valid(&fixture));
-        fixture["submissionRequest"]["owner"] = json!("forged-owner");
-        assert!(serde_json::from_value::<InteractionFlowSubmissionRequest>(
-            fixture["submissionRequest"].clone()
-        )
-        .is_err());
+        fixture["completeResponse"]["submission"]["owner"] = json!("forged-owner");
         assert!(!validator.is_valid(&fixture));
     }
 

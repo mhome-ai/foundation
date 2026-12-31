@@ -4,13 +4,12 @@
   "title": "MeowLink Interaction Flow App protocol v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["startRequest", "resolveRequest", "transitionRequest", "completeRequest", "cancelRequest", "view", "completeResponse", "cancelResponse"],
+  "required": ["resolveRequest", "transitionRequest", "completeRequest", "cancelRequest", "view", "completeResponse", "cancelResponse"],
   "properties": {
     "statusRequest": { "$ref": "#/$defs/statusRequest" },
     "reloadRequest": { "$ref": "#/$defs/reloadRequest" },
     "sessionStatus": { "$ref": "#/$defs/sessionStatus" },
     "startResponse": { "$ref": "#/$defs/sessionStatus" },
-    "startRequest": { "$ref": "#/$defs/startRequest" },
     "resolveRequest": { "$ref": "#/$defs/resolveRequest" },
     "transitionRequest": { "$ref": "#/$defs/transitionRequest" },
     "completeRequest": { "$ref": "#/$defs/completeRequest" },
@@ -18,29 +17,10 @@
     "view": { "$ref": "#/$defs/view" },
     "completeResponse": { "$ref": "#/$defs/completeResponse" },
     "cancelResponse": { "$ref": "#/$defs/cancelResponse" },
-    "submissionRequest": { "$ref": "#/$defs/submissionRequest" },
     "submissionResponse": { "$ref": "#/$defs/submissionResponse" }
   },
   "$defs": {
     "nonEmpty": { "type": "string", "minLength": 1, "maxLength": 256 },
-    "source": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "nodeType", "nodeId", "flowId"],
-      "properties": {
-        "kind": { "const": "plugin" },
-        "nodeType": { "$ref": "#/$defs/nonEmpty" },
-        "nodeId": { "$ref": "#/$defs/nonEmpty" },
-        "flowId": { "$ref": "#/$defs/nonEmpty" },
-        "subjectId": { "$ref": "#/$defs/nonEmpty" }
-      }
-    },
-    "startRequest": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["commandId", "source"],
-      "properties": { "commandId": {"$ref":"#/$defs/nonEmpty"}, "source": { "$ref": "#/$defs/source" } }
-    },
     "resolveRequest": {
       "type": "object",
       "additionalProperties": false,
@@ -350,7 +330,6 @@
       "required": ["cancelled"],
       "properties": { "cancelled": { "type": "boolean" } }
     },
-    "submissionRequest": {"type": "object", "additionalProperties": false, "required": ["source", "submissionId"], "properties": {"source": {"$ref": "#/$defs/source"}, "submissionId": {"type": "string", "minLength": 1, "maxLength": 256}}},
     "submissionResponse": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"const": "notFound"}}}, {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"const": "accepted"}}}, {"type": "object", "additionalProperties": false, "required": ["status", "result"], "properties": {"status": {"const": "completed"}, "result": true}}]}
   }
 }
