@@ -176,6 +176,18 @@ impl Platform for Fake {
         }
         assert_eq!(path, "/hub/setup/initiate");
         assert_eq!(body["hostProof"].is_string(), body["hubId"].is_null());
+        if body["hubId"].is_null() {
+            assert_eq!(body["env"], json!(RuntimeEnv::current()));
+            for key in [
+                "hostId",
+                "hostProof",
+                "hubType",
+                "candidateFingerprint",
+                "clientNonce",
+            ] {
+                assert!(!body[key].as_str().unwrap().is_empty());
+            }
+        }
         self.cloud_count.fetch_add(1, SeqCst);
         let delay = *self.cloud_delay.lock().unwrap();
         tokio::time::sleep(delay).await;
@@ -1088,7 +1100,7 @@ async fn creation_dedicated_session_stays_ephemeral_and_completed_product_never_
     let mut cmd = creation_start();
     cmd["route"] = json!("dedicated");
     cmd["sessionId"] = json!("ble-session");
-    *p.observation.lock().unwrap() = json!({"session":{"state":"awaiting_wifi","host":{"hostId":"host","authorizationMode":"spaceSelf","onboardingRequired":true},"authorization":{},"sessionId":"ble-session"}});
+    *p.observation.lock().unwrap() = json!({"session":{"state":"awaiting_wifi","host":{"hostId":"host","authorizationMode":"spaceSelf","canHostHub":true,"onboardingRequired":true},"authorization":{},"sessionId":"ble-session"}});
     p.expect_preparation();
     let binding = create(&engine, cmd).await.unwrap();
     assert_eq!(binding["action"], "BindingRequired");
@@ -1497,4 +1509,74 @@ fn host_verification_rejects_claim_exchange_environment_changes_and_expiry() {
             "{kind}"
         );
     }
+}
+
+#[tokio::test]
+async fn phone_without_a_receipt_rediscovers_the_original_unbound_host_before_resuming() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let row = json!({"hostId":"host","reachable":true,"canHostHub":true,"claimable":true,
+        "authorization":{"hostId":"host","mode":"spaceSelf","claim":null}});
+    for hosts in [
+        json!([]),
+        json!([row, row]),
+        json!([{"canHostHub":false,"hostId":"host","reachable":true,
+        "authorization":{"hostId":"host","mode":"spaceSelf","claim":null}}]),
+    ] {
+        *p.observation.lock().unwrap() = json!({"hosts":hosts});
+        p.reply("status", prepared());
+        assert!(create(&engine, creation_start()).await.is_err());
+    }
+    assert!(p.sent("prepare").is_empty());
+    *p.observation.lock().unwrap() = json!({"hosts":[row]});
+    p.reply("status", prepared());
+    p.reply("prepare", prepared());
+    assert_eq!(
+        create(&engine, creation_start()).await.unwrap()["action"],
+        "BindingRequired"
+    );
+    p.reply("status", prepared());
+    let reopened = Commissioning::new(p.clone());
+    assert_eq!(
+        create(&reopened, creation_start()).await.unwrap()["action"],
+        "BindingRequired"
+    );
+    assert_eq!(p.sent("prepare").len(), 1);
+    assert_eq!(p.count.load(SeqCst), 0);
+}
+#[tokio::test]
+async fn select_one_unbound_appliance_without_allocating_a_space_or_starting_a_hub() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let key = host_protocol::signatures::key_id(Fake::host_key().verifying_key());
+    let cmd = json!({"action":"selectAppliance","hostId":"host","hostKeyId":key,"generation":"generation"});
+    let proof = Fake::signed_probe_with(&host_protocol::signatures::random_id(), |v| {
+        v["status"]["mode"] = json!("spaceDep");
+        v["status"]["claim"] = Value::Null;
+        v["deviceBinding"] = json!({"version":1,"generation":"generation","env":RuntimeEnv::current(),
+            "host":{"id":"host","keyId":key},"client":{"id":"screen","keyId":"screen-key"},"space":null});
+    });
+    let row = json!({"authorization":host_protocol::signatures::jws_payload_json(&proof).unwrap()["status"],
+        "hostId":"host","reachable":true,"claimable":true,"challenge":proof,"canHostHub":true});
+    *p.observation.lock().unwrap() = json!({"hosts":[row]});
+    let result = create(&engine, cmd.clone()).await.unwrap();
+    assert_eq!(result["action"], "ApplianceSelected");
+    assert_eq!(result["podId"], "screen");
+    let mut swapped = cmd.clone();
+    swapped["generation"] = json!("reset");
+    assert!(create(&engine, swapped).await.is_err());
+    for (field, value) in [
+        ("canHostHub", json!(false)),
+        ("canHostHub", Value::Null),
+        ("claimable", json!(false)),
+        ("challenge", json!("bad")),
+        ("identityUnverified", json!(true)),
+    ] {
+        let mut invalid = row.clone();
+        invalid[field] = value;
+        *p.observation.lock().unwrap() = json!({"hosts":[invalid]});
+        assert!(create(&engine, cmd.clone()).await.is_err());
+    }
+    assert!(p.calls.lock().unwrap().is_empty());
+    assert_eq!(p.count.load(SeqCst), 0);
 }

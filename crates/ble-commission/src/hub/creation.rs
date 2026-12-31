@@ -56,7 +56,7 @@ enum Route {
     Core,
     Dedicated,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Record {
     input: Input,
@@ -72,6 +72,11 @@ struct Record {
     deny_unknown_fields
 )]
 enum Request {
+    SelectAppliance {
+        host_id: String,
+        host_key_id: String,
+        generation: String,
+    },
     Pending,
     Status {
         request_id: String,
@@ -306,6 +311,7 @@ impl Client<'_> {
                 if s["state"] != "awaiting_wifi"
                     || s["host"]["authorizationMode"] != "spaceSelf"
                     || s["host"]["onboardingRequired"] != true
+                    || s["host"]["canHostHub"] != true
                     || !s["authorization"].is_object()
                     || s["host"]["hostId"] != *host
                     || s["sessionId"].as_str() != session
@@ -316,7 +322,8 @@ impl Client<'_> {
             }
             _ => {
                 let row = self.observe(host).await?;
-                if row["authorization"]["mode"] != "spaceSelf"
+                if row["canHostHub"] != true
+                    || row["authorization"]["mode"] != "spaceSelf"
                     || !row["authorization"]["claim"].is_null()
                 {
                     return Err(OFFLINE.into());
@@ -334,16 +341,84 @@ impl Client<'_> {
         data["hosts"]
             .as_array()
             .and_then(|rows| {
-                rows.iter().find(|r| {
-                    r["hostId"] == host
-                        && r["route"] != "core"
-                        && r["reachable"] == true
-                        && r["identityUnverified"] != true
-                        && r["authorization"]["hostId"] == host
-                })
+                let mut matching = rows
+                    .iter()
+                    .filter(|r| r["hostId"] == host && r["route"] != "core");
+                let row = matching.next()?;
+                (matching.next().is_none()
+                    && row["reachable"] == true
+                    && row["identityUnverified"] != true
+                    && row["authorization"]["hostId"] == host)
+                    .then_some(row)
             })
             .cloned()
             .ok_or_else(|| OFFLINE.into())
+    }
+    // Re-read the selected product through the account's native LAN transport.
+    // The transport verified the fresh probe and the TLS peer. Never accept
+    // component IDs, a capability bit or a binding supplied by the UI.
+    async fn select_appliance(
+        &self,
+        host: &str,
+        key: &str,
+        generation: &str,
+    ) -> Result<Value, String> {
+        use core_api::host::access::{HostChallenge, HostMode};
+        let row = self.observe(host).await?;
+        self.current().await?;
+        if row["canHostHub"] != true || row["claimable"] != true || row["claimPending"] == true {
+            return Err(OFFLINE.into());
+        }
+        let signed = text(&row, "challenge")?;
+        let proof: HostChallenge = serde_json::from_value(
+            host_protocol::signatures::jws_payload_json(signed).map_err(|_| WRONG)?,
+        )
+        .map_err(|_| WRONG)?;
+        super::proof::verify_host(signed, &proof.host_public_key, host, &proof.probe_id)?;
+        if proof.status.mode != HostMode::SpaceDep
+            || proof.status.claim.is_some()
+            || proof.status.host_key_id != key
+            || proof.status.generation != generation
+            || row["authorization"] != json!(proof.status)
+        {
+            return Err(WRONG.into());
+        }
+        let binding = proof.device_binding.ok_or(WRONG)?;
+        Ok(
+            json!({"action":"ApplianceSelected","hostId":host,"hostKeyId":key,
+            "generation":generation,"podId":binding.client.id,"podKeyId":binding.client.key_id}),
+        )
+    }
+    // A second phone has no private receipt. A missing UI selection cannot
+    // determine whether to bind a product or pair a running ordinary Core.
+    async fn recover_route(&self, r: &Record, session: Option<&str>) -> Result<Route, String> {
+        if session.is_some() {
+            let dedicated = Record {
+                route: Route::Dedicated,
+                ..r.clone()
+            };
+            self.check_route(&dedicated, session).await?;
+            return Ok(Route::Dedicated);
+        }
+        let row = self.observe(&r.input.host_id).await?;
+        self.current().await?;
+        let auth = &row["authorization"];
+        match auth["mode"].as_str() {
+            Some("admin")
+                if !auth["claim"].is_null() && row["info"]["hostId"] == r.input.host_id =>
+            {
+                Ok(Route::Core)
+            }
+            Some("spaceSelf")
+                if (auth["claim"].is_null() && row["canHostHub"] == true)
+                    || r.space_id
+                        .as_ref()
+                        .is_some_and(|space| auth["claim"]["space"]["spaceId"] == *space) =>
+            {
+                Ok(Route::Dedicated)
+            }
+            _ => Err(OFFLINE.into()),
+        }
     }
     async fn start(
         &self,
@@ -383,6 +458,13 @@ impl Client<'_> {
         }
         if state["action"] == "NotStarted" {
             self.check_route(&r, session.as_deref()).await?;
+        } else if !known
+            && matches!(
+                state["action"].as_str(),
+                Some("SetupRequired" | "Preparing")
+            )
+        {
+            r.route = self.recover_route(&r, session.as_deref()).await?;
         }
         if state["action"] == "Cancelled" {
             self.forget(&r.input.request_id)?;
@@ -574,6 +656,9 @@ impl Client<'_> {
                 && row["authorization"]["mode"] == "spaceSelf"
                 && row["authorization"]["claim"].is_null()
             {
+                if row["canHostHub"] != true {
+                    return Err(OFFLINE.into());
+                }
                 return Ok(r.progress("BindingRequired"));
             }
             if binding["spaceId"] != space {
@@ -653,6 +738,14 @@ impl Client<'_> {
                     }
                 }
                 Ok(state)
+            }
+            Request::SelectAppliance {
+                host_id,
+                host_key_id,
+                generation,
+            } => {
+                self.select_appliance(&host_id, &host_key_id, &generation)
+                    .await
             }
             Request::Pending => self.pending().await,
             Request::Cancel { request_id } => {

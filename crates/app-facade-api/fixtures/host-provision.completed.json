@@ -23,6 +23,7 @@
     "wifiConfigured": false,
     "authorizationMode": "admin",
     "networkOnline": false,
+    "canHostHub": true,
     "onboardingRequired": false
   },
   "addresses": [

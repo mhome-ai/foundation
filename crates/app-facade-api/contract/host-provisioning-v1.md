@@ -201,6 +201,8 @@ and verified Host identity, or a recovery permit for its stored intent. A failed
 or mismatched grant stops the operation. Normal network changes and ordinary
 Pod enrollment retain their existing offered-Space checks.
 
+The authenticated Host declares `canHostHub` from its installed product model. Only an explicit true permits first-Hub selection. It never implies installation or ownership.
+
 Native includes the authenticated Host's required networkOnline boolean in
 the session. A paired, online, unclaimed standalone Host can keep its network
 by sending only sessionId and enrollment. This skips scanning and writing Wi-Fi

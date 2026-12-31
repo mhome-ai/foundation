@@ -110,6 +110,8 @@ pub struct HostDeviceInfo {
     pub wifi_configured: bool,
     /// Current LAN reachability from the authenticated Host, independent of saved Wi-Fi.
     pub network_online: bool,
+    /// Current product support. This never grants setup authority.
+    pub can_host_hub: bool,
     pub authorization_mode: core_api::host::access::HostMode,
     pub onboarding_required: bool,
 }

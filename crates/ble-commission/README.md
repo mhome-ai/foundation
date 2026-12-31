@@ -21,6 +21,10 @@ account-level `/local/hub/creation` target. The active Space is never the
 destination. The cloud owns reservations, membership, cancellation and
 activation. The native Client verifies local access and drives the first Hub.
 
+- `selectAppliance` takes hostId, hostKeyId and generation from a discovered
+  unbound Host+Pod. Native rechecks the installed product capability and the
+  signed joint identity. `ApplianceSelected` identifies both components and
+  never reserves a Space, changes ownership, or grants authority to start.
 - `pending` and `status` retrieve original requests without starting work.
   `start` takes immutable `input` (requestId, hostId, addressId, name), a
   route (core or dedicated) and an optional live Bluetooth session.

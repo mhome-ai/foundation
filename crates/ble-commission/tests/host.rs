@@ -406,7 +406,7 @@ async fn replacement_hub_reprovisions_without_a_first_installation_intent() {
 
 #[tokio::test(start_paused = true)]
 async fn joined_host_changes_wifi_only_with_owner_approval_and_the_published_hub() {
-    for denied in [false, true] {
+    for (denied, former) in [(false, false), (true, false), (true, true), (false, true)] {
         let h = Harness::with_discovery("ble").await;
         h.cloud
             .fail_first_hub_network
@@ -415,6 +415,7 @@ async fn joined_host_changes_wifi_only_with_owner_approval_and_the_published_hub
         script.host_mode = core_api::host::access::HostMode::SpaceSelf;
         script.onboarding_required = false;
         script.claim_token = None;
+        script.first_hub_recovery = former;
         let device = h.add_device("host-a", script);
         let id = to_wifi(&h).await;
         join(&h, &id).await;
@@ -1011,4 +1012,22 @@ async fn closed_first_hub_intent_fails_before_transmitting_wifi_credentials() {
     assert_eq!(failed["error"]["code"], "wifi_failed");
     assert!(device.network_requests.lock().unwrap().is_empty());
     assert!(!h.journal().iter().any(|s| s == "device:set_config"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn republished_hub_on_same_device_uses_current_owner_and_registration() {
+    let h = Harness::with_discovery("ble").await;
+    let mut script = Script::host();
+    script.host_mode = core_api::host::access::HostMode::SpaceSelf;
+    script.onboarding_required = false;
+    script.claim_token = None;
+    script.own_product_hub = true;
+    let device = h.add_device("host-a", script);
+    let id = to_wifi(&h).await;
+    join(&h, &id).await;
+    assert_eq!(complete(&h).await["result"]["outcome"], "wifiUpdated");
+    let requests = device.network_requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["mode"], "registeredHub");
+    assert!(requests[0].get("firstHub").is_none());
 }

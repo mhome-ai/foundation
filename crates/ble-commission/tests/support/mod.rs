@@ -637,6 +637,7 @@ impl FakeDevice {
                 "onboardingRequired": script.onboarding_required,
                 "authorizationMode": script.host_mode,
                 "networkOnline": script.network_online,
+                "canHostHub": true,
             }),
             ("host-info", "identity") => {
                 let key = hub_identity("hub", &json!("scope-a"))["hostPublicKey"].clone();

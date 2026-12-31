@@ -55,6 +55,7 @@
         "wifiConfigured",
         "authorizationMode",
         "networkOnline",
+        "canHostHub",
         "onboardingRequired"
       ],
       "properties": {
@@ -88,6 +89,7 @@
           ]
         },
         "networkOnline": { "type": "boolean" },
+        "canHostHub": { "type": "boolean" },
         "onboardingRequired": {
           "type": "boolean"
         }

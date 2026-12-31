@@ -229,6 +229,7 @@ pub(crate) fn host_info(info: &Value) -> Option<HostDeviceInfo> {
         wifi_configured: info.get("wifiConfigured").and_then(Value::as_bool)?,
         authorization_mode: serde_json::from_value(info.get("authorizationMode")?.clone()).ok()?,
         network_online: info.get("networkOnline").and_then(Value::as_bool)?,
+        can_host_hub: info.get("canHostHub").and_then(Value::as_bool)?,
         onboarding_required: info.get("onboardingRequired").and_then(Value::as_bool)?,
     })
 }
@@ -350,6 +351,7 @@ mod tests {
             "wifiConfigured": false,
             "authorizationMode": "admin",
             "networkOnline": false,
+            "canHostHub": true,
             "onboardingRequired": true,
         });
         let parsed = host_info(&info).expect("complete");
@@ -357,7 +359,12 @@ mod tests {
         let mut missing = info.clone();
         missing.as_object_mut().unwrap().remove("fingerprint");
         assert!(host_info(&missing).is_none());
-        for field in ["authorizationMode", "onboardingRequired", "networkOnline"] {
+        for field in [
+            "authorizationMode",
+            "onboardingRequired",
+            "networkOnline",
+            "canHostHub",
+        ] {
             let mut missing = info.clone();
             missing.as_object_mut().unwrap().remove(field);
             assert!(host_info(&missing).is_none());

@@ -870,7 +870,51 @@ impl Actor {
                 Some(Err(failure)) => return self.fail_disconnected(failure),
                 None => return,
             };
-            match target["mode"].as_str() {
+            // The first-installation record outlives Hub replacement. Once
+            // the account sees a published Hub, use the current registration
+            // and require the cloud to verify it both before and on trial.
+            // Pending setups remain restricted to the original intent.
+            let mut mode = target["mode"].as_str();
+            if self.kind == DeviceKind::Host
+                && !self.host_needs_claim
+                && matches!(mode, Some("firstHub" | "hubRecovery"))
+            {
+                let space = bound_space(&target);
+                let context = self
+                    .engine
+                    .mutate(self.kind, &self.id, |live| live.account_context.clone())
+                    .flatten();
+                let Some(context) = context else {
+                    return self.lan_admission_failed(crate::platform::CloudError::AccountChanged);
+                };
+                let cloud = self.engine.platform.cloud.clone();
+                let Some(selection) = self
+                    .race(tokio::time::timeout(
+                        Duration::from_secs(30),
+                        cloud.selected_hub(&context, &space.space_id),
+                    ))
+                    .await
+                else {
+                    return;
+                };
+                if let Ok(Ok(Some((tenant, hub)))) = selection {
+                    if tenant != space.tenant_id
+                        || (mode == Some("hubRecovery") && target["hubId"] != hub)
+                    {
+                        return self.fail(error(
+                            CommissionErrorCode::DeviceMismatch,
+                            "The installed Hub has changed.",
+                            None,
+                        ));
+                    }
+                    mode = Some(if mode == Some("firstHub") {
+                        "space"
+                    } else {
+                        "registeredHub"
+                    });
+                }
+            }
+            match mode {
                 Some("unclaimed")
                     if self.host_needs_claim || (self.dependent_host && !self.reprovision()) => {}
                 Some(mode @ ("hubRecovery" | "registeredHub"))
@@ -952,7 +996,7 @@ impl Actor {
                     let Some(account) = self.race(cloud.account()).await.flatten() else {
                         return self.lan_admission_failed(crate::platform::CloudError::NotSignedIn);
                     };
-                    if target["mode"] != "firstHub"
+                    if mode != Some("firstHub")
                         && !account
                             .spaces
                             .iter()
@@ -973,7 +1017,7 @@ impl Actor {
                             None,
                         ));
                     }
-                    let first_hub = target["mode"] == "firstHub";
+                    let first_hub = mode == Some("firstHub");
                     if !first_hub && self.kind == DeviceKind::Host && !self.host_needs_claim {
                         joined_space = Some(bound_space(&target));
                     }
@@ -1040,6 +1084,20 @@ impl Actor {
                 return self.lan_admission_failed(crate::platform::CloudError::AccountChanged);
             };
             if target.first_hub {
+                if self.kind == DeviceKind::Host
+                    && !self
+                        .engine
+                        .mutate(self.kind, &self.id, |live| {
+                            live.host.as_ref().is_some_and(|host| host.can_host_hub)
+                        })
+                        .unwrap_or(false)
+                {
+                    return self.fail(error(
+                        CommissionErrorCode::DeviceMismatch,
+                        "This device cannot host a Hub.",
+                        None,
+                    ));
+                }
                 let identity = match self
                     .race(client.call_json(
                         info_endpoint,
