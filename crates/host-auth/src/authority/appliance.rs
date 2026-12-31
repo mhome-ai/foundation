@@ -129,7 +129,7 @@ impl HostRegistrar {
             .await?;
         ensure!(
             response.status() == reqwest::StatusCode::OK,
-            "Host registration failed ({})",
+            "Appliance authorization failed ({})",
             response.status()
         );
         let mut bytes = Vec::new();
@@ -141,6 +141,122 @@ impl HostRegistrar {
             bytes.extend_from_slice(&chunk);
         }
         Ok(serde_json::from_slice(&bytes)?)
+    }
+
+    async fn prove(
+        &self,
+        plan: &Plan,
+        authorization_proof: &str,
+        keys: &[VerifyingKey],
+        grant: &OperationGrant,
+        now_ms: &impl Fn() -> Result<u64>,
+        target: Option<HubCandidate>,
+    ) -> Result<(String, String)> {
+        let valid_grant = || {
+            grant
+                .validate(&self.product, plan, now_ms()?)
+                .map_err(anyhow::Error::msg)
+        };
+        valid_grant()?;
+        let mut random = [0u8; 16];
+        OsRng.try_fill_bytes(&mut random)?;
+        let device_nonce = format!("{:032x}", u128::from_be_bytes(random));
+        let reply: ChallengeReply = self
+            .post(
+                if target.is_some() {
+                    HUB_CHALLENGE_PATH
+                } else {
+                    CHALLENGE_PATH
+                },
+                &HostChallenge {
+                    product: &self.product,
+                    authorization_proof,
+                    device_nonce: &device_nonce,
+                },
+            )
+            .await?;
+        let challenge: AuthorityChallenge = verified(keys, CHALLENGE_PROOF_TYPE, &reply.challenge)?;
+        let valid_challenge = || {
+            challenge
+                .validate(&self.product, plan, &device_nonce, now_ms()?)
+                .map_err(anyhow::Error::msg)
+        };
+        valid_challenge()?;
+        ensure!(
+            challenge.expires_at_ms <= grant.expires_at_ms,
+            "challenge outlives grant"
+        );
+        let signer = self.signer.clone();
+        let proof = tokio::task::spawn_blocking(move || {
+            let challenge_digest = format!("{:x}", Sha256::digest(reply.challenge.as_bytes()));
+            match target {
+                Some(candidate) => sign_jws_with(
+                    signer.as_ref(),
+                    HUB_SETUP_PROOF_TYPE,
+                    &SetupProof {
+                        protocol_version: PROTOCOL_VERSION,
+                        challenge_digest,
+                        candidate,
+                    },
+                ),
+                None => sign_jws_with(
+                    signer.as_ref(),
+                    POSSESSION_PROOF_TYPE,
+                    &PossessionProof {
+                        protocol_version: PROTOCOL_VERSION,
+                        challenge_digest,
+                    },
+                ),
+            }
+        })
+        .await??;
+        valid_grant()?;
+        valid_challenge()?;
+        Ok((challenge.nonce, proof))
+    }
+
+    /// Device owner only. Call for a fresh Hub action after the engine and
+    /// role store both confirm this Host. Never retry a lost permit blindly.
+    pub async fn authorize_first_hub(
+        &mut self,
+        plan: &Plan,
+        authorization_proof: &str,
+        keys: &[VerifyingKey],
+        now_ms: impl Fn() -> Result<u64>,
+        candidate: HubCandidate,
+    ) -> Result<HubPermit> {
+        candidate.validate().map_err(anyhow::Error::msg)?;
+        let grant: OperationGrant = verified(keys, OPERATION_PROOF_TYPE, authorization_proof)?;
+        ensure!(
+            self.confirmed(plan).await?,
+            "missing appliance registration"
+        );
+        let (nonce, proof) = self
+            .prove(
+                plan,
+                authorization_proof,
+                keys,
+                &grant,
+                &now_ms,
+                Some(candidate),
+            )
+            .await?;
+        let permit: HubPermit = self
+            .post(
+                HUB_INITIATE_PATH,
+                &InitiateHub {
+                    product: &self.product,
+                    authorization_proof,
+                    nonce: &nonce,
+                    host_proof: &proof,
+                },
+            )
+            .await?;
+        grant
+            .validate(&self.product, plan, now_ms()?)
+            .map_err(anyhow::Error::msg)?;
+        permit.validate().map_err(anyhow::Error::msg)?;
+        Ok(permit)
     }
 
     /// Run once for an accepted Host action, including an explicit retry.
@@ -165,51 +281,16 @@ impl HostRegistrar {
             return valid_grant();
         }
         valid_grant()?;
-        let mut random = [0u8; 16];
-        OsRng.try_fill_bytes(&mut random)?;
-        let device_nonce = format!("{:032x}", u128::from_be_bytes(random));
-        let reply: ChallengeReply = self
-            .post(
-                CHALLENGE_PATH,
-                &HostChallenge {
-                    product: &self.product,
-                    authorization_proof,
-                    device_nonce: &device_nonce,
-                },
-            )
+        let (nonce, proof) = self
+            .prove(plan, authorization_proof, keys, &grant, &now_ms, None)
             .await?;
-        let challenge: AuthorityChallenge = verified(keys, CHALLENGE_PROOF_TYPE, &reply.challenge)?;
-        let valid_challenge = || {
-            challenge
-                .validate(&self.product, plan, &device_nonce, now_ms()?)
-                .map_err(anyhow::Error::msg)
-        };
-        valid_challenge()?;
-        ensure!(
-            challenge.expires_at_ms <= grant.expires_at_ms,
-            "challenge outlives grant"
-        );
-        let signer = self.signer.clone();
-        let proof = tokio::task::spawn_blocking(move || {
-            sign_jws_with(
-                signer.as_ref(),
-                POSSESSION_PROOF_TYPE,
-                &PossessionProof {
-                    protocol_version: PROTOCOL_VERSION,
-                    challenge_digest: format!("{:x}", Sha256::digest(reply.challenge.as_bytes())),
-                },
-            )
-        })
-        .await??;
-        valid_grant()?;
-        valid_challenge()?;
         let receipt: HostRegistration = self
             .post(
                 REGISTER_PATH,
                 &RegisterHost {
                     product: &self.product,
                     authorization_proof,
-                    nonce: &challenge.nonce,
+                    nonce: &nonce,
                     possession_proof: &proof,
                 },
             )
@@ -475,6 +556,78 @@ mod tests {
         driver.publish(&product, Some(&plan))?;
         driver.suspend()?;
         assert_eq!(check().await, (false, false));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn setup_rejects_invalid_authority_candidate_and_missing_receipt_before_http(
+    ) -> Result<()> {
+        let signer = Arc::new(new_key());
+        let (product, plan) = fixture(&signer);
+        let dir = tempfile::tempdir()?;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        listener.set_nonblocking(true)?;
+        let base = format!("http://{}/api/v1", listener.local_addr()?);
+        let mut owner = HostRegistrar::open(dir.path(), &base, product.clone(), signer)?;
+        let issuer = new_key();
+        let trusted = [*issuer.verifying_key()];
+        const NOW: u64 = 1_800_000_000_123;
+        let grant = sign_jws(
+            &issuer,
+            OPERATION_PROOF_TYPE,
+            &OperationGrant {
+                protocol_version: 1,
+                iss: OPERATION_ISSUER.into(),
+                aud: OPERATION_AUDIENCE.into(),
+                sub: "creator".into(),
+                jti: "af".repeat(16),
+                environment: product.environment,
+                product: product.identity.clone(),
+                plan: plan.clone(),
+                issued_at_ms: NOW - 60_000,
+                expires_at_ms: NOW + 60_000,
+            },
+        )?;
+        let candidate = || HubCandidate {
+            candidate_fingerprint: "ab".repeat(32),
+            client_nonce: "11111111-2222-4333-8444-555555555555".into(),
+            hub_type: "linux".into(),
+        };
+        assert!(owner
+            .authorize_first_hub(&plan, &grant, &trusted, || Ok(NOW), candidate())
+            .await
+            .is_err());
+        owner
+            .receipt(
+                &plan,
+                Some(HostRegistration {
+                    host: product.appliance_host().unwrap().clone(),
+                    plan: plan.clone(),
+                }),
+            )
+            .await?;
+        for (keys, time, target) in [
+            (&trusted[..], 0, candidate()),
+            (&trusted[..], NOW + 60_000, candidate()),
+            (&[][..], NOW, candidate()),
+            (
+                &trusted[..],
+                NOW,
+                HubCandidate {
+                    client_nonce: String::new(),
+                    ..candidate()
+                },
+            ),
+        ] {
+            assert!(owner
+                .authorize_first_hub(&plan, &grant, keys, || Ok(time), target)
+                .await
+                .is_err());
+        }
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
         Ok(())
     }
 

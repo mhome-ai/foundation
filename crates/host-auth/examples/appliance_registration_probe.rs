@@ -1,6 +1,7 @@
 //! Test-only peer for the account-service joint registration check. One
 //! ephemeral key stays in this process. No proof or private key in argv.
 use anyhow::{ensure, Result};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use host_auth::{authority::appliance::HostRegistrar, signatures::*};
 use onboard_api::{authority::*, Plan, Product, PROTOCOL_VERSION};
 use rand::{rngs::OsRng, RngCore};
@@ -89,6 +90,34 @@ async fn main() -> Result<()> {
     retry.register(&plan, &grant, &keys, now_ms).await?;
     drop(retry);
     ensure!(open()?.confirmed(&plan).await?);
+    let candidate = || onboard_api::host::HubCandidate {
+        candidate_fingerprint: "ab".repeat(32),
+        client_nonce: "11111111-2222-4333-8444-555555555555".into(),
+        hub_type: "linux".into(),
+    };
+    let permit = open()?
+        .authorize_first_hub(&plan, &grant, &keys, now_ms, candidate())
+        .await?;
+    ensure!(permit.hub_id.len() == 43 && permit.expires_in == 180);
+    let parts: Vec<_> = permit.setup_token.split('.').collect();
+    ensure!(parts.len() == 3);
+    let claims: serde_json::Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[1])?)?;
+    ensure!(
+        claims["sub"] == permit.hub_id
+            && claims["hub_id"] == permit.hub_id
+            && claims["tenant_id"] == "mlink"
+            && claims["scope_id"] == "home"
+            && claims["device_id"] == "host"
+            && claims["token_type"] == "setup"
+            && claims["candidate_fingerprint"] == candidate().candidate_fingerprint
+            && claims["client_nonce"] == candidate().client_nonce
+    );
+    drop(permit);
+    // Even a fresh challenge cannot silently replace an in-progress first Hub.
+    ensure!(open()?
+        .authorize_first_hub(&plan, &grant, &keys, now_ms, candidate())
+        .await
+        .is_err());
     let mut different = plan.clone();
     different.operation_id = "ac".repeat(16);
     ensure!(open()?.confirmed(&different).await.is_err());

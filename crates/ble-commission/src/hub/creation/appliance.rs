@@ -190,15 +190,27 @@ impl Commissioning {
     pub async fn confirm_appliance_hub(
         self: &Arc<Self>,
         setup: &AppliancePlan,
-        device_hub_id: &str,
+        status: &onboard_api::Status,
     ) -> Result<bool, String> {
         let _guard = self.creation.lock().await;
+        status.validate(&setup.product).map_err(|_| WRONG)?;
+        if status.plan != setup.plan {
+            return Err(WRONG.into());
+        }
+        // The journal may retain a Hub ID during blocked or expired work.
+        // Only the local-ready transition requests Space confirmation.
+        if status.phase != onboard_api::Phase::Hub
+            || status.state != onboard_api::State::NeedsInput
+            || status.reason.as_deref() != Some("space_activation_required")
+        {
+            return Ok(false);
+        }
+        let device_hub_id = status.first_hub_id.as_deref().ok_or(WRONG)?;
         let client = self.creation_client(setup.context.clone()).await?;
         let space = &setup.plan.space.space_id;
         let view = self.view(space).await?;
         client.current().await?;
-        if device_hub_id.trim().is_empty()
-            || view.space_id != *space
+        if view.space_id != *space
             || view.revocation.is_some()
             || view.pairing.is_some()
             || view.preparation.is_some()

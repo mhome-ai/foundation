@@ -170,6 +170,13 @@ and authenticated protocol access. Business inventory/Integration failure does
 not block this result. Completion is recorded before its reply is sent. Devices
 must retain enough protected facts to recover lost replies without re-pairing.
 
+Only full authenticated `Status` may carry `firstHubId`. The device copies
+the durable local Hub ID for a first-Hub Plan, starting at the Hub phase
+when the local installation exists. It is required from the next phase onward
+and for `needsInput / space_activation_required`. Omit it before local setup
+and on join. It is absent from discovery and the restricted OperationResult.
+A saved ID alone does not attest activation, connectivity or ownership.
+
 `Status` exposes the Plan, phase, state, declared component results, bounded reason
 code and `updatedAtMs` (UTC epoch milliseconds, not seconds; maximum JavaScript
 safe integer; strictly positive for every public operation result). An explicit

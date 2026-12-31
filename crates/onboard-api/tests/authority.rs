@@ -189,7 +189,68 @@ fn first_host_registration_requires_the_installed_root_display_and_exact_first_p
         nonce: &nonce,
         possession_proof: "proof",
     };
+    let candidate = || HubCandidate {
+        candidate_fingerprint: "ab".repeat(32),
+        client_nonce: "11111111-2222-4333-8444-555555555555".into(),
+        hub_type: "linux".into(),
+    };
+    candidate().validate().unwrap();
+    for bad in [
+        HubCandidate {
+            candidate_fingerprint: "AB".repeat(32),
+            ..candidate()
+        },
+        HubCandidate {
+            client_nonce: "a-b-c-d-e".into(),
+            ..candidate()
+        },
+        HubCandidate {
+            hub_type: " ".into(),
+            ..candidate()
+        },
+    ] {
+        assert!(bad.validate().is_err());
+    }
+    let proof = SetupProof {
+        protocol_version: PROTOCOL_VERSION,
+        challenge_digest: "ab".repeat(32),
+        candidate: candidate(),
+    };
+    let initiate = InitiateHub {
+        product: &product,
+        authorization_proof: "grant",
+        nonce: &nonce,
+        host_proof: "proof",
+    };
+    let permit = serde_json::json!({"hubId":"hub", "outcome":"AUTHORIZED", "hostVerified":true,
+        "expiresIn":180, "setupToken":"ticket", "commissionSessionId":"id", "commissionSessionSecret":"secret"});
+    serde_json::from_value::<HubPermit>(permit.clone())
+        .unwrap()
+        .validate()
+        .unwrap();
+    for (name, bad) in [
+        ("hostVerified", false.into()),
+        ("expiresIn", 0.into()),
+        ("outcome", "COMPLETE".into()),
+        ("hubId", "bad id".into()),
+        ("setupToken", "".into()),
+        ("commissionSessionSecret", " ".into()),
+        ("commissionSessionId", "".into()),
+    ] {
+        let mut other = permit.clone();
+        other[name] = bad;
+        assert!(serde_json::from_value::<HubPermit>(other)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
+    let mut leaked = permit.clone();
+    leaked["accessToken"] = "extra".into();
+    assert!(serde_json::from_value::<HubPermit>(leaked).is_err());
     for (kind, value) in [
+        ("setupProof", serde_json::to_value(proof).unwrap()),
+        ("initiateHub", serde_json::to_value(initiate).unwrap()),
+        ("hubPermit", permit),
         ("hostChallenge", serde_json::to_value(begin).unwrap()),
         (
             "hostChallengeReply",

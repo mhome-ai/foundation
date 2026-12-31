@@ -49,6 +49,37 @@ impl Cloud for Fake {
 }
 
 const REQUEST: &str = "4c910f78-5107-4250-8243-d108597be59c";
+fn local_ready(setup: &creation::AppliancePlan) -> onboard_api::Status {
+    serde_json::from_value(json!({
+        "plan": setup.plan(), "phase":"hub", "state":"needsInput",
+        "components":[{"role":"host","state":"confirmed"},{"role":"pod","state":"pending"}],
+        "reason":"space_activation_required","firstHubId":"hub-one","updatedAtMs":1795000000123u64
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+async fn only_the_exact_authorized_local_ready_status_can_request_activation() {
+    let p = Fake::new();
+    let engine = Commissioning::new(p.clone());
+    let setup = start(&p, &engine).await;
+    p.ready.store(true, SeqCst);
+    let mut status = local_ready(&setup);
+    status.plan.operation_id = "f".repeat(32);
+    assert!(engine.confirm_appliance_hub(&setup, &status).await.is_err());
+    status = local_ready(&setup);
+    status.first_hub_id = None;
+    assert!(engine.confirm_appliance_hub(&setup, &status).await.is_err());
+    status = local_ready(&setup);
+    status.first_hub_id = Some("another-hub".into());
+    assert!(engine.confirm_appliance_hub(&setup, &status).await.is_err());
+    status = local_ready(&setup);
+    status.state = onboard_api::State::NeedsAuthorization;
+    status.reason = Some("authorization_required".into());
+    assert!(!engine.confirm_appliance_hub(&setup, &status).await.unwrap());
+    assert!(p.sent("confirm").is_empty());
+}
+
 fn fresh(name: &str) -> creation::ApplianceRequest<'_> {
     creation::ApplianceRequest::Create {
         request_id: REQUEST,
@@ -144,7 +175,7 @@ async fn paired_lan_first_hub_does_not_send_wifi_or_start_another_hub() {
         }
         assert_eq!(
             engine
-                .confirm_appliance_hub(&setup, "hub-one")
+                .confirm_appliance_hub(&setup, &local_ready(&setup))
                 .await
                 .unwrap(),
             local
@@ -166,7 +197,7 @@ async fn failed_hub_setup_stops_waiting_without_confirming_the_space() {
         p.ready.store(ready, SeqCst);
         assert_eq!(
             engine
-                .confirm_appliance_hub(&setup, "hub-one")
+                .confirm_appliance_hub(&setup, &local_ready(&setup))
                 .await
                 .unwrap_err(),
             "Hub setup failed. Retry setup."
@@ -202,12 +233,12 @@ async fn original_approval_resumes_from_a_second_phone_even_after_activation() {
         phone.reply(APPROVAL, json!({"plan":setup.plan()}));
         phone.reply("confirm", activated());
         assert!(engine
-            .confirm_appliance_hub(&recovered, "hub-one")
+            .confirm_appliance_hub(&recovered, &local_ready(&recovered))
             .await
             .unwrap());
         *phone.context.lock().unwrap() = "login-two".into();
         assert!(engine
-            .confirm_appliance_hub(&recovered, "hub-one")
+            .confirm_appliance_hub(&recovered, &local_ready(&recovered))
             .await
             .is_err());
     }
@@ -302,7 +333,7 @@ async fn explicit_retry_reuses_the_request_after_lost_begin_and_rejects_changed_
     other.operation_id = "3".repeat(32);
     p.reply(APPROVAL, json!({"plan":other}));
     assert!(engine
-        .confirm_appliance_hub(&setup, "hub-one")
+        .confirm_appliance_hub(&setup, &local_ready(&setup))
         .await
         .is_err());
     assert!(p.sent("confirm").is_empty());

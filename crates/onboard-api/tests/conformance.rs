@@ -228,9 +228,33 @@ fn status_cannot_hide_missing_components_or_convert_pending_work_to_success() {
             })
             .collect(),
         reason: None,
+        first_hub_id: None,
         updated_at_ms: 1_795_000_000_123,
     };
     assert!(status.validate(&product).is_ok());
+    let mut schema: Value =
+        serde_json::from_str(include_str!("../schema/onboard.v1.schema.json")).unwrap();
+    schema["$ref"] = "#/$defs/status".into();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let matches_schema =
+        |status: &Status| validator.is_valid(&serde_json::to_value(status).unwrap());
+    assert!(matches_schema(&status));
+    status.first_hub_id = Some("first-hub".into());
+    assert!(!matches_schema(&status));
+    assert!(status.validate(&product).is_err()); // joining
+    status.plan.hub = Hub::First;
+    assert!(matches_schema(&status));
+    assert!(status.validate(&product).is_ok());
+    let result = serde_json::to_value(status.operation_result(&product).unwrap()).unwrap();
+    assert!(result.get("firstHubId").is_none());
+    status.first_hub_id = None;
+    assert!(!matches_schema(&status));
+    assert!(status.validate(&product).is_err());
+    let mut wire = serde_json::to_value(&status).unwrap();
+    wire["firstHubId"] = Value::Null;
+    assert!(!validator.is_valid(&wire));
+    assert!(serde_json::from_value::<Status>(wire).is_err());
+    status.first_hub_id = Some("first-hub".into());
     status.components[2].state = ComponentState::Pending;
     assert!(status.validate(&product).is_err());
     status.components.pop();

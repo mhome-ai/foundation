@@ -169,8 +169,19 @@ pub struct Status {
     pub phase: Phase,
     pub state: State,
     pub components: Vec<ComponentResult>,
+    /// Local identity from the device journal. Never exposed during discovery.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_id"
+    )]
+    pub first_hub_id: Option<String>,
     pub reason: Option<String>,
     pub updated_at_ms: u64,
+}
+
+fn present_id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(d).map(Some)
 }
 
 fn id(value: &str) -> bool {
@@ -335,6 +346,21 @@ impl Status {
             self.reason.as_deref(),
             self.updated_at_ms,
         )?;
+        let first = self.plan.hub == Hub::First;
+        let after_hub = matches!(self.phase, Phase::Pod | Phase::Wave | Phase::Complete);
+        let awaiting = self.reason.as_deref() == Some("space_activation_required");
+        if self
+            .first_hub_id
+            .as_deref()
+            .is_some_and(|value| !first || !id(value) || !(after_hub || self.phase == Phase::Hub))
+            || (first && after_hub && self.first_hub_id.is_none())
+            || (awaiting
+                && (self.phase != Phase::Hub
+                    || self.state != State::NeedsInput
+                    || self.first_hub_id.is_none()))
+        {
+            return Err("invalid first Hub progress");
+        }
         let expected: BTreeSet<_> = product.components.iter().map(|c| c.role).collect();
         let actual: BTreeSet<_> = self.components.iter().map(|c| c.role).collect();
         if actual != expected || actual.len() != self.components.len() {

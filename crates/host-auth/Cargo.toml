@@ -1,6 +1,6 @@
 [package]
 name = "mhome-host-auth"
-version = "2.12.0"
+version = "2.13.0"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -14,7 +14,7 @@ include = ["src/**", "tests/**", "examples/appliance_registration_probe.rs", "ex
 name = "host_auth"
 
 [dependencies]
-onboard-api = { package = "mhome-onboard-api", version = "=0.14.0", path = "../onboard-api", optional = true }
+onboard-api = { package = "mhome-onboard-api", version = "=0.15.0", path = "../onboard-api", optional = true }
 mhome-crypto = { version = "=0.6.0", path = "../crypto" }
 core-api = { package = "mhome-core-api", version = "=1.121.0", path = "../core-api" }
 anyhow = "1"

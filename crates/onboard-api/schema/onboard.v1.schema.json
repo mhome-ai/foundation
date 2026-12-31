@@ -539,6 +539,10 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "firstHubId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}(?![\\s\\S])"
         }
       },
       "allOf": [
@@ -578,6 +582,90 @@
         },
         {
           "$ref": "#/$defs/blockedReason"
+        },
+        {
+          "if": {
+            "required": [
+              "firstHubId"
+            ]
+          },
+          "then": {
+            "properties": {
+              "plan": {
+                "properties": {
+                  "hub": {
+                    "properties": {
+                      "intent": {
+                        "const": "first"
+                      }
+                    }
+                  }
+                }
+              },
+              "phase": {
+                "enum": [
+                  "hub",
+                  "pod",
+                  "wave",
+                  "complete"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "plan": {
+                "properties": {
+                  "hub": {
+                    "properties": {
+                      "intent": {
+                        "const": "first"
+                      }
+                    }
+                  }
+                }
+              },
+              "phase": {
+                "enum": [
+                  "pod",
+                  "wave",
+                  "complete"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "firstHubId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "const": "space_activation_required"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "firstHubId"
+            ],
+            "properties": {
+              "phase": {
+                "const": "hub"
+              },
+              "state": {
+                "const": "needsInput"
+              }
+            }
+          }
         }
       ]
     },
@@ -1358,6 +1446,106 @@
         "required": [
           "reason"
         ]
+      }
+    },
+    "initiateHub": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "authorizationProof",
+        "nonce",
+        "hostProof"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "authorizationProof": {
+          "$ref": "#/$defs/operationProof"
+        },
+        "nonce": {
+          "$ref": "#/$defs/authorityChallenge/properties/nonce"
+        },
+        "hostProof": {
+          "$ref": "#/$defs/operationProof"
+        }
+      }
+    },
+    "setupProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "challengeDigest",
+        "candidateFingerprint",
+        "clientNonce",
+        "hubType"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "challengeDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "candidateFingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "clientNonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\\s\\S])"
+        },
+        "hubType": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}(?![\\s\\S])"
+        }
+      }
+    },
+    "hubPermit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hubId",
+        "outcome",
+        "hostVerified",
+        "expiresIn",
+        "setupToken",
+        "commissionSessionId",
+        "commissionSessionSecret"
+      ],
+      "properties": {
+        "hubId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}(?![\\s\\S])"
+        },
+        "outcome": {
+          "const": "AUTHORIZED"
+        },
+        "hostVerified": {
+          "const": true
+        },
+        "expiresIn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "setupToken": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "commissionSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "commissionSessionSecret": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
       }
     }
   }

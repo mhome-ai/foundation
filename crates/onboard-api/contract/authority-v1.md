@@ -190,3 +190,30 @@ authority. Ordinary Host claims and joining an existing Hub are separate.
    binding and gates service start. An uncertain write never proves absence.
    Resume explicitly with a fresh exchange against the same Plan. No proof,
    User session, PIN, private key or network secret belongs in the receipt.
+
+## First local Hub permit
+
+Only the installed appliance Host can request setup for its exact first-Hub
+Plan after confirming its Host receipt. Use the same configured HTTPS issuer,
+live operation proof and clock as registration. Never send a User session,
+a replacement target, or an App-supplied Core identity.
+
+1. POST the hostChallenge body with a fresh device nonce to
+   `/onboard/authority/hub/challenge`. Verify the returned signed challenge
+   against the current trust set, product, Plan, device nonce and operation
+   lifetime. Its one-use record is separate from registration.
+2. Sign the setupProof payload using the installed Host key and protected type
+   `meow-onboard-hub-setup+jws`. Bind protocol version 1 and the SHA-256 digest
+   of the exact compact challenge to the local candidate fingerprint (64
+   lowercase hex digits), canonical lowercase UUID client nonce and Hub type.
+   POST {product, authorizationProof, nonce, hostProof} to
+   `/onboard/authority/hub/initiate`. The service checks the original creator,
+   installation, approval, registration and Host signature. The existing
+   Hub setup manager admits only a fresh first setup. A conflicting setup
+   returns HTTP 409 and cannot mint another permit or replace the first Hub.
+3. Hand the hubPermit directly to the trusted local Core. It carries the
+   authorized Hub ID, short-lived setup token (expiresIn in seconds) and
+   commissioning session ID and secret. Never log, journal or forward the
+   permit to a controller. An uncertain reply is not permission to replace
+   an installation. The permit alone does not establish readiness. Only the
+   local engine can report a confirmed firstHubId in authenticated status.
