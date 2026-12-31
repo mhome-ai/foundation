@@ -1,6 +1,8 @@
 //! One local Client operation for App and CLI. Cloud owns creation identity and
 //! activation, the existing commissioning engine owns the Hub and pairing session.
 //! The private receipt identifies the request. It is never evidence of success.
+mod appliance;
+pub use appliance::{AppliancePlan, ApplianceRequest};
 mod preflight;
 use super::{api, Commissioning, READ_TIMEOUT};
 use serde::{Deserialize, Serialize};
@@ -56,6 +58,9 @@ enum Route {
     #[default]
     Core,
     Dedicated,
+    Appliance {
+        digest: String,
+    },
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -122,6 +127,7 @@ struct Client<'a> {
     engine: &'a Arc<Commissioning>,
     context: String,
     user: String,
+    tenant: String,
     dir: PathBuf,
 }
 
@@ -438,13 +444,13 @@ impl Client<'_> {
             _ => Err(OFFLINE.into()),
         }
     }
-    async fn start(
+    async fn allocate(
         &self,
         input: Input,
         route: Route,
         session: Option<String>,
         require_created: bool,
-    ) -> Result<Value, String> {
+    ) -> Result<(Record, Value), String> {
         let id = &input.request_id;
         if [&input.name, &input.address_id, &input.host_id, id]
             .iter()
@@ -453,10 +459,17 @@ impl Client<'_> {
         {
             return Err(WRONG.into());
         }
+        let appliance = matches!(route, Route::Appliance { .. });
         let prior = self.read(id)?;
         let known = prior.is_some();
         let mut r = match prior {
-            Some(r) if r.input == input => r,
+            Some(r)
+                if r.input == input
+                    && (r.route == route
+                        || (!appliance && !matches!(r.route, Route::Appliance { .. }))) =>
+            {
+                r
+            }
             Some(_) => return Err(WRONG.into()),
             None => Record {
                 input,
@@ -474,9 +487,13 @@ impl Client<'_> {
                     .into(),
             );
         }
-        if state["action"] == "NotStarted" {
+        if appliance && state["action"] == "Created" {
+            return Err(WRONG.into());
+        }
+        if !appliance && state["action"] == "NotStarted" {
             self.check_route(&r, session.as_deref()).await?;
-        } else if !known
+        } else if !appliance
+            && !known
             && matches!(
                 state["action"].as_str(),
                 Some("SetupRequired" | "Preparing")
@@ -514,21 +531,47 @@ impl Client<'_> {
             if state["action"] == "InputRejected" {
                 if fresh && !known {
                     self.forget(&r.input.request_id)?;
-                    return Ok(state);
+                    return Ok((r, state));
                 }
                 return Err(text(&state, "message")?.into());
             }
             r.accept(&state)?;
         }
         self.save(&r)?;
-        if state["action"] == "Created" {
-            return Ok(state);
-        }
-        if require_created || state["action"] != "SetupRequired" {
+        if state["action"] != "Created" && (require_created || state["action"] != "SetupRequired") {
             return Err(UNKNOWN.into());
         }
-        self.drive(&mut r, false, None).await
+        Ok((r, state))
     }
+    async fn confirm_space(
+        &self,
+        id: &str,
+        space: &str,
+        host: &str,
+        hub: &str,
+    ) -> Result<Value, String> {
+        let receipt = match self
+            .cloud(
+                "confirm",
+                json!({"requestId":id,"spaceId":space,"hostId":host,"hubId":hub}),
+            )
+            .await
+        {
+            Ok(v) => v,
+            Err(e) => match self.status(id).await {
+                Ok(v) if v["action"] == "Created" => v,
+                _ => return Err(e),
+            },
+        };
+        if receipt["action"] != "Created" {
+            return Err(UNKNOWN.into());
+        }
+        if receipt["hostId"] != host || receipt["spaceId"] != space || receipt["hubId"] != hub {
+            return Err(WRONG.into());
+        }
+        Ok(receipt)
+    }
+
     async fn drive(
         &self,
         r: &mut Record,
@@ -609,25 +652,9 @@ impl Client<'_> {
             }
             r.hub(&hub.cloud.id)?;
             self.save(r)?;
-            let id = &r.input.request_id;
-            let receipt = match self
-                .cloud(
-                    "confirm",
-                    json!({"requestId":id,"spaceId":space,"hostId":host,"hubId":hub.cloud.id}),
-                )
-                .await
-            {
-                Ok(v) => v,
-                Err(e) => match self.status(id).await {
-                    Ok(v) if v["action"] == "Created" => v,
-                    _ => return Err(e),
-                },
-            };
-            r.accept(&receipt)?;
-            if receipt["action"] != "Created" {
-                return Err(UNKNOWN.into());
-            }
-            return Ok(receipt);
+            return self
+                .confirm_space(&r.input.request_id, &space, &host, &hub.cloud.id)
+                .await;
         }
         // Never pair again over a product-created Hub, or implicitly issue a
         // second setup after loss of a start/confirm response.
@@ -723,7 +750,19 @@ impl Client<'_> {
                 route,
                 session_id,
                 require_created,
-            } => self.start(input, route, session_id, require_created).await,
+            } => {
+                if matches!(route, Route::Appliance { .. }) {
+                    return Err(WRONG.into());
+                }
+                let (mut r, state) = self
+                    .allocate(input, route, session_id, require_created)
+                    .await?;
+                if state["action"] == "SetupRequired" {
+                    self.drive(&mut r, false, None).await
+                } else {
+                    Ok(state)
+                }
+            }
             Request::Continue {
                 request_id,
                 poll,
@@ -731,6 +770,9 @@ impl Client<'_> {
                 product_hub,
             } => {
                 let mut r = self.read(&request_id)?.ok_or(WRONG)?;
+                if matches!(r.route, Route::Appliance { .. }) {
+                    return Err(WRONG.into());
+                }
                 if let Some(hub) = product_hub {
                     if r.route != Route::Dedicated {
                         return Err(WRONG.into());
@@ -811,22 +853,27 @@ fn pairing(r: &Record, id: String, code: String) -> Value {
 }
 
 impl Commissioning {
+    async fn creation_client(self: &Arc<Self>, context: String) -> Result<Client<'_>, String> {
+        self.current(&context).await?;
+        let account = self.platform.creation_account(&context).await?;
+        let user = account.user.clone();
+        let tenant = account.tenant.clone();
+        let dir = account.directory()?;
+        self.current(&context).await?;
+        Ok(Client {
+            engine: self,
+            context,
+            user,
+            tenant,
+            dir,
+        })
+    }
     pub async fn create_space(self: &Arc<Self>, payload: &str) -> Result<Value, String> {
         let context = self.platform.account_context().await?;
         let request =
             serde_json::from_str(payload).map_err(|_| "Invalid local Space creation request.")?;
         let _guard = self.creation.lock().await;
-        self.current(&context).await?;
-        let account = self.platform.creation_account(&context).await?;
-        let user = account.user.clone();
-        let dir = account.directory()?;
-        self.current(&context).await?;
-        let client = Client {
-            engine: self,
-            context,
-            user,
-            dir,
-        };
+        let client = self.creation_client(context).await?;
         let v = client.run(request).await?;
         client.current().await?;
         Ok(v)

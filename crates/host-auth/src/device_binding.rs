@@ -1,10 +1,17 @@
 //! One protected, atomically replaced binding shared by a fixed-Space Client
 //! and its optional dependent Host. Only the Client coordinator uses Writer.
-use crate::{secure_file::SecureFile, signatures::random_id};
+use crate::secure_file::SecureFile;
 use anyhow::{ensure, Context, Result};
 pub use core_api::device_binding::*;
 use core_api::{runtime_space::SpaceIdentity, RuntimeEnv};
+use rand::{rngs::OsRng, RngCore};
 use std::path::PathBuf;
+
+// The reset ID becomes the next product generation. Both installation paths
+// use the device engine's 128-bit lower-case hex format, never a bearer secret.
+fn generation() -> String {
+    format!("{:016x}{:016x}", OsRng.next_u64(), OsRng.next_u64())
+}
 
 #[derive(Clone)]
 pub struct Reader {
@@ -70,7 +77,7 @@ impl Writer {
                 env,
                 client,
                 host,
-                generation: random_id(),
+                generation: generation(),
                 space: None,
             };
             value.validate().map_err(anyhow::Error::msg)?;
@@ -170,6 +177,13 @@ mod tests {
             .unwrap();
         journal.complete(&request.operation_id).unwrap();
         assert_ne!(reset.generation, initial.generation);
+        assert_eq!(reset.generation, request.operation_id);
+        for value in [&initial.generation, &reset.generation] {
+            assert_eq!(value.len(), 32);
+            assert!(value
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+        }
         assert!(reset.space.is_none());
         assert!(writer.bind_verified(&initial, space("home")).is_err());
         std::fs::write(writer.store.path(), b"broken").unwrap();
@@ -306,7 +320,7 @@ impl ResetJournal {
                 return Ok(request.clone());
             }
             let request = ResetRequest {
-                operation_id: random_id(),
+                operation_id: generation(),
                 env,
                 host,
                 clear_wifi,

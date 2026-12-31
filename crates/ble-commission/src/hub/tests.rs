@@ -1,3 +1,4 @@
+mod appliance;
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use p256::ecdsa::{signature::Signer, Signature, SigningKey};

@@ -41,6 +41,32 @@ impl Intent {
         Ok(())
     }
 }
+pub(crate) const BEGIN: &str = "/host/first-hub/begin";
+
+pub(crate) async fn begin(
+    cloud: &Arc<dyn Cloud>,
+    context: &str,
+    space_id: &str,
+    host_id: &str,
+    host_key: &PublicKey,
+) -> Result<Intent, String> {
+    let intent: Intent = cloud::post(
+        cloud,
+        context,
+        BEGIN,
+        None,
+        &json!({"spaceId":space_id,"hostId":host_id,"env":core_api::RuntimeEnv::current().as_str(),
+            "hostPublicKey":host_key}),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    intent.validate()?;
+    if intent.space.space_id != space_id {
+        return Err("First-Hub setup belongs to another Space".into());
+    }
+    Ok(intent)
+}
+
 pub(crate) async fn prepare(
     cloud: &Arc<dyn Cloud>,
     context: &str,
@@ -55,13 +81,7 @@ pub(crate) async fn prepare(
             json!({"op":"prepareWifi","mode":"bootstrapRecovery","firstHub":intent,"authorizationId":authorization}),
         )
     } else {
-        let intent: Intent = cloud::post(cloud, context, "/host/first-hub/begin", None,
-            &json!({"spaceId":space_id,"hostId":host_id,"env":core_api::RuntimeEnv::current().as_str(),
-                "hostPublicKey":host_key})).await.map_err(|e|e.to_string())?;
-        intent.validate()?;
-        if intent.space.space_id != space_id {
-            return Err("First-Hub setup belongs to another Space".into());
-        }
+        let intent = begin(cloud, context, space_id, host_id, host_key).await?;
         Ok(json!({"op":"prepareWifi","mode":"bootstrap","firstHub":intent}))
     }
 }
