@@ -8,9 +8,9 @@ fn step(action: &str, reason: &str) -> Value {
     json!({"action":action, "reason":reason})
 }
 
-fn access(row: &Value) -> Option<Value> {
+fn access(row: &Value, user: &str) -> Option<Value> {
     let auth = &row["authorization"];
-    if row["identityUnverified"] == true {
+    if row["identityUnverified"] == true || row["infoError"] == "identityMismatch" {
         return Some(step("verifyIdentity", "identityUnverified"));
     }
     if row["reachable"] != true || auth["hostId"] != row["hostId"] {
@@ -20,10 +20,16 @@ fn access(row: &Value) -> Option<Value> {
         return Some(step("bound", "spaceBound"));
     }
     if row["claimPending"] == true {
-        return Some(if auth["mode"] == "admin" && auth["claim"].is_object() {
-            step("requestAccess", "confirmationPending")
-        } else {
-            step("verifyIdentity", "confirmationPending")
+        return Some(match auth["mode"].as_str() {
+            Some("admin") if auth["claim"].is_null() => step("claim", "confirmationPending"),
+            Some("admin") => match auth["claim"]["userIds"].as_array() {
+                Some(ids) if ids.iter().any(|id| id == user) => {
+                    step("claim", "confirmationPending")
+                }
+                Some(_) => step("requestAccess", "confirmationPending"),
+                None => step("retry", "accessUnknown"),
+            },
+            _ => step("retry", "accessUnknown"),
         });
     }
     match auth["mode"].as_str() {
@@ -105,7 +111,10 @@ fn runtime(details: &Value, candidate: bool) -> Value {
         if details["installationSupported"] == false {
             return step("unsupported", "installationUnsupported");
         }
-        if core["catalogLoading"] == true || !core["catalogError"].is_null() {
+        if core["catalogLoading"] == true {
+            return step("wait", "catalogLoading");
+        }
+        if !core["catalogError"].is_null() {
             return step("retry", "catalogUnavailable");
         }
         if core["selectable"] == false {
@@ -147,6 +156,7 @@ fn runtime(details: &Value, candidate: bool) -> Value {
         return unknown();
     }
     match service.and_then(|s| s["status"].as_str()) {
+        Some("blocked") => step("retry", "serviceBlocked"),
         Some("running") if candidate => step("create", "ready"),
         Some("running") => step("retry", "hubNotDiscovered"),
         Some("failed" | "error" | "stopped" | "degraded") => {
@@ -167,7 +177,7 @@ impl Client<'_> {
     pub(super) async fn host_steps(&self, selected: Option<&str>) -> Result<Vec<Value>, String> {
         let platform = &self.engine.platform;
         let (observed, candidates) = tokio::join!(
-            platform.creation_observation(&self.context, false),
+            platform.creation_observation(&self.context, false, selected),
             platform.candidates(&self.context, "")
         );
         self.current().await?;
@@ -203,7 +213,7 @@ impl Client<'_> {
             let mut next = match rows.len() {
                 0 => step("retry", "hostUnavailable"),
                 1 => {
-                    if let Some(step) = access(row) {
+                    if let Some(step) = access(row, &self.user) {
                         step
                     } else if candidates.is_err() {
                         step("retry", "discoveryFailed")
@@ -312,6 +322,9 @@ mod tests {
           "components":[{"id":"core","deviceSupported":true,"serviceId":"meowcore","installed":true,"enabled":true,"structurallyValid":true,"restartSupported":true,"toggleSupported":true,"catalogError":"offline"}],
           "services":[{"serviceId":"meowcore","status":"stopped"}]});
         assert_eq!(runtime(&d, true)["action"], "restart");
+        d["services"][0]["status"] = json!("blocked");
+        assert_eq!(runtime(&d, true)["reason"], "serviceBlocked");
+        d["services"][0]["status"] = json!("stopped");
         d["components"][0]["restartSupported"] = json!(false);
         assert_eq!(runtime(&d, true)["action"], "unsupported");
         d["components"][0]["enabled"] = json!(false);
@@ -320,6 +333,9 @@ mod tests {
         d["installationSupported"] = json!(true);
         d["components"][0]["selectable"] = json!(true);
         assert_eq!(runtime(&d, true)["reason"], "catalogUnavailable");
+        d["components"][0]["catalogLoading"] = json!(true);
+        assert_eq!(runtime(&d, true)["reason"], "catalogLoading");
+        d["components"][0]["catalogLoading"] = json!(false);
         d["components"][0]["catalogError"] = Value::Null;
         assert_eq!(runtime(&d, true)["action"], "repair");
         d["components"][0]["installed"] = json!(false);
@@ -333,22 +349,29 @@ mod tests {
     }
 
     #[test]
+    fn pending_claim_is_retried_by_the_claimant_only() {
+        let h = json!({"hostId":"h","reachable":true,"authorization":{"hostId":"h","mode":"admin","claim":{"userIds":["owner"]}},"claimPending":true});
+        assert_eq!(access(&h, "owner").unwrap()["action"], "claim");
+        assert_eq!(access(&h, "other").unwrap()["action"], "requestAccess");
+    }
+
+    #[test]
     fn ownership_and_product_declarations_precede_runtime() {
         let mut h = json!({"hostId":"h","reachable":true,"authorization":{"hostId":"h","mode":"admin","claim":null},"claimable":true});
-        assert_eq!(access(&h).unwrap()["action"], "claim");
+        assert_eq!(access(&h, "me").unwrap()["action"], "claim");
         h["authorization"]["mode"] = json!("spaceSelf");
-        assert_eq!(access(&h).unwrap()["action"], "retry");
+        assert_eq!(access(&h, "me").unwrap()["action"], "retry");
         h["canHostHub"] = json!(false);
-        assert_eq!(access(&h).unwrap()["action"], "unsupported");
+        assert_eq!(access(&h, "me").unwrap()["action"], "unsupported");
         h["canHostHub"] = json!(true);
-        assert_eq!(access(&h).unwrap()["action"], "pair");
+        assert_eq!(access(&h, "me").unwrap()["action"], "pair");
         h["authorization"]["mode"] = json!("spaceDep");
         h["authorization"]["hostKeyId"] = json!("k");
         h["authorization"]["generation"] = json!("g");
-        assert_eq!(access(&h).unwrap()["action"], "appliance");
+        assert_eq!(access(&h, "me").unwrap()["action"], "appliance");
         h["authorization"]["claim"] = json!({"space":{"spaceId":"other"}});
-        assert_eq!(access(&h).unwrap()["action"], "bound");
+        assert_eq!(access(&h, "me").unwrap()["action"], "bound");
         h["identityUnverified"] = json!(true);
-        assert_eq!(access(&h).unwrap()["action"], "verifyIdentity");
+        assert_eq!(access(&h, "me").unwrap()["action"], "verifyIdentity");
     }
 }

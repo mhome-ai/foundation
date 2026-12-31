@@ -67,6 +67,7 @@ pub trait Platform: Send + Sync + 'static {
         &self,
         _context: &str,
         _provision: bool,
+        _only_host: Option<&str>,
     ) -> Result<Value, String> {
         Err("Host discovery is unavailable".into())
     }

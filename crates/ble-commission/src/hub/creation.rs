@@ -121,6 +121,7 @@ enum Request {
 struct Client<'a> {
     engine: &'a Arc<Commissioning>,
     context: String,
+    user: String,
     dir: PathBuf,
 }
 
@@ -322,7 +323,7 @@ impl Client<'_> {
                 let observed = self
                     .engine
                     .platform
-                    .creation_observation(&self.context, true)
+                    .creation_observation(&self.context, true, None)
                     .await?;
                 let s = &observed["session"];
                 if s["state"] != "awaiting_wifi"
@@ -353,7 +354,7 @@ impl Client<'_> {
         let data = self
             .engine
             .platform
-            .creation_observation(&self.context, false)
+            .creation_observation(&self.context, false, Some(host))
             .await?;
         data["hosts"]
             .as_array()
@@ -651,7 +652,7 @@ impl Client<'_> {
             let status = self
                 .engine
                 .platform
-                .creation_observation(&self.context, true)
+                .creation_observation(&self.context, true, None)
                 .await;
             self.current().await?;
             if let Ok(v) = status {
@@ -816,15 +817,14 @@ impl Commissioning {
             serde_json::from_str(payload).map_err(|_| "Invalid local Space creation request.")?;
         let _guard = self.creation.lock().await;
         self.current(&context).await?;
-        let dir = self
-            .platform
-            .creation_account(&context)
-            .await?
-            .directory()?;
+        let account = self.platform.creation_account(&context).await?;
+        let user = account.user.clone();
+        let dir = account.directory()?;
         self.current(&context).await?;
         let client = Client {
             engine: self,
             context,
+            user,
             dir,
         };
         let v = client.run(request).await?;

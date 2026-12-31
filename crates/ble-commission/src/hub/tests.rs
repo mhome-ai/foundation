@@ -123,7 +123,12 @@ impl Platform for Fake {
             "enabled":true,"serviceId":"meowcore","restartSupported":true
         }],"services":[{"serviceId":"meowcore","status":"running"}]}))
     }
-    async fn creation_observation(&self, _: &str, _: bool) -> Result<Value, String> {
+    async fn creation_observation(
+        &self,
+        _: &str,
+        _: bool,
+        _: Option<&str>,
+    ) -> Result<Value, String> {
         Ok(self.observation.lock().unwrap().clone())
     }
     async fn account_context(&self) -> Result<String, String> {
