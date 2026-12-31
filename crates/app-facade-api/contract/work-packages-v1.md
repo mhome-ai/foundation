@@ -79,7 +79,12 @@ Save always compares baseRevision to the latest draft. Interactive edits from
 an origin merge against that complete source only, after confirmation.
 Preview with origin checks the source and destination and reuses the immutable
 output with freshly validated destination parameters and a new target binding.
-No compiler is needed for reuse. A stale source or destination requires refresh.
+An edit requires a live source binding through commit, even when the source
+card is off canvas or temporarily incompatible. Preview and enable still
+require a compatible display. Reuse needs no compiler when the output is intact.
+If an output file is missing, preview may rebuild from that exact source
+revision without replacing the draft. Check the binding again at completion.
+Corrupt content fails verification. A stale source or destination requires refresh.
 
 One package has exactly one immutable kind, one entry and one sorted inventory.
 The Manifest type and valid_inventory define the v1 envelope. Paths use portable ASCII

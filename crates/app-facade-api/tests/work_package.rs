@@ -102,6 +102,95 @@ fn only_runtime_views_allow_read() {
     let dom = &spec["domains"]["workPackages"];
     assert_eq!(dom["eventTargets"], json!(["/ui/workPackage/reportUpdate"]));
     assert_eq!(dom["requestTargets"].as_array().unwrap().len(), 17);
+    for op in [
+        "environment",
+        "skinCard",
+        "validate",
+        "list",
+        "snapshot",
+        "source",
+        "upload",
+        "save",
+        "preview",
+        "job",
+        "stop",
+        "enable",
+        "unbind",
+        "usages",
+        "delete",
+        "status",
+        "resource",
+    ] {
+        let path = format!("/app/work/package/{op}");
+        assert!(dom["requestTargets"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(path)));
+        assert_eq!(
+            route_policy_for_target(&path).unwrap().execution,
+            ExecutionSelector::Hub
+        );
+        let policy = if matches!(op, "status" | "resource") {
+            OperationPolicy::SpaceRead
+        } else {
+            OperationPolicy::SpaceWrite
+        };
+        assert_eq!(required(&format!("/app/work/package/{op}")), Some(policy));
+    }
+}
+
+#[test]
+fn panel_work_separates_declared_slots_from_local_bindings() {
+    let descriptor =
+        json!({"slots":[{"name":"room","capabilityId":"basic.device.state.temperature"}]});
+    let params = json!({"name":"Room","bindings":{"room":"meowlink://entity?type=basic.device.Device&id=D1"}});
+    let portable: PanelDescriptor = serde_json::from_value(descriptor.clone()).unwrap();
+    let local: PanelParams = serde_json::from_value(params.clone()).unwrap();
+    assert_eq!(serde_json::to_value(portable).unwrap(), descriptor);
+    assert_eq!(serde_json::to_value(local).unwrap(), params);
+    let mut mixed = descriptor;
+    mixed["slots"][0]["href"] = params["bindings"]["room"].clone();
+    assert!(serde_json::from_value::<PanelDescriptor>(mixed).is_err());
+    assert!(serde_json::from_value::<PanelParams>(
+        json!({"name":"Room","bindings":{},"approved":true})
+    )
+    .is_err());
+}
+
+#[test]
+fn skin_bindings_do_not_choose_code_or_grant_access() {
+    let mut value = json!({"patternId":"basic.device.light","config":{"color":"red"}});
+    let p: SkinParams = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(serde_json::to_value(p).unwrap(), value);
+    value["rendererId"] = json!("override");
+    assert!(serde_json::from_value::<SkinParams>(value).is_err());
+    assert!(serde_json::from_value::<SkinParams>(json!({"patternId":"abc","config":[]})).is_err());
+}
+
+#[test]
+fn live_sources_are_closed_and_require_the_complete_binding() {
+    let origin = json!({"target":"skin:default:card:lamp","generation":3,"buildId":"live"});
+    for mut input in [
+        json!({"operation":"snapshot","projectId":"p","revision":2}),
+        json!({"operation":"source","projectId":"p","revision":2,"path":"skin.json","offset":0}),
+        json!({"operation":"save","projectId":"p","baseRevision":4,"kind":"skin","requestId":"save","name":"Lamp","files":[]}),
+        json!({"operation":"preview","projectId":"p","revision":2,"target":"skin:default:card:other","generation":0,"params":{},"requestId":"preview"}),
+    ] {
+        input["origin"] = origin.clone();
+        let parsed: Request = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), input);
+        for key in ["target", "generation", "buildId"] {
+            let mut missing = input.clone();
+            missing["origin"].as_object_mut().unwrap().remove(key);
+            assert!(serde_json::from_value::<Request>(missing).is_err());
+        }
+        input["origin"]["approved"] = json!(true);
+        assert!(serde_json::from_value::<Request>(input).is_err());
+    }
+}
+
+#[test]
+fn management_retries_bind_to_exact_build_and_reject_unknown_fields() {
     for op in ["apply", "rollback", "uninstall", "installations"] {
         let mut req = json!({"operation":op});
         if op != "installations" {
