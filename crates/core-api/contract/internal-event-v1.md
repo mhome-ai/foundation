@@ -22,7 +22,7 @@ Host private state observation and local post-apply resource events are not expo
 by this catalog. There is no transparent bridge of every internal event.
 
 `visibility` is either shared within the authority or one named user. Account events
-require the account owner. Only account, personal catalog and personal Suggestion
+require the account owner. Only account, personal catalog, personal navigation and personal Suggestion
 notices may use user visibility. This is an exposure constraint, not access permission;
 recipients still apply current authorization. An authorized origin projection may
 derive member-display invalidations for joined Spaces from a profile change; it
@@ -62,7 +62,7 @@ Integers stay within 0–9007199254740991. Receivers reject raw UTF-8 documents 
 | integration_connection_changed | Space | Connection |
 | integration_catalog_changed | Tenant, optionally user-visible | Integration/catalog source |
 | bridge_route_invalidated | Space | Connection incarnation |
-| user_navigation_changed | Account | Navigation layout |
+| client_navigation_changed | Space, user visibility required | Navigation layout |
 | widget_inventory_changed | Space | Widget |
 | canvas_layout_changed | Space | Canvas |
 | card_content_changed | Space | Card |

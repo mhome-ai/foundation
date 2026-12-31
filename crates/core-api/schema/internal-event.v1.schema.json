@@ -143,7 +143,7 @@
             "integration_connection_changed",
             "integration_catalog_changed",
             "bridge_route_invalidated",
-            "user_navigation_changed",
+            "client_navigation_changed",
             "widget_inventory_changed",
             "canvas_layout_changed",
             "card_content_changed",
@@ -243,8 +243,7 @@
             "properties": {
               "event_type": {
                 "enum": [
-                  "user_profile_changed",
-                  "user_navigation_changed"
+                  "user_profile_changed"
                 ]
               }
             },
@@ -256,6 +255,28 @@
             "properties": {
               "authority": {
                 "$ref": "#/$defs/account_authority"
+              },
+              "visibility": {
+                "$ref": "#/$defs/user_visibility"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "client_navigation_changed"
+              }
+            },
+            "required": [
+              "event_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "authority": {
+                "$ref": "#/$defs/space_authority"
               },
               "visibility": {
                 "$ref": "#/$defs/user_visibility"

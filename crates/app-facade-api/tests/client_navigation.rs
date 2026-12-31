@@ -69,7 +69,7 @@ fn both_lists_are_required_on_requests_and_saved_profiles() {
 }
 
 #[test]
-fn navigation_is_a_user_cloud_contract() {
+fn navigation_is_a_space_member_contract() {
     use app_facade_api::client::*;
     let manifest: Value =
         serde_json::from_str(include_str!("../manifest/app-facade.v1.json")).unwrap();
@@ -77,7 +77,7 @@ fn navigation_is_a_user_cloud_contract() {
         serde_json::from_str(include_str!("../manifest/authorization.v1.json")).unwrap();
     let domain = &manifest["domains"]["clientNavigation"];
     assert!(manifest["domains"].get("userNavigation").is_none());
-    assert_eq!(domain["owner"], "cloudAccount");
+    assert_eq!(domain["owner"], "spaceMember");
     assert_eq!(
         domain["requestTargets"],
         json!([NAVIGATION_CATALOG, NAVIGATION_GET, NAVIGATION_UPDATE])
@@ -102,16 +102,16 @@ fn navigation_is_a_user_cloud_contract() {
     assert_eq!(all, defaults);
     for target in domain["requestTargets"].as_array().unwrap() {
         let expected = if target.as_str().unwrap().ends_with("update") {
-            "userWrite"
+            "spaceWrite"
         } else {
-            "userRead"
+            "spaceRead"
         };
         assert_eq!(auth["operations"][target.as_str().unwrap()], expected);
     }
 }
 
 #[test]
-fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
+fn navigation_requires_space_access_before_the_personal_caller_check() {
     use app_facade_api::{
         authorization,
         routing::{route_policy_for_target, ExecutionSelector},
@@ -120,10 +120,6 @@ fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
     let user = ClientPrincipal::User {
         user_id: "alice".into(),
     };
-    let space = ClientPrincipal::Space {
-        tenant_id: "tenant".into(),
-        space_id: "home".into(),
-    };
     for target in [
         "/app/client/navigation/catalog",
         "/app/client/navigation/get",
@@ -131,20 +127,20 @@ fn only_an_authenticated_user_can_read_or_write_personal_navigation() {
     ] {
         assert_eq!(
             route_policy_for_target(target).unwrap().execution,
-            ExecutionSelector::Cloud
+            ExecutionSelector::SpaceMode
         );
         let policy = authorization::required(target).unwrap();
-        assert!(policy.allows(&SpaceAccessFacts {
+        assert!(!policy.allows(&SpaceAccessFacts {
             principal: &user,
             tenant_id: "",
             space_id: "",
             member_role: None
         }));
-        assert!(!policy.allows(&SpaceAccessFacts {
-            principal: &space,
+        assert!(policy.allows(&SpaceAccessFacts {
+            principal: &user,
             tenant_id: "tenant",
             space_id: "home",
-            member_role: None
+            member_role: Some(core_api::space_access::SpaceMemberRole::Member)
         }));
     }
 }

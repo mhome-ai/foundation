@@ -1,7 +1,8 @@
 # Client navigation — personal home layout
 
-The signed-in User owns two independent profiles, `compact` and `wide`, shared
-across Web, desktop and phone Clients and independent of the focused Space.
+Each current Space member owns independent `compact` and `wide` profiles shared
+across their Web, desktop and phone Clients in that Space. Leaving retires both
+profiles. A new membership starts with the defaults.
 `/app/client/navigation/catalog` takes an empty object and returns the canonical
 `manifest/navigation-cards.v1.json` catalog. `get` takes `{layout}`. `update`
 takes `{layout, cardIds, menuCardIds}`. Both return
@@ -37,16 +38,19 @@ thin separator. Dropping outside both lists changes nothing; touch scrolling
 stays native until a held drag activates. Cancel discards the draft; a failed
 save retains it for retry. Screen profiles remain independent.
 
-All three requests execute in Cloud even with a selected local Hub. A signed-in
-user needs no selected Space. An Agent originating on a Hub still has to prove
-membership in its originating Space. A Space principal cannot select an account.
-The change notification is server data with no Space, never a callable operation.
-It carries only the changed layout or an empty object to request a full resync.
+All three requests follow Space mode, including personal Agent and MCP calls.
+Use the authenticated Space envelope and verified personal caller. Space access
+alone (for example, a shared Client) cannot select a user. Without a selected
+Space or personal identity the UI shows the built-in defaults without editing.
+A Local Space persists only at its Hub. Cloud forwards remote Local requests.
+An unreachable owner is a read/write failure. No account or other Space fallback.
+Discard drafts, queued writes and old results on a login or Space change.
 
 Writes are last-write-wins per profile, without a caller revision precondition.
 An opaque revision identifies a saved snapshot, not a Client clock. Each write
 replaces one profile only. `/client/navigation/changed` invalidates that authenticated
-user's profile across their connected Clients. Consumers re-read authoritative
+member's profile only in that Space. It carries a layout or an empty object
+for resync and is never callable. Consumers re-read authoritative
 state and also resync on reconnection/focus; notifications are not a second durable
 store. Saving a profile does not require an App Client online and never performs
 a page's business action.

@@ -1,4 +1,4 @@
-//! Client operations. Personal home navigation follows the signed-in account;
+//! Client operations. Home layouts belong to the current Space member;
 //! live sessions belong to a Space and each Web tab is an independent session.
 use serde::{Deserialize, Serialize};
 
@@ -6,6 +6,7 @@ pub const NAVIGATION_CATALOG: &str = "/app/client/navigation/catalog";
 pub const NAVIGATION_GET: &str = "/app/client/navigation/get";
 pub const NAVIGATION_UPDATE: &str = "/app/client/navigation/update";
 pub const NAVIGATION_CHANGED: &str = "/client/navigation/changed";
+pub const NAVIGATION_CARDS: &str = include_str!("../manifest/navigation-cards.v1.json");
 pub const NAVIGATION_CONTRACT: &str = "mhome.client.navigation.v1";
 
 pub const CLIENTS_TARGET: &str = "/app/client/sessions/list";

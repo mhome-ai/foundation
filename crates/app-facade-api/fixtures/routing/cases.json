@@ -1537,31 +1537,31 @@
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
+    "cloudReady": true,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/navigation/catalog",
+    "execution": "spaceMode",
+    "placement": null,
+    "hubReady": true,
+    "cloudReady": false,
+    "entry": "hub"
+  },
+  {
+    "target": "/app/client/navigation/catalog",
+    "execution": "spaceMode",
+    "placement": null,
+    "hubReady": false,
     "cloudReady": true,
     "entry": "cloud"
   },
   {
     "target": "/app/client/navigation/catalog",
-    "execution": "cloud",
-    "placement": null,
-    "hubReady": true,
-    "cloudReady": false,
-    "entry": "unavailable"
-  },
-  {
-    "target": "/app/client/navigation/catalog",
-    "execution": "cloud",
-    "placement": null,
-    "hubReady": false,
-    "cloudReady": true,
-    "entry": "cloud"
-  },
-  {
-    "target": "/app/client/navigation/catalog",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1569,23 +1569,23 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
-    "entry": "cloud"
+    "entry": "hub"
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
-    "entry": "unavailable"
+    "entry": "hub"
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -1593,7 +1593,7 @@
   },
   {
     "target": "/app/client/navigation/get",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
@@ -1601,23 +1601,23 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
     "cloudReady": true,
-    "entry": "cloud"
+    "entry": "hub"
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": true,
     "cloudReady": false,
-    "entry": "unavailable"
+    "entry": "hub"
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
     "cloudReady": true,
@@ -1625,7 +1625,7 @@
   },
   {
     "target": "/app/client/navigation/update",
-    "execution": "cloud",
+    "execution": "spaceMode",
     "placement": null,
     "hubReady": false,
     "cloudReady": false,
